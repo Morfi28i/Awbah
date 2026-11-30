@@ -66,7 +66,7 @@ jobs:
       - name: Build Android Phone Release APKs (split-per-abi & universal)
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.1"; fi
           flutter build apk --release --split-per-abi
           flutter build apk --release
           mkdir -p dist
@@ -91,7 +91,7 @@ jobs:
       - name: Build Wear OS Watch Release APK
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.1"; fi
           ./android/gradlew -p android :wear:assembleRelease
           WEAR_APK=$(find build/wear android/wear/build -name "*release*.apk" 2>/dev/null | head -n 1)
           cp "$WEAR_APK" "dist/AWBAH-${TAG}-watch-wearos.apk"
@@ -129,7 +129,7 @@ jobs:
       - name: Build iOS Release (no codesign) & package IPA
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.1"; fi
           flutter pub get
           flutter build ios --release --no-codesign
           mkdir -p Payload dist
@@ -162,7 +162,7 @@ jobs:
       - name: Create or update GitHub Release with current build assets
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.1"; fi
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" release-assets/* --title "أَوْبَة · AWBAH $TAG" --generate-notes
           else

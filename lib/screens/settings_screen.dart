@@ -662,7 +662,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
             ),
             _switch(
               'إشعار بالتحديثات',
-              'بيسأل GitHub عن آخر نسخة مرتين في اليوم بالكتير من غير ما يبعت أي بيانات عنك',
+              'بيفحص آخر نسخة كل ساعتين عند فتح أوبة أو الرجوع لها، من غير ما يبعت أي بيانات عنك',
               s.checkUpdates,
               (v) => setState(() {
                 s.checkUpdates = v;
