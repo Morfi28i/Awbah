@@ -67,6 +67,7 @@
 - تعذر تحديث فهرس Git المحلي؛ رُفعت 45 ملفاً إلى فرع `codex/awbah-1.1.1` باستخدام GitHub API، وفتح PR مسودة #1 لتشغيل CI. لم يدمج ولم ينشر إصدار.
 - رفضت مراجعة GitHub التلقائية رفع `lib/screens/about.dart` لأنها تتضمن رقم هاتف وبريداً إلكترونياً؛ بقي هذا الملف خارج PR حتى تتم مراجعة النشر.
 - CI للـPR #1 نجح في <https://github.com/Morfi28i/Awbah/actions/runs/46512545495>؛ هذا لا ينشر إصداراً لأن PR لم يُدمج.
+- آخر CI على HEAD الحالي نجح: <https://github.com/Morfi28i/Awbah/actions/runs/46517688876>؛ تحقق محلياً أيضاً أن قائمة أصول الإصدار تستبعد ملفات ABI وتبقي Universal للهاتف مع الساعة وIPA.
 - Workflow: <https://github.com/Morfi28i/Awbah/actions/runs/46491108562> — نجحت التحليلات والاختبارات وبناء Android/Wear OS/iOS وخطوة نشر الأصول.
 - آخر commits: `9e6f41b` لتطبيع فحص شهادة APK، `365f6cb` لاسم AWBAH والموكابس وإصلاح نشر الأصول؛ كلاهما على `main`.
 - تعذر البناء المحلي لـiOS لأن Xcode غير مكتمل وCocoaPods غير مثبتين؛ سيتم اعتماد بناء macOS في GitHub Actions للتحقق من IPA.
