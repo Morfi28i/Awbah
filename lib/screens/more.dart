@@ -72,7 +72,7 @@ class _MoreTabState extends State<MoreTab> {
         ('bell', L10n.tr('الأذان', 'Adhan & Alerts'), L10n.tr('والإقامة والتذكير', 'Iqama & reminders'), () => push(const AlertsSettings())),
         ('sliders', L10n.tr('الحساب', 'Calculation'), L10n.tr('الطريقة والتعديل', 'Method & offsets'), () => push(const CalcSettings())),
         ('pin', L10n.tr('الموقع', 'Location'), s.city, () => push(const LocationSettings())),
-        ('info', L10n.tr('عن أوبة', 'About Awbah'), L10n.tr('المطوّر والتواصل', 'Developer & info'), () => push(const AboutScreen())),
+        ('info', L10n.tr('عن أوبة', 'About AWBAH'), L10n.tr('المطوّر والتواصل', 'Developer & info'), () => push(const AboutScreen())),
       ]),
     ];
     Widget tile(String icon, String title, String sub, String big, VoidCallback onTap) => Expanded(

@@ -24,7 +24,7 @@ class Dev {
   static const leadSummaryAr =
       'تطوير الهوية الكاملة للإصدار الرسمي ١.٠.٠ من أَوْبَة بالأسود الدخاني والـ Sage-Teal، واجهات iOS 26 Liquid Glass المتحركة، خطوط المصاحف المعتمدة، مكتبة المؤذنين والقرّاء، ومشاركة المصحف.';
   static const leadSummaryEn =
-      'Complete Awbah 1.0.0 official release: OLED Slate & Misty Sage identity, interactive iOS 26 Liquid Glass UI, authentic Mushaf scripts, expanded muezzin & reciter library, and Mushaf sharing.';
+      'Complete AWBAH 1.0.0 official release: OLED Slate & Misty Sage identity, interactive iOS 26 Liquid Glass UI, authentic Mushaf scripts, expanded muezzin & reciter library, and Mushaf sharing.';
   static const leadSkills = [
     'Motion Graphics',
     'Video Editing',
@@ -151,7 +151,7 @@ class AboutScreen extends StatelessWidget {
     );
 
     return FeaturePage(
-      title: L10n.tr('عن أوبة', 'About Awbah'),
+      title: L10n.tr('عن أوبة', 'About AWBAH'),
       image: 'assets/bg/isha.jpg',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -562,7 +562,7 @@ class AboutScreen extends StatelessWidget {
               ),
               row(
                 'share',
-                L10n.tr('شارك أوبة', 'Share Awbah'),
+                L10n.tr('شارك أوبة', 'Share AWBAH'),
                 L10n.tr('الدال على الخير كفاعله', 'Share the good with others'),
                 shareApp,
               ),
@@ -616,7 +616,7 @@ class AboutScreen extends StatelessWidget {
             child: Text(
               L10n.tr(
                 'أوبة ${arabicDigitsStr(appVersion)} · من غير إعلانات، ومن غير تتبّع',
-                'Awbah $appVersion · No ads, no tracking',
+                'AWBAH $appVersion · No ads, no tracking',
               ),
               style: SK.t(11, c: SK.text3),
             ),

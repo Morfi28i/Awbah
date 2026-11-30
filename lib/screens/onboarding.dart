@@ -414,7 +414,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             const SizedBox(height: 16),
             PearlButton(
               allGranted
-                  ? L10n.tr('ابدأ في أَوْبَة', 'Enter Awbah')
+                  ? L10n.tr('ابدأ في أَوْبَة', 'Enter AWBAH')
                   : L10n.tr('تفعيل الأذونات والبدء', 'Allow & Start'),
               onTap: () async {
                 for (var i = 0; i < rows.length; i++) {

@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/cover-v2.jpg" alt="أوبة · Awbah — الصلاة والقرآن والأذكار، بهدوء" width="100%"></p>
+<p align="center"><img src="docs/cover-v2.jpg" alt="أوبة · AWBAH — الصلاة والقرآن والأذكار، بهدوء" width="100%"></p>
 
 <div dir="rtl">
 
-# أَوْبَة · Awbah
+# أَوْبَة · AWBAH
 
 **الصلاة والقرآن والأذكار، بهدوء.**  
 تطبيق يومي هادئ على **أندرويد (Mobile)**، **ساعات Wear OS**، و**الأيفون (iOS)**. مجاني بالكامل، من غير إعلانات، ومن غير أي تتبّع.
@@ -89,7 +89,7 @@
 ## التثبيت على جميع المنصات
 
 ### ١. موبايل أندرويد (Android Mobile APK)
-للتثبيت الأول، نزّل ملف **`Awbah-v1.1.0-mobile-arm64-v8a.apk`** (أو `Awbah-v1.1.0-mobile-universal.apk`) من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وافتحه مباشرةً. إذا كان عندك `v1.0.0` فسيظهر التحديث داخل أوبة؛ ينزّل التطبيق APK ثم يفتح مثبت أندرويد لتأكيد التثبيت، بدون فتح المتصفح أو GitHub. الإصدارات الأقدم تظل متاحة ضمن الإصدارات السابقة، والتحديث يتثبت فوق النسخة الحالية مع الاحتفاظ ببياناتك وختمتك.
+للتثبيت الأول، نزّل ملف **`AWBAH-v1.1.0-mobile-arm64-v8a.apk`** (أو `AWBAH-v1.1.0-mobile-universal.apk`) من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وافتحه مباشرةً. إذا كان عندك `v1.0.0` فسيظهر التحديث داخل أوبة؛ ينزّل التطبيق APK ثم يفتح مثبت أندرويد لتأكيد التثبيت، بدون فتح المتصفح أو GitHub. الإصدارات الأقدم تظل متاحة ضمن الإصدارات السابقة، والتحديث يتثبت فوق النسخة الحالية مع الاحتفاظ ببياناتك وختمتك.
 
 ### ٢. الساعة الذكية (Wear OS 3+ Watch APK)
 ثبّت تطبيق **أوبة** على موبايلك أولاً، ثم فعّل **تصحيح ADB اللاسلكي** من خيارات المطوّر في الساعة ونفّذ:
@@ -99,13 +99,13 @@
 ```bash
 adb pair <IP>:<pairing-port> <code>
 adb connect <IP>:<port>
-adb install Awbah-v1.1.0-watch-wearos.apk
+adb install AWBAH-v1.1.0-watch-wearos.apk
 ```
 
 <div dir="rtl">
 
 ### ٣. الأيفون والأيباد (iOS / iPhone IPA)
-نزّل ملف **`Awbah-v1.1.0-ios-unsigned.ipa`** من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID المجاني أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء المباشر على جهازك.
+نزّل ملف **`AWBAH-v1.1.0-ios-unsigned.ipa`** من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID المجاني أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء المباشر على جهازك.
 
 ### الإصدارات السابقة
 يبقى `v1.0.0` وكل إصدار أقدم محفوظاً في [قسم الإصدارات السابقة على GitHub](https://github.com/Morfi28i/Awbah/releases)، ويظهر `v1.1.0` كأحدث إصدار.
@@ -132,7 +132,7 @@ adb install Awbah-v1.1.0-watch-wearos.apk
 
 ## English
 
-**Awbah (أَوْبَة)** is a serene, privacy-first Muslim companion for **Android**, **Wear OS**, and **iOS** — prayer times, authentic Mushaf editions, recitations, and Adhkar with zero ads and zero tracking.
+**AWBAH (أَوْبَة)** is a serene, privacy-first Muslim companion for **Android**, **Wear OS**, and **iOS** — prayer times, authentic Mushaf editions, recitations, and Adhkar with zero ads and zero tracking.
 
 ### Highlights in v1.1.0
 - **OLED Obsidian, Charcoal Slate & Misty Sage-Teal Identity (`#000000` · `#363946` · `#696773` · `#819595`)** with seamless **System / Dark / Light** theme modes.
@@ -141,7 +141,7 @@ adb install Awbah-v1.1.0-watch-wearos.apk
 - **Thmanyah Sans Typography** across Arabic UI, Adhkar, and Du'as.
 - **53 Verified Quran Reciters + 240+ Adhan Recordings (165+ Muezzins)**: per-prayer muezzin customization, separated Fajr & regular muezzin sections selectable on any prayer, offline Sheikh Mohammed Jazi Abdullah recordings, and custom local audio import.
 - **Auto-Detected Device Language + Instant RTL/LTR Switcher** (`System / العربية / English`).
-- **Multi-Platform Releases**: Android Phone APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`), Wear OS 3+ Watch APK (`Awbah-watch-wearos.apk`), and iPhone Unsigned IPA (`Awbah-ios-unsigned.ipa`).
+- **Multi-Platform Releases**: Android Phone APKs (`AWBAH-v1.1.0-mobile-{arm64-v8a,armeabi-v7a,x86_64,universal}.apk`), Wear OS 3+ Watch APK (`AWBAH-v1.1.0-watch-wearos.apk`), and iPhone Unsigned IPA (`AWBAH-v1.1.0-ios-unsigned.ipa`).
 
 ### Build from Source
 

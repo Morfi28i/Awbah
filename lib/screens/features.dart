@@ -35,7 +35,7 @@ class Store {
 }
 
 Future<void> shareApp() => SharePlus.instance.share(ShareParams(
-      text: 'أَوْبَة (Awbah): مواقيت الصلاة بالدقيقة، والأذان بأصوات كبار المؤذنين، وحصن المسلم والقرآن بأصوات كبار القرّاء. من غير إعلانات.\n"الدال على الخير كفاعله"',
+      text: 'أَوْبَة (AWBAH): مواقيت الصلاة بالدقيقة، والأذان بأصوات كبار المؤذنين، وحصن المسلم والقرآن بأصوات كبار القرّاء. من غير إعلانات.\n"الدال على الخير كفاعله"',
     ));
 
 Widget _rowCard(List<Widget> rows) => LiquidGlassOptionGroup(children: rows);

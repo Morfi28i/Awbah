@@ -191,7 +191,7 @@ class Account extends ChangeNotifier {
       prefs[k] = sp.get(k);
     }
     return {
-      'app': 'Awbah',
+      'app': 'AWBAH',
       'version': '1.0.0',
       'email': user?.email ?? '',
       'exportedAt': DateTime.now().toIso8601String(),
@@ -228,12 +228,12 @@ class Account extends ChangeNotifier {
       final payload = await _collectPayload();
       final dir = await getTemporaryDirectory();
       final stamp = DateTime.now().toIso8601String().split('T').first;
-      final file = File('${dir.path}/Awbah-Backup-$stamp.json');
+      final file = File('${dir.path}/AWBAH-Backup-$stamp.json');
       await file.writeAsString(const JsonEncoder.withIndent('  ').convert(payload));
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
-          text: 'نسخة احتياطية لسجلّك في تطبيق أَوْبَة · Awbah ($stamp)',
+          text: 'نسخة احتياطية لسجلّك في تطبيق أَوْبَة · AWBAH ($stamp)',
         ),
       );
       lastSync = DateTime.now();

@@ -70,10 +70,21 @@ jobs:
           flutter build apk --release --split-per-abi
           flutter build apk --release
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/Awbah-${TAG}-mobile-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/Awbah-${TAG}-mobile-armeabi-v7a.apk"
-          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/Awbah-${TAG}-mobile-x86_64.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/Awbah-${TAG}-mobile-universal.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/AWBAH-${TAG}-mobile-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/AWBAH-${TAG}-mobile-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/AWBAH-${TAG}-mobile-x86_64.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/AWBAH-${TAG}-mobile-universal.apk"
+
+      - name: Verify Android update signing certificate
+        run: |
+          APK_SIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort | tail -n 1)
+          for APK in build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-release.apk; do
+            CERT_SHA1=$("$APK_SIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | head -n 1)
+            if [[ "$CERT_SHA1" != "9e1318fcb095409de9915dec9eb7405785388dfe" ]]; then
+              echo "APK signing certificate mismatch: $APK" >&2
+              exit 1
+            fi
+          done
 
       - name: Build Wear OS Watch Release APK
         run: |
@@ -81,7 +92,7 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
           ./android/gradlew -p android :wear:assembleRelease
           WEAR_APK=$(find build/wear android/wear/build -name "*release*.apk" 2>/dev/null | head -n 1)
-          cp "$WEAR_APK" "dist/Awbah-${TAG}-watch-wearos.apk"
+          cp "$WEAR_APK" "dist/AWBAH-${TAG}-watch-wearos.apk"
 
       - name: Upload Android & Watch Release Artifacts
         uses: actions/upload-artifact@v4
@@ -121,7 +132,7 @@ jobs:
           flutter build ios --release --no-codesign
           mkdir -p Payload dist
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qry "dist/Awbah-${TAG}-ios-unsigned.ipa" Payload
+          zip -qry "dist/AWBAH-${TAG}-ios-unsigned.ipa" Payload
 
       - name: Upload iOS IPA Artifact
         uses: actions/upload-artifact@v4
@@ -137,6 +148,9 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download all platform artifacts
         uses: actions/download-artifact@v4
         with:
@@ -148,7 +162,7 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" release-assets/* --title "أَوْبَة · Awbah $TAG" --generate-notes
+            gh release create "$TAG" release-assets/* --title "أَوْبَة · AWBAH $TAG" --generate-notes
           else
             for f in release-assets/*; do
               gh release upload "$TAG" "$f" --clobber

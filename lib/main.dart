@@ -143,7 +143,7 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
         L10n.sync(effectiveLocale);
         return MaterialApp(
           navigatorKey: navKey,
-          title: L10n.tr('أوبة', 'Awbah'),
+          title: L10n.tr('أوبة', 'AWBAH'),
           debugShowCheckedModeBanner: false,
           theme: SK.theme(Brightness.light),
           darkTheme: SK.theme(Brightness.dark),

@@ -64,7 +64,7 @@ class UpdateChecker {
     if (!Platform.isAndroid)
       throw UnsupportedError('APK updates require Android.');
     final dir = await getApplicationSupportDirectory();
-    final file = File('${dir.path}/Awbah-${update.version}-update.apk');
+    final file = File('${dir.path}/AWBAH-${update.version}-update.apk');
     if (await file.exists() && await file.length() > 10 * 1024 * 1024) {
       onProgress?.call(1);
       return file;
@@ -74,7 +74,7 @@ class UpdateChecker {
     final client = http.Client();
     try {
       final request = http.Request('GET', Uri.parse(update.directDownloadUrl))
-        ..headers['User-Agent'] = 'Awbah/$appVersion';
+        ..headers['User-Agent'] = 'AWBAH/$appVersion';
       final response = await client
           .send(request)
           .timeout(const Duration(seconds: 30));
@@ -144,7 +144,7 @@ class UpdateChecker {
             Uri.parse(_endpoint),
             headers: const {
               'Accept': 'application/vnd.github+json',
-              'User-Agent': 'Awbah/$appVersion',
+                  'User-Agent': 'AWBAH/$appVersion',
             },
           )
           .timeout(const Duration(seconds: 8));
@@ -379,7 +379,7 @@ Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
                             ? 'تنزيل وتثبيت داخل أوبة'
                             : 'تثبيت التحديث الآن',
                         downloadedApk == null
-                            ? 'Download and Install in Awbah'
+                            ? 'Download and Install in AWBAH'
                             : 'Install Update Now',
                       ),
                 onTap: downloading

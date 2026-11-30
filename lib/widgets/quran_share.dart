@@ -188,7 +188,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                         Container(height: 1, color: border.withValues(alpha: 0.5)),
                         const SizedBox(height: 10),
                         Row(children: [
-                          Text('أَوْبَة · Awbah', style: SK.t(11.5, w: FontWeight.w500, c: accent)),
+                          Text('أَوْبَة · AWBAH', style: SK.t(11.5, w: FontWeight.w500, c: accent)),
                           const Spacer(),
                           Text(arabicDigitsStr('١.٠.٠'), style: SK.t(10.5, c: fg.withValues(alpha: 0.45))),
                         ]),
