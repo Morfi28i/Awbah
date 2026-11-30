@@ -23,6 +23,19 @@
 	<string>Awbah</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>GIDClientID</key>
+	<string>48659574723-g3gscdjnu4biuk7r3b1lc2m4dpfc88tn.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.48659574723-g3gscdjnu4biuk7r3b1lc2m4dpfc88tn</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>يستخدم أوبة موقعك لحساب مواقيت الصلاة واتجاه القبلة بدقة على جهازك فقط دون مشاركته مع أي خادم.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

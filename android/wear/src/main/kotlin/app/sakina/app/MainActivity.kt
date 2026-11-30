@@ -81,7 +81,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /*
- * Sakina on the watch, design v2 (test/watch_preview_test.dart draws the same screens):
+ * Awbah on the watch, design v2 (test/watch_preview_test.dart draws the same screens):
  * one night mood (the isha sky) under every page, the next prayer's sky on the home page,
  * the phone's glass cards, type no smaller than 14 sp, lists that follow the round screen.
  */
@@ -195,7 +195,7 @@ fun Home(tick: Long) {
             T("صلّيت ${Store.prayedCount(ctx)} من 5", 14.sp, color = SK.candle)
             if (!Store.hasPhoneState(ctx)) {
                 Spacer(Modifier.height(6.dp))
-                T("افتح سكينة على الموبايل مرة", 14.sp, color = SK.text2)
+                T("افتح أوبة على الموبايل مرة", 14.sp, color = SK.text2)
             }
         }
     }
@@ -439,7 +439,7 @@ fun QiblaPage(active: Boolean) {
                 drawCircle(Brush.radialGradient(listOf(SK.candle.copy(alpha = if (aligned) 0.6f else 0.32f), Color.Transparent), k, 20.dp.toPx()), 20.dp.toPx(), k)
                 val w = 15.dp.toPx(); val hh = 17.dp.toPx()
                 val top = Offset(k.x - w / 2, k.y - hh / 2)
-                drawRect(Color(0xFF15101A), top, Size(w, hh))
+                drawRect(Color(0xFF000000), top, Size(w, hh))
                 drawRect(SK.candle, Offset(top.x, top.y + hh * 0.24f), Size(w, hh * 0.14f)) // the gold band of the kiswa
                 drawRect(SK.candle.copy(alpha = 0.7f), Offset(k.x - w * 0.12f, top.y + hh * 0.55f), Size(w * 0.24f, hh * 0.45f)) // the door
             }

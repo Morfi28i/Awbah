@@ -171,7 +171,7 @@ object SakinaWidgets {
         upd(PrayedWidget::class.java, PrayedWidget::render)
     }
 
-    fun drawCard(c: Canvas, w: Float, h: Float, radius: Float = 52f, topColor: Int = 0xFF112C26.toInt(), botColor: Int = 0xFF071412.toInt(), stroke: Int = 0x45E5BC73) {
+    fun drawCard(c: Canvas, w: Float, h: Float, radius: Float = 52f, topColor: Int = 0xFF363946.toInt(), botColor: Int = 0xFF0B0C10.toInt(), stroke: Int = 0x66819595) {
         val rect = RectF(2f, 2f, w - 2f, h - 2f)
         val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(0f, 0f, 0f, h, topColor, botColor, Shader.TileMode.CLAMP)
@@ -211,7 +211,7 @@ class SakinaWidget : AppWidgetProvider() {
             val snap = SakinaWidgets.load(context)
             val now = System.currentTimeMillis()
             val next = snap.next(now)
-            val name = next?.name ?: "سكينة"
+            val name = next?.name ?: "أوبة"
             val time = if (next != null) "الأذان ${next.timeStr}" else "افتح التطبيق مرة"
             val target = next?.millis ?: 0L
             val open = SakinaWidgets.openIntent(context, reqCode = 10)
@@ -258,12 +258,12 @@ class FivePrayersWidget : AppWidgetProvider() {
                 val isNext = next != null && (p.key == next.key || p.name == next.name)
                 if (isNext) {
                     val hl = RectF(cx - colW * 0.46f, 16f, cx + colW * 0.46f, h - 16f)
-                    c.drawRoundRect(hl, 28f, 28f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x38C9B6FF })
+                    c.drawRoundRect(hl, 28f, 28f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44819595 })
                 }
-                c.drawText(p.name, cx, 66f, SakinaWidgets.tp(24f, if (isNext) 0xFFFFC48A.toInt() else 0xB8F5F1FA.toInt(), Paint.Align.CENTER, isNext))
-                c.drawText(p.timeStr.replace(" ص", "").replace(" م", ""), cx, 118f, SakinaWidgets.tp(34f, 0xFFF5F1FA.toInt(), Paint.Align.CENTER, isNext))
+                c.drawText(p.name, cx, 66f, SakinaWidgets.tp(24f, if (isNext) 0xFFAEC0C0.toInt() else 0xCCF2F5F5.toInt(), Paint.Align.CENTER, isNext))
+                c.drawText(p.timeStr.replace(" ص", "").replace(" م", ""), cx, 118f, SakinaWidgets.tp(34f, 0xFFF2F5F5.toInt(), Paint.Align.CENTER, isNext))
                 if (isNext && next != null) {
-                    c.drawText("بعد ${SakinaWidgets.formatLeft(next.millis - now)}", cx, 156f, SakinaWidgets.tp(20f, 0xFFC9B6FF.toInt(), Paint.Align.CENTER))
+                    c.drawText("بعد ${SakinaWidgets.formatLeft(next.millis - now)}", cx, 156f, SakinaWidgets.tp(20f, 0xFF819595.toInt(), Paint.Align.CENTER))
                 }
             }
             val open = SakinaWidgets.openIntent(ctx, reqCode = 11)
@@ -288,12 +288,12 @@ class SunPathWidget : AppWidgetProvider() {
             val w = 780; val h = 360
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
-            SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 48f, 0xFF311B52.toInt(), 0xFF140B22.toInt())
+            SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 48f, 0xFF363946.toInt(), 0xFF08090C.toInt())
             // horizon band
             val horY = h * 0.60f
-            c.drawRect(RectF(2f, horY, w - 2f, horY + 3f), Paint().apply { color = 0x33FFC48A })
+            c.drawRect(RectF(2f, horY, w - 2f, horY + 3f), Paint().apply { color = 0x44819595 })
             // dotted arc across the sky
-            val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55C9B6FF }
+            val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66819595 }
             for (i in 0..28) {
                 val frac = i / 28f
                 val x = w - 90f - frac * (w - 180f)
@@ -305,13 +305,13 @@ class SunPathWidget : AppWidgetProvider() {
                 val x = w - 90f - frac * (w - 180f)
                 val y = horY + 38f - sin(frac * Math.PI).toFloat() * 175f
                 val isNext = next != null && next.name == label
-                c.drawCircle(x, y, if (isNext) 10f else 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (isNext) 0xFFFFC48A.toInt() else 0xCCF5F1FA.toInt() })
-                c.drawText(label, x, y - 16f, SakinaWidgets.tp(22f, if (isNext) 0xFFFFC48A.toInt() else 0xB8F5F1FA.toInt(), Paint.Align.CENTER, isNext))
+                c.drawCircle(x, y, if (isNext) 10f else 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (isNext) 0xFF819595.toInt() else 0xCCF2F5F5.toInt() })
+                c.drawText(label, x, y - 16f, SakinaWidgets.tp(22f, if (isNext) 0xFFAEC0C0.toInt() else 0xCCF2F5F5.toInt(), Paint.Align.CENTER, isNext))
             }
-            val title = if (next != null) "${next.name} ${SakinaWidgets.formatLeftWords(next.millis - now)}" else "سكينة"
-            c.drawText(title, w - 36f, h - 38f, SakinaWidgets.tp(28f, 0xFFF5F1FA.toInt(), Paint.Align.RIGHT, true))
+            val title = if (next != null) "${next.name} ${SakinaWidgets.formatLeftWords(next.millis - now)}" else "أوبة"
+            c.drawText(title, w - 36f, h - 38f, SakinaWidgets.tp(28f, 0xFFF2F5F5.toInt(), Paint.Align.RIGHT, true))
             if (next != null) {
-                c.drawText(next.timeStr, 36f, h - 38f, SakinaWidgets.tp(24f, 0xB8F5F1FA.toInt(), Paint.Align.LEFT))
+                c.drawText(next.timeStr, 36f, h - 38f, SakinaWidgets.tp(24f, 0xCCF2F5F5.toInt(), Paint.Align.LEFT))
             }
             val open = SakinaWidgets.openIntent(ctx, reqCode = 12)
             for (id in ids) {
@@ -335,15 +335,15 @@ class TodayWidget : AppWidgetProvider() {
             val w = 760; val h = 760
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
-            SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 56f, 0xFF331D54.toInt(), 0xFF140B22.toInt())
+            SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 56f, 0xFF363946.toInt(), 0xFF06070A.toInt())
             // Header
-            c.drawText("الصلاة الجاية", w - 42f, 70f, SakinaWidgets.tp(24f, 0xFFC9B6FF.toInt(), Paint.Align.RIGHT))
+            c.drawText("الصلاة الجاية", w - 42f, 70f, SakinaWidgets.tp(24f, 0xFF819595.toInt(), Paint.Align.RIGHT))
             if (snap.hijriDay.isNotEmpty()) {
-                c.drawText("${snap.hijriDay} ${snap.hijriMonth}", 42f, 70f, SakinaWidgets.tp(24f, 0xB8F5F1FA.toInt(), Paint.Align.LEFT))
+                c.drawText("${snap.hijriDay} ${snap.hijriMonth}", 42f, 70f, SakinaWidgets.tp(24f, 0xCCF2F5F5.toInt(), Paint.Align.LEFT))
             }
-            c.drawText(next?.name ?: "سكينة", w - 42f, 146f, SakinaWidgets.tp(56f, 0xFFF5F1FA.toInt(), Paint.Align.RIGHT, true))
+            c.drawText(next?.name ?: "أوبة", w - 42f, 146f, SakinaWidgets.tp(56f, 0xFFF2F5F5.toInt(), Paint.Align.RIGHT, true))
             if (next != null) {
-                c.drawText("بعد ${SakinaWidgets.formatLeft(next.millis - now)} · الأذان ${next.timeStr}", w - 42f, 198f, SakinaWidgets.tp(26f, 0xFFFFC48A.toInt(), Paint.Align.RIGHT))
+                c.drawText("بعد ${SakinaWidgets.formatLeft(next.millis - now)} · الأذان ${next.timeStr}", w - 42f, 198f, SakinaWidgets.tp(26f, 0xFFAEC0C0.toInt(), Paint.Align.RIGHT))
             }
             // Dark hill divider
             val hill = Path().apply {
@@ -353,7 +353,7 @@ class TodayWidget : AppWidgetProvider() {
                 lineTo(2f, h - 2f)
                 close()
             }
-            c.drawPath(hill, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF190F2B.toInt() })
+            c.drawPath(hill, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0E1015.toInt() })
             // 6 prayer rows
             val rows = snap.today.ifEmpty {
                 listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء").map { SakinaWidgets.PrayerEntry("", it, 0L, "--:--") }
@@ -362,9 +362,9 @@ class TodayWidget : AppWidgetProvider() {
             for (p in rows.take(6)) {
                 val isNext = next != null && (p.key == next.key || p.name == next.name)
                 if (isNext) {
-                    c.drawRoundRect(RectF(28f, y - 42f, w - 28f, y + 18f), 22f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x30FFC48A })
+                    c.drawRoundRect(RectF(28f, y - 42f, w - 28f, y + 18f), 22f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x38819595 })
                 }
-                val col = if (isNext) 0xFFFFC48A.toInt() else if (p.key == "sunrise") 0x88F5F1FA.toInt() else 0xFFF5F1FA.toInt()
+                val col = if (isNext) 0xFFAEC0C0.toInt() else if (p.key == "sunrise") 0x88F2F5F5.toInt() else 0xFFF2F5F5.toInt()
                 c.drawText(p.name, w - 52f, y, SakinaWidgets.tp(28f, col, Paint.Align.RIGHT, isNext))
                 c.drawText(p.timeStr, 52f, y, SakinaWidgets.tp(28f, col, Paint.Align.LEFT, isNext))
                 y += 66f
@@ -390,14 +390,14 @@ class HijriWidget : AppWidgetProvider() {
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 56f)
-            c.drawText(snap.weekday.ifEmpty { "اليوم" }, w - 34f, 62f, SakinaWidgets.tp(24f, 0xFFC9B6FF.toInt(), Paint.Align.RIGHT))
-            c.drawText(snap.hijriDay.ifEmpty { "--" }, w / 2f, 174f, SakinaWidgets.tp(96f, 0xFFF5F1FA.toInt(), Paint.Align.CENTER))
-            c.drawText(snap.hijriMonth.ifEmpty { "التقويم الهجري" }, w / 2f, 232f, SakinaWidgets.tp(30f, 0xFFF5F1FA.toInt(), Paint.Align.CENTER, true))
+            c.drawText(snap.weekday.ifEmpty { "اليوم" }, w - 34f, 62f, SakinaWidgets.tp(24f, 0xFF819595.toInt(), Paint.Align.RIGHT))
+            c.drawText(snap.hijriDay.ifEmpty { "--" }, w / 2f, 174f, SakinaWidgets.tp(96f, 0xFFF2F5F5.toInt(), Paint.Align.CENTER))
+            c.drawText(snap.hijriMonth.ifEmpty { "التقويم الهجري" }, w / 2f, 232f, SakinaWidgets.tp(30f, 0xFFF2F5F5.toInt(), Paint.Align.CENTER, true))
             val sub = listOf(snap.hijriYear, snap.greg).filter { it.isNotEmpty() }.joinToString(" · ")
-            if (sub.isNotEmpty()) c.drawText(sub, w / 2f, 272f, SakinaWidgets.tp(22f, 0x99F5F1FA.toInt(), Paint.Align.CENTER))
+            if (sub.isNotEmpty()) c.drawText(sub, w / 2f, 272f, SakinaWidgets.tp(22f, 0x99F2F5F5.toInt(), Paint.Align.CENTER))
             if (snap.ramadanDays >= 0) {
                 val r = if (snap.ramadanDays == 0) "رمضان مبارك" else "${snap.ramadanDays} يوم على رمضان"
-                c.drawText(r, w / 2f, 332f, SakinaWidgets.tp(24f, 0xFFFFC48A.toInt(), Paint.Align.CENTER))
+                c.drawText(r, w / 2f, 332f, SakinaWidgets.tp(24f, 0xFFAEC0C0.toInt(), Paint.Align.CENTER))
             }
             val open = SakinaWidgets.openIntent(ctx, reqCode = 14)
             for (id in ids) {
@@ -421,13 +421,13 @@ class TransparentLineWidget : AppWidgetProvider() {
             val w = 780; val h = 160
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
-            SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 40f, 0x6640305E, 0x441B102E, 0x44FFFFFF)
-            val title = if (next != null) "${next.name} بعد ${SakinaWidgets.formatLeft(next.millis - now)}" else "سكينة"
-            c.drawText(title, w - 36f, 76f, SakinaWidgets.tp(34f, 0xFFF5F1FA.toInt(), Paint.Align.RIGHT, true))
+            SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 40f, 0x88363946.toInt(), 0x5512141A, 0x55819595)
+            val title = if (next != null) "${next.name} بعد ${SakinaWidgets.formatLeft(next.millis - now)}" else "أوبة"
+            c.drawText(title, w - 36f, 76f, SakinaWidgets.tp(34f, 0xFFF2F5F5.toInt(), Paint.Align.RIGHT, true))
             val sub = listOf(snap.weekday, "${snap.hijriDay} ${snap.hijriMonth}".trim()).filter { it.isNotEmpty() }.joinToString(" · ")
-            if (sub.isNotEmpty()) c.drawText(sub, w - 36f, 122f, SakinaWidgets.tp(24f, 0xCCF5F1FA.toInt(), Paint.Align.RIGHT))
+            if (sub.isNotEmpty()) c.drawText(sub, w - 36f, 122f, SakinaWidgets.tp(24f, 0xCCF2F5F5.toInt(), Paint.Align.RIGHT))
             if (next != null) {
-                c.drawText(next.timeStr.replace(" ص", "").replace(" م", ""), 40f, 102f, SakinaWidgets.tp(52f, 0xFFF5F1FA.toInt(), Paint.Align.LEFT))
+                c.drawText(next.timeStr.replace(" ص", "").replace(" م", ""), 40f, 102f, SakinaWidgets.tp(52f, 0xFFF2F5F5.toInt(), Paint.Align.LEFT))
             }
             val open = SakinaWidgets.openIntent(ctx, reqCode = 15)
             for (id in ids) {
@@ -460,10 +460,10 @@ class DhikrWidget : AppWidgetProvider() {
             val c = Canvas(bmp)
             SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 48f)
             // Category pill
-            c.drawRoundRect(RectF(w - 220f, 28f, w - 30f, 78f), 25f, 25f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33C9B6FF })
-            c.drawText(snap.dhikrCat, w - 125f, 62f, SakinaWidgets.tp(24f, 0xFFC9B6FF.toInt(), Paint.Align.CENTER, true))
+            c.drawRoundRect(RectF(w - 220f, 28f, w - 30f, 78f), 25f, 25f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x38819595 })
+            c.drawText(snap.dhikrCat, w - 125f, 62f, SakinaWidgets.tp(24f, 0xFFAEC0C0.toInt(), Paint.Align.CENTER, true))
             // Dhikr text wrapped
-            val textPaint = SakinaWidgets.tp(34f, 0xFFF5F1FA.toInt(), Paint.Align.RIGHT)
+            val textPaint = SakinaWidgets.tp(34f, 0xFFF2F5F5.toInt(), Paint.Align.RIGHT)
             val sl = StaticLayout.Builder.obtain(snap.dhikrText, 0, snap.dhikrText.length, textPaint, w - 76)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setMaxLines(3)
@@ -473,9 +473,9 @@ class DhikrWidget : AppWidgetProvider() {
             sl.draw(c)
             c.restore()
             if (snap.dhikrSource.isNotEmpty()) {
-                c.drawText(snap.dhikrSource, w - 38f, h - 34f, SakinaWidgets.tp(22f, 0x99F5F1FA.toInt(), Paint.Align.RIGHT))
+                c.drawText(snap.dhikrSource, w - 38f, h - 34f, SakinaWidgets.tp(22f, 0x99F2F5F5.toInt(), Paint.Align.RIGHT))
             }
-            c.drawText("المس للذكر التالي", 38f, h - 34f, SakinaWidgets.tp(20f, 0x88FFC48A.toInt(), Paint.Align.LEFT))
+            c.drawText("المس للذكر التالي", 38f, h - 34f, SakinaWidgets.tp(20f, 0xAA819595.toInt(), Paint.Align.LEFT))
             val nextPi = PendingIntent.getBroadcast(ctx, 16, Intent(ctx, DhikrWidget::class.java).setAction(SakinaWidgets.ACTION_DHIKR_NEXT), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             for (id in ids) {
                 val v = RemoteViews(ctx.packageName, R.layout.sakina_widget_img)
@@ -517,10 +517,10 @@ class TasbihWidget : AppWidgetProvider() {
                 val bx = cx + (r * cos(ang)).toFloat()
                 val by = cy + (r * sin(ang)).toFloat()
                 val lit = i < inRound
-                c.drawCircle(bx, by, if (lit) 7f else 5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (lit) 0xFFC9B6FF.toInt() else 0x30F5F1FA })
+                c.drawCircle(bx, by, if (lit) 7f else 5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (lit) 0xFF819595.toInt() else 0x30F2F5F5 })
             }
-            c.drawText(count.toString(), cx, cy + 10f, SakinaWidgets.tp(78f, 0xFFF5F1FA.toInt(), Paint.Align.CENTER))
-            c.drawText(phrase, cx, cy + 62f, SakinaWidgets.tp(26f, 0xFFC9B6FF.toInt(), Paint.Align.CENTER))
+            c.drawText(count.toString(), cx, cy + 10f, SakinaWidgets.tp(78f, 0xFFF2F5F5.toInt(), Paint.Align.CENTER))
+            c.drawText(phrase, cx, cy + 62f, SakinaWidgets.tp(26f, 0xFFAEC0C0.toInt(), Paint.Align.CENTER))
             val tap = PendingIntent.getBroadcast(ctx, 17, Intent(ctx, TasbihWidget::class.java).setAction(SakinaWidgets.ACTION_TASBIH), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             for (id in ids) {
                 val v = RemoteViews(ctx.packageName, R.layout.sakina_widget_img)
@@ -541,10 +541,10 @@ class WirdWidget : AppWidgetProvider() {
             val w = 780; val h = 320
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
-            SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 48f, 0xFF39235B.toInt(), 0xFF150B24.toInt())
-            c.drawText("وِردك", w - 40f, 76f, SakinaWidgets.tp(26f, 0xFFFFC48A.toInt(), Paint.Align.RIGHT))
-            c.drawText(snap.wirdTitle, w - 40f, 152f, SakinaWidgets.tp(44f, 0xFFF5F1FA.toInt(), Paint.Align.RIGHT, true))
-            c.drawText(snap.wirdSub, w - 40f, 206f, SakinaWidgets.tp(26f, 0xB8F5F1FA.toInt(), Paint.Align.RIGHT))
+            SakinaWidgets.drawCard(c, w.toFloat(), h.toFloat(), 48f, 0xFF363946.toInt(), 0xFF0A0B0F.toInt())
+            c.drawText("وِردك", w - 40f, 76f, SakinaWidgets.tp(26f, 0xFF819595.toInt(), Paint.Align.RIGHT))
+            c.drawText(snap.wirdTitle, w - 40f, 152f, SakinaWidgets.tp(44f, 0xFFF2F5F5.toInt(), Paint.Align.RIGHT, true))
+            c.drawText(snap.wirdSub, w - 40f, 206f, SakinaWidgets.tp(26f, 0xCCF2F5F5.toInt(), Paint.Align.RIGHT))
             val open = SakinaWidgets.openIntent(ctx, route = snap.wirdRoute, reqCode = 18)
             for (id in ids) {
                 val v = RemoteViews(ctx.packageName, R.layout.sakina_widget_img)
@@ -590,7 +590,7 @@ class PrayedWidget : AppWidgetProvider() {
                     val (key, rowId, dotId) = item
                     val done = snap.prayed[key] == true
                     v.setTextViewText(dotId, if (done) "✓" else "○")
-                    v.setTextColor(dotId, if (done) 0xFFFFC48A.toInt() else 0x88C9B6FF.toInt())
+                    v.setTextColor(dotId, if (done) 0xFFAEC0C0.toInt() else 0x88819595.toInt())
                     val pi = PendingIntent.getBroadcast(
                         ctx,
                         20 + idx,

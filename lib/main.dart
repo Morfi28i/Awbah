@@ -14,6 +14,7 @@ import 'screens/splash.dart';
 import 'services/account.dart';
 import 'services/audio.dart';
 import 'services/notify.dart';
+import 'services/updates.dart';
 import 'services/wear.dart';
 import 'theme.dart';
 
@@ -49,6 +50,8 @@ Future<void> main() async {
     try {
       await Notify.rescheduleAll();
     } catch (_) {}
+    // Automatically check for new releases on launch & notify user when an update drops
+    UpdateChecker.check();
   }
 }
 
@@ -59,6 +62,9 @@ class _Life extends WidgetsBindingObserver {
       Inbox.drain().then((changed) {
         if (changed) Wear.sync();
       });
+      if (Settings.I.onboarded) {
+        UpdateChecker.check();
+      }
     }
   }
 }
@@ -67,6 +73,13 @@ class _Life extends WidgetsBindingObserver {
 void _route(String payload) {
   final nav = navKey.currentState;
   if (nav == null) return;
+  if (payload == 'update') {
+    UpdateChecker.check(force: true, notifyUser: false).then((u) {
+      final ctx = navKey.currentContext;
+      if (u != null && ctx != null && ctx.mounted) showUpdateSheet(ctx, u);
+    });
+    return;
+  }
   if (payload.startsWith('adhan:')) {
     nav.push(MaterialPageRoute(builder: (_) => AdhanScreen(prayer: payload.substring(6))));
   } else if (payload == 'adhkar:morning') {

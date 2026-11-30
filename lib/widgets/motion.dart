@@ -72,7 +72,7 @@ class _PressScaleState extends State<PressScale> {
         onTap: widget.onTap,
         child: AnimatedScale(
           scale: _down ? widget.scale : 1.0,
-          duration: const Duration(milliseconds: 140),
+          duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           child: widget.child,
         ),

@@ -263,12 +263,12 @@ class AboutScreen extends StatelessWidget {
             row('bulb', L10n.tr('اقترح فكرة', 'Suggest an idea'), L10n.tr('أي حاجة نفسك تبقى في أوبة', 'Tell us what you want next'), () => openLink(context, mailTo('أوبة · اقتراح'))),
             row('bug', L10n.tr('بلّغ عن مشكلة', 'Report a bug'), L10n.tr('هنبعت معاها تفاصيل تساعدنا نصلّحها', 'Includes helpful diagnostics'), () => openLink(context, mailTo('أوبة · مشكلة', details: true))),
             row('download', L10n.tr('تحقق من التحديثات', 'Check for updates'), L10n.tr('الإصدار الحالي ${arabicDigitsStr(appVersion)}', 'Current version $appVersion'), () async {
-              final u = await UpdateChecker.check(force: true);
+              final u = await UpdateChecker.check(force: true, notifyUser: false);
               if (!context.mounted) return;
               if (u == null) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: SK.plum, content: Text(L10n.tr('أنت على آخر نسخة من أوبة (${arabicDigitsStr(appVersion)})', 'You are on the latest version ($appVersion)'), style: SK.t(13))));
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: SK.plum, content: Text(L10n.tr('أنت على آخر نسخة من أوبة (${arabicDigitsStr(appVersion)}) ✓', 'You are on the latest version ($appVersion) ✓'), style: SK.t(13))));
               } else {
-                openLink(context, Uri.parse(u.url));
+                showUpdateSheet(context, u);
               }
             }),
             row('share', L10n.tr('شارك أوبة', 'Share Awbah'), L10n.tr('الدال على الخير كفاعله', 'Share the good with others'), shareApp),

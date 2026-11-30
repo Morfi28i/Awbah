@@ -50,6 +50,8 @@ jobs:
           flutter analyze --no-fatal-infos
 
       - name: Run unit tests
+        env:
+          TZ: Africa/Cairo
         run: flutter test test/prayer_times_test.dart test/adhan_voices_test.dart
 
       - name: Build Android Phone Release APKs (split-per-abi & universal)

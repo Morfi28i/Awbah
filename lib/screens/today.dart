@@ -149,8 +149,8 @@ class _TodayTabState extends State<TodayTab> {
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: GestureDetector(
-                  onTap: () => openLink(context, Uri.parse(update!.url)),
-                  child: Text('نزّل التحديث ←', style: SK.t(12.5, w: FontWeight.w500, c: SK.lilac)),
+                  onTap: () => showUpdateSheet(context, update!),
+                  child: Text(L10n.tr('عرض المميزات وتحميل التحديث ←', 'View changelog & download ←'), style: SK.t(12.5, w: FontWeight.w600, c: SK.lilac)),
                 ),
               ),
             ]),

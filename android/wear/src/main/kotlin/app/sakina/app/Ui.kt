@@ -40,7 +40,7 @@ object SK {
     val lilacSoft = Color(0xFFAEC0C0)
     val candle = Color(0xFF819595)
     val text2 = Color(0xD6E8EEEE)
-    val text3 = Color(0xFF9C9AA6)
+    val text3 = Color(0xFF696773)
 
     val plex = FontFamily(
         Font(R.font.plex_extralight, FontWeight.ExtraLight),

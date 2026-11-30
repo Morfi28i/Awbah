@@ -519,14 +519,14 @@ class _LiquidGlassSegmentState extends State<LiquidGlassSegment> {
                 children: [
                   AnimatedPositionedDirectional(
                     duration: _dragging ? Duration.zero : const Duration(milliseconds: 300),
-                    curve: Curves.easeOutBack,
+                    curve: Curves.easeOutCubic,
                     start: pos,
                     top: 0,
                     bottom: 0,
                     width: segW,
                     child: AnimatedScale(
                       scale: _dragging ? 1.045 : 1.0,
-                      duration: const Duration(milliseconds: 140),
+                      duration: const Duration(milliseconds: 180),
                       curve: Curves.easeOutCubic,
                       child: CustomPaint(
                         foregroundPainter: LiquidRimPainter(radius: widget.radius - 3, dark: dark, accent: true),

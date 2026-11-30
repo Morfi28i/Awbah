@@ -116,7 +116,10 @@ class Notify {
       tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
     }
     await plugin.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_sakina')),
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@drawable/ic_stat_sakina'),
+        iOS: DarwinInitializationSettings(),
+      ),
       onDidReceiveNotificationResponse: (r) {
         final a = r.actionId;
         if (a != null && a.isNotEmpty) {
@@ -434,6 +437,29 @@ class Notify {
   }
 
   static Future<void> testAdhan() => AdhanNative.fireNow(adhanItem(DateTime.now(), 'maghrib', 'تجربة الأذان', 'كده الأذان هيوصلك في وقته', Settings.I.adhanVoice));
+
+  /// Dispatches a system notification whenever a new official Awbah release drops on GitHub.
+  static Future<void> notifyUpdate(String version, String notes) async {
+    try {
+      final cleanNotes = notes.replaceAll(RegExp(r'[#*`>\-]'), '').trim();
+      final summary = cleanNotes.isEmpty ? 'اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة' : cleanNotes.split('\n').first.trim();
+      const android = AndroidNotificationDetails(
+        'awbah_updates',
+        'تحديثات أوبة',
+        channelDescription: 'تنبيهات عند نزول إصدار جديد من تطبيق أوبة',
+        importance: Importance.high,
+        priority: Priority.high,
+        color: Color(0xFF819595),
+      );
+      await plugin.show(
+        id: 940,
+        title: 'نزل تحديث جديد لأوبة · v$version',
+        body: summary,
+        notificationDetails: const NotificationDetails(android: android, iOS: DarwinNotificationDetails()),
+        payload: 'update',
+      );
+    } catch (_) {}
+  }
 }
 
 /// The native adhan player (AdhanService.kt).

@@ -47,12 +47,19 @@
 - [x] **تجهيز مشروع الأيفون (`ios/`) وتطبيق الساعة (`android/wear/` v1.0.0) وملف `GitHub Actions` لبناء الموبايل والساعة والأيفون (`IPA`) تلقائياً**.
 - [x] **توليد كل صور المنصات (`docs/phone/*.jpg`، `docs/watch/*.png`، `docs/cover.jpg`، وأيقونات جميع المنصات) وتجهيز `README.md` الاحترافي واجتياز جميع الـ 41 اختبار بنجاح (0 أخطاء)**.
 - [x] **بناء وتجميع كل ملفات `releases/v1.0.0/` (`Mobile arm64/v7a/x86_64/universal APKs` + `Wear OS Watch APK`) وتثبيت وتشغيل التطبيق فعلياً على محاكي Android 15 (`emulator-5554`)**.
+- [x] **إزالة درجات البنفسجي من خلفيات وواجهات الساعة وتحديث لقطاتها** في `android/wear/` و`docs/watch/*.png` و`test/watch_preview_test.dart`.
+- [x] **توحيد هوية الودجتس العشرة وتحديث صورتها** في `SakinaWidget.kt` وملفات XML و`docs/widgets.jpg`.
+- [x] **تصغير لقطة الإشعارات لمقاس موحّد مع صور الهاتف وتثبيت توقيت القاهرة في CI** في `docs/phone/notifications.jpg` و`README.md` و`.github/workflows/build.yml`.
+- [x] **إبراز طبعة المصحف المختارة** مع إطار وعلامة «تم الاختيار» في `lib/screens/quran_reader.dart`.
+- [x] **حفظ الموضع بلمسة واحدة على رقم كل آية مع تأكيد مرئي** في عارض السورة والمصحف داخل `lib/screens/quran_reader.dart`.
+- [x] **تنعيم انتقالات الضغط وتبديل الخيارات دون تغيير المظهر أو السلوك** في `lib/widgets/motion.dart` و`lib/theme.dart`.
+- [x] **إصلاح أخطاء تجميع واجهة الدخول والملف الشخصي ومكتبة الأذان** التي كانت تمنع الاختبارات من البدء.
 
 ---
 
 ## 🔄 2. تاسكات شغالين عليها حالياً (In Progress — Current Sprint)
 
-- [ ] **رفع الكود وإنشاء مستودع `Morfi28i/Awbah` على GitHub وإصدار الـ Release الرسمي الكامل `v1.0.0`** مرفقاً بجميع نسخ الـ Mobile APK و الـ Watch APK وتشغيل GitHub Actions لإرفاق نسخة الأيفون `Awbah-v1.0.0-ios-unsigned.ipa` تلقائياً.
+- [ ] **رفع التغييرات إلى `Morfi28i/Awbah` وإرفاق IPA مع ملفات APK في Release `v1.0.0`**. ملفات الإصدار تُبنى في GitHub Actions عند دفع tag؛ التحقق من الرفع ما زال مطلوباً.
 
 ---
 

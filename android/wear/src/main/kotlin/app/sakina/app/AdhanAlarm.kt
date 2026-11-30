@@ -75,7 +75,7 @@ class AdhanAlarm : BroadcastReceiver() {
                 .setContentTitle("أذان $label")
                 .setContentText("حان الآن موعد الصلاة")
                 .setCategory(Notification.CATEGORY_ALARM)
-                .setColor(0xFFFFC48A.toInt())
+                .setColor(0xFF819595.toInt())
                 .setFullScreenIntent(open, true)
                 .setContentIntent(open)
                 .setAutoCancel(true)

@@ -422,7 +422,7 @@ class KhatmaDoneScreen extends StatelessWidget {
                   Expanded(
                     child: GlassButton(
                       'بشّر أهلك',
-                      onTap: () => SharePlus.instance.share(ShareParams(text: 'الحمد لله، ختمت القرآن${plan.intent.isEmpty ? '' : ' ${plan.intent}'} 🤍\nادعولي بالقبول\n\n— سكينة')),
+                      onTap: () => SharePlus.instance.share(ShareParams(text: 'الحمد لله، ختمت القرآن${plan.intent.isEmpty ? '' : ' ${plan.intent}'} 🤍\nادعولي بالقبول\n\n— أوبة')),
                       height: 48,
                     ),
                   ),

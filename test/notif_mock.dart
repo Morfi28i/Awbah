@@ -9,9 +9,9 @@ import 'package:sakina/widgets/ico.dart';
 /// A faithful sketch of how Android (Samsung One UI, dark) draws Sakina's notifications, and how a
 /// Galaxy Watch mirrors them. The system draws them; Sakina sets the texts, the candle icon tint,
 /// the full text (BigText) and the buttons, which are the real ones below.
-const _cardBg = Color(0xFF232228);
-const _shade = Color(0xFF0E0E11);
-const _sub = Color(0xFFA9A7B0);
+const _cardBg = Color(0xFF23252E);
+const _shade = Color(0xFF000000);
+const _sub = Color(0xFFA9B0B4);
 
 Widget _icon(String ic) => Container(width: 26, height: 26, decoration: BoxDecoration(shape: BoxShape.circle, color: SK.candle), child: Center(child: Ico(ic, size: 14, color: SK.ink)));
 
@@ -20,12 +20,12 @@ Widget _chevron() => Container(width: 22, height: 22, decoration: BoxDecoration(
 Widget _note({required String ic, required String title, String? body, String? big, List<String> actions = const [], String when = 'الآن', Widget? trailing, bool expanded = false}) => Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(26)),
+      decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(26), border: Border.all(color: const Color(0xFF696773).withValues(alpha: 0.30))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           _icon(ic),
           const SizedBox(width: 10),
-          Text('سكينة', style: SK.t(12.5, c: SK.candle)),
+          Text('أوبة', style: SK.t(12.5, c: SK.candle)),
           Text('  ·  $when', style: SK.t(12, c: _sub)),
           const Spacer(),
           if (trailing != null) trailing,
@@ -56,8 +56,8 @@ class PhoneNotifMock extends StatelessWidget {
       backgroundColor: _shade,
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 30), children: [
-          Text('إشعارات سكينة على الموبايل', style: SK.t(22, w: FontWeight.w300)),
-          Text('الشكل ده من Samsung (One UI، الوضع الليلي). الأيقونة بلون الشمعة، والنص كامل لما تفتح الإشعار.', style: SK.t(12.5, c: _sub, h: 1.6)),
+          Text('إشعارات أوبة على الموبايل', style: SK.t(22, w: FontWeight.w300)),
+          Text('الشكل ده على الوضع الليلي (OLED). الأيقونة بلون أوبة، مع تنبيهات الأذان والأذكار والتحديثات الجديدة أول بأول.', style: SK.t(12.5, c: _sub, h: 1.6)),
           _label('١ · الأذان والموبايل في إيدك: إشعار عائم فوق أي تطبيق'),
           Container(
             padding: const EdgeInsets.all(8),
@@ -92,7 +92,7 @@ Widget _watch(String label, Widget child, {bool sakina = false}) => Column(mainA
         width: 244,
         height: 244,
         padding: const EdgeInsets.all(7),
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF26262C)),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF363946), border: Border.all(color: const Color(0xFF696773).withValues(alpha: 0.55))),
         child: ClipOval(
           child: Stack(fit: StackFit.expand, children: [
             const ColoredBox(color: Colors.black),
@@ -110,7 +110,7 @@ Widget _wNote(String ic, String title, String text, {String? button}) => SingleC
       physics: const NeverScrollableScrollPhysics(), // the rest is a scroll away on the watch
       padding: const EdgeInsets.fromLTRB(26, 30, 26, 0),
       child: Column(children: [
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [_icon(ic), const SizedBox(width: 6), Text('سكينة', style: SK.t(12.5, c: Colors.white70))]),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [_icon(ic), const SizedBox(width: 6), Text('أوبة', style: SK.t(12.5, c: Colors.white70))]),
         const SizedBox(height: 4),
         Text(title, textAlign: TextAlign.center, style: SK.t(17, w: FontWeight.w600)),
         const SizedBox(height: 3),
@@ -135,15 +135,15 @@ class WatchNotifMock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0612),
+      backgroundColor: const Color(0xFF000000),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('تنبيهات سكينة على الساعة', style: SK.t(22, w: FontWeight.w300)),
-          Text('الأذان بشاشة سكينة نفسها (من تطبيق الساعة). باقي التذكيرات بتيجي من الموبايل، وSamsung بترسمها بالأسود بنصها الكامل وأزرارها.', style: SK.t(12.5, c: SK.text3, h: 1.6)),
+          Text('تنبيهات أوبة على الساعة', style: SK.t(22, w: FontWeight.w300)),
+          Text('الأذان بشاشة أوبة نفسها (من تطبيق الساعة). باقي التذكيرات بتيجي من الموبايل، وSamsung بترسمها بالأسود بنصها الكامل وأزرارها.', style: SK.t(12.5, c: SK.text3, h: 1.6)),
           const SizedBox(height: 18),
           Wrap(spacing: 22, runSpacing: 22, alignment: WrapAlignment.center, children: [
-            _watch('الأذان: شاشة سكينة + اهتزاز مميز', Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _watch('الأذان: شاشة أوبة + اهتزاز مميز', Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text('حان الآن موعد', style: SK.t(14, c: SK.candle)),
               Text('أذان العشاء', style: SK.t(28, w: FontWeight.w300, h: 1.3)),
               Text('6:17 م', style: SK.t(14, c: SK.text2)),

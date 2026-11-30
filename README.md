@@ -57,7 +57,7 @@
 <td align="center"><img src="docs/phone/qibla.jpg" width="200"><br>القبلة</td>
 <td align="center"><img src="docs/phone/khatma.jpg" width="200"><br>الختمة</td>
 <td align="center"><img src="docs/phone/adhan.jpg" width="200"><br>أصوات الأذان</td>
-<td align="center"><img src="docs/phone/notifications.jpg" width="200"><br>الإشعارات</td>
+<td align="center"><img src="docs/phone/notifications.jpg" width="200" height="445" style="object-fit: cover; object-position: top;"><br>الإشعارات</td>
 </tr>
 </table>
 

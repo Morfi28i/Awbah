@@ -229,7 +229,7 @@ class _AdhkarReaderState extends State<AdhkarReader> {
                             const Spacer(),
                             IconButton(
                               visualDensity: VisualDensity.compact,
-                              onPressed: () => SharePlus.instance.share(ShareParams(text: '${d.text}\n\n${d.source}\n— من تطبيق سكينة')),
+                              onPressed: () => SharePlus.instance.share(ShareParams(text: '${d.text}\n\n${d.source}\n— من تطبيق أوبة')),
                               icon: Ico('share', size: 18, color: SK.text2),
                             ),
                             IconButton(

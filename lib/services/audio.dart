@@ -164,7 +164,46 @@ String surahUrl(Reciter r, int n) => r.server.endsWith('.mp3') ? r.server : '${r
 String ayahUrl(Reciter r, int s, int a) => r.everyAyah.isEmpty ? surahUrl(r, s) : 'https://everyayah.com/data/${r.everyAyah}/${_p3(s)}${_p3(a)}.mp3';
 String _reciteKey(Reciter r, int s, int a) => r.everyAyah.isEmpty ? 'surah_${r.id}_${r.resolveSurah(s)}' : 'ayah_${r.id}_${s}_$a';
 
+/// Tracks in-flight first-listen downloads so any audio played once is saved locally forever without duplicate requests.
+class AudioCache {
+  static final progress = ValueNotifier<Map<String, double>>({});
+  static final Map<String, Future<File?>> _inflight = {};
+
+  static bool isDownloading(String key) => _inflight.containsKey(key);
+
+  static Future<File?> ensureCached(String key, String url, {void Function(double)? onProgress}) {
+    final existing = _inflight[key];
+    if (existing != null) return existing;
+    final fut = _run(key, url, onProgress: onProgress);
+    _inflight[key] = fut;
+    fut.whenComplete(() {
+      _inflight.remove(key);
+      final next = Map<String, double>.from(progress.value)..remove(key);
+      progress.value = next;
+    });
+    return fut;
+  }
+
+  static Future<File?> _run(String key, String url, {void Function(double)? onProgress}) async {
+    final f = await localFile(key);
+    if (await f.exists() && await f.length() > 256) {
+      onProgress?.call(1.0);
+      return f;
+    }
+    progress.value = {...progress.value, key: 0.01};
+    return download(
+      key,
+      url,
+      progress: (p) {
+        progress.value = {...progress.value, key: p};
+        onProgress?.call(p);
+      },
+    );
+  }
+}
+
 /// One shared player for recitation and dua audio, so only one thing plays at a time.
+/// Automatically downloads & caches any audio file the first time the user listens to it.
 class Listen {
   static final player = AudioPlayer();
   static final now = ValueNotifier<String?>(null); // key of what's playing
@@ -184,9 +223,11 @@ class Listen {
     now.value = key;
     try {
       final local = await localFile(key);
-      if (await local.exists()) {
+      if (await local.exists() && await local.length() > 256) {
         await player.play(DeviceFileSource(local.path));
       } else {
+        // Stream immediately AND cache to device storage on first listen
+        unawaited(AudioCache.ensureCached(key, url));
         await player.play(UrlSource(url));
       }
     } catch (_) {
@@ -309,12 +350,26 @@ class Recitation extends ChangeNotifier {
     final c = current;
     if (c == null) return;
     final r = reciterById(reciterId);
-    final f = await localFile(_reciteKey(r, c.$1, c.$2));
+    final key = _reciteKey(r, c.$1, c.$2);
+    final f = await localFile(key);
     final stream = r.hasEveryAyah ? ayahUrl(r, c.$1, c.$2) : surahUrl(r, c.$1);
     try {
       await _p.stop();
-      await _p.play(await f.exists() ? DeviceFileSource(f.path) : UrlSource(stream));
+      final cached = await f.exists() && await f.length() > 256;
+      if (cached) {
+        await _p.play(DeviceFileSource(f.path));
+      } else {
+        // First time user listens to this ayah/surah: play immediately AND save locally for offline reuse
+        unawaited(AudioCache.ensureCached(key, stream));
+        await _p.play(UrlSource(stream));
+      }
       if (speed != 1.0) await _p.setPlaybackRate(speed);
+      // Pre-cache the upcoming ayah on first listen so continuous playback becomes 100% offline & gapless
+      if (r.hasEveryAyah && index + 1 < queue.length) {
+        final nx = queue[index + 1];
+        final nxKey = _reciteKey(r, nx.$1, nx.$2);
+        unawaited(AudioCache.ensureCached(nxKey, ayahUrl(r, nx.$1, nx.$2)));
+      }
     } catch (_) {
       await stop();
     }
@@ -409,15 +464,16 @@ Future<Directory> _dir(String sub) async {
 
 Future<File> localFile(String key) async => File('${(await _dir('audio')).path}/${key.replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_')}.mp3');
 
-/// Downloads [url] into the app's storage; reports 0..1 progress.
+/// Downloads [url] atomically into the app's storage (.part -> .mp3); reports 0..1 progress.
 Future<File?> download(String key, String url, {void Function(double)? progress}) async {
   final f = await localFile(key);
+  final part = File('${f.path}.${DateTime.now().microsecondsSinceEpoch}.part');
   final client = http.Client();
   try {
-    final req = await client.send(http.Request('GET', Uri.parse(url))..headers['User-Agent'] = 'Mozilla/5.0 Sakina');
-    if (req.statusCode != 200) return null;
+    final req = await client.send(http.Request('GET', Uri.parse(url))..headers['User-Agent'] = 'Mozilla/5.0 Awbah/1.0.0');
+    if (req.statusCode != 200 && req.statusCode != 206) return null;
     final total = req.contentLength ?? 0;
-    final sink = f.openWrite();
+    final sink = part.openWrite();
     var got = 0;
     await for (final chunk in req.stream) {
       sink.add(chunk);
@@ -425,9 +481,17 @@ Future<File?> download(String key, String url, {void Function(double)? progress}
       if (total > 0) progress?.call(got / total);
     }
     await sink.close();
+    if (got < 256) {
+      if (await part.exists()) await part.delete();
+      return null;
+    }
+    await part.rename(f.path);
+    progress?.call(1.0);
     return f;
   } catch (_) {
-    if (await f.exists()) await f.delete();
+    try {
+      if (await part.exists()) await part.delete();
+    } catch (_) {}
     return null;
   } finally {
     client.close();
