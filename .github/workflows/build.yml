@@ -163,10 +163,19 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.1"; fi
+          ASSETS=()
+          for f in release-assets/*; do
+            case "$f" in
+              *-mobile-arm64-v8a.apk|*-mobile-armeabi-v7a.apk|*-mobile-x86_64.apk)
+                continue
+                ;;
+            esac
+            ASSETS+=("$f")
+          done
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" release-assets/* --title "أَوْبَة · AWBAH $TAG" --generate-notes
+            gh release create "$TAG" "${ASSETS[@]}" --title "أَوْبَة · AWBAH $TAG" --generate-notes
           else
-            for f in release-assets/*; do
+            for f in "${ASSETS[@]}"; do
               gh release upload "$TAG" "$f" --clobber
             done
           fi
