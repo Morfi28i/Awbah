@@ -526,7 +526,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'علّم على كل صلاة تصلّيها من تحت، وسكينة هتعدّلك الأيام المتتالية من غير ما تفكّر.',
+                                      'علّم على كل صلاة تصلّيها من تحت، وأوبة هتعدّلك الأيام المتتالية من غير ما تفكّر.',
                                       style: SK.t(12.5, c: SK.text2, h: 1.6),
                                     ),
                                   ],
@@ -689,13 +689,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         row(
                           'share',
-                          'شارك سكينة',
+                          'شارك أوبة',
                           'الدال على الخير كفاعله',
                           shareApp,
                         ),
                         row(
                           'info',
-                          'عن سكينة',
+                          'عن أوبة',
                           'المطوّر، والتواصل، والمصادر',
                           () => push(const AboutScreen()),
                         ),
@@ -703,7 +703,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 16),
                       Center(
                         child: Text(
-                          'سكينة ${arabicDigitsStr(appVersion)} · من غير إعلانات، ومن غير تتبّع',
+                          'أوبة ${arabicDigitsStr(appVersion)} · من غير إعلانات، ومن غير تتبّع',
                           style: SK.t(11, c: SK.text3),
                         ),
                       ),

@@ -5,6 +5,7 @@ import 'package:audioplayers/audioplayers.dart' as audio_players;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/l10n.dart';
 import '../data/settings.dart';
@@ -619,6 +620,19 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
             color: playing == a.id ? SK.candle : SK.pearl,
           ),
         ),
+        if (a.youtubeUrl != null)
+          IconButton(
+            tooltip: L10n.tr('مشاهدة عينة على يوتيوب', 'Open YouTube sample'),
+            onPressed: () => launchUrl(
+              Uri.parse(a.youtubeUrl!),
+              mode: LaunchMode.externalApplication,
+            ),
+            icon: const Icon(
+              Icons.ondemand_video_outlined,
+              size: 19,
+              color: Color(0xFFFF6B6B),
+            ),
+          ),
         progress.containsKey(a.id)
             ? SizedBox(
                 width: 40,

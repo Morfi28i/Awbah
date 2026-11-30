@@ -71,7 +71,7 @@ class AdhanAlarm : BroadcastReceiver() {
             val prayed = PendingIntent.getBroadcast(ctx, 4403, Intent(ctx, PrayedReceiver::class.java).putExtra("p", p.name), flags)
             val label = Store.today(ctx).firstOrNull { it.p == p }?.label ?: p.ar
             nm.notify(NOTE, Notification.Builder(ctx, CH)
-                .setSmallIcon(R.drawable.ic_stat_sakina)
+                .setSmallIcon(R.drawable.ic_stat_awbah)
                 .setContentTitle("أذان $label")
                 .setContentText("حان الآن موعد الصلاة")
                 .setCategory(Notification.CATEGORY_ALARM)

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/cover.jpg" alt="أَوْبَة · Awbah — الصلاة والقرآن والأذكار، بهدوء" width="100%"></p>
+<p align="center"><img src="docs/cover-v2.jpg" alt="أوبة · Awbah — الصلاة والقرآن والأذكار، بهدوء" width="100%"></p>
 
 <div dir="rtl">
 
@@ -8,13 +8,13 @@
 تطبيق يومي هادئ على **أندرويد (Mobile)**، **ساعات Wear OS**، و**الأيفون (iOS)**. مجاني بالكامل، من غير إعلانات، ومن غير أي تتبّع.
 
 <p align="right">
-  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.0.0-819595?style=for-the-badge" alt="Version 1.0.0"></a>
+  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.1.0-819595?style=for-the-badge" alt="Version 1.1.0"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Android-APK-363946?style=for-the-badge&logo=android&logoColor=F2F5F5" alt="Android APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Wear_OS-APK-363946?style=for-the-badge&logo=wearos&logoColor=F2F5F5" alt="Wear OS APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/iOS-IPA-000000?style=for-the-badge&logo=apple&logoColor=F2F5F5" alt="iOS IPA"></a>
 </p>
 
-> **الإصدار الرسمي الكامل `v1.0.0`**: متاح للتحميل المباشر على الموبايل والساعة والأيفون من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases).
+> **الإصدار الحالي `v1.1.0`**: يصل إشعار التحديث لمستخدمي `v1.0.0` داخل التطبيق، ويمكن تنزيل APK من أوبة مباشرةً. الإصدارات الأقدم محفوظة في صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases).
 
 ---
 
@@ -35,6 +35,8 @@
 - **تخصيص مؤذن لكل صلاة + ٢٤٠+ أذان (١٦٥+ مؤذن)**:
   - فصل **مؤذنين أذان الفجر** في قسم خاص و**باقي الصلوات** في قسم خاص، مع إمكانية الاختيار من القسمين بحرية لأي صلاة.
   - صوت الشيخ **محمد جازي عبدالله** مدمج أوفلاين داخل التطبيق (أذان عادي + أذان فجر)، مع إمكانية إضافة أي ملف صوتي من جهازك وتسميته.
+- **أصوات أذان من أحمد النفيس وناصر القطامي**: عينات يوتيوب مباشرة بجانب الخيارات الثلاثة الجديدة.
+- **تحديثات الإصدار من داخل أوبة**: يظهر `v1.1.0` لمستخدمي `v1.0.0`، وينزّل Android ملف APK من التطبيق ثم يطلب تأكيد التثبيت.
 - **اكتشاف لغة الجهاز تلقائياً + التبديل الحي**: يدعم **العربية (RTL)** و **English (LTR)** مع متابعة لغة النظام تلقائياً أو التبديل بضغطة واحدة.
 - **سماء واحدة حيّة**: تتفاعل مع وقت اليوم في مدينتك من الفجر للشروق للظهر للمغرب والليل بالنجوم والشهب.
 - **١٠ ويدجتس للشاشة الرئيسية على أندرويد**: الصلاة الجاية، الخمس صلوات، رحلة الشمس، اليوم، التقويم الهجري، سطر شفاف، ذكر الوقت، السبحة، وِردك، و«صلّيت؟».
@@ -46,18 +48,20 @@
 
 ## من داخل التطبيق (الموبايل)
 
+لقطات التطبيق الثمانية داخل موكاب أندرويد، وتظهر واجهات أوبة بخط ثمانية (`Thmanyah Sans`).
+
 <table>
 <tr>
-<td align="center"><img src="docs/phone/today.jpg" width="200"><br>اليوم</td>
-<td align="center"><img src="docs/phone/quran.jpg" width="200"><br>القرآن</td>
-<td align="center"><img src="docs/phone/mushaf.jpg" width="200"><br>المصحف</td>
-<td align="center"><img src="docs/phone/adhkar.jpg" width="200"><br>الأذكار</td>
+<td align="center"><img src="docs/phone-mockups/today.jpg" width="200"><br>اليوم</td>
+<td align="center"><img src="docs/phone-mockups/quran.jpg" width="200"><br>القرآن</td>
+<td align="center"><img src="docs/phone-mockups/mushaf.jpg" width="200"><br>المصحف</td>
+<td align="center"><img src="docs/phone-mockups/adhkar.jpg" width="200"><br>الأذكار</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/phone/qibla.jpg" width="200"><br>القبلة</td>
-<td align="center"><img src="docs/phone/khatma.jpg" width="200"><br>الختمة</td>
-<td align="center"><img src="docs/phone/adhan.jpg" width="200"><br>أصوات الأذان</td>
-<td align="center"><img src="docs/phone/notifications.jpg" width="200" height="445" style="object-fit: cover; object-position: top;"><br>الإشعارات</td>
+<td align="center"><img src="docs/phone-mockups/qibla.jpg" width="200"><br>القبلة</td>
+<td align="center"><img src="docs/phone-mockups/khatma.jpg" width="200"><br>الختمة</td>
+<td align="center"><img src="docs/phone-mockups/adhan.jpg" width="200"><br>أصوات الأذان</td>
+<td align="center"><img src="docs/phone-mockups/notifications.jpg" width="200"><br>الإشعارات</td>
 </tr>
 </table>
 
@@ -85,7 +89,7 @@
 ## التثبيت على جميع المنصات
 
 ### ١. موبايل أندرويد (Android Mobile APK)
-نزّل ملف **`Awbah-v1.0.0-mobile-arm64-v8a.apk`** (أو `Awbah-v1.0.0-mobile-universal.apk`) من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وافتحه مباشرةً للتثبيت. التحديثات الجديدة تتثبّت فوق السابقة دون فقدان بياناتك أو ختمتك.
+للتثبيت الأول، نزّل ملف **`Awbah-v1.1.0-mobile-arm64-v8a.apk`** (أو `Awbah-v1.1.0-mobile-universal.apk`) من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وافتحه مباشرةً. إذا كان عندك `v1.0.0` فسيظهر التحديث داخل أوبة؛ ينزّل التطبيق APK ثم يفتح مثبت أندرويد لتأكيد التثبيت، بدون فتح المتصفح أو GitHub. الإصدارات الأقدم تظل متاحة ضمن الإصدارات السابقة، والتحديث يتثبت فوق النسخة الحالية مع الاحتفاظ ببياناتك وختمتك.
 
 ### ٢. الساعة الذكية (Wear OS 3+ Watch APK)
 ثبّت تطبيق **أوبة** على موبايلك أولاً، ثم فعّل **تصحيح ADB اللاسلكي** من خيارات المطوّر في الساعة ونفّذ:
@@ -95,13 +99,16 @@
 ```bash
 adb pair <IP>:<pairing-port> <code>
 adb connect <IP>:<port>
-adb install Awbah-v1.0.0-watch-wearos.apk
+adb install Awbah-v1.1.0-watch-wearos.apk
 ```
 
 <div dir="rtl">
 
 ### ٣. الأيفون والأيباد (iOS / iPhone IPA)
-نزّل ملف **`Awbah-v1.0.0-ios-unsigned.ipa`** من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID المجاني أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء المباشر على جهازك.
+نزّل ملف **`Awbah-v1.1.0-ios-unsigned.ipa`** من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID المجاني أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء المباشر على جهازك.
+
+### الإصدارات السابقة
+يبقى `v1.0.0` وكل إصدار أقدم محفوظاً في [قسم الإصدارات السابقة على GitHub](https://github.com/Morfi28i/Awbah/releases)، ويظهر `v1.1.0` كأحدث إصدار.
 
 ---
 
@@ -127,7 +134,7 @@ adb install Awbah-v1.0.0-watch-wearos.apk
 
 **Awbah (أَوْبَة)** is a serene, privacy-first Muslim companion for **Android**, **Wear OS**, and **iOS** — prayer times, authentic Mushaf editions, recitations, and Adhkar with zero ads and zero tracking.
 
-### Highlights in v1.0.0 (Official Release)
+### Highlights in v1.1.0
 - **OLED Obsidian, Charcoal Slate & Misty Sage-Teal Identity (`#000000` · `#363946` · `#696773` · `#819595`)** with seamless **System / Dark / Light** theme modes.
 - **Interactive Draggable iOS 26 Liquid Glass** across every segmented switcher, option pill, sheet, and floating dock.
 - **5 Authentic Mushaf Editions Selectable by Mushaf Name**: *Madinah Mushaf (KFGQPC Hafs)*, *Al-Mushaf Al-Amiri (Bulaq Cairo)*, *Mushaf Kitab (Nuqayah)*, *Mushaf Al-Qalam*, and *Al-Haramain Script*, inside an illuminated double-hairline Mushaf frame with marginalia.

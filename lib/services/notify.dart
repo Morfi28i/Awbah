@@ -117,7 +117,7 @@ class Notify {
     }
     await plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@drawable/ic_stat_sakina'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_awbah'),
         iOS: DarwinInitializationSettings(),
       ),
       onDidReceiveNotificationResponse: (r) {

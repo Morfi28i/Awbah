@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -52,6 +54,71 @@ class UpdateChecker {
 
   static final latest = ValueNotifier<UpdateInfo?>(null);
   static UpdateInfo? _cached;
+  static const _files = MethodChannel('sakina/files');
+
+  /// Downloads an Android APK into the app's private storage so GitHub and the browser stay closed.
+  static Future<File> downloadAndroidUpdate(
+    UpdateInfo update, {
+    void Function(double)? onProgress,
+  }) async {
+    if (!Platform.isAndroid)
+      throw UnsupportedError('APK updates require Android.');
+    final dir = await getApplicationSupportDirectory();
+    final file = File('${dir.path}/Awbah-${update.version}-update.apk');
+    if (await file.exists() && await file.length() > 10 * 1024 * 1024) {
+      onProgress?.call(1);
+      return file;
+    }
+
+    final partial = File('${file.path}.part');
+    final client = http.Client();
+    try {
+      final request = http.Request('GET', Uri.parse(update.directDownloadUrl))
+        ..headers['User-Agent'] = 'Awbah/$appVersion';
+      final response = await client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200) {
+        throw HttpException(
+          'APK download returned HTTP ${response.statusCode}.',
+        );
+      }
+      final sink = partial.openWrite();
+      var received = 0;
+      try {
+        await for (final chunk in response.stream.timeout(
+          const Duration(seconds: 45),
+        )) {
+          sink.add(chunk);
+          received += chunk.length;
+          final total = response.contentLength;
+          if (total != null && total > 0) onProgress?.call(received / total);
+        }
+        await sink.flush();
+        await sink.close();
+      } catch (_) {
+        await sink.close();
+        rethrow;
+      }
+      if (await partial.length() < 10 * 1024 * 1024) {
+        throw const FormatException(
+          'Downloaded update is too small to be a valid APK.',
+        );
+      }
+      if (await file.exists()) await file.delete();
+      return await partial.rename(file.path);
+    } catch (_) {
+      if (await partial.exists()) await partial.delete();
+      rethrow;
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Starts Android's package installer for the downloaded APK; the OS displays its required confirmation.
+  static Future<bool> installDownloadedAndroidUpdate(File file) async =>
+      await _files.invokeMethod<bool>('installApk', {'path': file.path}) ??
+      false;
 
   /// Checks for a new release and sends a system push notification once per new version.
   static Future<UpdateInfo?> check({
@@ -182,85 +249,187 @@ Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => Sheet(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    builder: (ctx) {
+      var downloading = false;
+      double? downloadProgress;
+      File? downloadedApk;
+      String? downloadStatus;
+
+      Future<void> downloadOrInstall(StateSetter setSheetState) async {
+        if (downloadedApk != null) {
+          try {
+            final started = await UpdateChecker.installDownloadedAndroidUpdate(
+              downloadedApk!,
+            );
+            if (!started && ctx.mounted) {
+              setSheetState(
+                () => downloadStatus = 'تم تنزيل التحديث. اسمح لأوبة بالتثبيت من هذا المصدر ثم اضغط تثبيت مرة أخرى.',
+              );
+            }
+          } catch (_) {
+            if (ctx.mounted)
+              setSheetState(
+                () => downloadStatus =
+                    'تعذر بدء التثبيت. حاول تثبيت الملف الذي تم تنزيله.',
+              );
+          }
+          return;
+        }
+        setSheetState(() {
+          downloading = true;
+          downloadProgress = 0;
+          downloadStatus = null;
+        });
+        try {
+          final file = await UpdateChecker.downloadAndroidUpdate(
+            u,
+            onProgress: (value) {
+              if (ctx.mounted) setSheetState(() => downloadProgress = value);
+            },
+          );
+          if (!ctx.mounted) return;
+          setSheetState(() {
+            downloadedApk = file;
+            downloading = false;
+            downloadProgress = 1;
+            downloadStatus = 'اكتمل التنزيل. جاري فتح مثبت أندرويد.';
+          });
+          final started = await UpdateChecker.installDownloadedAndroidUpdate(
+            file,
+          );
+          if (!started && ctx.mounted) {
+            setSheetState(
+              () => downloadStatus = 'تم تنزيل التحديث. اسمح لأوبة بالتثبيت من هذا المصدر ثم اضغط تثبيت مرة أخرى.',
+            );
+          }
+        } catch (_) {
+          if (ctx.mounted) {
+            setSheetState(() {
+              downloading = false;
+              downloadStatus =
+                  'تعذر تنزيل التحديث. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+            });
+          }
+        }
+      }
+
+      return StatefulBuilder(
+        builder: (ctx, setSheetState) => Sheet(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LilacGlass(
-                radius: 14,
-                padding: const EdgeInsets.all(10),
-                child: Ico('download', size: 20, color: SK.candle),
+              Row(
+                children: [
+                  LilacGlass(
+                    radius: 14,
+                    padding: const EdgeInsets.all(10),
+                    child: Ico('download', size: 20, color: SK.candle),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          L10n.tr(
+                            'تحديث جديد متاح · v${u.version}',
+                            'New Update Available · v${u.version}',
+                          ),
+                          style: SK.t(17.5, w: FontWeight.w600),
+                        ),
+                        Text(
+                          L10n.tr(
+                            'نزّل أحدث إصدار من أَوْبَة مباشرةً بدون فقدان بياناتك',
+                            'Install directly over your current app without losing data',
+                          ),
+                          style: SK.t(12, c: SK.text3),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      L10n.tr(
-                        'تحديث جديد متاح · v${u.version}',
-                        'New Update Available · v${u.version}',
+              if (u.notes.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  child: Glass(
+                    radius: 18,
+                    padding: const EdgeInsets.all(14),
+                    child: SingleChildScrollView(
+                      child: Text(
+                        u.notes,
+                        style: SK.t(13, c: SK.text2, h: 1.6),
                       ),
-                      style: SK.t(17.5, w: FontWeight.w600),
                     ),
-                    Text(
-                      L10n.tr(
-                        'نزّل أحدث إصدار من أَوْبَة مباشرةً بدون فقدان بياناتك',
-                        'Install directly over your current app without losing data',
-                      ),
-                      style: SK.t(12, c: SK.text3),
-                    ),
-                  ],
+                  ),
                 ),
+              ],
+              const SizedBox(height: 16),
+              PearlButton(
+                Platform.isIOS
+                    ? L10n.tr(
+                        'تحميل نسخة الأيفون (IPA) مباشرةً',
+                        'Download iOS IPA Directly',
+                      )
+                    : L10n.tr(
+                        downloadedApk == null
+                            ? 'تنزيل وتثبيت داخل أوبة'
+                            : 'تثبيت التحديث الآن',
+                        downloadedApk == null
+                            ? 'Download and Install in Awbah'
+                            : 'Install Update Now',
+                      ),
+                onTap: downloading
+                    ? () {}
+                    : Platform.isAndroid
+                    ? () => downloadOrInstall(setSheetState)
+                    : () {
+                        Navigator.pop(ctx);
+                        launchUrlStr(u.directDownloadUrl);
+                      },
+              ),
+              if (downloading) ...[
+                const SizedBox(height: 10),
+                LinearProgressIndicator(
+                  value: downloadProgress,
+                  color: SK.candle,
+                  backgroundColor: SK.glassBorder,
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  downloadProgress == null || downloadProgress == 0
+                      ? 'جارٍ تنزيل التحديث داخل أوبة…'
+                      : 'جارٍ تنزيل التحديث · ${(downloadProgress! * 100).round()}٪',
+                  textAlign: TextAlign.center,
+                  style: SK.t(11.5, c: SK.text2),
+                ),
+              ],
+              if (downloadStatus != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  downloadStatus!,
+                  textAlign: TextAlign.center,
+                  style: SK.t(11.5, c: SK.text2, h: 1.5),
+                ),
+              ],
+              const SizedBox(height: 10),
+              GlassButton(
+                L10n.tr(
+                  'فتح صفحة الإصدار الكاملة (الموبايل والساعة والأيفون)',
+                  'View All Platform Downloads on GitHub',
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  launchUrlStr(u.url);
+                },
               ),
             ],
           ),
-          if (u.notes.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: Glass(
-                radius: 18,
-                padding: const EdgeInsets.all(14),
-                child: SingleChildScrollView(
-                  child: Text(u.notes, style: SK.t(13, c: SK.text2, h: 1.6)),
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          PearlButton(
-            Platform.isIOS
-                ? L10n.tr(
-                    'تحميل نسخة الأيفون (IPA) مباشرةً',
-                    'Download iOS IPA Directly',
-                  )
-                : L10n.tr(
-                    'تحميل التحديث للموبايل (APK) مباشرةً',
-                    'Download Android APK Directly',
-                  ),
-            onTap: () {
-              Navigator.pop(ctx);
-              launchUrlStr(u.directDownloadUrl);
-            },
-          ),
-          const SizedBox(height: 10),
-          GlassButton(
-            L10n.tr(
-              'فتح صفحة الإصدار الكاملة (الموبايل والساعة والأيفون)',
-              'View All Platform Downloads on GitHub',
-            ),
-            onTap: () {
-              Navigator.pop(ctx);
-              launchUrlStr(u.url);
-            },
-          ),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
 }

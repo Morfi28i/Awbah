@@ -3,9 +3,16 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Sakina 1.0 Brand Mark: Emerald Sanctuary Arch + Rising Desert Gold Orb + subtle 8-point star crown.
-class SakinaMark extends StatelessWidget {
-  const SakinaMark({super.key, this.size = 120, this.draw = 1, this.rise = 1, this.glow = 1, this.tile = false});
+/// Awbah brand mark: a quiet arch, rising orb, and sage threshold line.
+class AwbahMark extends StatelessWidget {
+  const AwbahMark({
+    super.key,
+    this.size = 120,
+    this.draw = 1,
+    this.rise = 1,
+    this.glow = 1,
+    this.tile = false,
+  });
   final double size;
   final double draw;
   final double rise;
@@ -14,8 +21,16 @@ class SakinaMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(size: Size.square(size), painter: MarkPainter(draw.clamp(0, 1), rise.clamp(0, 1), glow.clamp(0, 1), tile)),
-      );
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: MarkPainter(
+        draw.clamp(0, 1),
+        rise.clamp(0, 1),
+        glow.clamp(0, 1),
+        tile,
+      ),
+    ),
+  );
 }
 
 class MarkPainter extends CustomPainter {
@@ -28,8 +43,22 @@ class MarkPainter extends CustomPainter {
     return Path()
       ..moveTo(p(.24, .80).dx, p(.24, .80).dy)
       ..lineTo(p(.24, .48).dx, p(.24, .48).dy)
-      ..cubicTo(p(.24, .30).dx, p(.24, .30).dy, p(.38, .22).dx, p(.38, .22).dy, p(.5, .15).dx, p(.5, .15).dy)
-      ..cubicTo(p(.62, .22).dx, p(.62, .22).dy, p(.76, .30).dx, p(.76, .30).dy, p(.76, .48).dx, p(.76, .48).dy)
+      ..cubicTo(
+        p(.24, .30).dx,
+        p(.24, .30).dy,
+        p(.38, .22).dx,
+        p(.38, .22).dy,
+        p(.5, .15).dx,
+        p(.5, .15).dy,
+      )
+      ..cubicTo(
+        p(.62, .22).dx,
+        p(.62, .22).dy,
+        p(.76, .30).dx,
+        p(.76, .30).dy,
+        p(.76, .48).dx,
+        p(.76, .48).dy,
+      )
       ..lineTo(p(.76, .80).dx, p(.76, .80).dy);
   }
 
@@ -37,7 +66,10 @@ class MarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size s) {
     final w = s.width;
     if (tile) {
-      final r = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(w * 0.24));
+      final r = RRect.fromRectAndRadius(
+        Offset.zero & s,
+        Radius.circular(w * 0.24),
+      );
       canvas.drawRRect(
         r,
         Paint()
@@ -66,16 +98,25 @@ class MarkPainter extends CustomPainter {
         Offset(cx, cy),
         orbR * 3.4,
         Paint()
-          ..shader = RadialGradient(
-            colors: [const Color(0xFF819595).withValues(alpha: 0.54 * glow), const Color(0xFF696773).withValues(alpha: 0.22 * glow), Colors.transparent],
-            stops: const [0, .45, 1],
-          ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: orbR * 3.4)),
+          ..shader =
+              RadialGradient(
+                colors: [
+                  const Color(0xFF819595).withValues(alpha: 0.54 * glow),
+                  const Color(0xFF696773).withValues(alpha: 0.22 * glow),
+                  Colors.transparent,
+                ],
+                stops: const [0, .45, 1],
+              ).createShader(
+                Rect.fromCircle(center: Offset(cx, cy), radius: orbR * 3.4),
+              ),
       );
     }
 
     // Rising luminous orb clipped inside the mihrab arch
     canvas.save();
-    canvas.clipRect(Rect.fromLTRB(w * .24 + stroke / 2, 0, w * .76 - stroke / 2, w * .80));
+    canvas.clipRect(
+      Rect.fromLTRB(w * .24 + stroke / 2, 0, w * .76 - stroke / 2, w * .80),
+    );
     canvas.drawCircle(
       Offset(cx, cy),
       orbR,
@@ -95,7 +136,16 @@ class MarkPainter extends CustomPainter {
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..shader = ui.Gradient.linear(Offset(0, w * .15), Offset(0, w * .82), [const Color(0xFFF2F5F5), const Color(0xFF819595), const Color(0xFF696773)], [0, 0.55, 1]);
+      ..shader = ui.Gradient.linear(
+        Offset(0, w * .15),
+        Offset(0, w * .82),
+        [
+          const Color(0xFFF2F5F5),
+          const Color(0xFF819595),
+          const Color(0xFF696773),
+        ],
+        [0, 0.55, 1],
+      );
     if (draw >= 1) {
       canvas.drawPath(path, paint);
     } else if (draw > 0) {
@@ -120,7 +170,8 @@ class MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(MarkPainter o) => o.draw != draw || o.rise != rise || o.glow != glow || o.tile != tile;
+  bool shouldRepaint(MarkPainter o) =>
+      o.draw != draw || o.rise != rise || o.glow != glow || o.tile != tile;
 }
 
 /// Expressive Awbah (`أَوْبَة`) brand lockup: Andalusian mihrab arch + rising luminous orb + calligraphic Arabic wordmark.
@@ -147,7 +198,7 @@ class AwbahWordmark extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SakinaMark(size: markSize, draw: draw, rise: rise, glow: glow),
+        AwbahMark(size: markSize, draw: draw, rise: rise, glow: glow),
         const SizedBox(height: 6),
         ShaderMask(
           blendMode: BlendMode.srcIn,

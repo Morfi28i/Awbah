@@ -88,6 +88,24 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sakina/files").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    // Install an APK downloaded inside Awbah. Android still asks the user to confirm installation.
+                    "installApk" -> {
+                        val apk = File(call.argument<String>("path") ?: "")
+                        if (!apk.isFile || !apk.name.endsWith(".apk", ignoreCase = true)) {
+                            result.error("INVALID_APK", "Downloaded update APK was not found.", null)
+                        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+                            !packageManager.canRequestPackageInstalls()) {
+                            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                            result.success(false)
+                        } else {
+                            val uri = FileProvider.getUriForFile(this, "$packageName.sounds", apk)
+                            val install = Intent(Intent.ACTION_VIEW)
+                                .setDataAndType(uri, "application/vnd.android.package-archive")
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(install)
+                            result.success(true)
+                        }
+                    }
                     // content:// URI for a sound file in app storage, readable by the system's notification player
                     "soundUri" -> {
                         val f = File(call.argument<String>("path")!!)

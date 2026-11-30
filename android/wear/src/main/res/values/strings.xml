@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Awbah</string>
+    <string name="tile_label">Next prayer</string>
+    <string name="complication_label">Awbah · Next prayer</string>
+</resources>

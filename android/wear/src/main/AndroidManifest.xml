@@ -58,7 +58,7 @@
         </service>
 
         <service android:name=".NextPrayerComplication" android:exported="true" android:label="@string/complication_label"
-            android:icon="@drawable/ic_stat_sakina"
+            android:icon="@drawable/ic_stat_awbah"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />

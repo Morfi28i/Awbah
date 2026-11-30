@@ -23,7 +23,17 @@ const adhanGroupNames = {
 /// One downloadable adhan in the online catalog.
 class RemoteAdhan {
   // ignore: prefer_initializing_formals
-  const RemoteAdhan(this.id, this.title, this.origin, this.url, {this.fajr = false, this.group = AdhanGroup.more, this.duration = '', String? muezzin}) : _muezzin = muezzin;
+  const RemoteAdhan(
+    this.id,
+    this.title,
+    this.origin,
+    this.url, {
+    this.fajr = false,
+    this.group = AdhanGroup.more,
+    this.duration = '',
+    String? muezzin,
+    this.youtubeUrl,
+  }) : _muezzin = muezzin;
   final String id;
   final String title;
   final String origin;
@@ -31,6 +41,7 @@ class RemoteAdhan {
   final bool fajr;
   final AdhanGroup group;
   final String duration; // m:ss, for display
+  final String? youtubeUrl;
   final String? _muezzin;
   String get muezzin => _muezzin ?? title;
 }
@@ -41,20 +52,69 @@ const _al = 'https://cdn.aladhan.com/audio/adhans/';
 /// Sources chosen by the owner: praytimes.org, aladhan.com, prayertime.live (personal use).
 /// The big prayertime.live library (~230 recordings, 160+ muezzins) is generated into adhan_catalog.dart.
 const adhanCatalog = [
-  RemoteAdhan('dl_alafasy_dubai', 'مشاري راشد العفاسي · دبي', 'الكويت', '${_al}a4.mp3', group: AdhanGroup.famous, muezzin: 'مشاري راشد العفاسي'),
-  RemoteAdhan('dl_alafasy_2', 'مشاري راشد العفاسي · ٤', 'الكويت', '${_al}a7.mp3', group: AdhanGroup.famous, muezzin: 'مشاري راشد العفاسي'),
-  RemoteAdhan('dl_ozcan', 'حافظ مصطفى أوزجان', 'تركيا', '${_al}a2.mp3', group: AdhanGroup.famous),
-  RemoteAdhan('dl_naghshbandi', 'سيد النقشبندي · ٣', 'مصر', '${_pt}Naghshbandi.mp3', group: AdhanGroup.famous, muezzin: 'سيد النقشبندي'),
-  RemoteAdhan('dl_yusufislam', 'يوسف إسلام', 'بريطانيا', '${_pt}Yusuf-Islam.mp3', group: AdhanGroup.famous),
-  RemoteAdhan('dl_halab', 'أذان حلب', 'سوريا', '${_pt}Adhan-Halab.mp3', group: AdhanGroup.country),
+  RemoteAdhan(
+    'dl_alafasy_dubai',
+    'مشاري راشد العفاسي · دبي',
+    'الكويت',
+    '${_al}a4.mp3',
+    group: AdhanGroup.famous,
+    muezzin: 'مشاري راشد العفاسي',
+  ),
+  RemoteAdhan(
+    'dl_alafasy_2',
+    'مشاري راشد العفاسي · ٤',
+    'الكويت',
+    '${_al}a7.mp3',
+    group: AdhanGroup.famous,
+    muezzin: 'مشاري راشد العفاسي',
+  ),
+  RemoteAdhan(
+    'dl_ozcan',
+    'حافظ مصطفى أوزجان',
+    'تركيا',
+    '${_al}a2.mp3',
+    group: AdhanGroup.famous,
+  ),
+  RemoteAdhan(
+    'dl_naghshbandi',
+    'سيد النقشبندي · ٣',
+    'مصر',
+    '${_pt}Naghshbandi.mp3',
+    group: AdhanGroup.famous,
+    muezzin: 'سيد النقشبندي',
+  ),
+  RemoteAdhan(
+    'dl_yusufislam',
+    'يوسف إسلام',
+    'بريطانيا',
+    '${_pt}Yusuf-Islam.mp3',
+    group: AdhanGroup.famous,
+  ),
+  RemoteAdhan(
+    'dl_halab',
+    'أذان حلب',
+    'سوريا',
+    '${_pt}Adhan-Halab.mp3',
+    group: AdhanGroup.country,
+  ),
   RemoteAdhan('dl_hussaini', 'الحسيني', 'مصر', '${_pt}Al-Hussaini.mp3'),
   RemoteAdhan('dl_hafez', 'حافظ', 'مصر', '${_pt}Hafez.mp3'),
   RemoteAdhan('dl_saber', 'صابر', 'مصر', '${_pt}Saber.mp3'),
-  RemoteAdhan('dl_abdulghaffar', 'عبد الغفار', 'مصر', '${_pt}Abdul-Ghaffar.mp3'),
+  RemoteAdhan(
+    'dl_abdulghaffar',
+    'عبد الغفار',
+    'مصر',
+    '${_pt}Abdul-Ghaffar.mp3',
+  ),
   RemoteAdhan('dl_abdulhakam', 'عبد الحكم', 'مصر', '${_pt}Abdul-Hakam.mp3'),
   RemoteAdhan('dl_bakirbash', 'بكر باش', 'تركيا', '${_pt}Bakir-Bash.mp3'),
   RemoteAdhan('dl_hafizmurad', 'حافظ مراد', 'تركيا', '${_pt}Hafiz-Murad.mp3'),
-  RemoteAdhan('dl_sharifdoman', 'شريف دومان', 'تركيا', '${_pt}Sharif-Doman.mp3'),
+  RemoteAdhan(
+    'dl_sharifdoman',
+    'شريف دومان',
+    'تركيا',
+    '${_pt}Sharif-Doman.mp3',
+  ),
   ..._plCatalog,
 ];
 
@@ -66,103 +126,749 @@ RemoteAdhan? remoteAdhanById(String id) {
 }
 
 class Reciter {
-  const Reciter(this.id, this.name, this.server, this.everyAyah, {this.origin = '', this.surahs = const []});
+  const Reciter(
+    this.id,
+    this.name,
+    this.server,
+    this.everyAyah, {
+    this.origin = '',
+    this.surahs = const [],
+  });
   final String id;
   final String name;
-  final String server; // mp3quran / CDN: <server>/<001>.mp3, or direct .mp3 stream URL
-  final String everyAyah; // everyayah.com folder, for single ayat ('' when surah-only)
+  final String
+  server; // mp3quran / CDN: <server>/<001>.mp3, or direct .mp3 stream URL
+  final String
+  everyAyah; // everyayah.com folder, for single ayat ('' when surah-only)
   final String origin;
-  final List<int> surahs; // available surah numbers when partial (empty = all 114)
+  final List<int>
+  surahs; // available surah numbers when partial (empty = all 114)
 
   bool get hasEveryAyah => everyAyah.isNotEmpty;
-  int resolveSurah(int s) => surahs.isEmpty || surahs.contains(s) ? s : surahs.first;
+  int resolveSurah(int s) =>
+      surahs.isEmpty || surahs.contains(s) ? s : surahs.first;
 }
 
 const _islamSobhiSurahs = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
-  38, 41, 42, 43, 44, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75,
-  76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107,
-  108, 109, 110, 111, 112, 113, 114,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  38,
+  41,
+  42,
+  43,
+  44,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  66,
+  67,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76,
+  77,
+  78,
+  79,
+  80,
+  81,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  94,
+  95,
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
 ];
 
 const _umairShamimSurahs = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 17, 19, 20, 22, 24, 25, 26, 27, 33, 36, 37, 38, 39, 40, 47, 48, 49, 50, 51, 52, 55, 56,
-  57, 66, 67, 69, 82, 85, 87, 91, 95, 99, 109, 112,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  12,
+  14,
+  15,
+  16,
+  17,
+  19,
+  20,
+  22,
+  24,
+  25,
+  26,
+  27,
+  33,
+  36,
+  37,
+  38,
+  39,
+  40,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  55,
+  56,
+  57,
+  66,
+  67,
+  69,
+  82,
+  85,
+  87,
+  91,
+  95,
+  99,
+  109,
+  112,
 ];
 
 const _hazzaBalushiSurahs = [
-  1, 6, 8, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 25, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 50, 51,
-  52, 53, 54, 55, 56, 57, 61, 63, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92,
-  93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114,
+  1,
+  6,
+  8,
+  12,
+  13,
+  14,
+  15,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  25,
+  29,
+  30,
+  31,
+  32,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  61,
+  63,
+  67,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76,
+  77,
+  78,
+  79,
+  80,
+  81,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  94,
+  95,
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
 ];
 
 const _baselMoanesSurahs = [
-  1, 2, 4, 7, 8, 9, 11, 14, 15, 16, 18, 20, 22, 23, 25, 28, 29, 30, 31, 34, 35, 37, 42, 43, 44, 46, 47, 50, 52, 53, 54, 55, 56, 57, 59, 60,
-  61, 62, 63, 64, 67, 68, 69, 73, 74, 75, 77, 78, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 99, 103, 106, 107, 109, 112, 113, 114,
+  1,
+  2,
+  4,
+  7,
+  8,
+  9,
+  11,
+  14,
+  15,
+  16,
+  18,
+  20,
+  22,
+  23,
+  25,
+  28,
+  29,
+  30,
+  31,
+  34,
+  35,
+  37,
+  42,
+  43,
+  44,
+  46,
+  47,
+  50,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  67,
+  68,
+  69,
+  73,
+  74,
+  75,
+  77,
+  78,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  99,
+  103,
+  106,
+  107,
+  109,
+  112,
+  113,
+  114,
 ];
 
 /// 53 renowned & beloved reciters (default ordered by popularity) — every audio endpoint verified HTTP 200/206.
 const reciters = [
-  Reciter('mishary-alafasy/r1', 'مشاري راشد العفاسي', 'https://server8.mp3quran.net/afs/', 'Alafasy_128kbps', origin: 'الكويت'),
-  Reciter('islam-sobhi/r1', 'إسلام صبحي', 'https://cdn.mp3quran.net/audio/islam-sobhi/r1/', '', origin: 'مصر', surahs: _islamSobhiSurahs),
-  Reciter('ahmed-neana/r1', 'أحمد نعينع', 'https://server11.mp3quran.net/ahmad_nu/', 'Ahmed_Neana_128kbps', origin: 'مصر'),
-  Reciter('umair-shamim/r1', 'عمير شميم', 'https://archive.org/download/amir-shamim/', '', origin: 'الهند', surahs: _umairShamimSurahs),
-  Reciter('anas-emadi/r1', 'أنس عمادي', 'https://cdn.mp3quran.net/audio/anas-emadi/r1/', '', origin: 'البحرين'),
-  Reciter('bandar-baleela/r1', 'بندر بليلة', 'https://cdn.mp3quran.net/audio/bandar-baleela/r1/', '', origin: 'السعودية'),
-  Reciter('faisal-hajri/r1', 'فيصل الهاجري', 'https://cdn.mp3quran.net/audio/faisal-hajri/r1/', '', origin: 'الكويت'),
-  Reciter('abdulrahman-majed/r1', 'عبدالرحمن الماجد', 'https://cdn.mp3quran.net/audio/abdulrahman-majed/r1/', '', origin: 'السعودية'),
-  Reciter('hazza-balushi/r1', 'هزاع البلوشي', 'https://cdn.mp3quran.net/audio/hazza-balushi/r1/', '', origin: 'عُمان', surahs: _hazzaBalushiSurahs),
-  Reciter('basel-moanes/r1', 'باسل مؤنس', 'https://archive.org/download/basil-mounes/', '', origin: 'مصر', surahs: _baselMoanesSurahs),
-  Reciter('haitham-dukhain/r1', 'هيثم الدخين', 'https://cdn.mp3quran.net/audio/haitham-dukhain/r1/', '', origin: 'السعودية'),
-  Reciter('ahmed-obaid/r1', 'أحمد العبيد', 'https://media.way2quran.com/ahmed-mohammed-al-abaid/hafs-an-asim/', '', origin: 'السعودية'),
-  Reciter('osama-kharma/r1', 'أسامة خرمة', 'https://d3ctxlq1ktw2nl.cloudfront.net/staging/2026-9-5/433401194-44100-2-a9e30d444ec48.mp3', '', origin: 'فلسطين', surahs: [7]),
-  Reciter('abdullah-qarafi/r1', 'عبدالله القرافي', 'https://cdn.mp3quran.net/audio/abdullah-qarafi/r1/', '', origin: 'السعودية'),
-  Reciter('mohamed-obada/r1', 'محمد عبادة', 'https://media.way2quran.com/muhammad-abadh/hafs-an-asim/', '', origin: 'مصر'),
-  Reciter('muhammad-luhaidan/r1', 'محمد اللحيدان', 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/', '', origin: 'السعودية'),
-  Reciter('badr-turki/r1', 'بدر التركي', 'https://cdn.mp3quran.net/audio/badr-turki/r1/', '', origin: 'السعودية'),
-  Reciter('abdulbasit-abdulsamad/r3', 'عبد الباسط عبد الصمد · مرتل', 'https://server7.mp3quran.net/basit/', 'Abdul_Basit_Murattal_192kbps', origin: 'مصر'),
-  Reciter('abdulbasit-abdulsamad/r1', 'عبد الباسط عبد الصمد · مجوّد', 'https://server7.mp3quran.net/basit/Almusshaf-Al-Mojawwad/', 'Abdul_Basit_Mujawwad_128kbps', origin: 'مصر'),
-  Reciter('muhammad-minshawi/r1', 'محمد صديق المنشاوي · مرتل', 'https://server10.mp3quran.net/minsh/', 'Minshawy_Murattal_128kbps', origin: 'مصر'),
-  Reciter('muhammad-minshawi/r2', 'محمد صديق المنشاوي · مجوّد', 'https://server10.mp3quran.net/minsh/Almusshaf-Al-Mojawwad/', 'Minshawy_Mujawwad_192kbps', origin: 'مصر'),
-  Reciter('mahmoud-husary/r1', 'محمود خليل الحصري · مرتل', 'https://server13.mp3quran.net/husr/', 'Husary_128kbps', origin: 'مصر'),
-  Reciter('mahmoud-husary/mujawwad', 'محمود خليل الحصري · مجوّد', 'https://server13.mp3quran.net/husr/Almusshaf-Al-Mojawwad/', 'Husary_128kbps_Mujawwad', origin: 'مصر'),
-  Reciter('maher-muaiqly/r1', 'ماهر المعيقلي', 'https://server12.mp3quran.net/maher/', 'MaherAlMuaiqly128kbps', origin: 'السعودية'),
-  Reciter('abdulrahman-sudais/r1', 'عبد الرحمن السديس', 'https://server11.mp3quran.net/sds/', 'Abdurrahmaan_As-Sudais_192kbps', origin: 'السعودية'),
-  Reciter('saud-shuraim/r1', 'سعود الشريم', 'https://server7.mp3quran.net/shur/', 'Saood_ash-Shuraym_128kbps', origin: 'السعودية'),
-  Reciter('yasser-dosari/r1', 'ياسر الدوسري', 'https://server11.mp3quran.net/yasser/', 'Yasser_Ad-Dussary_128kbps', origin: 'السعودية'),
-  Reciter('nasser-qatami/r1', 'ناصر القطامي', 'https://server6.mp3quran.net/qtm/', 'Nasser_Alqatami_128kbps', origin: 'السعودية'),
-  Reciter('saad-ghamdi/r1', 'سعد الغامدي', 'https://server7.mp3quran.net/s_gmd/', 'Ghamadi_40kbps', origin: 'السعودية'),
-  Reciter('mahmoud-banna/r1', 'محمود علي البنا · مرتل', 'https://server8.mp3quran.net/bna/', 'mahmoud_ali_al_banna_32kbps', origin: 'مصر'),
-  Reciter('muhammad-tablawi/r1', 'محمد محمود الطبلاوي · مرتل', 'https://server12.mp3quran.net/tblawi/', 'Mohammad_al_Tablaway_128kbps', origin: 'مصر'),
-  Reciter('muhammad-tablawi/r2', 'محمد محمود الطبلاوي · مجوّد', 'https://server12.mp3quran.net/tblawi/', 'Mohammad_al_Tablaway_64kbps', origin: 'مصر'),
-  Reciter('ahmed-ajmy/r1', 'أحمد بن علي العجمي', 'https://server10.mp3quran.net/ajm/', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', origin: 'السعودية'),
-  Reciter('abu-bakr-shatri/r1', 'أبو بكر الشاطري', 'https://server11.mp3quran.net/shatri/', 'Abu_Bakr_Ash-Shaatree_128kbps', origin: 'السعودية'),
-  Reciter('fares-abbad/r1', 'فارس عباد', 'https://server8.mp3quran.net/frs_a/', 'Fares_Abbad_64kbps', origin: 'اليمن'),
-  Reciter('ali-hudhaifi/r1', 'علي الحذيفي', 'https://server9.mp3quran.net/hthfi/', 'Hudhaify_128kbps', origin: 'السعودية'),
-  Reciter('ali-jaber/r1', 'علي جابر', 'https://server11.mp3quran.net/a_jbr/', 'Ali_Jaber_64kbps', origin: 'السعودية'),
-  Reciter('muhammad-ayyub/r1', 'محمد أيوب', 'https://server8.mp3quran.net/ayyub/', 'Muhammad_Ayyoub_128kbps', origin: 'السعودية'),
-  Reciter('muhammad-jibreel/r1', 'محمد جبريل', 'https://server8.mp3quran.net/jbrl/', 'Muhammad_Jibreel_128kbps', origin: 'مصر'),
-  Reciter('hani-rifai/r1', 'هاني الرفاعي', 'https://server8.mp3quran.net/hani/', 'Hani_Rifai_192kbps', origin: 'السعودية'),
-  Reciter('abdullah-juhany/r1', 'عبد الله عواد الجهني', 'https://server13.mp3quran.net/jhn/', 'Abdullaah_3awwaad_Al-Juhaynee_128kbps', origin: 'السعودية'),
-  Reciter('abdullah-basfar/r1', 'عبد الله بصفر', 'https://server6.mp3quran.net/bsfr/', 'Abdullah_Basfar_192kbps', origin: 'السعودية'),
-  Reciter('abdullah-matroud/r1', 'عبد الله المطرود', 'https://server8.mp3quran.net/mtrod/', 'Abdullah_Matroud_128kbps', origin: 'السعودية'),
-  Reciter('abdulmuhsin-qasim/r1', 'عبد المحسن القاسم', 'https://server8.mp3quran.net/qasm/', 'Muhsin_Al_Qasim_192kbps', origin: 'السعودية'),
-  Reciter('salah-bukhatir/r1', 'صلاح بو خاطر', 'https://server8.mp3quran.net/bu_khtr/', 'Salaah_AbdulRahman_Bukhatir_128kbps', origin: 'الإمارات'),
-  Reciter('salah-budair/r1', 'صلاح البدير', 'https://server6.mp3quran.net/s_bud/', 'Salah_Al_Budair_128kbps', origin: 'السعودية'),
-  Reciter('khalid-qahtani/r1', 'خالد القحطاني', 'https://server10.mp3quran.net/qht/', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps', origin: 'السعودية'),
-  Reciter('ibrahim-akhdar/r1', 'إبراهيم الأخضر', 'https://server6.mp3quran.net/akdr/', 'Ibrahim_Akhdar_32kbps', origin: 'السعودية'),
-  Reciter('khalifa-tunaiji/r1', 'خليفة الطنيجي', 'https://server12.mp3quran.net/tnjy/', 'khalefa_al_tunaiji_64kbps', origin: 'الإمارات'),
-  Reciter('ayman-suwaid/r1', 'أيمن رشدي سويد', 'https://server6.mp3quran.net/ayman/', 'Ayman_Sowaid_64kbps', origin: 'سوريا'),
-  Reciter('yasser-salama/r1', 'ياسر سلامة', 'https://server12.mp3quran.net/salamah/', 'Yaser_Salamah_128kbps', origin: 'مصر'),
-  Reciter('akram-alaqimy/r1', 'أكرم العلاقمي', 'https://server9.mp3quran.net/akrm/', 'Akram_AlAlaqimy_128kbps', origin: 'مصر'),
-  Reciter('sahl-yassin/r1', 'سهل ياسين', 'https://server6.mp3quran.net/shl/', 'Sahl_Yassin_128kbps', origin: 'السعودية'),
+  Reciter(
+    'mishary-alafasy/r1',
+    'مشاري راشد العفاسي',
+    'https://server8.mp3quran.net/afs/',
+    'Alafasy_128kbps',
+    origin: 'الكويت',
+  ),
+  Reciter(
+    'islam-sobhi/r1',
+    'إسلام صبحي',
+    'https://cdn.mp3quran.net/audio/islam-sobhi/r1/',
+    '',
+    origin: 'مصر',
+    surahs: _islamSobhiSurahs,
+  ),
+  Reciter(
+    'ahmed-neana/r1',
+    'أحمد نعينع',
+    'https://server11.mp3quran.net/ahmad_nu/',
+    'Ahmed_Neana_128kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'umair-shamim/r1',
+    'عمير شميم',
+    'https://archive.org/download/amir-shamim/',
+    '',
+    origin: 'الهند',
+    surahs: _umairShamimSurahs,
+  ),
+  Reciter(
+    'anas-emadi/r1',
+    'أنس عمادي',
+    'https://cdn.mp3quran.net/audio/anas-emadi/r1/',
+    '',
+    origin: 'البحرين',
+  ),
+  Reciter(
+    'bandar-baleela/r1',
+    'بندر بليلة',
+    'https://cdn.mp3quran.net/audio/bandar-baleela/r1/',
+    '',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'faisal-hajri/r1',
+    'فيصل الهاجري',
+    'https://cdn.mp3quran.net/audio/faisal-hajri/r1/',
+    '',
+    origin: 'الكويت',
+  ),
+  Reciter(
+    'abdulrahman-majed/r1',
+    'عبدالرحمن الماجد',
+    'https://cdn.mp3quran.net/audio/abdulrahman-majed/r1/',
+    '',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'hazza-balushi/r1',
+    'هزاع البلوشي',
+    'https://cdn.mp3quran.net/audio/hazza-balushi/r1/',
+    '',
+    origin: 'عُمان',
+    surahs: _hazzaBalushiSurahs,
+  ),
+  Reciter(
+    'basel-moanes/r1',
+    'باسل مؤنس',
+    'https://archive.org/download/basil-mounes/',
+    '',
+    origin: 'مصر',
+    surahs: _baselMoanesSurahs,
+  ),
+  Reciter(
+    'haitham-dukhain/r1',
+    'هيثم الدخين',
+    'https://cdn.mp3quran.net/audio/haitham-dukhain/r1/',
+    '',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'ahmed-obaid/r1',
+    'أحمد العبيد',
+    'https://media.way2quran.com/ahmed-mohammed-al-abaid/hafs-an-asim/',
+    '',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'osama-kharma/r1',
+    'أسامة خرمة',
+    'https://d3ctxlq1ktw2nl.cloudfront.net/staging/2026-9-5/433401194-44100-2-a9e30d444ec48.mp3',
+    '',
+    origin: 'فلسطين',
+    surahs: [7],
+  ),
+  Reciter(
+    'abdullah-qarafi/r1',
+    'عبدالله القرافي',
+    'https://cdn.mp3quran.net/audio/abdullah-qarafi/r1/',
+    '',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'mohamed-obada/r1',
+    'محمد عبادة',
+    'https://media.way2quran.com/muhammad-abadh/hafs-an-asim/',
+    '',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'muhammad-luhaidan/r1',
+    'محمد اللحيدان',
+    'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/',
+    '',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'badr-turki/r1',
+    'بدر التركي',
+    'https://cdn.mp3quran.net/audio/badr-turki/r1/',
+    '',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'abdulbasit-abdulsamad/r3',
+    'عبد الباسط عبد الصمد · مرتل',
+    'https://server7.mp3quran.net/basit/',
+    'Abdul_Basit_Murattal_192kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'abdulbasit-abdulsamad/r1',
+    'عبد الباسط عبد الصمد · مجوّد',
+    'https://server7.mp3quran.net/basit/Almusshaf-Al-Mojawwad/',
+    'Abdul_Basit_Mujawwad_128kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'muhammad-minshawi/r1',
+    'محمد صديق المنشاوي · مرتل',
+    'https://server10.mp3quran.net/minsh/',
+    'Minshawy_Murattal_128kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'muhammad-minshawi/r2',
+    'محمد صديق المنشاوي · مجوّد',
+    'https://server10.mp3quran.net/minsh/Almusshaf-Al-Mojawwad/',
+    'Minshawy_Mujawwad_192kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'mahmoud-husary/r1',
+    'محمود خليل الحصري · مرتل',
+    'https://server13.mp3quran.net/husr/',
+    'Husary_128kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'mahmoud-husary/mujawwad',
+    'محمود خليل الحصري · مجوّد',
+    'https://server13.mp3quran.net/husr/Almusshaf-Al-Mojawwad/',
+    'Husary_128kbps_Mujawwad',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'maher-muaiqly/r1',
+    'ماهر المعيقلي',
+    'https://server12.mp3quran.net/maher/',
+    'MaherAlMuaiqly128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'abdulrahman-sudais/r1',
+    'عبد الرحمن السديس',
+    'https://server11.mp3quran.net/sds/',
+    'Abdurrahmaan_As-Sudais_192kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'saud-shuraim/r1',
+    'سعود الشريم',
+    'https://server7.mp3quran.net/shur/',
+    'Saood_ash-Shuraym_128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'yasser-dosari/r1',
+    'ياسر الدوسري',
+    'https://server11.mp3quran.net/yasser/',
+    'Yasser_Ad-Dussary_128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'nasser-qatami/r1',
+    'ناصر القطامي',
+    'https://server6.mp3quran.net/qtm/',
+    'Nasser_Alqatami_128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'saad-ghamdi/r1',
+    'سعد الغامدي',
+    'https://server7.mp3quran.net/s_gmd/',
+    'Ghamadi_40kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'mahmoud-banna/r1',
+    'محمود علي البنا · مرتل',
+    'https://server8.mp3quran.net/bna/',
+    'mahmoud_ali_al_banna_32kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'muhammad-tablawi/r1',
+    'محمد محمود الطبلاوي · مرتل',
+    'https://server12.mp3quran.net/tblawi/',
+    'Mohammad_al_Tablaway_128kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'muhammad-tablawi/r2',
+    'محمد محمود الطبلاوي · مجوّد',
+    'https://server12.mp3quran.net/tblawi/',
+    'Mohammad_al_Tablaway_64kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'ahmed-ajmy/r1',
+    'أحمد بن علي العجمي',
+    'https://server10.mp3quran.net/ajm/',
+    'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'abu-bakr-shatri/r1',
+    'أبو بكر الشاطري',
+    'https://server11.mp3quran.net/shatri/',
+    'Abu_Bakr_Ash-Shaatree_128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'fares-abbad/r1',
+    'فارس عباد',
+    'https://server8.mp3quran.net/frs_a/',
+    'Fares_Abbad_64kbps',
+    origin: 'اليمن',
+  ),
+  Reciter(
+    'ali-hudhaifi/r1',
+    'علي الحذيفي',
+    'https://server9.mp3quran.net/hthfi/',
+    'Hudhaify_128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'ali-jaber/r1',
+    'علي جابر',
+    'https://server11.mp3quran.net/a_jbr/',
+    'Ali_Jaber_64kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'muhammad-ayyub/r1',
+    'محمد أيوب',
+    'https://server8.mp3quran.net/ayyub/',
+    'Muhammad_Ayyoub_128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'muhammad-jibreel/r1',
+    'محمد جبريل',
+    'https://server8.mp3quran.net/jbrl/',
+    'Muhammad_Jibreel_128kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'hani-rifai/r1',
+    'هاني الرفاعي',
+    'https://server8.mp3quran.net/hani/',
+    'Hani_Rifai_192kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'abdullah-juhany/r1',
+    'عبد الله عواد الجهني',
+    'https://server13.mp3quran.net/jhn/',
+    'Abdullaah_3awwaad_Al-Juhaynee_128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'abdullah-basfar/r1',
+    'عبد الله بصفر',
+    'https://server6.mp3quran.net/bsfr/',
+    'Abdullah_Basfar_192kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'abdullah-matroud/r1',
+    'عبد الله المطرود',
+    'https://server8.mp3quran.net/mtrod/',
+    'Abdullah_Matroud_128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'abdulmuhsin-qasim/r1',
+    'عبد المحسن القاسم',
+    'https://server8.mp3quran.net/qasm/',
+    'Muhsin_Al_Qasim_192kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'salah-bukhatir/r1',
+    'صلاح بو خاطر',
+    'https://server8.mp3quran.net/bu_khtr/',
+    'Salaah_AbdulRahman_Bukhatir_128kbps',
+    origin: 'الإمارات',
+  ),
+  Reciter(
+    'salah-budair/r1',
+    'صلاح البدير',
+    'https://server6.mp3quran.net/s_bud/',
+    'Salah_Al_Budair_128kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'khalid-qahtani/r1',
+    'خالد القحطاني',
+    'https://server10.mp3quran.net/qht/',
+    'Khaalid_Abdullaah_al-Qahtaanee_192kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'ibrahim-akhdar/r1',
+    'إبراهيم الأخضر',
+    'https://server6.mp3quran.net/akdr/',
+    'Ibrahim_Akhdar_32kbps',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'khalifa-tunaiji/r1',
+    'خليفة الطنيجي',
+    'https://server12.mp3quran.net/tnjy/',
+    'khalefa_al_tunaiji_64kbps',
+    origin: 'الإمارات',
+  ),
+  Reciter(
+    'ayman-suwaid/r1',
+    'أيمن رشدي سويد',
+    'https://server6.mp3quran.net/ayman/',
+    'Ayman_Sowaid_64kbps',
+    origin: 'سوريا',
+  ),
+  Reciter(
+    'yasser-salama/r1',
+    'ياسر سلامة',
+    'https://server12.mp3quran.net/salamah/',
+    'Yaser_Salamah_128kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'akram-alaqimy/r1',
+    'أكرم العلاقمي',
+    'https://server9.mp3quran.net/akrm/',
+    'Akram_AlAlaqimy_128kbps',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'sahl-yassin/r1',
+    'سهل ياسين',
+    'https://server6.mp3quran.net/shl/',
+    'Sahl_Yassin_128kbps',
+    origin: 'السعودية',
+  ),
 ];
 
-Reciter reciterById(String id) => reciters.firstWhere((r) => r.id == id, orElse: () => reciters.first);
+Reciter reciterById(String id) =>
+    reciters.firstWhere((r) => r.id == id, orElse: () => reciters.first);
 String _p3(int n) => n.toString().padLeft(3, '0');
-String surahUrl(Reciter r, int n) => r.server.endsWith('.mp3') ? r.server : '${r.server}${_p3(r.resolveSurah(n))}.mp3';
-String ayahUrl(Reciter r, int s, int a) => r.everyAyah.isEmpty ? surahUrl(r, s) : 'https://everyayah.com/data/${r.everyAyah}/${_p3(s)}${_p3(a)}.mp3';
-String _reciteKey(Reciter r, int s, int a) => r.everyAyah.isEmpty ? 'surah_${r.id}_${r.resolveSurah(s)}' : 'ayah_${r.id}_${s}_$a';
+String surahUrl(Reciter r, int n) => r.server.endsWith('.mp3')
+    ? r.server
+    : '${r.server}${_p3(r.resolveSurah(n))}.mp3';
+String ayahUrl(Reciter r, int s, int a) => r.everyAyah.isEmpty
+    ? surahUrl(r, s)
+    : 'https://everyayah.com/data/${r.everyAyah}/${_p3(s)}${_p3(a)}.mp3';
+String _reciteKey(Reciter r, int s, int a) => r.everyAyah.isEmpty
+    ? 'surah_${r.id}_${r.resolveSurah(s)}'
+    : 'ayah_${r.id}_${s}_$a';
 
 /// Tracks in-flight first-listen downloads so any audio played once is saved locally forever without duplicate requests.
 class AudioCache {
@@ -171,7 +877,11 @@ class AudioCache {
 
   static bool isDownloading(String key) => _inflight.containsKey(key);
 
-  static Future<File?> ensureCached(String key, String url, {void Function(double)? onProgress}) {
+  static Future<File?> ensureCached(
+    String key,
+    String url, {
+    void Function(double)? onProgress,
+  }) {
     final existing = _inflight[key];
     if (existing != null) return existing;
     final fut = _run(key, url, onProgress: onProgress);
@@ -184,7 +894,11 @@ class AudioCache {
     return fut;
   }
 
-  static Future<File?> _run(String key, String url, {void Function(double)? onProgress}) async {
+  static Future<File?> _run(
+    String key,
+    String url, {
+    void Function(double)? onProgress,
+  }) async {
     final f = await localFile(key);
     if (await f.exists() && await f.length() > 256) {
       onProgress?.call(1.0);
@@ -266,7 +980,12 @@ class Recitation extends ChangeNotifier {
   bool get sleepOn => sleepAt != null || sleepEndOfSurah;
 
   /// Minutes left on the sleep timer (rounded up), or null.
-  int? get sleepMinutes => sleepAt == null ? null : (sleepAt!.difference(DateTime.now()).inSeconds / 60).ceil().clamp(0, 999);
+  int? get sleepMinutes => sleepAt == null
+      ? null
+      : (sleepAt!.difference(DateTime.now()).inSeconds / 60).ceil().clamp(
+          0,
+          999,
+        );
 
   void setSleep(Duration? d, {bool endOfSurah = false}) {
     _sleepT?.cancel();
@@ -337,10 +1056,15 @@ class Recitation extends ChangeNotifier {
     await _play();
   }
 
-  (int, int)? get current => index >= 0 && index < queue.length ? queue[index] : null;
+  (int, int)? get current =>
+      index >= 0 && index < queue.length ? queue[index] : null;
   bool get playing => current != null;
 
-  Future<void> start(List<(int, int)> ayat, String reciter, {int from = 0}) async {
+  Future<void> start(
+    List<(int, int)> ayat,
+    String reciter, {
+    int from = 0,
+  }) async {
     await Listen.stop();
     queue = ayat;
     reciterId = reciter;
@@ -434,12 +1158,18 @@ class Recitation extends ChangeNotifier {
   }
 
   /// Downloads every ayah (or the full surah MP3 for surah-only reciters) for offline listening.
-  static Future<bool> downloadSurah(String reciter, int surah, int count, void Function(double) progress) async {
+  static Future<bool> downloadSurah(
+    String reciter,
+    int surah,
+    int count,
+    void Function(double) progress,
+  ) async {
     final r = reciterById(reciter);
     if (!r.hasEveryAyah) {
       final key = _reciteKey(r, surah, 1);
       if (!await (await localFile(key)).exists()) {
-        if (await download(key, surahUrl(r, surah), progress: progress) == null) return false;
+        if (await download(key, surahUrl(r, surah), progress: progress) == null)
+          return false;
       }
       progress(1.0);
       return true;
@@ -466,15 +1196,24 @@ Future<Directory> _dir(String sub) async {
   return d;
 }
 
-Future<File> localFile(String key) async => File('${(await _dir('audio')).path}/${key.replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_')}.mp3');
+Future<File> localFile(String key) async => File(
+  '${(await _dir('audio')).path}/${key.replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_')}.mp3',
+);
 
 /// Downloads [url] atomically into the app's storage (.part -> .mp3); reports 0..1 progress.
-Future<File?> download(String key, String url, {void Function(double)? progress}) async {
+Future<File?> download(
+  String key,
+  String url, {
+  void Function(double)? progress,
+}) async {
   final f = await localFile(key);
   final part = File('${f.path}.${DateTime.now().microsecondsSinceEpoch}.part');
   final client = http.Client();
   try {
-    final req = await client.send(http.Request('GET', Uri.parse(url))..headers['User-Agent'] = 'Mozilla/5.0 Awbah/1.0.0');
+    final req = await client.send(
+      http.Request('GET', Uri.parse(url))
+        ..headers['User-Agent'] = 'Mozilla/5.0 Awbah/1.1.0',
+    );
     if (req.statusCode != 200 && req.statusCode != 206) return null;
     final total = req.contentLength ?? 0;
     final sink = part.openWrite();
@@ -550,17 +1289,38 @@ class HisnAudio {
   static Future<String?> urlFor(String chapterTitle) async {
     try {
       if (_doors == null) {
-        final r = await http.get(Uri.parse('https://www.hisnmuslim.com/api/ar/husn_ar.json'));
-        final j = jsonDecode(utf8.decode(r.bodyBytes).replaceFirst('﻿', '')) as Map<String, dynamic>;
-        _doors = [for (final d in (j.values.first as List)) (d['TITLE'] as String, (d['AUDIO_URL'] as String).replaceFirst('http://', 'https://'))];
+        final r = await http.get(
+          Uri.parse('https://www.hisnmuslim.com/api/ar/husn_ar.json'),
+        );
+        final j = jsonDecode(
+          utf8.decode(r.bodyBytes).replaceFirst('﻿', ''),
+        ) as Map<String, dynamic>;
+        _doors = [
+          for (final d in (j.values.first as List))
+            (
+              d['TITLE'] as String,
+              (d['AUDIO_URL'] as String).replaceFirst('http://', 'https://'),
+            ),
+        ];
       }
-      String norm(String s) => s.replaceAll(RegExp('[أإآ]'), 'ا').replaceAll('ة', 'ه').replaceAll('ى', 'ي');
-      final words = norm(chapterTitle).split(' ').where((w) => w.length > 2 && w != 'الاذكار' && w != 'اذكار' && w != 'دعاء').toList();
+      String norm(String s) => s
+          .replaceAll(RegExp('[أإآ]'), 'ا')
+          .replaceAll('ة', 'ه')
+          .replaceAll('ى', 'ي');
+      final words = norm(chapterTitle)
+          .split(' ')
+          .where(
+            (w) =>
+                w.length > 2 && w != 'الاذكار' && w != 'اذكار' && w != 'دعاء',
+          )
+          .toList();
       (String, String)? best;
       var score = 0;
       for (final d in _doors!) {
         final t = norm(d.$1);
-        final s = words.where((w) => t.contains(w.replaceFirst('ال', ''))).length;
+        final s = words
+            .where((w) => t.contains(w.replaceFirst('ال', '')))
+            .length;
         if (s > score) {
           score = s;
           best = d;

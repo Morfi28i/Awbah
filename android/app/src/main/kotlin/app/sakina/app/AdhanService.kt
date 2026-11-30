@@ -187,7 +187,7 @@ class AdhanReceiver : BroadcastReceiver() {
             nm.createNotificationChannel(c)
         }
         val open = PendingIntent.getActivity(ctx, 8998, Intent(ctx, MainActivity::class.java).putExtra(Adhan.EXTRA_ROUTE, "adhan:" + item.optString("prayer")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        nm.notify(AdhanService.NOTE_ID, Notification.Builder(ctx, id).setSmallIcon(R.drawable.ic_stat_sakina).setContentTitle(item.optString("title")).setContentText(item.optString("body")).setCategory(Notification.CATEGORY_ALARM).setContentIntent(open).setAutoCancel(true).build())
+        nm.notify(AdhanService.NOTE_ID, Notification.Builder(ctx, id).setSmallIcon(R.drawable.ic_stat_awbah).setContentTitle(item.optString("title")).setContentText(item.optString("body")).setCategory(Notification.CATEGORY_ALARM).setContentIntent(open).setAutoCancel(true).build())
     }
 }
 
@@ -272,7 +272,7 @@ class AdhanService : Service() {
         val stop = PendingIntent.getBroadcast(this, 8996, Intent(this, AdhanReceiver::class.java).setAction(Adhan.ACTION_STOP), flags)
         val prayed = PendingIntent.getBroadcast(this, 8995, Intent(this, AdhanReceiver::class.java).setAction(Adhan.ACTION_PRAYED).putExtra("prayer", prayer), flags)
         val b = Notification.Builder(this, ch)
-            .setSmallIcon(R.drawable.ic_stat_sakina)
+            .setSmallIcon(R.drawable.ic_stat_awbah)
             .setContentTitle(item.optString("title", "الأذان"))
             .setContentText(item.optString("body", ""))
             .setCategory(Notification.CATEGORY_ALARM)
