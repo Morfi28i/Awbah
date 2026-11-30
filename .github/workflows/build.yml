@@ -44,6 +44,15 @@ jobs:
           [ -f android/wear/src/main/res/font/uthman.otf ] || cp assets/fonts/ThmanyahSans-Regular.otf android/wear/src/main/res/font/uthman.otf
           rm -f android/app/src/main/res/raw/NOT_INCLUDED.md
 
+      - name: Restore shared Android update signing key
+        env:
+          ANDROID_SIGNING_KEY_BASE64: ${{ secrets.AWBAH_ANDROID_SIGNING_KEY_BASE64 }}
+        run: |
+          test -n "$ANDROID_SIGNING_KEY_BASE64" || { echo "Missing AWBAH_ANDROID_SIGNING_KEY_BASE64 repository secret" >&2; exit 1; }
+          mkdir -p keys
+          printf '%s' "$ANDROID_SIGNING_KEY_BASE64" | base64 --decode > keys/sakina-debug.keystore
+          chmod 600 keys/sakina-debug.keystore
+
       - name: Install dependencies & run static analysis
         run: |
           flutter pub get
@@ -134,18 +143,14 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Create or update GitHub Release without clobbering pre-uploaded assets
+      - name: Create or update GitHub Release with current build assets
         run: |
           TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" release-assets/* --title "أَوْبَة · Awbah $TAG" --generate-notes
           else
-            EXISTING=$(gh release view "$TAG" --json assets --jq '.assets[].name')
             for f in release-assets/*; do
-              bn=$(basename "$f")
-              if ! echo "$EXISTING" | grep -Fxq "$bn"; then
-                gh release upload "$TAG" "$f"
-              fi
+              gh release upload "$TAG" "$f" --clobber
             done
           fi
