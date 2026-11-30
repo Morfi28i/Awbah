@@ -59,7 +59,7 @@
 
 ## 🔄 2. تاسكات شغالين عليها حالياً (In Progress — Current Sprint)
 
-- [ ] **رفع التغييرات إلى `Morfi28i/Awbah` وإرفاق IPA مع ملفات APK في Release `v1.0.0`**. ملفات الإصدار تُبنى في GitHub Actions عند دفع tag؛ التحقق من الرفع ما زال مطلوباً.
+- [ ] **إرفاق IPA وملفات APK في Release `v1.0.0` من GitHub Actions عند نجاح البناء على `main`**؛ يلزم التحقق من اكتمال الـ workflow بعد الدفع.
 
 ---
 
