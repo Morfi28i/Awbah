@@ -1,0 +1,687 @@
+﻿import 'dart:ui';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'data/settings.dart';
+import 'widgets/motion.dart';
+
+/// Sakina 1.0 (0.9.4) Brand Redesign: **OLED Obsidian, Charcoal Slate & Misty Sage-Teal — iOS 26 Liquid Glass**
+/// Dark Palette: `#000000` (Pure Black) · `#363946` (Charcoal Slate) · `#696773` (Smoky Slate) · `#819595` (Misty Sage-Teal)
+/// Supports Dark, Light, and System (شبه الجهاز) modes seamlessly.
+class SK {
+  static bool _dark = true;
+  static bool get isDark => _dark;
+
+  /// Called at the root of `SakinaApp` whenever the active ThemeMode / platform brightness changes.
+  static void sync(Brightness b) => _dark = b == Brightness.dark;
+
+  // --- Core surface & ink palette (adaptive Dark / Light) ---
+  static Color get bg => _dark ? const Color(0xFF000000) : const Color(0xFFF3F5F5);
+  static Color get plum => _dark ? const Color(0xFF363946) : const Color(0xFFE5E9E9); // elevated Charcoal Slate surface
+  static Color get pearl => _dark ? const Color(0xFFF2F5F5) : const Color(0xFF181A20); // crisp primary text / foreground
+  static Color get ink => _dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF); // text on primary filled buttons
+  static Color get lilac => _dark ? const Color(0xFF819595) : const Color(0xFF435B5B); // Misty Sage-Teal accent
+  static Color get lilacSoft => _dark ? const Color(0xFFAEC0C0) : const Color(0xFF536E6E);
+  static Color get lilacDeep => _dark ? const Color(0xFF5C7070) : const Color(0xFF314545);
+  static Color get candle => _dark ? const Color(0xFF819595) : const Color(0xFF4F6666); // Misty Sage-Teal highlight
+  static Color get text2 => _dark ? const Color(0xD6E8EEEE) : const Color(0xCC262933);
+  static Color get text3 => _dark ? const Color(0xFF9C9AA6) : const Color(0xFF696773); // Smoky Slate subtext
+  static Color get sep => _dark ? const Color(0x3D696773) : const Color(0x26696773);
+
+  // Semantic helpers for Liquid Glass surfaces
+  static Color get sheetTop => _dark ? const Color(0xEB191B22) : const Color(0xF0F7F9F9);
+  static Color get sheetBottom => _dark ? const Color(0xFA000000) : const Color(0xFAEDF1F1);
+  static Color get sheetFill => _dark ? const Color(0xF5000000) : const Color(0xEEEDF1F1);
+  static Color get dockBg => _dark ? const Color(0xBD242630) : const Color(0xD9FFFFFF);
+  static Color get chipTint => _dark ? const Color(0x99363946) : const Color(0xCCFFFFFF);
+  static Color get glassTint => _dark ? const Color(0x52363946) : const Color(0xD4FFFFFF);
+  static Color get glassBorder => _dark ? const Color(0x59696773) : const Color(0x33696773);
+  static Color get track => _dark ? const Color(0x47696773) : const Color(0x29696773);
+  static Color get surfaceSoft => _dark ? const Color(0x42363946) : const Color(0x14363946);
+  static Color get subtleBorder => _dark ? const Color(0x66696773) : const Color(0x42696773);
+  static Color get danger => _dark ? const Color(0xFFFF8A8A) : const Color(0xFFC62828);
+
+  // Fonts
+  static const ui = 'ThmanyahSans';
+  static const dhikr = 'ThmanyahSans';
+  static const quran = 'Hafs';
+  static const uthman = 'UthmanTN';
+  static const kitab = 'Kitab';
+  static const qalam = 'Qalam';
+  static const naskh = 'Naskh';
+  static const amiri = 'AmiriQuran';
+  static const plex = 'Plex';
+
+  /// Authentic Mushaf editions selectable by the name of the Mushaf itself.
+  static const quranFonts = <(String id, String name, String sampleNote)>[
+    ('Hafs', 'مصحف المدينة النبوية', 'مجمع الملك فهد · الرسم العثماني لرواية حفص'),
+    ('AmiriQuran', 'المصحف الأميري (طبعة بولاق)', 'الطبعة الملكية المصرية الأصيلة بالقاهرة'),
+    ('Kitab', 'مصحف نُقَية (مصحف كتاب)', 'تحقيق خطي متقن واضح التشكيل والضبط'),
+    ('Qalam', 'مصحف القلم المجيد (الشمرلي)', 'نسخ مصحفي فخم واسع الحروف والمفاصل'),
+    ('UthmanTN', 'مصحف الحرمين الميسّر', 'خط انسيابي هادئ ومريح للقراءة الطويلة'),
+  ];
+
+  /// Short Mushaf badge label shown in the Qur'an reader header pill.
+  static String mushafShortName([String? id]) => switch (id ?? Settings.I.quranFont) {
+        'AmiriQuran' => 'المصحف الأميري',
+        'Kitab' => 'مصحف نُقَية',
+        'Qalam' => 'مصحف القلم',
+        'UthmanTN' => 'مصحف الحرمين',
+        _ => 'مصحف المدينة',
+      };
+
+  /// Qur'an text style honoring the user's selected Mushaf font (`Settings.I.quranFont`).
+  static TextStyle q(double size, {Color? c, double h = 2.05, String? font}) {
+    final f = font ?? Settings.I.quranFont;
+    return TextStyle(
+      fontFamily: f,
+      fontFamilyFallback: const [amiri, kitab, qalam, uthman, naskh],
+      fontSize: size,
+      height: h,
+      color: c ?? pearl,
+    );
+  }
+
+  static ThemeData theme([Brightness brightness = Brightness.dark]) {
+    final dark = brightness == Brightness.dark;
+    final bgC = dark ? const Color(0xFF000000) : const Color(0xFFF3F5F5);
+    final surfC = dark ? const Color(0xFF363946) : const Color(0xFFFFFFFF);
+    final fgC = dark ? const Color(0xFFF2F5F5) : const Color(0xFF181A20);
+    final priC = dark ? const Color(0xFF819595) : const Color(0xFF435B5B);
+    final priDeep = dark ? const Color(0xFF5C7070) : const Color(0xFF314545);
+    final secC = dark ? const Color(0xFF819595) : const Color(0xFF4F6666);
+
+    final base = ThemeData(
+      brightness: brightness,
+      useMaterial3: true,
+      fontFamily: ui,
+      scaffoldBackgroundColor: bgC,
+      colorScheme: dark
+          ? ColorScheme.dark(primary: priC, secondary: secC, surface: surfC, onSurface: fgC)
+          : ColorScheme.light(primary: priC, secondary: secC, surface: surfC, onSurface: fgC),
+      splashFactory: InkSparkle.splashFactory,
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : (dark ? const Color(0xFFD6E0E0) : const Color(0xFF696773))),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? priDeep : (dark ? const Color(0x52696773) : const Color(0x29696773))),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+    );
+    return base.copyWith(
+      textTheme: base.textTheme.apply(bodyColor: fgC, displayColor: fgC, fontFamily: ui),
+    );
+  }
+
+  static TextStyle t(double size, {FontWeight w = FontWeight.w400, Color? c, double? h, double ls = 0}) =>
+      TextStyle(fontFamily: ui, fontFamilyFallback: const [plex], fontSize: size, fontWeight: w, color: c ?? pearl, height: h, letterSpacing: ls);
+}
+
+/// Specular refractive rim painter for iOS 26 Liquid Glass: luminous top-left highlight melting into `#819595` & `#696773`.
+class LiquidRimPainter extends CustomPainter {
+  const LiquidRimPainter({required this.radius, required this.dark, this.accent = false, this.border});
+  final double radius;
+  final bool dark;
+  final bool accent;
+  final Color? border;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final r = radius.clamp(0.0, size.shortestSide / 2);
+    final rrect = RRect.fromRectAndRadius(rect.deflate(0.6), Radius.circular(r));
+    final colors = accent
+        ? (dark
+            ? [Colors.white.withValues(alpha: 0.46), const Color(0xFF819595).withValues(alpha: 0.58), const Color(0xFF696773).withValues(alpha: 0.34)]
+            : [Colors.white.withValues(alpha: 0.96), const Color(0xFF819595).withValues(alpha: 0.52), const Color(0xFF696773).withValues(alpha: 0.28)])
+        : (dark
+            ? [Colors.white.withValues(alpha: 0.30), (border ?? const Color(0x66696773)), const Color(0xFF819595).withValues(alpha: 0.20)]
+            : [Colors.white.withValues(alpha: 0.96), (border ?? const Color(0x38696773)), const Color(0xFF819595).withValues(alpha: 0.22)]);
+
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = accent ? 1.25 : 1.1
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: colors,
+        stops: const [0.0, 0.48, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, stroke);
+
+    // Subtle top specular inner lip
+    final inner = RRect.fromRectAndRadius(rect.deflate(1.7), Radius.circular((r - 1.1).clamp(0.0, r)));
+    final sheen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.white.withValues(alpha: dark ? 0.14 : 0.68), Colors.transparent],
+        stops: const [0.0, 0.35],
+      ).createShader(rect);
+    canvas.drawRRect(inner, sheen);
+  }
+
+  @override
+  bool shouldRepaint(covariant LiquidRimPainter old) =>
+      old.radius != radius || old.dark != dark || old.accent != accent || old.border != border;
+}
+
+/// iOS 26 Liquid Glass surface — Charcoal Slate `#363946` frosted core in Dark, crisp Alabaster in Light.
+class Glass extends StatelessWidget {
+  const Glass({super.key, required this.child, this.radius = 24, this.padding = EdgeInsets.zero, this.tint, this.border, this.blur = 0});
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+  final Color? tint;
+  final Color? border;
+  final double blur;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = SK.isDark;
+    final t = tint ?? SK.glassTint;
+    final body = CustomPaint(
+      foregroundPainter: LiquidRimPainter(radius: radius, dark: dark, border: border),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: t,
+          borderRadius: BorderRadius.circular(radius),
+          gradient: tint != null
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.alphaBlend(Colors.white.withValues(alpha: dark ? 0.08 : 0.35), t),
+                    t,
+                  ],
+                )
+              : (dark
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        const Color(0xFF363946).withValues(alpha: 0.62),
+                        const Color(0xFF363946).withValues(alpha: 0.42),
+                        const Color(0xFF819595).withValues(alpha: 0.10),
+                      ],
+                      stops: const [0.0, 0.58, 1.0],
+                    )
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.95),
+                        const Color(0xFFF7F9F9).withValues(alpha: 0.88),
+                        const Color(0xFFEAEFEF).withValues(alpha: 0.82),
+                      ],
+                      stops: const [0.0, 0.55, 1.0],
+                    )),
+        ),
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
+    );
+
+    final surface = blur > 0
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: body),
+          )
+        : body;
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: dark
+            ? [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.52), blurRadius: 22, offset: const Offset(0, 8)),
+              ]
+            : [
+                BoxShadow(color: const Color(0xFF363946).withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 7)),
+                BoxShadow(color: Colors.white.withValues(alpha: 0.70), blurRadius: 4, offset: const Offset(0, -1)),
+              ],
+      ),
+      child: surface,
+    );
+  }
+}
+
+/// Highlighted Misty Sage-Teal `#819595` Liquid Glass capsule / lens.
+class LilacGlass extends StatelessWidget {
+  const LilacGlass({super.key, required this.child, this.radius = 22, this.padding = EdgeInsets.zero, this.blur = 0});
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+  final double blur;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = SK.isDark;
+    final core = CustomPaint(
+      foregroundPainter: LiquidRimPainter(radius: radius, dark: dark, accent: true),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: dark
+                ? [
+                    const Color(0xFF819595).withValues(alpha: 0.34),
+                    const Color(0xFF363946).withValues(alpha: 0.68),
+                    const Color(0xFF696773).withValues(alpha: 0.28),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: 0.84),
+                    const Color(0xFF819595).withValues(alpha: 0.26),
+                    const Color(0xFF696773).withValues(alpha: 0.14),
+                  ],
+            stops: const [0.0, 0.52, 1.0],
+          ),
+        ),
+        child: child,
+      ),
+    );
+    final clipped = blur > 0
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: core),
+          )
+        : core;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF819595).withValues(alpha: dark ? 0.20 : 0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: clipped,
+    );
+  }
+}
+
+/// Bottom sheet surface with frosted iOS 26 Liquid Glass backdrop blur, specular rim, and `#819595` grabber.
+class Sheet extends StatelessWidget {
+  const Sheet({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 120)});
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = SK.isDark;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+            border: Border(
+              top: BorderSide(
+                color: dark ? const Color(0xFF819595).withValues(alpha: 0.42) : Colors.white.withValues(alpha: 0.94),
+                width: 1.2,
+              ),
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [SK.sheetTop, SK.sheetBottom],
+              stops: const [0, 0.30],
+            ),
+            boxShadow: dark
+                ? [BoxShadow(color: Colors.black.withValues(alpha: 0.65), blurRadius: 32, offset: const Offset(0, -8))]
+                : [
+                    BoxShadow(color: const Color(0xFF363946).withValues(alpha: 0.10), blurRadius: 30, offset: const Offset(0, -8)),
+                  ],
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 4.5,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [SK.candle.withValues(alpha: 0.35), SK.candle.withValues(alpha: 0.80), SK.candle.withValues(alpha: 0.35)]),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            child,
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Reusable iOS 26 Liquid Glass option chip/pill with specular rim, `#819595` active capsule, and tactile spring press.
+class LiquidGlassPill extends StatelessWidget {
+  const LiquidGlassPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    this.onTap,
+    this.leading,
+    this.padding = const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+    this.fontSize = 12,
+    this.accentOutline = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget? leading;
+  final EdgeInsetsGeometry padding;
+  final double fontSize;
+  final bool accentOutline;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = SK.isDark;
+    final pill = CustomPaint(
+      foregroundPainter: LiquidRimPainter(radius: 999, dark: dark, accent: selected || accentOutline),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: padding,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: selected
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dark
+                      ? [const Color(0xFF9EB0B0), const Color(0xFF819595), const Color(0xFF687C7C)]
+                      : [const Color(0xFF5D7676), const Color(0xFF4F6666), const Color(0xFF3A4E4E)],
+                )
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dark
+                      ? [const Color(0xFF363946).withValues(alpha: 0.72), const Color(0xFF363946).withValues(alpha: 0.44)]
+                      : [Colors.white.withValues(alpha: 0.95), const Color(0xFFEDF1F1).withValues(alpha: 0.86)],
+                ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF819595).withValues(alpha: dark ? 0.32 : 0.26),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : [
+                  if (!dark) BoxShadow(color: const Color(0xFF363946).withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 3)),
+                ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 5)],
+            Text(
+              label,
+              style: SK.t(
+                fontSize,
+                w: selected || accentOutline ? FontWeight.w600 : FontWeight.w400,
+                c: selected ? SK.ink : (accentOutline ? SK.lilacSoft : SK.pearl),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return onTap == null ? pill : PressScale(scale: 0.94, onTap: onTap, child: pill);
+  }
+}
+
+/// Reusable iOS 26 interactive draggable & sliding Liquid Glass segmented control.
+/// Supports both tap-to-glide spring physics AND live horizontal finger/mouse dragging.
+class LiquidGlassSegment extends StatefulWidget {
+  const LiquidGlassSegment({
+    super.key,
+    required this.labels,
+    required this.selected,
+    required this.onChanged,
+    this.height = 38,
+    this.radius = 16,
+    this.fontSize = 12.5,
+  });
+
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onChanged;
+  final double height;
+  final double radius;
+  final double fontSize;
+
+  @override
+  State<LiquidGlassSegment> createState() => _LiquidGlassSegmentState();
+}
+
+class _LiquidGlassSegmentState extends State<LiquidGlassSegment> {
+  double? _dragStart;
+  bool _dragging = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = SK.isDark;
+    final count = widget.labels.length;
+    final idx = widget.selected.clamp(0, count - 1);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    return Glass(
+      radius: widget.radius,
+      blur: 12,
+      padding: const EdgeInsets.all(3.5),
+      child: LayoutBuilder(
+        builder: (context, cons) {
+          final segW = cons.maxWidth / count;
+          final maxStart = (cons.maxWidth - segW).clamp(0.0, cons.maxWidth);
+          final pos = _dragStart ?? (segW * idx);
+          final previewIdx = (pos / segW).round().clamp(0, count - 1);
+
+          void finishDrag() {
+            if (!_dragging) return;
+            final target = ((_dragStart ?? segW * idx) / segW).round().clamp(0, count - 1);
+            setState(() {
+              _dragging = false;
+              _dragStart = null;
+            });
+            if (target != idx) widget.onChanged(target);
+          }
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (d) {
+              final raw = isRtl ? cons.maxWidth - d.localPosition.dx : d.localPosition.dx;
+              setState(() {
+                _dragging = true;
+                _dragStart = (raw - segW / 2).clamp(0.0, maxStart);
+              });
+            },
+            onHorizontalDragUpdate: (d) {
+              final delta = isRtl ? -d.delta.dx : d.delta.dx;
+              setState(() {
+                _dragStart = ((_dragStart ?? segW * idx) + delta).clamp(0.0, maxStart);
+              });
+            },
+            onHorizontalDragEnd: (_) => finishDrag(),
+            onHorizontalDragCancel: finishDrag,
+            child: SizedBox(
+              height: widget.height,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedPositionedDirectional(
+                    duration: _dragging ? Duration.zero : const Duration(milliseconds: 300),
+                    curve: Curves.easeOutBack,
+                    start: pos,
+                    top: 0,
+                    bottom: 0,
+                    width: segW,
+                    child: AnimatedScale(
+                      scale: _dragging ? 1.045 : 1.0,
+                      duration: const Duration(milliseconds: 140),
+                      curve: Curves.easeOutCubic,
+                      child: CustomPaint(
+                        foregroundPainter: LiquidRimPainter(radius: widget.radius - 3, dark: dark, accent: true),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(widget.radius - 3),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: dark
+                                  ? [const Color(0xFF9EB0B0), const Color(0xFF819595), const Color(0xFF687C7C)]
+                                  : [const Color(0xFF5D7676), const Color(0xFF4F6666), const Color(0xFF3A4E4E)],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF819595).withValues(alpha: _dragging ? 0.45 : (dark ? 0.30 : 0.24)),
+                                blurRadius: _dragging ? 18 : 12,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < count; i++)
+                        Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => widget.onChanged(i),
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    widget.labels[i],
+                                    style: SK.t(
+                                      widget.fontSize,
+                                      w: previewIdx == i ? FontWeight.w600 : FontWeight.w400,
+                                      c: previewIdx == i ? SK.ink : SK.pearl,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Reusable iOS 26 Liquid Glass container for grouped option rows & lists with refractive separators.
+class LiquidGlassOptionGroup extends StatelessWidget {
+  const LiquidGlassOptionGroup({
+    super.key,
+    required this.children,
+    this.radius = 22,
+    this.blur = 0,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14),
+  });
+
+  final List<Widget> children;
+  final double radius;
+  final double blur;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Glass(
+        radius: radius,
+        blur: blur,
+        padding: padding,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++)
+              Container(
+                decoration: BoxDecoration(border: i < children.length - 1 ? Border(bottom: BorderSide(color: SK.sep)) : null),
+                child: children[i],
+              ),
+          ],
+        ),
+      );
+}
+
+class PearlButton extends StatelessWidget {
+  const PearlButton(this.label, {super.key, required this.onTap, this.height = 54});
+  final String label;
+  final VoidCallback? onTap;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = SK.isDark;
+    return PressScale(
+      scale: 0.965,
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? 0.52 : 1.0,
+        child: Container(
+          height: height,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? [const Color(0xFF9EB0B0), const Color(0xFF819595), const Color(0xFF687C7C)]
+                  : [const Color(0xFF5D7676), const Color(0xFF4F6666), const Color(0xFF3A4E4E)],
+            ),
+            border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.38 : 0.32), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF819595).withValues(alpha: dark ? 0.32 : 0.26),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Text(label, style: SK.t(15.5, w: FontWeight.w600, c: SK.ink)),
+        ),
+      ),
+    );
+  }
+}
+
+class GlassButton extends StatelessWidget {
+  const GlassButton(this.label, {super.key, required this.onTap, this.height = 52});
+  final String label;
+  final VoidCallback? onTap;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => PressScale(
+        scale: 0.968,
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? 0.48 : 1.0,
+          child: Glass(
+            radius: 999,
+            child: SizedBox(
+              height: height,
+              child: Center(child: Text(label, style: SK.t(15, w: FontWeight.w500))),
+            ),
+          ),
+        ),
+      );
+}
