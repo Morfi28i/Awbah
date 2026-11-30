@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart' as audio_players;
@@ -59,6 +60,12 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
   @override
   void initState() {
     super.initState();
+    // Initialize the native audio backend while the library opens, not on the first play tap.
+    unawaited(
+      player
+          .setReleaseMode(audio_players.ReleaseMode.stop)
+          .catchError((Object _) {}),
+    );
     player.onPlayerComplete.listen((_) {
       if (mounted) setState(() => playing = null);
     });
@@ -310,7 +317,8 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       await player.stop();
       await player.play(audio_players.UrlSource(a.url));
     } catch (_) {}
-    await _download(a, selectAfter: false, autoPlay: false);
+    // Do not keep the play action pending for the entire first-listen download.
+    unawaited(_download(a, selectAfter: false, autoPlay: false));
   }
 
   Future<void> _remove(CustomVoice v) async {

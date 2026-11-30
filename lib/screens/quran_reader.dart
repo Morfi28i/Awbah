@@ -487,6 +487,7 @@ Future<void> showSizeSheet(
   double min,
   double max,
   ValueChanged<double> onChanged,
+  {required bool mushafLayout, required ValueChanged<bool> onLayoutSelected,}
 ) => showModalBottomSheet(
   context: context,
   isScrollControlled: true,
@@ -523,6 +524,44 @@ Future<void> showSizeSheet(
                     ],
                   ),
                   const SizedBox(height: 8),
+                  Text('ترتيب عرض الآيات', style: SK.t(12.5, w: FontWeight.w500, c: SK.text2)),
+                  const SizedBox(height: 7),
+                  LiquidGlassOptionGroup(
+                    radius: 18,
+                    children: [
+                      for (final (isMushaf, title, subtitle) in [
+                        (true, 'ترتيب صفحات المصحف', 'مصحف المدينة · ٦٠٤ صفحة'),
+                        (false, 'السورة متصلة', 'قراءة متتابعة بالترتيب القرآني'),
+                      ])
+                        InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () {
+                            if (isMushaf != mushafLayout) {
+                              Navigator.pop(ctx);
+                              onLayoutSelected(isMushaf);
+                            }
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            margin: const EdgeInsets.symmetric(vertical: 3),
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: isMushaf == mushafLayout ? SK.candle.withValues(alpha: 0.16) : Colors.transparent,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: isMushaf == mushafLayout ? SK.candle.withValues(alpha: 0.9) : SK.glassBorder.withValues(alpha: 0.5)),
+                            ),
+                            child: Row(children: [
+                              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(title, style: SK.t(13.5, w: FontWeight.w600, c: isMushaf == mushafLayout ? SK.candle : SK.pearl)),
+                                Text(subtitle, style: SK.t(11, c: SK.text3)),
+                              ])),
+                              if (isMushaf == mushafLayout) Ico('check', size: 16, color: SK.candle),
+                            ]),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   Glass(
                     radius: 20,
                     padding: const EdgeInsets.symmetric(
@@ -2077,8 +2116,19 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                         horizontal: 10,
                         vertical: 7,
                       ),
-                      onTap: () =>
-                          showSizeSheet(context, size, 22, 44, _setSize),
+                      onTap: () => showSizeSheet(
+                        context,
+                        size,
+                        22,
+                        44,
+                        _setSize,
+                        mushafLayout: false,
+                        onLayoutSelected: (useMushaf) {
+                          if (useMushaf) {
+                            Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => MushafReader(page: QuranMeta.pageOf(widget.n, at))));
+                          }
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -2412,8 +2462,20 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                         horizontal: 10,
                         vertical: 7,
                       ),
-                      onTap: () =>
-                          showSizeSheet(context, size, 20, 38, _setSize),
+                      onTap: () => showSizeSheet(
+                        context,
+                        size,
+                        20,
+                        38,
+                        _setSize,
+                        mushafLayout: true,
+                        onLayoutSelected: (useMushaf) {
+                          if (!useMushaf) {
+                            final firstAyah = QuranMeta.ayatOn(page, all).first;
+                            Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SurahReader(n: firstAyah.$1, ayah: firstAyah.$2)));
+                          }
+                        },
+                      ),
                     ),
                   ],
                 ),

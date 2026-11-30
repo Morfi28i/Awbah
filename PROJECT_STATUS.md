@@ -54,6 +54,8 @@
 - [x] **حفظ الموضع بلمسة واحدة على رقم كل آية مع تأكيد مرئي** في عارض السورة والمصحف داخل `lib/screens/quran_reader.dart`.
 - [x] **تنعيم انتقالات الضغط وتبديل الخيارات دون تغيير المظهر أو السلوك** في `lib/widgets/motion.dart` و`lib/theme.dart`.
 - [x] **إصلاح أخطاء تجميع واجهة الدخول والملف الشخصي ومكتبة الأذان** التي كانت تمنع الاختبارات من البدء.
+- [x] **تدوير التطبيق مع إعداد الجهاز، وتبديل نمط عرض القراءة بين صفحات المصحف والسورة المتصلة، وتحسين تهيئة تشغيل الأذان والتلاوة** في `AndroidManifest.xml` و`lib/screens/quran_reader.dart` و`lib/screens/adhan_voices.dart` و`lib/services/audio.dart`.
+- [x] **إبراز أحمد نعينع ضمن القراء وتسهيل الوصول لوديع اليمني كمؤذن، وإظهار تهنئة متدرجة حسب مدة الختمة** في `lib/services/audio.dart` و`lib/services/adhan_catalog.dart` و`lib/screens/features.dart`.
 
 ---
 

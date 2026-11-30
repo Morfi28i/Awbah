@@ -228,7 +228,7 @@ const _plCatalog = [
   RemoteAdhan('pl_193', 'ناصر عبد الجبار', 'قطر', '${_pl}193-nasser-al-abd-al-jabar.mp3', group: AdhanGroup.more, duration: '2:50', muezzin: 'ناصر عبد الجبار'),
   RemoteAdhan('pl_127', 'هشام خليل', '', '${_pl}127-hecham-khalel.mp3', group: AdhanGroup.more, duration: '2:09', muezzin: 'هشام خليل'),
   RemoteAdhan('pl_221', 'وادي حمد اليماني', 'اليمن', '${_pl}221-wadi-hamad-al-yamani.mp3', group: AdhanGroup.more, duration: '3:18', muezzin: 'وادي حمد اليماني'),
-  RemoteAdhan('pl_220', 'وديع اليمني', 'اليمن', '${_pl}220-wadi-al-yamani.mp3', group: AdhanGroup.more, duration: '3:18', muezzin: 'وديع اليمني'),
+  RemoteAdhan('pl_220', 'وديع اليمني', 'اليمن', '${_pl}220-wadi-al-yamani.mp3', group: AdhanGroup.famous, duration: '3:18', muezzin: 'وديع اليمني'),
   RemoteAdhan('pl_222', 'وليد محساس · ١', 'الجزائر', '${_pl}222-waled-mahsas-1.mp3', group: AdhanGroup.more, duration: '3:36', muezzin: 'وليد محساس'),
   RemoteAdhan('pl_223', 'وليد محساس · ٢', 'الجزائر', '${_pl}223-waled-mahsas-2.mp3', group: AdhanGroup.more, duration: '3:51', muezzin: 'وليد محساس'),
   RemoteAdhan('pl_228', 'ياسر الفيلكاوي', 'الكويت', '${_pl}228-yasser-al-filkawi.mp3', group: AdhanGroup.more, duration: '3:35', muezzin: 'ياسر الفيلكاوي'),

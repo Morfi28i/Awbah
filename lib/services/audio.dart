@@ -105,6 +105,7 @@ const _baselMoanesSurahs = [
 const reciters = [
   Reciter('mishary-alafasy/r1', 'مشاري راشد العفاسي', 'https://server8.mp3quran.net/afs/', 'Alafasy_128kbps', origin: 'الكويت'),
   Reciter('islam-sobhi/r1', 'إسلام صبحي', 'https://cdn.mp3quran.net/audio/islam-sobhi/r1/', '', origin: 'مصر', surahs: _islamSobhiSurahs),
+  Reciter('ahmed-neana/r1', 'أحمد نعينع', 'https://server11.mp3quran.net/ahmad_nu/', 'Ahmed_Neana_128kbps', origin: 'مصر'),
   Reciter('umair-shamim/r1', 'عمير شميم', 'https://archive.org/download/amir-shamim/', '', origin: 'الهند', surahs: _umairShamimSurahs),
   Reciter('anas-emadi/r1', 'أنس عمادي', 'https://cdn.mp3quran.net/audio/anas-emadi/r1/', '', origin: 'البحرين'),
   Reciter('bandar-baleela/r1', 'بندر بليلة', 'https://cdn.mp3quran.net/audio/bandar-baleela/r1/', '', origin: 'السعودية'),
@@ -148,7 +149,6 @@ const reciters = [
   Reciter('abdulmuhsin-qasim/r1', 'عبد المحسن القاسم', 'https://server8.mp3quran.net/qasm/', 'Muhsin_Al_Qasim_192kbps', origin: 'السعودية'),
   Reciter('salah-bukhatir/r1', 'صلاح بو خاطر', 'https://server8.mp3quran.net/bu_khtr/', 'Salaah_AbdulRahman_Bukhatir_128kbps', origin: 'الإمارات'),
   Reciter('salah-budair/r1', 'صلاح البدير', 'https://server6.mp3quran.net/s_bud/', 'Salah_Al_Budair_128kbps', origin: 'السعودية'),
-  Reciter('ahmed-neana/r1', 'أحمد نعينع', 'https://server11.mp3quran.net/ahmad_nu/', 'Ahmed_Neana_128kbps', origin: 'مصر'),
   Reciter('khalid-qahtani/r1', 'خالد القحطاني', 'https://server10.mp3quran.net/qht/', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps', origin: 'السعودية'),
   Reciter('ibrahim-akhdar/r1', 'إبراهيم الأخضر', 'https://server6.mp3quran.net/akdr/', 'Ibrahim_Akhdar_32kbps', origin: 'السعودية'),
   Reciter('khalifa-tunaiji/r1', 'خليفة الطنيجي', 'https://server12.mp3quran.net/tnjy/', 'khalefa_al_tunaiji_64kbps', origin: 'الإمارات'),
@@ -247,6 +247,9 @@ class Recitation extends ChangeNotifier {
   static final I = Recitation._();
   Recitation._() {
     _p.onPlayerComplete.listen((_) => _next());
+    // Warm the native player before the first tap so the first recitation does not pay
+    // the platform-channel/player initialization cost.
+    unawaited(_p.setReleaseMode(ReleaseMode.stop).catchError((Object _) {}));
   }
   final _p = AudioPlayer();
   List<(int, int)> queue = [];
@@ -351,10 +354,11 @@ class Recitation extends ChangeNotifier {
     if (c == null) return;
     final r = reciterById(reciterId);
     final key = _reciteKey(r, c.$1, c.$2);
-    final f = await localFile(key);
+    final fileFuture = localFile(key);
     final stream = r.hasEveryAyah ? ayahUrl(r, c.$1, c.$2) : surahUrl(r, c.$1);
     try {
       await _p.stop();
+      final f = await fileFuture;
       final cached = await f.exists() && await f.length() > 256;
       if (cached) {
         await _p.play(DeviceFileSource(f.path));

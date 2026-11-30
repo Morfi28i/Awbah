@@ -395,6 +395,12 @@ class KhatmaDoneScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final days = DateTime.now().difference(plan.started).inDays + 1;
+    final (paceTitle, paceNote) = switch (days) {
+      <= 7 => ('ما شاء الله، ختمة في أسبوع!', 'إنجاز عظيم بمعدل سريع'),
+      <= 15 => ('ما شاء الله، ختمة مباركة!', 'أنهيت القرآن في نصف شهر تقريباً'),
+      <= 30 => ('ما شاء الله، ختمة كاملة!', 'أنهيت وردك بمعدل ثابت'),
+      _ => ('ما شاء الله، أتممت الختمة!', 'كل آية قرأتها خطوة مباركة'),
+    };
     final khatm = chapters.firstWhere((c) => c.title == 'دعاء ختم القرآن');
     return Scaffold(
       body: Stack(children: [
@@ -408,7 +414,8 @@ class KhatmaDoneScreen extends StatelessWidget {
                 const Spacer(flex: 5),
                 const KhatmaSky(page: 604, height: 120),
                 const SizedBox(height: 8),
-                Text('ختمت القرآن', style: SK.q(40, h: 1.4)),
+                Text(paceTitle, textAlign: TextAlign.center, style: SK.q(34, h: 1.4)),
+                Text(paceNote, textAlign: TextAlign.center, style: SK.t(13, c: SK.candle)),
                 if (plan.intent.isNotEmpty) Text('ختمة ${plan.intent}', textAlign: TextAlign.center, style: SK.t(15, c: SK.candle)),
                 const SizedBox(height: 6),
                 Text('في ${arabicDigits(days)} يوم · ختمتك رقم ${arabicDigits(plan.completed)}', style: SK.t(13, c: SK.text2)),
