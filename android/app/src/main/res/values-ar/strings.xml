@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">أوبة</string>
+    <string name="widget_next_label">الصلاة القادمة</string>
+    <string name="widget_next_description">الصلاة القادمة والوقت المتبقي لها.</string>
+    <string name="widget_five_label">مواقيت الصلاة</string>
+    <string name="widget_five_description">مواقيت الصلوات الخمس اليوم.</string>
+    <string name="widget_sun_label">مسار الصلوات</string>
+    <string name="widget_sun_description">تابع مواقع الصلوات خلال اليوم.</string>
+    <string name="widget_today_label">اليوم</string>
+    <string name="widget_today_description">ملخص هادئ لليوم والصلاة القادمة.</string>
+    <string name="widget_hijri_label">التقويم الهجري</string>
+    <string name="widget_hijri_description">تاريخ اليوم الهجري والمناسبة القادمة.</string>
+    <string name="widget_line_label">وقت الصلاة</string>
+    <string name="widget_line_description">سطر بسيط بموعد الصلاة القادمة.</string>
+    <string name="widget_dhikr_label">الأذكار</string>
+    <string name="widget_dhikr_description">ذكر اليوم ومصدره.</string>
+    <string name="widget_tasbih_label">السبحة</string>
+    <string name="widget_tasbih_description">المس للعدّ على السبحة.</string>
+    <string name="widget_wird_label">وِردي</string>
+    <string name="widget_wird_description">تابع قراءتك للقرآن من الشاشة الرئيسية.</string>
+    <string name="widget_prayed_label">متابعة الصلاة</string>
+    <string name="widget_prayed_description">سجّل الصلوات التي أديتها.</string>
 </resources>

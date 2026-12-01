@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/gestures.dart';
@@ -11,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/quran.dart';
 import '../data/settings.dart';
 import '../services/audio.dart';
+import '../services/shamarly_fonts.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
@@ -339,17 +342,120 @@ class StopHint extends StatelessWidget {
   );
 }
 
-/// Refined ornamental gold ayah-end marker: ﴿٦﴾.
-TextSpan ayahEnd(int n, {Color? c, GestureRecognizer? recognizer}) => TextSpan(
-  text: ' ﴿${arabicDigits(n)}﴾ ',
-  recognizer: recognizer,
-  style: TextStyle(
-    fontFamily: SK.amiri,
-    fontFamilyFallback: const [SK.uthman, SK.naskh],
-    color: c ?? SK.candle,
-    fontWeight: FontWeight.w400,
-  ),
-);
+class AyahNumberMedallionPainter extends CustomPainter {
+  const AyahNumberMedallionPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outer = size.shortestSide * 0.47;
+    final ink = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.72
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawCircle(
+      center,
+      outer,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            color.withValues(alpha: 0.15),
+            color.withValues(alpha: 0.055),
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: outer)),
+    );
+    canvas.drawCircle(
+      center,
+      outer * 0.96,
+      ink..color = color.withValues(alpha: 0.82),
+    );
+    canvas.drawCircle(
+      center,
+      outer * 0.72,
+      ink
+        ..color = color.withValues(alpha: 0.48)
+        ..strokeWidth = 0.48,
+    );
+
+    // A restrained eight-point rosette gives the ayah marker a Mushaf-like
+    // ornamental edge while keeping the number itself clear at reading size.
+    final rosette = Path();
+    for (var i = 0; i < 16; i++) {
+      final angle = -math.pi / 2 + i * math.pi / 8;
+      final radius = outer * (i.isEven ? 0.84 : 0.72);
+      final point = Offset(
+        center.dx + math.cos(angle) * radius,
+        center.dy + math.sin(angle) * radius,
+      );
+      if (i == 0) {
+        rosette.moveTo(point.dx, point.dy);
+      } else {
+        rosette.lineTo(point.dx, point.dy);
+      }
+    }
+    rosette.close();
+    canvas.drawPath(rosette, ink..color = color.withValues(alpha: 0.54));
+
+    for (var i = 0; i < 8; i++) {
+      final angle = -math.pi / 2 + i * math.pi / 4;
+      final point = Offset(
+        center.dx + math.cos(angle) * outer * 0.88,
+        center.dy + math.sin(angle) * outer * 0.88,
+      );
+      canvas.drawCircle(
+        point,
+        0.58,
+        Paint()..color = color.withValues(alpha: 0.92),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant AyahNumberMedallionPainter old) =>
+      old.color != color;
+}
+
+/// Compact, tappable ayah number medallion that fits naturally into Quran text.
+WidgetSpan ayahEnd(int n, {Color? c, GestureRecognizer? recognizer}) =>
+    WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Semantics(
+          button: true,
+          label: 'رقم الآية ${arabicDigits(n)}',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: recognizer is TapGestureRecognizer
+                ? () => recognizer.onTap?.call()
+                : null,
+            child: CustomPaint(
+              size: const Size.square(26),
+              painter: AyahNumberMedallionPainter(c ?? SK.candle),
+              child: SizedBox.square(
+                dimension: 26,
+                child: Center(
+                  child: Text(
+                    arabicDigits(n),
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      fontFamily: SK.amiri,
+                      fontFamilyFallback: const [SK.uthman, SK.naskh],
+                      color: c ?? SK.candle,
+                      fontSize: 10.5,
+                      height: 1,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
 
 // ---------- reader chrome (formal symmetrical Liquid Glass top bar & audio dock) ----------
 
@@ -486,9 +592,10 @@ Future<void> showSizeSheet(
   double value,
   double min,
   double max,
-  ValueChanged<double> onChanged,
-  {required bool mushafLayout, required ValueChanged<bool> onLayoutSelected,}
-) => showModalBottomSheet(
+  ValueChanged<double> onChanged, {
+  required bool mushafLayout,
+  required ValueChanged<bool> onLayoutSelected,
+}) => showModalBottomSheet(
   context: context,
   isScrollControlled: true,
   backgroundColor: Colors.transparent,
@@ -524,14 +631,25 @@ Future<void> showSizeSheet(
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text('ترتيب عرض الآيات', style: SK.t(12.5, w: FontWeight.w500, c: SK.text2)),
+                  Text(
+                    'ترتيب عرض الآيات',
+                    style: SK.t(12.5, w: FontWeight.w500, c: SK.text2),
+                  ),
                   const SizedBox(height: 7),
                   LiquidGlassOptionGroup(
                     radius: 18,
                     children: [
                       for (final (isMushaf, title, subtitle) in [
-                        (true, 'ترتيب صفحات المصحف', 'مصحف المدينة · ٦٠٤ صفحة'),
-                        (false, 'السورة متصلة', 'قراءة متتابعة بالترتيب القرآني'),
+                        (
+                          true,
+                          'ترتيب صفحات المصحف',
+                          '٦٠٤ صفحة · بالخط المختار',
+                        ),
+                        (
+                          false,
+                          'السورة متصلة',
+                          'قراءة متتابعة بالترتيب القرآني',
+                        ),
                       ])
                         InkWell(
                           borderRadius: BorderRadius.circular(14),
@@ -544,19 +662,49 @@ Future<void> showSizeSheet(
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             margin: const EdgeInsets.symmetric(vertical: 3),
-                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                            decoration: BoxDecoration(
-                              color: isMushaf == mushafLayout ? SK.candle.withValues(alpha: 0.16) : Colors.transparent,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: isMushaf == mushafLayout ? SK.candle.withValues(alpha: 0.9) : SK.glassBorder.withValues(alpha: 0.5)),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                              horizontal: 12,
                             ),
-                            child: Row(children: [
-                              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(title, style: SK.t(13.5, w: FontWeight.w600, c: isMushaf == mushafLayout ? SK.candle : SK.pearl)),
-                                Text(subtitle, style: SK.t(11, c: SK.text3)),
-                              ])),
-                              if (isMushaf == mushafLayout) Ico('check', size: 16, color: SK.candle),
-                            ]),
+                            decoration: BoxDecoration(
+                              color: isMushaf == mushafLayout
+                                  ? SK.candle.withValues(alpha: 0.16)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isMushaf == mushafLayout
+                                    ? SK.candle.withValues(alpha: 0.9)
+                                    : SK.glassBorder.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        title,
+                                        style: SK.t(
+                                          13.5,
+                                          w: FontWeight.w600,
+                                          c: isMushaf == mushafLayout
+                                              ? SK.candle
+                                              : SK.pearl,
+                                        ),
+                                      ),
+                                      Text(
+                                        subtitle,
+                                        style: SK.t(11, c: SK.text3),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (isMushaf == mushafLayout)
+                                  Ico('check', size: 16, color: SK.candle),
+                              ],
+                            ),
                           ),
                         ),
                     ],
@@ -578,7 +726,14 @@ Future<void> showSizeSheet(
                         Text(
                           '﴿ ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ ﴾',
                           textAlign: TextAlign.center,
-                          style: SK.q(v, font: font, h: 1.85),
+                          style: SK.q(
+                            v,
+                            font:
+                                font == 'Shamarly' && ShamarlyFonts.isLoaded(1)
+                                ? ShamarlyFonts.family(1)
+                                : font,
+                            h: 1.85,
+                          ),
                         ),
                       ],
                     ),
@@ -606,7 +761,7 @@ Future<void> showSizeSheet(
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'اختر طبعة المصحف',
+                    'اختر خط القراءة',
                     style: SK.t(12.5, w: FontWeight.w500, c: SK.text2),
                   ),
                   const SizedBox(height: 8),
@@ -616,11 +771,16 @@ Future<void> showSizeSheet(
                       for (final (id, name, note) in SK.quranFonts)
                         InkWell(
                           borderRadius: BorderRadius.circular(14),
-                          onTap: () {
+                          onTap: () async {
                             HapticFeedback.selectionClick();
                             set(() => font = id);
                             Settings.I.quranFont = id;
                             Settings.I.save();
+                            if (id == 'Shamarly' &&
+                                await ShamarlyFonts.loadPage(1) &&
+                                context.mounted) {
+                              set(() {});
+                            }
                           },
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
@@ -933,10 +1093,159 @@ class _MushafCornersPainter extends CustomPainter {
 
 /// The player dock: a floating plum capsule with the reciter, a hairline progress through the queue,
 /// and calm controls around one glowing lilac orb. A fade under it keeps the text from running behind.
-class ReaderPlayerBar extends StatelessWidget {
+class _LandscapeReaderPlayerDock extends StatefulWidget {
+  const _LandscapeReaderPlayerDock({required this.onPlay, required this.label});
+  final VoidCallback onPlay;
+  final String label;
+
+  @override
+  State<_LandscapeReaderPlayerDock> createState() =>
+      _LandscapeReaderPlayerDockState();
+}
+
+class _LandscapeReaderPlayerDockState
+    extends State<_LandscapeReaderPlayerDock> {
+  bool _left = false;
+  double _top = 0.32;
+
+  void _move(Offset global, Size screen) {
+    setState(() {
+      _left = global.dx < screen.width / 2;
+      _top = ((global.dy - 86) / screen.height).clamp(0.02, 0.78);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    return Positioned(
+      left: _left ? 10 : null,
+      right: _left ? null : 10,
+      top: screen.height * _top,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([Recitation.I, Settings.I]),
+        builder: (context, _) {
+          final r = Recitation.I;
+          final rec = reciterById(r.playing ? r.reciterId : Settings.I.reciter);
+          final (name, _) = splitReciter(rec.name);
+          return GestureDetector(
+            onLongPressMoveUpdate: (d) => _move(d.globalPosition, screen),
+            child: Container(
+              width: 72,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .32),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: CustomPaint(
+                    foregroundPainter: LiquidRimPainter(
+                      radius: 26,
+                      dark: SK.isDark,
+                      accent: true,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 9,
+                        horizontal: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(26),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: SK.isDark
+                              ? [
+                                  const Color(0xD9363946),
+                                  const Color(0xE80E0F14),
+                                ]
+                              : [
+                                  const Color(0xE8FFFFFF),
+                                  const Color(0xDDE6ECEC),
+                                ],
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.drag_indicator_rounded,
+                            size: 17,
+                            color: SK.text3,
+                          ),
+                          const SizedBox(height: 4),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => pickReciter(context),
+                            child: ReciterAvatar(name, size: 38),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SK.t(9, c: SK.text2),
+                          ),
+                          const SizedBox(height: 5),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 42,
+                              height: 42,
+                            ),
+                            tooltip: r.playing ? 'إيقاف مؤقت' : widget.label,
+                            onPressed: r.playing
+                                ? r.togglePause
+                                : widget.onPlay,
+                            icon: Ico(
+                              r.playing ? 'pause' : 'play',
+                              size: 19,
+                              color: SK.candle,
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 42,
+                              height: 34,
+                            ),
+                            tooltip: 'الآية التالية',
+                            onPressed: r.playing ? () => r.skip(1) : null,
+                            icon: Ico('next', size: 17, color: SK.text2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ReaderPlayerBar extends StatefulWidget {
   const ReaderPlayerBar({super.key, required this.onPlay, required this.label});
   final VoidCallback onPlay;
   final String label;
+
+  @override
+  State<ReaderPlayerBar> createState() => _ReaderPlayerBarState();
+}
+
+class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
+  double? _dragProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -948,9 +1257,13 @@ class ReaderPlayerBar extends StatelessWidget {
         final c = r.current;
         final rec = reciterById(r.playing ? r.reciterId : Settings.I.reciter);
         final (name, style) = splitReciter(rec.name);
-        final progress = r.playing && r.queue.length > 1
-            ? (r.index + 1) / r.queue.length
+        final audioProgress = r.duration.inMilliseconds > 0
+            ? (r.position.inMilliseconds / r.duration.inMilliseconds).clamp(
+                0.0,
+                1.0,
+              )
             : 0.0;
+        final progress = _dragProgress ?? audioProgress;
         final sp = r.speed == r.speed.roundToDouble()
             ? '${r.speed.toInt()}'
             : '${r.speed}';
@@ -1076,7 +1389,7 @@ class ReaderPlayerBar extends StatelessWidget {
                                       ),
                                       Text(
                                         c == null
-                                            ? '$label${style == null ? '' : ' · $style'}'
+                                            ? '${widget.label}${style == null ? '' : ' · $style'}'
                                             : 'الآية ${arabicDigits(c.$2)} · ${arabicDigits(r.index + 1)} من ${arabicDigits(r.queue.length)}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -1152,6 +1465,66 @@ class ReaderPlayerBar extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (r.playing && r.duration.inMilliseconds > 0)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                            child: Row(
+                              children: [
+                                Text(
+                                  _formatAudioTime(r.position),
+                                  textDirection: TextDirection.ltr,
+                                  style: SK.t(9.5, c: SK.text3),
+                                ),
+                                Expanded(
+                                  child: SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      trackHeight: 2.5,
+                                      thumbShape: const RoundSliderThumbShape(
+                                        enabledThumbRadius: 5,
+                                      ),
+                                      overlayShape:
+                                          const RoundSliderOverlayShape(
+                                            overlayRadius: 10,
+                                          ),
+                                      activeTrackColor: SK.candle,
+                                      inactiveTrackColor: SK.glassBorder,
+                                      thumbColor: SK.pearl,
+                                      overlayColor: SK.candle.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                    ),
+                                    child: Slider(
+                                      min: 0,
+                                      max: 1000,
+                                      value: (progress * 1000).clamp(0, 1000),
+                                      onChanged: (v) => setState(
+                                        () => _dragProgress = v / 1000,
+                                      ),
+                                      onChangeEnd: (v) {
+                                        setState(() => _dragProgress = null);
+                                        unawaited(
+                                          r.seek(
+                                            Duration(
+                                              milliseconds:
+                                                  (r.duration.inMilliseconds *
+                                                          v /
+                                                          1000)
+                                                      .round(),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  _formatAudioTime(r.duration),
+                                  textDirection: TextDirection.ltr,
+                                  style: SK.t(9.5, c: SK.text3),
+                                ),
+                              ],
+                            ),
+                          ),
                         Container(
                           height: 0.7,
                           margin: const EdgeInsets.symmetric(horizontal: 14),
@@ -1199,7 +1572,7 @@ class ReaderPlayerBar extends StatelessWidget {
                               ),
                               PressScale(
                                 scale: 0.92,
-                                onTap: r.playing ? r.stop : onPlay,
+                                onTap: r.playing ? r.stop : widget.onPlay,
                                 child: Container(
                                   width: 50,
                                   height: 50,
@@ -1272,6 +1645,12 @@ class ReaderPlayerBar extends StatelessWidget {
       },
     );
   }
+}
+
+String _formatAudioTime(Duration value) {
+  final seconds = value.inSeconds;
+  final minutes = seconds ~/ 60;
+  return '$minutes:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
 /// "عبد الباسط عبد الصمد · مرتل" → ("عبد الباسط عبد الصمد", "مرتل").
@@ -2125,7 +2504,14 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                         mushafLayout: false,
                         onLayoutSelected: (useMushaf) {
                           if (useMushaf) {
-                            Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => MushafReader(page: QuranMeta.pageOf(widget.n, at))));
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => MushafReader(
+                                  page: QuranMeta.pageOf(widget.n, at),
+                                ),
+                              ),
+                            );
                           }
                         },
                       ),
@@ -2174,7 +2560,9 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                           onClose: () => setState(() => selected = null),
                         ),
                       ),
-                    if (selected == null || Recitation.I.playing)
+                    if (MediaQuery.orientationOf(context) !=
+                            Orientation.landscape &&
+                        (selected == null || Recitation.I.playing))
                       slide(
                         top: false,
                         keep: true,
@@ -2186,6 +2574,12 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                   ],
                 ),
               ),
+            ),
+          if (MediaQuery.orientationOf(context) == Orientation.landscape &&
+              (selected == null || Recitation.I.playing))
+            _LandscapeReaderPlayerDock(
+              label: 'استمع للسورة',
+              onPlay: () => _play(0),
             ),
         ],
       ),
@@ -2290,10 +2684,23 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
   Widget _page(int p) {
     final ayat = QuranMeta.ayatOn(p, all);
     if (ayat.isEmpty) return const SizedBox();
+    if (Settings.I.quranFont == 'Shamarly' &&
+        ShamarlyFonts.isAvailable(p) &&
+        !ShamarlyFonts.isLoaded(p)) {
+      unawaited(
+        ShamarlyFonts.loadPage(p).then((loaded) {
+          if (loaded && mounted) setState(() {});
+        }),
+      );
+    }
     return ListenableBuilder(
       listenable: Listenable.merge([Recitation.I, Settings.I]),
       builder: (_, __) {
         final cur = Recitation.I.current;
+        final selectedFont = Settings.I.quranFont;
+        final pageFont = selectedFont == 'Shamarly'
+            ? (ShamarlyFonts.isLoaded(p) ? ShamarlyFonts.family(p) : SK.quran)
+            : selectedFont;
         final blocks = <Widget>[];
         var spans = <InlineSpan>[];
         void flush() {
@@ -2303,7 +2710,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
               TextSpan(children: spans),
               textAlign: TextAlign.justify,
               textDirection: TextDirection.rtl,
-              style: SK.q(size, h: 2.08),
+              style: SK.q(size, h: 2.08, font: pageFont),
             ),
           );
           spans = [];
@@ -2472,7 +2879,15 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                         onLayoutSelected: (useMushaf) {
                           if (!useMushaf) {
                             final firstAyah = QuranMeta.ayatOn(page, all).first;
-                            Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SurahReader(n: firstAyah.$1, ayah: firstAyah.$2)));
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => SurahReader(
+                                  n: firstAyah.$1,
+                                  ayah: firstAyah.$2,
+                                ),
+                              ),
+                            );
                           }
                         },
                       ),
@@ -2520,7 +2935,9 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                         onClose: () => setState(() => selected = null),
                       ),
                     ),
-                  if (sel == null || Recitation.I.playing)
+                  if (MediaQuery.orientationOf(context) !=
+                          Orientation.landscape &&
+                      (sel == null || Recitation.I.playing))
                     slide(
                       top: false,
                       keep: true,
@@ -2539,6 +2956,18 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
               ),
             ),
           ),
+          if (MediaQuery.orientationOf(context) == Orientation.landscape &&
+              (sel == null || Recitation.I.playing))
+            _LandscapeReaderPlayerDock(
+              label: 'استمع للصفحة',
+              onPlay: () {
+                if (all.isEmpty) return;
+                Recitation.I.start(
+                  QuranMeta.ayatOn(page, all),
+                  Settings.I.reciter,
+                );
+              },
+            ),
         ],
       ),
     );

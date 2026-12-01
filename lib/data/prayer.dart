@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:adhan/adhan.dart' as ad;
 import 'package:hijri/hijri_calendar.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'settings.dart';
 
@@ -15,9 +17,53 @@ class DayTimes {
 class PrayerEngine {
   static final _cache = <String, DayTimes>{};
   static String _sig = '';
+  static bool _timeZonesReady = false;
+
+  static tz.Location _location(Settings s) {
+    if (!_timeZonesReady) {
+      tzdata.initializeTimeZones();
+      _timeZonesReady = true;
+    }
+    final id = s.timeZoneId;
+    if (id != null) {
+      try {
+        return tz.getLocation(id);
+      } catch (_) {
+        // Older settings or an unknown city keep following the device zone.
+      }
+    }
+    return tz.local;
+  }
+
+  /// The current instant expressed in the selected city's local time.
+  static tz.TZDateTime now([Settings? settings]) =>
+      tz.TZDateTime.from(DateTime.now(), _location(settings ?? Settings.I));
+
+  /// Midnight at the selected city's current local date.
+  static tz.TZDateTime todayDate([Settings? settings]) {
+    final s = settings ?? Settings.I;
+    final localNow = now(s);
+    return tz.TZDateTime(
+      _location(s),
+      localNow.year,
+      localNow.month,
+      localNow.day,
+    );
+  }
+
+  static Duration utcOffset([DateTime? at, Settings? settings]) {
+    final s = settings ?? Settings.I;
+    return tz.TZDateTime.from(
+      at ?? DateTime.now(),
+      _location(s),
+    ).timeZoneOffset;
+  }
 
   static ad.CalculationParameters _params(Settings s, DateTime day) {
-    final m = ad.CalculationMethod.values.firstWhere((e) => e.name == s.method, orElse: () => ad.CalculationMethod.egyptian);
+    final m = ad.CalculationMethod.values.firstWhere(
+      (e) => e.name == s.method,
+      orElse: () => ad.CalculationMethod.egyptian,
+    );
     final p = m.getParameters();
     if (m == ad.CalculationMethod.egyptian) {
       // Matched to AlMosaly (the most trusted Egyptian app) to the minute, checked against it on
@@ -35,34 +81,61 @@ class PrayerEngine {
     }
     if (s.ishaInterval > 0) p.ishaInterval = s.ishaInterval;
     // Umm al-Qura: isha is 120 minutes after maghrib during Ramadan
-    if (s.method == 'umm_al_qura' && s.ramadanIsha && HijriCalendar.fromDate(day).hMonth == 9 && p.ishaInterval > 0) p.ishaInterval = 120;
+    if (s.method == 'umm_al_qura' &&
+        s.ramadanIsha &&
+        HijriCalendar.fromDate(day).hMonth == 9 &&
+        p.ishaInterval > 0)
+      p.ishaInterval = 120;
     final lat = s.lat.abs();
     p.highLatitudeRule = switch (s.highLat) {
       'seventh' => ad.HighLatitudeRule.seventh_of_the_night,
       'twilight' => ad.HighLatitudeRule.twilight_angle,
       'middle' => ad.HighLatitudeRule.middle_of_the_night,
-      _ => lat > 48 ? ad.HighLatitudeRule.seventh_of_the_night : ad.HighLatitudeRule.middle_of_the_night,
+      _ =>
+        lat > 48
+            ? ad.HighLatitudeRule.seventh_of_the_night
+            : ad.HighLatitudeRule.middle_of_the_night,
     };
-    if (p.highLatitudeRule == ad.HighLatitudeRule.twilight_angle) p.ishaAngle ??= 17;
+    if (p.highLatitudeRule == ad.HighLatitudeRule.twilight_angle)
+      p.ishaAngle ??= 17;
     return p;
   }
 
-  static ad.PrayerTimes _raw(DateTime day, Settings s) =>
-      ad.PrayerTimes(ad.Coordinates(s.lat, s.lng), ad.DateComponents.from(day), _params(s, day));
+  static ad.PrayerTimes _raw(DateTime day, Settings s) => ad.PrayerTimes.utc(
+    ad.Coordinates(s.lat, s.lng),
+    ad.DateComponents.from(DateTime.utc(day.year, day.month, day.day)),
+    _params(s, day),
+  );
 
   static DayTimes forDate(DateTime day, [Settings? settings]) {
     final s = settings ?? Settings.I;
-    final sig = '${s.lat},${s.lng},${s.method},${s.hanafiAsr},${s.offsets},${s.highLat},${s.fajrAngle},${s.ishaAngle},${s.ishaInterval},${s.ramadanIsha},${s.dstShift}';
+    final location = _location(s);
+    final cityNowOrDate = day is tz.TZDateTime
+        ? day
+        : (day.hour == 0 && day.minute == 0 && day.second == 0)
+        ? tz.TZDateTime(location, day.year, day.month, day.day)
+        : tz.TZDateTime.from(day, location);
+    final localDay = tz.TZDateTime(
+      location,
+      cityNowOrDate.year,
+      cityNowOrDate.month,
+      cityNowOrDate.day,
+    );
+    final sig =
+        '${s.lat},${s.lng},${s.timeZoneId},${s.method},${s.hanafiAsr},${s.offsets},${s.highLat},${s.fajrAngle},${s.ishaAngle},${s.ishaInterval},${s.ramadanIsha},${s.dstShift}';
     if (sig != _sig) {
       _cache.clear();
       _sig = sig;
     }
-    final key = '${day.year}-${day.month}-${day.day}';
+    final key = '${localDay.year}-${localDay.month}-${localDay.day}';
     final hit = _cache[key];
     if (hit != null) return hit;
-    final pt = _raw(day, s);
-    DateTime adj(DateTime t, Prayer p) => t.toLocal().add(Duration(minutes: (s.offsets[p.name] ?? 0) + s.dstShift * 60));
-    final r = DayTimes(DateTime(day.year, day.month, day.day), {
+    final pt = _raw(localDay, s);
+    DateTime adj(DateTime t, Prayer p) => tz.TZDateTime.from(
+      t,
+      location,
+    ).add(Duration(minutes: (s.offsets[p.name] ?? 0) + s.dstShift * 60));
+    final r = DayTimes(localDay, {
       Prayer.fajr: adj(pt.fajr, Prayer.fajr),
       Prayer.sunrise: adj(pt.sunrise, Prayer.sunrise),
       Prayer.dhuhr: adj(pt.dhuhr, Prayer.dhuhr),
@@ -78,18 +151,30 @@ class PrayerEngine {
   /// Middle of the night and the start of its last third (from maghrib to the next fajr).
   static (DateTime, DateTime) night(DateTime day) {
     final t = forDate(day).times;
-    final nextFajr = forDate(day.add(const Duration(days: 1))).times[Prayer.fajr]!;
+    final nextFajr = forDate(day.add(const Duration(days: 1)))
+        .times[Prayer.fajr]!;
     final len = nextFajr.difference(t[Prayer.maghrib]!);
-    return (t[Prayer.maghrib]!.add(len ~/ 2), t[Prayer.maghrib]!.add(len * 2 ~/ 3));
+    return (
+      t[Prayer.maghrib]!.add(len ~/ 2),
+      t[Prayer.maghrib]!.add(len * 2 ~/ 3),
+    );
   }
 
-  static DayTimes today() => forDate(DateTime.now());
+  static DayTimes today() => forDate(todayDate());
 
   /// The next obligatory prayer (sunrise excluded) and its time; rolls over to tomorrow's Fajr.
   static (Prayer, DateTime) next([DateTime? now]) {
-    final n = now ?? DateTime.now();
+    final n = now == null
+        ? PrayerEngine.now()
+        : tz.TZDateTime.from(now, _location(Settings.I));
     final t = forDate(n).times;
-    for (final p in [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha]) {
+    for (final p in [
+      Prayer.fajr,
+      Prayer.dhuhr,
+      Prayer.asr,
+      Prayer.maghrib,
+      Prayer.isha,
+    ]) {
       if (t[p]!.isAfter(n)) return (p, t[p]!);
     }
     final tm = forDate(n.add(const Duration(days: 1))).times;
@@ -98,10 +183,18 @@ class PrayerEngine {
 
   /// The prayer whose time has most recently started (null before Fajr).
   static Prayer? current([DateTime? now]) {
-    final n = now ?? DateTime.now();
+    final n = now == null
+        ? PrayerEngine.now()
+        : tz.TZDateTime.from(now, _location(Settings.I));
     final t = forDate(n).times;
     Prayer? cur;
-    for (final p in [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha]) {
+    for (final p in [
+      Prayer.fajr,
+      Prayer.dhuhr,
+      Prayer.asr,
+      Prayer.maghrib,
+      Prayer.isha,
+    ]) {
       if (!t[p]!.isAfter(n)) cur = p;
     }
     return cur;
@@ -119,7 +212,11 @@ class PrayerEngine {
     const r = 6371.0;
     double rad(double d) => d * math.pi / 180;
     final dLat = rad(lat2 - s.lat), dLng = rad(lng2 - s.lng);
-    final a = math.pow(math.sin(dLat / 2), 2) + math.cos(rad(s.lat)) * math.cos(rad(lat2)) * math.pow(math.sin(dLng / 2), 2);
+    final a =
+        math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(s.lat)) *
+            math.cos(rad(lat2)) *
+            math.pow(math.sin(dLng / 2), 2);
     return 2 * r * math.asin(math.sqrt(a));
   }
 }
@@ -132,12 +229,48 @@ String fmtTime(DateTime t) {
 
 String two(int n) => n.toString().padLeft(2, '0');
 
-const _gMonths = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-const _wd = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
-const _hMonths = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+const _gMonths = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+const _wd = [
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+  'الأحد',
+];
+const _hMonths = [
+  'محرم',
+  'صفر',
+  'ربيع الأول',
+  'ربيع الآخر',
+  'جمادى الأولى',
+  'جمادى الآخرة',
+  'رجب',
+  'شعبان',
+  'رمضان',
+  'شوال',
+  'ذو القعدة',
+  'ذو الحجة',
+];
 
-String gregorianLabel(DateTime d) => '${_wd[d.weekday - 1]} ${d.day} ${_gMonths[d.month - 1]}';
-String gregorianFull(DateTime d) => '${d.day} ${_gMonths[d.month - 1]} ${d.year}';
+String gregorianLabel(DateTime d) =>
+    '${_wd[d.weekday - 1]} ${d.day} ${_gMonths[d.month - 1]}';
+String gregorianFull(DateTime d) =>
+    '${d.day} ${_gMonths[d.month - 1]} ${d.year}';
 String weekday(DateTime d) => _wd[d.weekday - 1];
 
 String hijriLabel(DateTime d, {int adjust = 0}) {
@@ -147,4 +280,5 @@ String hijriLabel(DateTime d, {int adjust = 0}) {
 
 bool isFriday(DateTime d) => d.weekday == DateTime.friday;
 
-String prayerLabel(Prayer p, DateTime day) => p == Prayer.dhuhr && isFriday(day) ? 'الجمعة' : prayerNames[p]!;
+String prayerLabel(Prayer p, DateTime day) =>
+    p == Prayer.dhuhr && isFriday(day) ? 'الجمعة' : prayerNames[p]!;

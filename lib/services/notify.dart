@@ -24,20 +24,28 @@ import 'wear.dart';
 class Inbox {
   static const _key = 'sakina.inbox';
   static const _wear = 'sakina.inbox.wear';
-  static const _native = 'sakina.inbox.native'; // adhan notification buttons (AdhanService.kt)
+  static const _native =
+      'sakina.inbox.native'; // adhan notification buttons (AdhanService.kt)
 
   static Future<void> add(String action, String? payload) async {
     final sp = await SharedPreferences.getInstance();
     await sp.reload();
     final list = _read(sp.getString(_key));
-    list.add({'a': action, 'p': payload ?? '', 't': DateTime.now().millisecondsSinceEpoch});
+    list.add({
+      'a': action,
+      'p': payload ?? '',
+      't': DateTime.now().millisecondsSinceEpoch,
+    });
     await sp.setString(_key, jsonEncode(list));
   }
 
   static List<Map<String, dynamic>> _read(String? raw) {
     if (raw == null || raw.isEmpty) return [];
     try {
-      return [for (final e in jsonDecode(raw) as List) Map<String, dynamic>.from(e as Map)];
+      return [
+        for (final e in jsonDecode(raw) as List)
+          Map<String, dynamic>.from(e as Map),
+      ];
     } catch (_) {
       return [];
     }
@@ -47,20 +55,32 @@ class Inbox {
   static Future<bool> drain() async {
     final sp = await SharedPreferences.getInstance();
     await sp.reload();
-    final items = [..._read(sp.getString(_key)), ..._read(sp.getString(_wear)), ..._read(sp.getString(_native))];
+    final items = [
+      ..._read(sp.getString(_key)),
+      ..._read(sp.getString(_wear)),
+      ..._read(sp.getString(_native)),
+    ];
     if (items.isEmpty) return false;
     await sp.remove(_key);
     await sp.remove(_wear);
     await sp.remove(_native);
     var changed = false;
-    for (final e in items) changed = apply(e['a'] as String? ?? '', e['p'] as String? ?? '', DateTime.fromMillisecondsSinceEpoch((e['t'] as num?)?.toInt() ?? 0)) || changed;
+    for (final e in items)
+      changed =
+          apply(
+            e['a'] as String? ?? '',
+            e['p'] as String? ?? '',
+            DateTime.fromMillisecondsSinceEpoch((e['t'] as num?)?.toInt() ?? 0),
+          ) ||
+          changed;
     return changed;
   }
 
   /// One action: 'prayed' with payload 'adhan:fajr' (or just 'fajr'), 'read_morning', 'read_evening'.
   static bool apply(String action, String payload, [DateTime? at]) {
     final s = Settings.I;
-    if (at != null && Settings.dayKey(at) != Settings.dayKey()) return false; // yesterday's tap: too late to count
+    if (at != null && Settings.dayKey(at) != Settings.dayKey())
+      return false; // yesterday's tap: too late to count
     if (action == 'prayed') {
       final p = payload.contains(':') ? payload.split(':').last : payload;
       if (p.isEmpty || (s.prayedToday[p] ?? false)) return false;
@@ -96,7 +116,8 @@ class Inbox {
 @pragma('vm:entry-point')
 Future<void> notificationBackground(NotificationResponse r) async {
   DartPluginRegistrant.ensureInitialized();
-  if (r.actionId != null && r.actionId!.isNotEmpty) await Inbox.add(r.actionId!, r.payload);
+  if (r.actionId != null && r.actionId!.isNotEmpty)
+    await Inbox.add(r.actionId!, r.payload);
 }
 
 /// Schedules the adhan, pre-adhan reminders, iqama and adhkar reminders.
@@ -132,26 +153,37 @@ class Notify {
     );
     await _dropOldChannels();
     final launch = await plugin.getNotificationAppLaunchDetails();
-    if (launch?.didNotificationLaunchApp ?? false) launchPayload = launch!.notificationResponse?.payload;
+    if (launch?.didNotificationLaunchApp ?? false)
+      launchPayload = launch!.notificationResponse?.payload;
   }
 
-  static AndroidFlutterLocalNotificationsPlugin? get _android =>
-      plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  static AndroidFlutterLocalNotificationsPlugin? get _android => plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
 
-  static Future<bool> requestNotifications() async => await _android?.requestNotificationsPermission() ?? false;
-  static Future<bool> requestExactAlarms() async => await _android?.requestExactAlarmsPermission() ?? false;
-  static Future<bool> requestFullScreen() async => await _android?.requestFullScreenIntentPermission() ?? false;
-  static Future<bool> requestBattery() async => (await Permission.ignoreBatteryOptimizations.request()).isGranted;
-  static Future<bool> batteryOk() async => Permission.ignoreBatteryOptimizations.isGranted;
-  static Future<bool> notificationsOk() async => await _android?.areNotificationsEnabled() ?? false;
-  static Future<bool> exactOk() async => await _android?.canScheduleExactNotifications() ?? false;
+  static Future<bool> requestNotifications() async =>
+      await _android?.requestNotificationsPermission() ?? false;
+  static Future<bool> requestExactAlarms() async =>
+      await _android?.requestExactAlarmsPermission() ?? false;
+  static Future<bool> requestFullScreen() async =>
+      await _android?.requestFullScreenIntentPermission() ?? false;
+  static Future<bool> requestBattery() async =>
+      (await Permission.ignoreBatteryOptimizations.request()).isGranted;
+  static Future<bool> batteryOk() async =>
+      Permission.ignoreBatteryOptimizations.isGranted;
+  static Future<bool> notificationsOk() async =>
+      await _android?.areNotificationsEnabled() ?? false;
+  static Future<bool> exactOk() async =>
+      await _android?.canScheduleExactNotifications() ?? false;
 
   /// Older builds made one channel per sound; the adhan now plays from AdhanService, so remove them.
   static Future<void> _dropOldChannels() async {
     try {
       final chans = await _android?.getNotificationChannels() ?? [];
       for (final c in chans) {
-        if (c.id.startsWith('adhan2_') || c.id.startsWith('adhan3_')) await _android?.deleteNotificationChannel(channelId: c.id);
+        if (c.id.startsWith('adhan2_') || c.id.startsWith('adhan3_'))
+          await _android?.deleteNotificationChannel(channelId: c.id);
       }
     } catch (_) {}
   }
@@ -161,39 +193,96 @@ class Notify {
     for (final v in Settings.I.customVoices) {
       if (v.id == voice) return 'file:${v.path}';
     }
-    return 'raw:${voices.any((v) => v.id == voice) ? voice : 'adhan_alafasy'}';
+    return 'raw:${voices.any((v) => v.id == voice) ? voice : 'adhan_jazi'}';
   }
 
-  static Map<String, dynamic> adhanItem(DateTime when, String prayer, String title, String body, String voice) =>
-      {'t': when.millisecondsSinceEpoch, 'prayer': prayer, 'title': title, 'body': body, 'sound': soundFor(voice)};
+  static Map<String, dynamic> adhanItem(
+    DateTime when,
+    String prayer,
+    String title,
+    String body,
+    String voice,
+  ) => {
+    't': when.millisecondsSinceEpoch,
+    'prayer': prayer,
+    'title': title,
+    'body': body,
+    'sound': soundFor(voice),
+  };
 
   static List<Map<String, dynamic>> _adhans = [];
 
-  static const _candle = Color(0xFF819595); // Awbah's Misty Sage-Teal notification accent
-  static const _tone = AndroidNotificationDetails('tone', 'تنبيه الصلاة', channelDescription: 'تنبيه قصير بدل الأذان', importance: Importance.high, priority: Priority.high, color: _candle,
-      actions: [AndroidNotificationAction('prayed', 'صلّيت', cancelNotification: true, showsUserInterface: false)]);
+  static const _candle = Color(
+    0xFF819595,
+  ); // Awbah's Misty Sage-Teal notification accent
+  static const _tone = AndroidNotificationDetails(
+    'tone',
+    'تنبيه الصلاة',
+    channelDescription: 'تنبيه قصير بدل الأذان',
+    importance: Importance.high,
+    priority: Priority.high,
+    color: _candle,
+    actions: [
+      AndroidNotificationAction(
+        'prayed',
+        'صلّيت',
+        cancelNotification: true,
+        showsUserInterface: false,
+      ),
+    ],
+  );
 
   /// A reminder that reads in full on a Galaxy Watch: the whole text expands (BigText) and the
   /// buttons work from the wrist without opening the phone.
   static AndroidNotificationDetails _ping(Ping p) => AndroidNotificationDetails(
-        'reminders',
-        'التذكيرات',
-        channelDescription: 'الأذكار، والكهف، والورد، والمناسبات',
-        importance: Importance.defaultImportance,
-        category: AndroidNotificationCategory.reminder,
-        color: _candle,
-        styleInformation: p.big == null ? null : BigTextStyleInformation(p.big!, contentTitle: p.title, summaryText: p.body),
-        actions: [for (final (id, label) in p.actions) AndroidNotificationAction(id, label, cancelNotification: true, showsUserInterface: false)],
-      );
-  static const _soft = AndroidNotificationDetails('reminders', 'التذكيرات', channelDescription: 'قبل الأذان، والإقامة، والأذكار', importance: Importance.defaultImportance, color: _candle);
+    'reminders',
+    'التذكيرات',
+    channelDescription: 'الأذكار، والكهف، والورد، والمناسبات',
+    importance: Importance.defaultImportance,
+    category: AndroidNotificationCategory.reminder,
+    color: _candle,
+    styleInformation: p.big == null
+        ? null
+        : BigTextStyleInformation(
+            p.big!,
+            contentTitle: p.title,
+            summaryText: p.body,
+          ),
+    actions: [
+      for (final (id, label) in p.actions)
+        AndroidNotificationAction(
+          id,
+          label,
+          cancelNotification: true,
+          showsUserInterface: false,
+        ),
+    ],
+  );
+  static const _soft = AndroidNotificationDetails(
+    'reminders',
+    'التذكيرات',
+    channelDescription: 'قبل الأذان، والإقامة، والأذكار',
+    importance: Importance.defaultImportance,
+    color: _candle,
+  );
 
-  static Future<void> _at(int id, DateTime when, String title, String body, AndroidNotificationDetails d, String payload, {bool alarm = false}) async {
+  static Future<void> _at(
+    int id,
+    DateTime when,
+    String title,
+    String body,
+    AndroidNotificationDetails d,
+    String payload, {
+    bool alarm = false,
+  }) async {
     if (!when.isAfter(DateTime.now())) return;
     await plugin.zonedSchedule(
       id: id,
       scheduledDate: tz.TZDateTime.from(when, tz.local),
       notificationDetails: NotificationDetails(android: d),
-      androidScheduleMode: alarm ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: alarm
+          ? AndroidScheduleMode.alarmClock
+          : AndroidScheduleMode.exactAllowWhileIdle,
       title: title,
       body: body,
       payload: payload,
@@ -206,15 +295,21 @@ class Notify {
     // only the scheduled ones: an adhan that is ringing right now keeps ringing
     await plugin.cancelAllPendingNotifications();
     if (!s.ongoingNext) await plugin.cancel(id: 60);
-    final now = DateTime.now();
+    final now = PrayerEngine.now();
     _adhans = [];
     final mute = s.muteUntilTime;
     var id = 100;
     // 10 days ahead, so the adhan keeps coming even if the app isn't opened for a while
     for (var d = 0; d < 10; d++) {
-      final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
+      final day = PrayerEngine.todayDate().add(Duration(days: d));
       final t = PrayerEngine.forDate(day).times;
-      for (final p in [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha]) {
+      for (final p in [
+        Prayer.fajr,
+        Prayer.dhuhr,
+        Prayer.asr,
+        Prayer.maghrib,
+        Prayer.isha,
+      ]) {
         final a = s.alerts[p.name]!;
         final when = t[p]!;
         final name = prayerLabel(p, day);
@@ -222,20 +317,51 @@ class Notify {
         if (a.mode >= 2 && !silenced) {
           final voice = a.mode == 2 ? 'adhan_short' : s.voiceFor(p);
           // the adhan itself plays from the native AdhanService (floating notification, own volume)
-          _adhans.add(adhanItem(when, p.name, 'حان الآن موعد أذان $name', fmtTime(when), voice));
+          _adhans.add(
+            adhanItem(
+              when,
+              p.name,
+              'حان الآن موعد أذان $name',
+              fmtTime(when),
+              voice,
+            ),
+          );
           id++;
         } else if (a.mode == 1 || (a.mode >= 2 && silenced)) {
-          await _at(id++, when, 'حان الآن موعد $name', fmtTime(when), _tone, 'prayer:${p.name}', alarm: true);
+          await _at(
+            id++,
+            when,
+            'حان الآن موعد $name',
+            fmtTime(when),
+            _tone,
+            'prayer:${p.name}',
+            alarm: true,
+          );
         } else {
           id++;
         }
         if (a.preMinutes > 0) {
-          await _at(id++, when.subtract(Duration(minutes: a.preMinutes)), '$name بعد ${a.preMinutes} دقيقة', 'الأذان ${fmtTime(when)}', _soft, 'pre:${p.name}');
+          await _at(
+            id++,
+            when.subtract(Duration(minutes: a.preMinutes)),
+            '$name بعد ${a.preMinutes} دقيقة',
+            'الأذان ${fmtTime(when)}',
+            _soft,
+            'pre:${p.name}',
+          );
         } else {
           id++;
         }
         if (a.iqama) {
-          await _at(id++, when.add(Duration(minutes: a.iqamaAfter)), 'إقامة صلاة $name', 'قوموا إلى الصلاة', _tone, 'iqama:${p.name}', alarm: true);
+          await _at(
+            id++,
+            when.add(Duration(minutes: a.iqamaAfter)),
+            'إقامة صلاة $name',
+            'قوموا إلى الصلاة',
+            _tone,
+            'iqama:${p.name}',
+            alarm: true,
+          );
         } else {
           id++;
         }
@@ -260,7 +386,11 @@ class Notify {
       final page = m == null ? 1 : QuranMeta.pageOf(m.s, m.a);
       if (plan.finished(page)) return null;
       await plan.sync(page);
-      return WirdState(active: true, leftToday: plan.leftToday(page), target: plan.dayTarget);
+      return WirdState(
+        active: true,
+        leftToday: plan.leftToday(page),
+        target: plan.dayTarget,
+      );
     } catch (_) {
       return null;
     }
@@ -268,12 +398,18 @@ class Notify {
 
   /// The upcoming prayers, in order, for the next few days.
   static List<(Prayer, DateTime)> upcoming([int count = 15]) {
-    final now = DateTime.now();
+    final now = PrayerEngine.now();
     final out = <(Prayer, DateTime)>[];
     for (var d = 0; d < 10 && out.length < count; d++) {
-      final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
+      final day = PrayerEngine.todayDate().add(Duration(days: d));
       final t = PrayerEngine.forDate(day).times;
-      for (final p in [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha]) {
+      for (final p in [
+        Prayer.fajr,
+        Prayer.dhuhr,
+        Prayer.asr,
+        Prayer.maghrib,
+        Prayer.isha,
+      ]) {
         if (t[p]!.isAfter(now) && out.length < count) out.add((p, t[p]!));
       }
     }
@@ -283,17 +419,32 @@ class Notify {
   /// Pushes the unified snapshot consumed by all 10 Android home-screen widgets.
   static Future<void> refreshWidgets() async {
     final s = Settings.I;
-    final now = DateTime.now();
+    final now = PrayerEngine.now();
     final today = PrayerEngine.forDate(now).times;
     final h = HijriCalendar.fromDate(now.add(Duration(days: s.hijriAdjust)));
-    const hMonths = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+    const hMonths = [
+      'محرم',
+      'صفر',
+      'ربيع الأول',
+      'ربيع الآخر',
+      'جمادى الأولى',
+      'جمادى الآخرة',
+      'رجب',
+      'شعبان',
+      'رمضان',
+      'شوال',
+      'ذو القعدة',
+      'ذو الحجة',
+    ];
     // rough days until Ramadan 1 (0 if currently in Ramadan)
     int ramadanDays = 0;
     if (h.hMonth != 9) {
       var probe = now;
       for (var d = 1; d <= 360; d++) {
         probe = now.add(Duration(days: d));
-        final ph = HijriCalendar.fromDate(probe.add(Duration(days: s.hijriAdjust)));
+        final ph = HijriCalendar.fromDate(
+          probe.add(Duration(days: s.hijriAdjust)),
+        );
         if (ph.hMonth == 9 && ph.hDay == 1) {
           ramadanDays = d;
           break;
@@ -312,24 +463,40 @@ class Notify {
         final page = QuranMeta.pageOf(m.s, m.a);
         final juz = QuranMeta.juzOf(m.s, m.a);
         wirdTitle = 'سورة ${surah.name}';
-        wirdSub = 'الآية ${arabicDigits(m.a)} · صفحة ${arabicDigits(page)} · الجزء ${arabicDigits(juz)}';
+        wirdSub =
+            'الآية ${arabicDigits(m.a)} · صفحة ${arabicDigits(page)} · الجزء ${arabicDigits(juz)}';
         wirdRoute = 'quran:${m.s}:${m.a}';
       }
     } catch (_) {}
 
     // Pick time-appropriate adhkar list for the Dhikr widget
     final hr = now.hour;
-    final ch = hr >= 4 && hr < 12 ? chapters[0] : (hr >= 15 && hr < 21 ? chapters[1] : chapters[2]);
+    final ch = hr >= 4 && hr < 12
+        ? chapters[0]
+        : (hr >= 15 && hr < 21 ? chapters[1] : chapters[2]);
     final dhikrList = [
-      for (final d in ch.items.take(8)) {'c': ch.title, 't': d.text, 's': d.source},
+      for (final d in ch.items.take(8))
+        {'c': ch.title, 't': d.text, 's': d.source},
     ];
 
     final payload = {
       'upcoming': [
-        for (final e in upcoming(45)) {'k': e.$1.name, 'n': prayerLabel(e.$1, e.$2), 't': e.$2.millisecondsSinceEpoch, 's': fmtTime(e.$2)},
+        for (final e in upcoming(45))
+          {
+            'k': e.$1.name,
+            'n': prayerLabel(e.$1, e.$2),
+            't': e.$2.millisecondsSinceEpoch,
+            's': fmtTime(e.$2),
+          },
       ],
       'today': [
-        for (final p in Prayer.values) {'k': p.name, 'n': prayerLabel(p, now), 't': today[p]!.millisecondsSinceEpoch, 's': fmtTime(today[p]!)},
+        for (final p in Prayer.values)
+          {
+            'k': p.name,
+            'n': prayerLabel(p, now),
+            't': today[p]!.millisecondsSinceEpoch,
+            's': fmtTime(today[p]!),
+          },
       ],
       'hijriDay': '${h.hDay}',
       'hijriMonth': hMonths[(h.hMonth - 1).clamp(0, 11)],
@@ -353,7 +520,8 @@ class Notify {
     final list = upcoming(15); // persistent-notification chain (ids 60-75)
     await refreshWidgets();
     if (!Settings.I.ongoingNext || list.isEmpty) return;
-    AndroidNotificationDetails d(DateTime target, Duration life) => AndroidNotificationDetails(
+    AndroidNotificationDetails d(DateTime target, Duration life) =>
+        AndroidNotificationDetails(
           'next_prayer',
           'الصلاة القادمة',
           channelDescription: 'عدّاد ثابت للصلاة القادمة',
@@ -377,11 +545,20 @@ class Notify {
       id: 60,
       title: 'الصلاة القادمة: ${prayerLabel(list[0].$1, list[0].$2)}',
       body: 'الأذان ${fmtTime(list[0].$2)}',
-      notificationDetails: NotificationDetails(android: d(list[0].$2, list[0].$2.difference(now))),
+      notificationDetails: NotificationDetails(
+        android: d(list[0].$2, list[0].$2.difference(now)),
+      ),
     );
     for (var i = 0; i + 1 < list.length; i++) {
       final (p, at) = list[i + 1];
-      await _at(61 + i, list[i].$2.add(const Duration(seconds: 2)), 'الصلاة القادمة: ${prayerLabel(p, at)}', 'الأذان ${fmtTime(at)}', d(at, at.difference(list[i].$2)), 'next');
+      await _at(
+        61 + i,
+        list[i].$2.add(const Duration(seconds: 2)),
+        'الصلاة القادمة: ${prayerLabel(p, at)}',
+        'الأذان ${fmtTime(at)}',
+        d(at, at.difference(list[i].$2)),
+        'next',
+      );
     }
   }
 
@@ -396,53 +573,139 @@ class Notify {
   static Future<void> testInOneMinute({String? voice, Prayer? prayer}) async {
     final p = prayer ?? Prayer.maghrib;
     final v = voice ?? Settings.I.voiceFor(p);
-    final label = prayer == null ? 'تجربة الأذان' : 'تجربة أذان ${prayerNames[p]}';
-    await AdhanNative.schedule([..._adhans, adhanItem(DateTime.now().add(const Duration(minutes: 1)), p.name, label, 'كده الأذان بيوصلك والموبايل مقفول', v)]);
+    final label = prayer == null
+        ? 'تجربة الأذان'
+        : 'تجربة أذان ${prayerNames[p]}';
+    await AdhanNative.schedule([
+      ..._adhans,
+      adhanItem(
+        DateTime.now().add(const Duration(minutes: 1)),
+        p.name,
+        label,
+        'كده الأذان بيوصلك والموبايل مقفول',
+        v,
+      ),
+    ]);
   }
 
   /// Plays the adhan once right now, exactly as it will come at prayer time.
   /// Fires one notification right now, exactly as it will come (channel, sound, buttons, full text):
   /// the «جرّب الإشعارات» screen in settings.
   static Future<void> preview(String what) async {
-    Future<void> show(int id, String title, String body, AndroidNotificationDetails d, String payload) =>
-        plugin.show(id: id, title: title, body: body, notificationDetails: NotificationDetails(android: d), payload: payload);
+    Future<void> show(
+      int id,
+      String title,
+      String body,
+      AndroidNotificationDetails d,
+      String payload,
+    ) => plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(android: d),
+      payload: payload,
+    );
     final now = DateTime.now();
     switch (what) {
       case 'adhan':
         return testAdhan();
       case 'tone':
-        return show(30, 'حان الآن موعد المغرب', fmtTime(now), _tone, 'prayer:maghrib');
+        return show(
+          30,
+          'حان الآن موعد المغرب',
+          fmtTime(now),
+          _tone,
+          'prayer:maghrib',
+        );
       case 'pre':
-        return show(31, 'المغرب بعد 10 دقيقة', 'الأذان ${fmtTime(now.add(const Duration(minutes: 10)))}', _soft, 'pre:maghrib');
+        return show(
+          31,
+          'المغرب بعد 10 دقيقة',
+          'الأذان ${fmtTime(now.add(const Duration(minutes: 10)))}',
+          _soft,
+          'pre:maghrib',
+        );
       case 'iqama':
-        return show(32, 'إقامة صلاة المغرب', 'قوموا إلى الصلاة', _tone, 'iqama:maghrib');
+        return show(
+          32,
+          'إقامة صلاة المغرب',
+          'قوموا إلى الصلاة',
+          _tone,
+          'iqama:maghrib',
+        );
       case 'morning':
-        final p = Ping(PingKind.morning, now, 'أذكار الصباح', 'ابدأ يومك بذكر الله', big: adhkarDigest(chapters[0]), payload: 'adhkar:morning', actions: const [('read_morning', 'قريت ✓')]);
+        final p = Ping(
+          PingKind.morning,
+          now,
+          'أذكار الصباح',
+          'ابدأ يومك بذكر الله',
+          big: adhkarDigest(chapters[0]),
+          payload: 'adhkar:morning',
+          actions: const [('read_morning', 'قريت ✓')],
+        );
         return show(33, p.title, p.body, _ping(p), p.payload);
       case 'evening':
-        final p = Ping(PingKind.evening, now, 'أذكار المساء', 'قبل المغرب، دقايق مع ذكر الله', big: adhkarDigest(chapters[1]), payload: 'adhkar:evening', actions: const [('read_evening', 'قريت ✓')]);
+        final p = Ping(
+          PingKind.evening,
+          now,
+          'أذكار المساء',
+          'قبل المغرب، دقايق مع ذكر الله',
+          big: adhkarDigest(chapters[1]),
+          payload: 'adhkar:evening',
+          actions: const [('read_evening', 'قريت ✓')],
+        );
         return show(34, p.title, p.body, _ping(p), p.payload);
       case 'kahf':
-        final p = Ping(PingKind.kahf, now, 'سورة الكهف', 'الجمعة · اقرأ سورة الكهف قبل الصلاة', big: '«من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين»\nرواه الحاكم والبيهقي، وصحّحه الألباني', payload: 'quran:18');
+        final p = Ping(
+          PingKind.kahf,
+          now,
+          'سورة الكهف',
+          'الجمعة · اقرأ سورة الكهف قبل الصلاة',
+          big: '«من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين»\nرواه الحاكم والبيهقي، وصحّحه الألباني',
+          payload: 'quran:18',
+        );
         return show(35, p.title, p.body, _ping(p), p.payload);
       case 'wird':
-        final p = Ping(PingKind.wird, now, 'وِردك من الختمة', 'فاضل ٥ صفحات النهارده', payload: 'khatma');
+        final p = Ping(
+          PingKind.wird,
+          now,
+          'وِردك من الختمة',
+          'فاضل ٥ صفحات النهارده',
+          payload: 'khatma',
+        );
         return show(36, p.title, p.body, _ping(p), p.payload);
       case 'occasion':
-        final p = Ping(PingKind.occasion, now, 'بكرة يوم عرفة', 'صيامه يكفّر سنة فاتت وسنة جاية', big: '«صيام يوم عرفة أحتسب على الله أن يكفّر السنة التي قبله والسنة التي بعده»\nرواه مسلم', payload: 'occasion');
+        final p = Ping(
+          PingKind.occasion,
+          now,
+          'بكرة يوم عرفة',
+          'صيامه يكفّر سنة فاتت وسنة جاية',
+          big: '«صيام يوم عرفة أحتسب على الله أن يكفّر السنة التي قبله والسنة التي بعده»\nرواه مسلم',
+          payload: 'occasion',
+        );
         return show(37, p.title, p.body, _ping(p), p.payload);
       case 'chime':
         return NativeFiles.chime();
     }
   }
 
-  static Future<void> testAdhan() => AdhanNative.fireNow(adhanItem(DateTime.now(), 'maghrib', 'تجربة الأذان', 'كده الأذان هيوصلك في وقته', Settings.I.adhanVoice));
+  static Future<void> testAdhan() => AdhanNative.fireNow(
+    adhanItem(
+      DateTime.now(),
+      'maghrib',
+      'تجربة الأذان',
+      'كده الأذان هيوصلك في وقته',
+      Settings.I.adhanVoice,
+    ),
+  );
 
   /// Dispatches a system notification whenever a new official Awbah release drops on GitHub.
   static Future<void> notifyUpdate(String version, String notes) async {
     try {
       final cleanNotes = notes.replaceAll(RegExp(r'[#*`>\-]'), '').trim();
-      final summary = cleanNotes.isEmpty ? 'اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة' : cleanNotes.split('\n').first.trim();
+      final summary = cleanNotes.isEmpty
+          ? 'اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة'
+          : cleanNotes.split('\n').first.trim();
       const android = AndroidNotificationDetails(
         'awbah_updates',
         'تحديثات أوبة',
@@ -455,7 +718,10 @@ class Notify {
         id: 940,
         title: 'نزل تحديث جديد لأوبة · v$version',
         body: summary,
-        notificationDetails: const NotificationDetails(android: android, iOS: DarwinNotificationDetails()),
+        notificationDetails: const NotificationDetails(
+          android: android,
+          iOS: DarwinNotificationDetails(),
+        ),
         payload: 'update',
       );
     } catch (_) {}
@@ -467,15 +733,15 @@ class AdhanNative {
   static const _ch = MethodChannel('sakina/adhan');
 
   static Map<String, dynamic> _config(List<Map<String, dynamic>> items) => {
-        'items': items,
-        'volume': Settings.I.adhanVolume,
-        'loud': Settings.I.adhanLoud,
-        'vibrate': Settings.I.vibrate,
-        'quietPrayer': Settings.I.quietDuringPrayer,
-        'quietPrayerMode': Settings.I.quietPrayerMode,
-        'quietPrayerAfter': Settings.I.quietPrayerAfter,
-        'quietPrayerDur': Settings.I.quietPrayerDuration,
-      };
+    'items': items,
+    'volume': Settings.I.adhanVolume,
+    'loud': Settings.I.adhanLoud,
+    'vibrate': Settings.I.vibrate,
+    'quietPrayer': Settings.I.quietDuringPrayer,
+    'quietPrayerMode': Settings.I.quietPrayerMode,
+    'quietPrayerAfter': Settings.I.quietPrayerAfter,
+    'quietPrayerDur': Settings.I.quietPrayerDuration,
+  };
 
   static Future<void> schedule(List<Map<String, dynamic>> items) async {
     try {
@@ -492,7 +758,18 @@ class AdhanNative {
   /// 20 seconds of [voice] at [volume], through the same player and stream as the real adhan.
   static Future<void> preview(String voice, double volume) async {
     try {
-      await _ch.invokeMethod('preview', {'json': jsonEncode({...Notify.adhanItem(DateTime.now(), 'maghrib', 'معاينة الأذان', voiceTitle(voice), voice), 'volume': volume})});
+      await _ch.invokeMethod('preview', {
+        'json': jsonEncode({
+          ...Notify.adhanItem(
+            DateTime.now(),
+            'maghrib',
+            'معاينة الأذان',
+            voiceTitle(voice),
+            voice,
+          ),
+          'volume': volume,
+        }),
+      });
     } catch (_) {}
   }
 
@@ -511,10 +788,12 @@ class AdhanNative {
     }
   }
 
-  static void onRoute(void Function(String) go) => _ch.setMethodCallHandler((c) async {
-        if (c.method == 'route' && c.arguments is String) go(c.arguments as String);
-        return null;
-      });
+  static void onRoute(void Function(String) go) => _ch.setMethodCallHandler((
+    c,
+  ) async {
+    if (c.method == 'route' && c.arguments is String) go(c.arguments as String);
+    return null;
+  });
 
   static Future<bool> dndGranted() async {
     try {

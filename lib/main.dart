@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/services.dart';
@@ -19,22 +20,28 @@ import 'services/wear.dart';
 import 'theme.dart';
 
 final navKey = GlobalKey<NavigatorState>();
+Timer? _resumeScheduleTimer;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    systemNavigationBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+    ),
+  );
   await Settings.I.load();
-  L10n.sync(L10n.resolve(Settings.I.appLocale, PlatformDispatcher.instance.locale));
+  L10n.sync(
+    L10n.resolve(Settings.I.appLocale, PlatformDispatcher.instance.locale),
+  );
   await Account.I.init();
   await Notify.init();
   Notify.onOpen = _route;
   // tapped the floating adhan notification: open on the adhan screen
-  Notify.launchPayload = await AdhanNative.launchRoute() ?? Notify.launchPayload;
+  Notify.launchPayload =
+      await AdhanNative.launchRoute() ?? Notify.launchPayload;
   AdhanNative.onRoute(_route);
   Settings.onPrayed = () {
     Wear.sync();
@@ -45,7 +52,10 @@ Future<void> main() async {
   WidgetsBinding.instance.addObserver(_Life());
   runApp(const SakinaApp());
   // a breath of sound on opening; never for an adhan launch, never in silent or vibrate mode
-  if (Settings.I.openChime && Settings.I.onboarded && !(Notify.launchPayload?.startsWith('adhan:') ?? false)) NativeFiles.chime();
+  if (Settings.I.openChime &&
+      Settings.I.onboarded &&
+      !(Notify.launchPayload?.startsWith('adhan:') ?? false))
+    NativeFiles.chime();
   if (Settings.I.onboarded) {
     try {
       await Notify.rescheduleAll();
@@ -63,6 +73,10 @@ class _Life extends WidgetsBindingObserver {
         if (changed) Wear.sync();
       });
       if (Settings.I.onboarded) {
+        _resumeScheduleTimer?.cancel();
+        _resumeScheduleTimer = Timer(const Duration(seconds: 2), () {
+          if (Settings.I.onboarded) Notify.rescheduleAll().catchError((_) {});
+        });
         UpdateChecker.check();
       }
     }
@@ -81,11 +95,19 @@ void _route(String payload) {
     return;
   }
   if (payload.startsWith('adhan:')) {
-    nav.push(MaterialPageRoute(builder: (_) => AdhanScreen(prayer: payload.substring(6))));
+    nav.push(
+      MaterialPageRoute(
+        builder: (_) => AdhanScreen(prayer: payload.substring(6)),
+      ),
+    );
   } else if (payload == 'adhkar:morning') {
-    nav.push(MaterialPageRoute(builder: (_) => AdhkarReader(chapter: chapters[0])));
+    nav.push(
+      MaterialPageRoute(builder: (_) => AdhkarReader(chapter: chapters[0])),
+    );
   } else if (payload == 'adhkar:evening') {
-    nav.push(MaterialPageRoute(builder: (_) => AdhkarReader(chapter: chapters[1])));
+    nav.push(
+      MaterialPageRoute(builder: (_) => AdhkarReader(chapter: chapters[1])),
+    );
   } else if (payload == 'khatma') {
     nav.push(MaterialPageRoute(builder: (_) => const KhatmaScreen()));
   } else if (payload == 'dua') {
@@ -94,7 +116,11 @@ void _route(String payload) {
     final parts = payload.substring(6).split(':');
     final s = int.tryParse(parts.first) ?? 18;
     final a = parts.length > 1 ? int.tryParse(parts[1]) : null;
-    nav.push(MaterialPageRoute(builder: (_) => SurahReader(n: s, ayah: a)));
+    nav.push(
+      MaterialPageRoute(
+        builder: (_) => SurahReader(n: s, ayah: a),
+      ),
+    );
   }
 }
 
@@ -126,10 +152,10 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
   }
 
   ThemeMode _mode(String m) => switch (m) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      };
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -154,13 +180,19 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
           builder: (context, child) {
             final b = Theme.of(context).brightness;
             SK.sync(b);
-            SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-              statusBarColor: Colors.transparent,
-              systemNavigationBarColor: Colors.transparent,
-              statusBarIconBrightness: b == Brightness.dark ? Brightness.light : Brightness.dark,
-            ));
+            SystemChrome.setSystemUIOverlayStyle(
+              SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: Colors.transparent,
+                statusBarIconBrightness: b == Brightness.dark
+                    ? Brightness.light
+                    : Brightness.dark,
+              ),
+            );
             return Directionality(
-              textDirection: effectiveLocale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+              textDirection: effectiveLocale.languageCode == 'ar'
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
               child: child!,
             );
           },

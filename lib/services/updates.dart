@@ -38,7 +38,7 @@ class UpdateInfo {
   /// Best direct one-tap download link for the current device platform.
   String get directDownloadUrl {
     if (Platform.isIOS) return iosIpaUrl ?? url;
-    if (Platform.isAndroid) return mobileArm64Url ?? mobileUniversalUrl ?? url;
+    if (Platform.isAndroid) return mobileUniversalUrl ?? mobileArm64Url ?? url;
     return url;
   }
 }
@@ -54,6 +54,8 @@ class UpdateChecker {
 
   static final latest = ValueNotifier<UpdateInfo?>(null);
   static UpdateInfo? _cached;
+  static Future<UpdateInfo?>? _inFlight;
+  static int _lastProcessCheckMs = 0;
   static const _files = MethodChannel('sakina/files');
 
   /// Downloads an Android APK into the app's private storage so GitHub and the browser stay closed.
@@ -124,17 +126,35 @@ class UpdateChecker {
   static Future<UpdateInfo?> check({
     bool force = false,
     bool notifyUser = true,
+  }) {
+    final pending = _inFlight;
+    if (!force && pending != null) return pending;
+    late final Future<UpdateInfo?> request;
+    request = _check(force: force, notifyUser: notifyUser).whenComplete(() {
+      if (identical(_inFlight, request)) _inFlight = null;
+    });
+    _inFlight = request;
+    return request;
+  }
+
+  static Future<UpdateInfo?> _check({
+    required bool force,
+    required bool notifyUser,
   }) async {
     final s = Settings.I;
     if (!force && !s.checkUpdates) return null;
-    if (!force && _cached != null) {
-      final v = _cached!.version == s.dismissedVersion ? null : _cached;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    // Throttle only inside this running process. A cold launch must always check once,
+    // even when the previous process checked less than two hours ago.
+    if (!force &&
+        _lastProcessCheckMs > 0 &&
+        nowMs - _lastProcessCheckMs < _minIntervalMs) {
+      final v = _cached?.version == s.dismissedVersion ? null : _cached;
       latest.value = v;
       return v;
     }
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    if (!force && nowMs - s.lastUpdateCheck < _minIntervalMs) return _cached;
 
+    _lastProcessCheckMs = nowMs;
     s.lastUpdateCheck = nowMs;
     await s.save();
 
@@ -144,7 +164,7 @@ class UpdateChecker {
             Uri.parse(_endpoint),
             headers: const {
               'Accept': 'application/vnd.github+json',
-                  'User-Agent': 'AWBAH/$appVersion',
+              'User-Agent': 'AWBAH/$appVersion',
             },
           )
           .timeout(const Duration(seconds: 8));
@@ -263,14 +283,19 @@ Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
             );
             if (!started && ctx.mounted) {
               setSheetState(
-                () => downloadStatus = 'تم تنزيل التحديث. اسمح لأوبة بالتثبيت من هذا المصدر ثم اضغط تثبيت مرة أخرى.',
+                () => downloadStatus = L10n.tr(
+                  'تم تنزيل التحديث. اسمح لأوبة بالتثبيت من هذا المصدر ثم اضغط تثبيت مرة أخرى.',
+                  'The update is downloaded. Allow AWBAH to install apps from this source, then tap Install again.',
+                ),
               );
             }
           } catch (_) {
             if (ctx.mounted)
               setSheetState(
-                () => downloadStatus =
-                    'تعذر بدء التثبيت. حاول تثبيت الملف الذي تم تنزيله.',
+                () => downloadStatus = L10n.tr(
+                  'تعذر بدء التثبيت. حاول تثبيت الملف الذي تم تنزيله.',
+                  'Could not start the installer. Try opening the downloaded APK again.',
+                ),
               );
           }
           return;
@@ -299,15 +324,20 @@ Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
           );
           if (!started && ctx.mounted) {
             setSheetState(
-              () => downloadStatus = 'تم تنزيل التحديث. اسمح لأوبة بالتثبيت من هذا المصدر ثم اضغط تثبيت مرة أخرى.',
+              () => downloadStatus = L10n.tr(
+                'تم تنزيل التحديث. اسمح لأوبة بالتثبيت من هذا المصدر ثم اضغط تثبيت مرة أخرى.',
+                'The update is downloaded. Allow AWBAH to install apps from this source, then tap Install again.',
+              ),
             );
           }
         } catch (_) {
           if (ctx.mounted) {
             setSheetState(() {
               downloading = false;
-              downloadStatus =
-                  'تعذر تنزيل التحديث. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+              downloadStatus = L10n.tr(
+                'تعذر تنزيل التحديث. تحقق من اتصال الإنترنت وحاول مرة أخرى.',
+                'Could not download the update. Check your connection and try again.',
+              );
             });
           }
         }
@@ -376,10 +406,10 @@ Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
                       )
                     : L10n.tr(
                         downloadedApk == null
-                            ? 'تنزيل وتثبيت داخل أوبة'
+                            ? 'تنزيل Universal وتثبيتها من داخل أوبة'
                             : 'تثبيت التحديث الآن',
                         downloadedApk == null
-                            ? 'Download and Install in AWBAH'
+                            ? 'Download Universal APK in AWBAH'
                             : 'Install Update Now',
                       ),
                 onTap: downloading
@@ -401,8 +431,14 @@ Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
                 const SizedBox(height: 5),
                 Text(
                   downloadProgress == null || downloadProgress == 0
-                      ? 'جارٍ تنزيل التحديث داخل أوبة…'
-                      : 'جارٍ تنزيل التحديث · ${(downloadProgress! * 100).round()}٪',
+                      ? L10n.tr(
+                          'جارٍ تنزيل التحديث داخل أوبة…',
+                          'Downloading the update in AWBAH…',
+                        )
+                      : L10n.tr(
+                          'جارٍ تنزيل التحديث · ${(downloadProgress! * 100).round()}٪',
+                          'Downloading update · ${(downloadProgress! * 100).round()}%',
+                        ),
                   textAlign: TextAlign.center,
                   style: SK.t(11.5, c: SK.text2),
                 ),

@@ -127,21 +127,26 @@ class MainActivity : FlutterActivity() {
                             result.success(out.absolutePath)
                         }
                     }
-                    // soft app-open chime, only when the ringer is on (silent / vibrate / DND stay silent)
+                    // App-open Basmala. Report why it did not play so Flutter can use its cached fallback.
                     "chime" -> {
                         val am = getSystemService(AUDIO_SERVICE) as AudioManager
-                        if (am.ringerMode == AudioManager.RINGER_MODE_NORMAL) {
-                            val id = resources.getIdentifier("intro_basmala", "raw", packageName)
-                            if (id != 0) {
-                                val mp = MediaPlayer()
-                                mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                                resources.openRawResourceFd(id).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
-                                mp.setVolume(0.55f, 0.55f)
-                                mp.setOnCompletionListener { it.release() }
-                                mp.prepare(); mp.start()
-                            }
+                        if (am.ringerMode != AudioManager.RINGER_MODE_NORMAL) {
+                            result.success("silent")
+                            return@setMethodCallHandler
                         }
-                        result.success(true)
+                        val id = resources.getIdentifier("intro_basmala", "raw", packageName)
+                        if (id == 0) {
+                            result.success("missing")
+                        } else {
+                            val mp = MediaPlayer()
+                            mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                            resources.openRawResourceFd(id).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
+                            mp.setVolume(0.55f, 0.55f)
+                            mp.setOnCompletionListener { it.release() }
+                            mp.setOnErrorListener { player, _, _ -> player.release(); true }
+                            mp.prepare(); mp.start()
+                            result.success("played")
+                        }
                     }
                     "widget" -> {
                         SakinaWidget.save(this, call.argument<String>("data") ?: "[]")

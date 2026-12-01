@@ -57,9 +57,9 @@ class SK {
   static Color get chipTint =>
       _dark ? const Color(0x99363946) : const Color(0xCCFFFFFF);
   static Color get glassTint =>
-      _dark ? const Color(0x52363946) : const Color(0xD4FFFFFF);
+      _dark ? const Color(0x6B363946) : const Color(0xC6FFFFFF);
   static Color get glassBorder =>
-      _dark ? const Color(0x59696773) : const Color(0x33696773);
+      _dark ? const Color(0x80696773) : const Color(0x4D696773);
   static Color get track =>
       _dark ? const Color(0x47696773) : const Color(0x29696773);
   static Color get surfaceSoft =>
@@ -95,13 +95,19 @@ class SK {
     ('Kitab', 'مصحف نُقَية (مصحف كتاب)', 'تحقيق خطي متقن واضح التشكيل والضبط'),
     (
       'Qalam',
-      'مصحف القلم المجيد (الشمرلي)',
-      'نسخ مصحفي فخم واسع الحروف والمفاصل',
+      'نسخ زخرفي',
+      'نسخ قرآني انسيابي بتشكيل واضح، بديل لامتدادات السواش',
     ),
     (
       'UthmanTN',
       'مصحف الحرمين الميسّر',
       'خط انسيابي هادئ ومريح للقراءة الطويلة',
+    ),
+    ('Naskh', 'نسخ نوتو', 'خط نسخي واضح ومناسب لقراءة الآيات'),
+    (
+      'Shamarly',
+      'مصحف الشمرلي',
+      'تنزيل خط الصفحة حسب ترتيب المصحف · ٢٣٨ صفحة متاحة حاليًا',
     ),
   ];
 
@@ -110,14 +116,17 @@ class SK {
       switch (id ?? Settings.I.quranFont) {
         'AmiriQuran' => 'المصحف الأميري',
         'Kitab' => 'مصحف نُقَية',
-        'Qalam' => 'مصحف القلم',
+        'Qalam' => 'نسخ زخرفي',
         'UthmanTN' => 'مصحف الحرمين',
+        'Naskh' => 'نوتو نسخ',
+        'Shamarly' => 'مصحف الشمرلي',
         _ => 'مصحف المدينة',
       };
 
   /// Qur'an text style honoring the user's selected Mushaf font (`Settings.I.quranFont`).
   static TextStyle q(double size, {Color? c, double h = 2.05, String? font}) {
-    final f = font ?? Settings.I.quranFont;
+    final requestedFont = font ?? Settings.I.quranFont;
+    final f = requestedFont == 'Shamarly' ? quran : requestedFont;
     return TextStyle(
       fontFamily: f,
       fontFamilyFallback: const [amiri, kitab, qalam, uthman, naskh],
@@ -219,30 +228,30 @@ class LiquidRimPainter extends CustomPainter {
     final colors = accent
         ? (dark
               ? [
-                  Colors.white.withValues(alpha: 0.46),
-                  const Color(0xFF819595).withValues(alpha: 0.58),
-                  const Color(0xFF696773).withValues(alpha: 0.34),
+                  Colors.white.withValues(alpha: 0.58),
+                  const Color(0xFF819595).withValues(alpha: 0.68),
+                  const Color(0xFF696773).withValues(alpha: 0.44),
                 ]
               : [
-                  Colors.white.withValues(alpha: 0.96),
-                  const Color(0xFF819595).withValues(alpha: 0.52),
-                  const Color(0xFF696773).withValues(alpha: 0.28),
+                  Colors.white.withValues(alpha: 1.0),
+                  const Color(0xFF819595).withValues(alpha: 0.64),
+                  const Color(0xFF696773).withValues(alpha: 0.38),
                 ])
         : (dark
               ? [
-                  Colors.white.withValues(alpha: 0.30),
-                  (border ?? const Color(0x66696773)),
-                  const Color(0xFF819595).withValues(alpha: 0.20),
+                  Colors.white.withValues(alpha: 0.43),
+                  (border ?? const Color(0x99696773)),
+                  const Color(0xFF819595).withValues(alpha: 0.34),
                 ]
               : [
-                  Colors.white.withValues(alpha: 0.96),
-                  (border ?? const Color(0x38696773)),
-                  const Color(0xFF819595).withValues(alpha: 0.22),
+                  Colors.white.withValues(alpha: 1.0),
+                  (border ?? const Color(0x66696773)),
+                  const Color(0xFF819595).withValues(alpha: 0.36),
                 ]);
 
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = accent ? 1.25 : 1.1
+      ..strokeWidth = accent ? 1.55 : 1.35
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -258,12 +267,12 @@ class LiquidRimPainter extends CustomPainter {
     );
     final sheen = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
+      ..strokeWidth = 1.05
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Colors.white.withValues(alpha: dark ? 0.14 : 0.68),
+          Colors.white.withValues(alpha: dark ? 0.25 : 0.92),
           Colors.transparent,
         ],
         stops: const [0.0, 0.35],
@@ -329,9 +338,9 @@ class Glass extends StatelessWidget {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
+                          const Color(0xFF363946).withValues(alpha: 0.82),
                           const Color(0xFF363946).withValues(alpha: 0.62),
-                          const Color(0xFF363946).withValues(alpha: 0.42),
-                          const Color(0xFF819595).withValues(alpha: 0.10),
+                          const Color(0xFF819595).withValues(alpha: 0.22),
                         ],
                         stops: const [0.0, 0.58, 1.0],
                       )
@@ -339,9 +348,9 @@ class Glass extends StatelessWidget {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Colors.white.withValues(alpha: 0.95),
-                          const Color(0xFFF7F9F9).withValues(alpha: 0.88),
-                          const Color(0xFFEAEFEF).withValues(alpha: 0.82),
+                          Colors.white.withValues(alpha: 0.88),
+                          const Color(0xFFF7F9F9).withValues(alpha: 0.78),
+                          const Color(0xFF819595).withValues(alpha: 0.20),
                         ],
                         stops: const [0.0, 0.55, 1.0],
                       )),

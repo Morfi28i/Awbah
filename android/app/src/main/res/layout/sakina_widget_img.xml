@@ -8,6 +8,6 @@
         android:id="@+id/w_img"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="fitXY"
-        android:contentDescription="أوبة" />
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/app_name" />
 </FrameLayout>

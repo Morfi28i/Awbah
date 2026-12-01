@@ -61,12 +61,12 @@ jobs:
       - name: Run unit tests
         env:
           TZ: Africa/Cairo
-        run: flutter test test/prayer_times_test.dart test/adhan_voices_test.dart
+        run: flutter test test/prayer_times_test.dart test/adhan_voices_test.dart test/location_picker_test.dart
 
       - name: Build Android Phone Release APKs (split-per-abi & universal)
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.0"; fi
           flutter build apk --release --split-per-abi
           flutter build apk --release
           mkdir -p dist
@@ -91,7 +91,7 @@ jobs:
       - name: Build Wear OS Watch Release APK
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.0"; fi
           ./android/gradlew -p android :wear:assembleRelease
           WEAR_APK=$(find build/wear android/wear/build -name "*release*.apk" 2>/dev/null | head -n 1)
           cp "$WEAR_APK" "dist/AWBAH-${TAG}-watch-wearos.apk"
@@ -129,7 +129,7 @@ jobs:
       - name: Build iOS Release (no codesign) & package IPA
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.0"; fi
           flutter pub get
           flutter build ios --release --no-codesign
           mkdir -p Payload dist
@@ -144,7 +144,7 @@ jobs:
 
   publish-release:
     name: Attach iOS & Missing Platform Assets to GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [ build-android-and-watch, build-ios ]
     runs-on: ubuntu-latest
     env:
@@ -162,11 +162,20 @@ jobs:
       - name: Create or update GitHub Release with current build assets
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.1.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.0"; fi
+          ASSETS=()
+          for f in release-assets/*; do
+            case "$f" in
+              *-mobile-arm64-v8a.apk|*-mobile-armeabi-v7a.apk|*-mobile-x86_64.apk)
+                continue
+                ;;
+            esac
+            ASSETS+=("$f")
+          done
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" release-assets/* --title "أَوْبَة · AWBAH $TAG" --generate-notes
+            gh release create "$TAG" "${ASSETS[@]}" --title "أَوْبَة · AWBAH $TAG" --generate-notes
           else
-            for f in release-assets/*; do
+            for f in "${ASSETS[@]}"; do
               gh release upload "$TAG" "$f" --clobber
             done
           fi

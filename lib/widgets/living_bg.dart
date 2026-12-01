@@ -35,22 +35,34 @@ class LivingBackground extends StatefulWidget {
   State<LivingBackground> createState() => _LivingBackgroundState();
 }
 
-class _LivingBackgroundState extends State<LivingBackground> with SingleTickerProviderStateMixin {
+class _LivingBackgroundState extends State<LivingBackground>
+    with SingleTickerProviderStateMixin {
   StreamSubscription<AccelerometerEvent>? _sub;
   final _tilt = ValueNotifier(Offset.zero);
   final _scroll = ValueNotifier(0.0);
-  late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(seconds: 26))..repeat();
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 26),
+  )..repeat();
   Offset _target = Offset.zero;
 
   @override
   void initState() {
     super.initState();
     try {
-      _sub = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen((e) {
-        _target = Offset((e.x / 6).clamp(-1, 1), ((e.y - 6) / 6).clamp(-1, 1));
-        final n = Offset.lerp(_tilt.value, _target, 0.18)!;
-        if ((n - _tilt.value).distance > 0.004) _tilt.value = n;
-      }, onError: (_) {}, cancelOnError: true);
+      _sub = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval)
+          .listen(
+            (e) {
+              _target = Offset(
+                (e.x / 6).clamp(-1, 1),
+                ((e.y - 6) / 6).clamp(-1, 1),
+              );
+              final n = Offset.lerp(_tilt.value, _target, 0.18)!;
+              if ((n - _tilt.value).distance > 0.004) _tilt.value = n;
+            },
+            onError: (_) {},
+            cancelOnError: true,
+          );
     } catch (_) {}
     widget.scroll?.addListener(_onScroll);
     widget.scrollOffset?.addListener(_onScrollOffset);
@@ -92,57 +104,78 @@ class _LivingBackgroundState extends State<LivingBackground> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final phase = _SkyPhase.now(dark: dark);
-    return Stack(children: [
-      Positioned.fill(child: ColoredBox(color: SK.bg)),
-      Positioned.fill(
-        child: RepaintBoundary(
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_clock, _tilt, _scroll]),
-            builder: (_, __) => TweenAnimationBuilder<double>(
-              key: ValueKey(widget.pulse),
-              tween: Tween(begin: widget.pulse == 0 ? 1.0 : 1.55, end: 1.0),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.easeOutCubic,
-              builder: (_, pulseScale, __) => CustomPaint(
-                painter: _SkyPainter(
-                  phase: phase,
-                  dark: dark,
-                  bg: SK.bg,
-                  t: _clock.value,
-                  tilt: _tilt.value,
-                  scroll: _scroll.value,
-                  orbAt: widget.orbAt,
-                  nearness: widget.nearness,
-                  pulse: pulseScale,
+    final timed = _SkyPhase.now(dark: dark);
+    final phase = _SkyPhase(
+      top: timed.top,
+      mid: timed.mid,
+      horizon: timed.horizon,
+      hill: timed.hill,
+      // The orb follows the selected theme: moon at night/dark, sun in light mode.
+      orbColor: dark ? const Color(0xFFE8EEEE) : const Color(0xFF435B5B),
+      glowColor: timed.glowColor,
+      isNight: dark,
+      stars: dark ? timed.stars.clamp(0.35, 1.0) : 0,
+      orbRise: timed.orbRise,
+    );
+    return Stack(
+      children: [
+        Positioned.fill(child: ColoredBox(color: SK.bg)),
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_clock, _tilt, _scroll]),
+              builder: (_, __) => TweenAnimationBuilder<double>(
+                key: ValueKey(widget.pulse),
+                tween: Tween(begin: widget.pulse == 0 ? 1.0 : 1.55, end: 1.0),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeOutCubic,
+                builder: (_, pulseScale, __) => CustomPaint(
+                  painter: _SkyPainter(
+                    phase: phase,
+                    dark: dark,
+                    bg: SK.bg,
+                    t: _clock.value,
+                    tilt: _tilt.value,
+                    scroll: _scroll.value,
+                    orbAt: widget.orbAt,
+                    nearness: widget.nearness,
+                    pulse: pulseScale,
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-      Positioned.fill(
-        child: ValueListenableBuilder<double>(
-          valueListenable: _scroll,
-          builder: (_, sc, __) => IgnorePointer(
-            child: ColoredBox(color: SK.bg.withValues(alpha: (sc / 500 * 0.55).clamp(0, 0.55))),
-          ),
-        ),
-      ),
-      Positioned.fill(
-        child: IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: const Alignment(0, -0.58),
-                colors: [SK.bg.withValues(alpha: dark ? 0.55 : 0.25), SK.bg.withValues(alpha: 0)],
+        Positioned.fill(
+          child: ValueListenableBuilder<double>(
+            valueListenable: _scroll,
+            builder: (_, sc, __) => IgnorePointer(
+              child: ColoredBox(
+                color: SK.bg.withValues(
+                  alpha: (sc / 500 * 0.55).clamp(0, 0.55),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ]);
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: const Alignment(0, -0.58),
+                  colors: [
+                    SK.bg.withValues(alpha: dark ? 0.55 : 0.25),
+                    SK.bg.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -319,14 +352,20 @@ class _SkyPhase {
 
       if (now.isBefore(fajr)) {
         final pre = fajr.subtract(const Duration(minutes: 40));
-        if (now.isAfter(pre)) return lerp(_nightDark, _fajrDark, frac(pre, fajr));
+        if (now.isAfter(pre))
+          return lerp(_nightDark, _fajrDark, frac(pre, fajr));
         return _nightDark;
       }
-      if (now.isBefore(sunrise)) return lerp(_fajrDark, _sunriseDark, frac(fajr, sunrise));
-      if (now.isBefore(dhuhr)) return lerp(_sunriseDark, _dhuhrDark, frac(sunrise, dhuhr));
-      if (now.isBefore(asr)) return lerp(_dhuhrDark, _asrDark, frac(dhuhr, asr));
-      if (now.isBefore(maghrib)) return lerp(_asrDark, _maghribDark, frac(asr, maghrib));
-      if (now.isBefore(isha)) return lerp(_maghribDark, _nightDark, frac(maghrib, isha));
+      if (now.isBefore(sunrise))
+        return lerp(_fajrDark, _sunriseDark, frac(fajr, sunrise));
+      if (now.isBefore(dhuhr))
+        return lerp(_sunriseDark, _dhuhrDark, frac(sunrise, dhuhr));
+      if (now.isBefore(asr))
+        return lerp(_dhuhrDark, _asrDark, frac(dhuhr, asr));
+      if (now.isBefore(maghrib))
+        return lerp(_asrDark, _maghribDark, frac(asr, maghrib));
+      if (now.isBefore(isha))
+        return lerp(_maghribDark, _nightDark, frac(maghrib, isha));
       return _nightDark;
     } catch (_) {
       return dark ? _nightDark : _dayLight;
@@ -359,12 +398,22 @@ class _SkyPainter extends CustomPainter {
 
   static final _stars = List.generate(48, (i) {
     final rng = math.Random(1448 + i * 37);
-    return (rng.nextDouble(), rng.nextDouble() * 0.9, 0.7 + rng.nextDouble() * 1.4, rng.nextDouble() * math.pi * 2);
+    return (
+      rng.nextDouble(),
+      rng.nextDouble() * 0.9,
+      0.7 + rng.nextDouble() * 1.4,
+      rng.nextDouble() * math.pi * 2,
+    );
   });
 
   static final _motes = List.generate(14, (i) {
     final rng = math.Random(900 + i * 19);
-    return (rng.nextDouble(), rng.nextDouble(), 1.2 + rng.nextDouble() * 1.8, rng.nextDouble());
+    return (
+      rng.nextDouble(),
+      rng.nextDouble(),
+      1.2 + rng.nextDouble() * 1.8,
+      rng.nextDouble(),
+    );
   });
 
   @override
@@ -402,7 +451,14 @@ class _SkyPainter extends CustomPainter {
     for (var a = 0; a < 4; a++) {
       canvas.save();
       canvas.rotate(a * math.pi / 8);
-      canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: mr * 1.35, height: mr * 1.35), mandalaPaint);
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: mr * 1.35,
+          height: mr * 1.35,
+        ),
+        mandalaPaint,
+      );
       canvas.restore();
     }
     canvas.drawCircle(Offset.zero, mr * 0.98, mandalaPaint);
@@ -414,9 +470,14 @@ class _SkyPainter extends CustomPainter {
       for (final s in _stars) {
         final tw = 0.42 + 0.58 * math.sin(t * math.pi * 4 + s.$4);
         final alpha = (phase.stars * tw * 0.78).clamp(0.0, 1.0);
-        starPaint.color = (dark ? const Color(0xFFE8EEEE) : const Color(0xFF4F6666)).withValues(alpha: alpha);
+        starPaint.color =
+            (dark ? const Color(0xFFE8EEEE) : const Color(0xFF4F6666))
+                .withValues(alpha: alpha);
         canvas.drawCircle(
-          Offset(s.$1 * w + parallaxX * 0.35, s.$2 * (orbAt + 20) + parallaxY * 0.25),
+          Offset(
+            s.$1 * w + parallaxX * 0.35,
+            s.$2 * (orbAt + 20) + parallaxY * 0.25,
+          ),
           s.$3,
           starPaint,
         );
@@ -434,7 +495,9 @@ class _SkyPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round
           ..shader = LinearGradient(
             colors: [
-              const Color(0xFFD6E2E2).withValues(alpha: (0.90 * fade * phase.stars).clamp(0.0, 1.0)),
+              const Color(
+                0xFFD6E2E2,
+              ).withValues(alpha: (0.90 * fade * phase.stars).clamp(0.0, 1.0)),
               const Color(0x00819595),
             ],
           ).createShader(Rect.fromPoints(Offset(sx, sy), Offset(tx, ty)));
@@ -444,36 +507,76 @@ class _SkyPainter extends CustomPainter {
 
     // 4. Layered soft drifting clouds
     final cloudShift = t * w * 0.18;
-    _drawCloud(canvas, orbAt * 0.44 + parallaxY * 0.4, (w * 0.20 + cloudShift) % (w + 180) - 90, 155, 26, dark ? 0.08 : 0.22);
-    _drawCloud(canvas, orbAt * 0.66 + parallaxY * 0.45, (w * 0.74 - cloudShift * 0.7) % (w + 220) - 110, 195, 30, dark ? 0.06 : 0.18);
-    _drawCloud(canvas, orbAt * 0.30 + parallaxY * 0.3, (w * 0.52 + cloudShift * 0.45) % (w + 160) - 80, 125, 20, dark ? 0.05 : 0.15);
+    _drawCloud(
+      canvas,
+      orbAt * 0.44 + parallaxY * 0.4,
+      (w * 0.20 + cloudShift) % (w + 180) - 90,
+      155,
+      26,
+      dark ? 0.08 : 0.22,
+    );
+    _drawCloud(
+      canvas,
+      orbAt * 0.66 + parallaxY * 0.45,
+      (w * 0.74 - cloudShift * 0.7) % (w + 220) - 110,
+      195,
+      30,
+      dark ? 0.06 : 0.18,
+    );
+    _drawCloud(
+      canvas,
+      orbAt * 0.30 + parallaxY * 0.3,
+      (w * 0.52 + cloudShift * 0.45) % (w + 160) - 80,
+      125,
+      20,
+      dark ? 0.05 : 0.15,
+    );
 
     // 5. Breathing golden halo around the orb
     final breath = 0.5 + 0.5 * math.sin(t * math.pi * 6);
     final glowR = (135 + 38 * nearness) * pulse;
-    final glowAlpha = ((0.26 + 0.18 * nearness + 0.07 * breath) * pulse).clamp(0.0, 0.58);
+    final glowAlpha = ((0.26 + 0.18 * nearness + 0.07 * breath) * pulse).clamp(
+      0.0,
+      0.58,
+    );
     canvas.drawCircle(
       Offset(orbX, orbY),
       glowR,
       Paint()
-        ..shader = RadialGradient(
-          colors: [phase.glowColor.withValues(alpha: glowAlpha), phase.glowColor.withValues(alpha: 0)],
-          stops: const [0.0, 0.72],
-        ).createShader(Rect.fromCircle(center: Offset(orbX, orbY), radius: glowR)),
+        ..shader =
+            RadialGradient(
+              colors: [
+                phase.glowColor.withValues(alpha: glowAlpha),
+                phase.glowColor.withValues(alpha: 0),
+              ],
+              stops: const [0.0, 0.72],
+            ).createShader(
+              Rect.fromCircle(center: Offset(orbX, orbY), radius: glowR),
+            ),
     );
 
     // 6. Celestial orb (golden crescent at night, luminous warm sun during day)
     if (phase.isNight) {
       _drawCrescent(canvas, Offset(orbX - 4, orbY - 4), 25, phase.orbColor);
     } else {
-      canvas.drawCircle(Offset(orbX, orbY), 24, Paint()..color = phase.orbColor.withValues(alpha: 0.94));
+      canvas.drawCircle(
+        Offset(orbX, orbY),
+        24,
+        Paint()..color = phase.orbColor.withValues(alpha: 0.94),
+      );
       canvas.drawCircle(
         Offset(orbX, orbY),
         40,
         Paint()
-          ..shader = RadialGradient(
-            colors: [phase.glowColor.withValues(alpha: 0.42), phase.glowColor.withValues(alpha: 0)],
-          ).createShader(Rect.fromCircle(center: Offset(orbX, orbY), radius: 40)),
+          ..shader =
+              RadialGradient(
+                colors: [
+                  phase.glowColor.withValues(alpha: 0.42),
+                  phase.glowColor.withValues(alpha: 0),
+                ],
+              ).createShader(
+                Rect.fromCircle(center: Offset(orbX, orbY), radius: 40),
+              ),
       );
     }
 
@@ -484,7 +587,9 @@ class _SkyPainter extends CustomPainter {
       final mx = m.$1 * w + math.sin(prog * math.pi * 2) * 14 + parallaxX * 0.6;
       final my = (orbAt + 55) - prog * 130 + parallaxY * 0.5;
       final fade = math.sin(prog * math.pi);
-      motePaint.color = phase.glowColor.withValues(alpha: (fade * (dark ? 0.40 : 0.25)).clamp(0.0, 1.0));
+      motePaint.color = phase.glowColor.withValues(
+        alpha: (fade * (dark ? 0.40 : 0.25)).clamp(0.0, 1.0),
+      );
       canvas.drawCircle(Offset(mx, my), m.$3, motePaint);
     }
 
@@ -497,7 +602,10 @@ class _SkyPainter extends CustomPainter {
       ..lineTo(w + 20, size.height)
       ..lineTo(-20, size.height)
       ..close();
-    canvas.drawPath(backHill, Paint()..color = phase.hill.withValues(alpha: dark ? 0.55 : 0.35));
+    canvas.drawPath(
+      backHill,
+      Paint()..color = phase.hill.withValues(alpha: dark ? 0.55 : 0.35),
+    );
 
     final frontHill = Path()
       ..moveTo(-20, hillTop + 34)
@@ -505,7 +613,12 @@ class _SkyPainter extends CustomPainter {
       ..lineTo(w + 20, size.height)
       ..lineTo(-20, size.height)
       ..close();
-    final hillRect = Rect.fromLTWH(0, hillTop - 22, w, size.height - hillTop + 40);
+    final hillRect = Rect.fromLTWH(
+      0,
+      hillTop - 22,
+      w,
+      size.height - hillTop + 40,
+    );
     canvas.drawPath(
       frontHill,
       Paint()
@@ -518,21 +631,41 @@ class _SkyPainter extends CustomPainter {
     );
   }
 
-  void _drawCloud(Canvas canvas, double y, double x, double cw, double ch, double alpha) {
+  void _drawCloud(
+    Canvas canvas,
+    double y,
+    double x,
+    double cw,
+    double ch,
+    double alpha,
+  ) {
     final rect = Rect.fromCenter(center: Offset(x, y), width: cw, height: ch);
     canvas.drawOval(
       rect,
       Paint()
         ..shader = RadialGradient(
-          colors: [const Color(0xFFE8EEEE).withValues(alpha: alpha), const Color(0x00819595)],
+          colors: [
+            const Color(0xFFE8EEEE).withValues(alpha: alpha),
+            const Color(0x00819595),
+          ],
         ).createShader(rect),
     );
   }
 
   void _drawCrescent(Canvas canvas, Offset c, double r, Color color) {
-    canvas.drawCircle(c, r * 1.18, Paint()..color = color.withValues(alpha: 0.08));
+    canvas.drawCircle(
+      c,
+      r * 1.18,
+      Paint()..color = color.withValues(alpha: 0.08),
+    );
     final outer = Path()..addOval(Rect.fromCircle(center: c, radius: r));
-    final cutout = Path()..addOval(Rect.fromCircle(center: c.translate(-r * 0.42, -r * 0.16), radius: r * 0.94));
+    final cutout = Path()
+      ..addOval(
+        Rect.fromCircle(
+          center: c.translate(-r * 0.42, -r * 0.16),
+          radius: r * 0.94,
+        ),
+      );
     final crescent = Path.combine(PathOperation.difference, outer, cutout);
     canvas.drawPath(crescent, Paint()..color = color.withValues(alpha: 0.96));
   }

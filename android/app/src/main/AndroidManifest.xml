@@ -78,64 +78,64 @@
         </service>
 
         <!-- 10 home-screen widgets -->
-        <receiver android:name=".SakinaWidget" android:exported="true" android:label="الصلاة الجاية">
+        <receiver android:name=".SakinaWidget" android:exported="true" android:label="@string/widget_next_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="app.sakina.app.WIDGET_REFRESH" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/sakina_widget_info" />
         </receiver>
-        <receiver android:name=".FivePrayersWidget" android:exported="true" android:label="الخمس صلوات">
+        <receiver android:name=".FivePrayersWidget" android:exported="true" android:label="@string/widget_five_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_five_info" />
         </receiver>
-        <receiver android:name=".SunPathWidget" android:exported="true" android:label="رحلة الشمس">
+        <receiver android:name=".SunPathWidget" android:exported="true" android:label="@string/widget_sun_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sun_info" />
         </receiver>
-        <receiver android:name=".TodayWidget" android:exported="true" android:label="اليوم">
+        <receiver android:name=".TodayWidget" android:exported="true" android:label="@string/widget_today_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info" />
         </receiver>
-        <receiver android:name=".HijriWidget" android:exported="true" android:label="التقويم الهجري">
+        <receiver android:name=".HijriWidget" android:exported="true" android:label="@string/widget_hijri_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hijri_info" />
         </receiver>
-        <receiver android:name=".TransparentLineWidget" android:exported="true" android:label="سطر شفاف">
+        <receiver android:name=".TransparentLineWidget" android:exported="true" android:label="@string/widget_line_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_line_info" />
         </receiver>
-        <receiver android:name=".DhikrWidget" android:exported="true" android:label="ذكر الوقت">
+        <receiver android:name=".DhikrWidget" android:exported="true" android:label="@string/widget_dhikr_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="app.sakina.app.WIDGET_DHIKR_NEXT" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dhikr_info" />
         </receiver>
-        <receiver android:name=".TasbihWidget" android:exported="true" android:label="السبحة">
+        <receiver android:name=".TasbihWidget" android:exported="true" android:label="@string/widget_tasbih_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="app.sakina.app.WIDGET_TASBIH" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasbih_info" />
         </receiver>
-        <receiver android:name=".WirdWidget" android:exported="true" android:label="وِردك">
+        <receiver android:name=".WirdWidget" android:exported="true" android:label="@string/widget_wird_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_wird_info" />
         </receiver>
-        <receiver android:name=".PrayedWidget" android:exported="true" android:label="صلّيت؟">
+        <receiver android:name=".PrayedWidget" android:exported="true" android:label="@string/widget_prayed_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="app.sakina.app.WIDGET_PRAYED_TOGGLE" />
