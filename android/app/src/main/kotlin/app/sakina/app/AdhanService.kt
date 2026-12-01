@@ -179,7 +179,7 @@ class AdhanReceiver : BroadcastReceiver() {
     private fun fallback(ctx: Context, item: JSONObject) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val s = item.optString("sound")
-        val raw = if (s.startsWith("raw:")) s.removePrefix("raw:") else "adhan_alafasy"
+        val raw = if (s.startsWith("raw:")) s.removePrefix("raw:") else "adhan_jazi"
         val id = "adhan_fallback_$raw"
         if (nm.getNotificationChannel(id) == null) {
             val c = NotificationChannel(id, "الأذان (احتياطي)", NotificationManager.IMPORTANCE_HIGH)
@@ -245,12 +245,12 @@ class AdhanService : Service() {
         try {
             val mp = MediaPlayer()
             mp.setAudioAttributes(attrs)
-            val sound = item.optString("sound", "raw:adhan_alafasy")
+            val sound = item.optString("sound", "raw:adhan_jazi")
             if (sound.startsWith("file:") && File(sound.removePrefix("file:")).exists()) {
                 mp.setDataSource(sound.removePrefix("file:"))
             } else {
                 var id = resources.getIdentifier(sound.removePrefix("raw:").removePrefix("file:"), "raw", packageName)
-                if (id == 0) id = resources.getIdentifier("adhan_alafasy", "raw", packageName)
+                if (id == 0) id = resources.getIdentifier("adhan_jazi", "raw", packageName)
                 resources.openRawResourceFd(id).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
             }
             mp.setOnCompletionListener { finish(keepNote = !preview) }

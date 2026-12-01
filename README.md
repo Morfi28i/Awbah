@@ -8,13 +8,13 @@
 تطبيق يومي هادئ على **أندرويد (Mobile)**، **ساعات Wear OS**، و**الأيفون (iOS)**. مجاني بالكامل، من غير إعلانات، ومن غير أي تتبّع.
 
 <p align="right">
-  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.1.0-819595?style=for-the-badge" alt="Version 1.1.0"></a>
+  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.2.0-819595?style=for-the-badge" alt="Version 1.2.0"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Android-APK-363946?style=for-the-badge&logo=android&logoColor=F2F5F5" alt="Android APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Wear_OS-APK-363946?style=for-the-badge&logo=wearos&logoColor=F2F5F5" alt="Wear OS APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/iOS-IPA-000000?style=for-the-badge&logo=apple&logoColor=F2F5F5" alt="iOS IPA"></a>
 </p>
 
-> **الإصدار الحالي `v1.1.0`**: يصل إشعار التحديث لمستخدمي `v1.0.0` داخل التطبيق، ويمكن تنزيل APK من أوبة مباشرةً. الإصدارات الأقدم محفوظة في صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases).
+> **الإصدار الحالي `v1.2.0`**: يجمع تحسينات القراءة والويدجتس والصوت والحساب والموقع، ويصل إشعار التحديث لمستخدمي الإصدارات الأقدم داخل التطبيق؛ يمكن تنزيل Universal APK وتثبيته من أوبة مباشرةً. `v1.1.0` و`v1.0.0` محفوظان في صفحة [الإصدارات السابقة](https://github.com/Morfi28i/Awbah/releases).
 
 ---
 
@@ -22,21 +22,29 @@
 
 - **هوية بصرية فخمة (OLED Obsidian & Misty Sage-Teal) + ٣ أوضاع للمظهر**: تصميم هادئ متكامل (`#000000` · `#363946` · `#696773` · `#819595`) يدعم **الوضع الداكن (Dark)**، **الوضع الفاتح (Light)**، و**شبه الجهاز (System)** تلقائياً.
 - **واجهات iOS 26 Liquid Glass متحركة وقابلة للسحب**: كل شرائط الاختيارات والأوبشنات والتبويبات مبنية بزجاج ضبابي حقيقي بلمعة حواف وكبسولة تتزحلق بحركة فيزيائية ناعمة (`Spring`) وتتحرك تحت إصبعك بالسحب المباشر.
-- **خط ثمانية (`Thmanyah Sans`) للأدعية والواجهة**: قراءة واضحة ومريحة للأذكار والأدعية (مثل دعاء ختم القرآن) وكل عناصر الواجهة.
-- **٥ مصاحف حقيقية معتمدة — تختارها باسم المصحف نفسه**:
+- **خط ثمانية (`Thmanyah Sans`) للواجهة والأذكار**، مع خيارات نسخ قرآنية مرخصة ومناسبة لتشكيل الآيات.
+- **ستة خطوط لقراءة القرآن**، مع استمرار ترتيب الآيات على صفحات مصحف المدينة عند اختيار عرض الصفحات:
   1. **مصحف المدينة النبوية** (*مجمع الملك فهد — الرسم العثماني لرواية حفص*)
   2. **المصحف الأميري (طبعة بولاق الملكية)** (*الطبعة المصرية الأصيلة*)
   3. **مصحف نُقَية (مصحف كتاب)** (*تحقيق خطي متقن واضح الضبط*)
-  4. **مصحف القلم المجيد (الشمرلي)** (*نسخ مصحفي فخم واسع الحروف*)
+  4. **نسخ زخرفي** (*Scheherazade New، نسخ قرآني انسيابي بتشكيل واضح*)
   5. **مصحف الحرمين الميسّر** (*انسيابي ومريح للقراءة الطويلة*)
-- **صفحة مصحف ملكية بإطار وحاشية مصحف حقيقية**: برواز مزدوج بزوايا زخرفية، حاشية علوية للجزء والحزب والسورة، علامات آيات مزخرفة `﴿٦﴾`، ومشغّل تلاوة زجاجي هادئ.
+  6. **نسخ نوتو** (*Noto Naskh، واضح لقراءة الآيات المتتابعة*)
+- **خط القراءة مرتبط بعرض المصحف**: تغيير الخط لا يغيّر حدود الصفحات الـ٦٠٤ أو الآيات التي تنتمي لكل صفحة. يظل خط ثمانية للواجهة والموكابس.
+- **صفحة مصحف ملكية بإطار وحاشية مصحف حقيقية**: برواز مزدوج بزوايا زخرفية، حاشية علوية للجزء والحزب والسورة، أرقام آيات صغيرة داخل ميداليات بوردة هندسية، ومشغّل تلاوة زجاجي بشريط تقديم مباشر.
 - **مشاركة الآيات أو الصفحة كاملة كصورة فنية أو نص**: تظهر إعدادات الحفظ والمشاركة فقط عند الضغط على «مشاركة»، مع تصدير بطاقة عالية الدقة (3x PNG) بتون التطبيق أو كنص خالص.
 - **٥٣ قارئاً مشهوراً للتلاوات**: شاملين كبار القراء والقرّاء الشباب (إسلام صبحي، عمير شميم، أنس عمادي، بندر بليلة، فيصل الهاجري، عبدالرحمن الماجد، هزاع البلوشي، باسل مؤنس، هيثم الدخين، أحمد العبيد، أسامة خرمة، عبدالله القرافي، محمد عبادة، محمد اللحيدان، بدر التركي، مشاري العفاسي، المنشاوي، الحصري، عبدالباسط وغيرهم) مع ترتيب **الأشهر أولاً** أو **أبجدي (أ-ي)**.
-- **تخصيص مؤذن لكل صلاة + ٢٤٠+ أذان (١٦٥+ مؤذن)**:
+- **تخصيص مؤذن لكل صلاة + ٢٣٧+ أذان (١٦٠+ مؤذن)**:
   - فصل **مؤذنين أذان الفجر** في قسم خاص و**باقي الصلوات** في قسم خاص، مع إمكانية الاختيار من القسمين بحرية لأي صلاة.
   - صوت الشيخ **محمد جازي عبدالله** مدمج أوفلاين داخل التطبيق (أذان عادي + أذان فجر)، مع إمكانية إضافة أي ملف صوتي من جهازك وتسميته.
-- **أصوات أذان من أحمد النفيس وناصر القطامي**: عينات يوتيوب مباشرة بجانب الخيارات الثلاثة الجديدة.
-- **تحديثات الإصدار من داخل أوبة**: يظهر `v1.1.0` لمستخدمي `v1.0.0`، وينزّل Android ملف APK من التطبيق ثم يطلب تأكيد التثبيت.
+- **أصوات أذان من أحمد النفيس وناصر القطامي**: تسجيلات MP3 مباشرة للبث والمعاينة والتنزيل داخل التطبيق؛ تتوفر تسجيلات ناصر القطامي ١ و٢ و٣.
+- **تحديثات الإصدار من داخل أوبة**: يتعرف التطبيق على `v1.2.0` لمستخدمي `v1.0.0` و`v1.1.0`، وينزّل Android ملف Universal APK من أوبة ثم يطلب تأكيد التثبيت.
+- **تحديث تلقائي إلى `v1.2.0`**: يفحص الإصدار عند فتح أوبة والعودة إليها، ينزّل Universal APK في مساحة التطبيق، ثم يفتح مثبت Android فوق النسخة الحالية للحفاظ على البيانات.
+- **تحسين صفحة القرآن**: أرقام آيات داخل دوائر مزخرفة بوردة هندسية، شريط تقديم للتلاوة، زجاج سائل أوضح في الوضعين، ومع المشغل بالعرض يمكن ضغطه مطولًا وسحبه إلى أي جانب ليصغر عموديًا.
+- **١٠ ويدجتس بتصميم أوبة**: مواقيت ومسار الشمس والتقويم والذكر والورد والسبحة وتسجيل الصلاة؛ تفاصيل أوضح، خط ثمانية عربي، تدرجات تركواز وبنفسجي، ومعاينة Android مستقلة كاملة لكل ويدجت بلا قص أو ضغط.
+- **تسجيل ودعم الحساب**: تسجيل عبر نافذة Google الحقيقية، مزامنة اختيارية عبر Firebase عند إعدادها، وإمكانية اختيار صورة شخصية من الجهاز.
+- **الصوت والتذكيرات**: تهيئة مبكرة لمشغلات القراء والمؤذنين، صوت افتتاح بسملة عند تفعيل الاختيار، وإعادة جدولة التذكيرات عند فتح التطبيق والعودة إليه.
+- **موقع وثيم أدق**: حفظ المدينة يدويًا وحساب المواقيت بإحداثياتها ومنطقتها الزمنية وطريقتها التلقائية، مع الحفاظ على طريقة الحساب المخصصة وتعديلات المستخدم؛ الشمس في الفاتح والقمر في الداكن.
 - **اكتشاف لغة الجهاز تلقائياً + التبديل الحي**: يدعم **العربية (RTL)** و **English (LTR)** مع متابعة لغة النظام تلقائياً أو التبديل بضغطة واحدة.
 - **سماء واحدة حيّة**: تتفاعل مع وقت اليوم في مدينتك من الفجر للشروق للظهر للمغرب والليل بالنجوم والشهب.
 - **١٠ ويدجتس للشاشة الرئيسية على أندرويد**: الصلاة الجاية، الخمس صلوات، رحلة الشمس، اليوم، التقويم الهجري، سطر شفاف، ذكر الوقت، السبحة، وِردك، و«صلّيت؟».
@@ -89,7 +97,7 @@
 ## التثبيت على جميع المنصات
 
 ### ١. موبايل أندرويد (Android Mobile APK)
-للتثبيت الأول، نزّل ملف **`AWBAH-v1.1.0-mobile-arm64-v8a.apk`** (أو `AWBAH-v1.1.0-mobile-universal.apk`) من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وافتحه مباشرةً. إذا كان عندك `v1.0.0` فسيظهر التحديث داخل أوبة؛ ينزّل التطبيق APK ثم يفتح مثبت أندرويد لتأكيد التثبيت، بدون فتح المتصفح أو GitHub. الإصدارات الأقدم تظل متاحة ضمن الإصدارات السابقة، والتحديث يتثبت فوق النسخة الحالية مع الاحتفاظ ببياناتك وختمتك.
+للتثبيت الأول، نزّل **[Universal APK](https://github.com/Morfi28i/Awbah/releases/download/v1.2.0/AWBAH-v1.2.0-mobile-universal.apk)** أو نسخة arm64 من [الإصدار الحالي](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.0). مستخدمو `v1.0.0` و`v1.1.0` تصلهم التحديثات داخل أوبة؛ ينزّل التطبيق ملف Universal APK ثم يطلب تأكيد مثبت Android، بدون فتح المتصفح أو GitHub. الإصدارات الأقدم محفوظة في [الإصدارات السابقة](https://github.com/Morfi28i/Awbah/releases)، والتحديث يتثبت فوق النسخة الحالية مع الاحتفاظ بالبيانات والختمة.
 
 ### ٢. الساعة الذكية (Wear OS 3+ Watch APK)
 ثبّت تطبيق **أوبة** على موبايلك أولاً، ثم فعّل **تصحيح ADB اللاسلكي** من خيارات المطوّر في الساعة ونفّذ:
@@ -99,16 +107,16 @@
 ```bash
 adb pair <IP>:<pairing-port> <code>
 adb connect <IP>:<port>
-adb install AWBAH-v1.1.0-watch-wearos.apk
+adb install AWBAH-v1.2.0-watch-wearos.apk
 ```
 
 <div dir="rtl">
 
 ### ٣. الأيفون والأيباد (iOS / iPhone IPA)
-نزّل ملف **`AWBAH-v1.1.0-ios-unsigned.ipa`** من صفحة [الـ Releases](https://github.com/Morfi28i/Awbah/releases) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID المجاني أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء المباشر على جهازك.
+نزّل ملف **`AWBAH-v1.2.0-ios-unsigned.ipa`** من [الإصدار الحالي](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.0) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء على جهازك.
 
 ### الإصدارات السابقة
-يبقى `v1.0.0` وكل إصدار أقدم محفوظاً في [قسم الإصدارات السابقة على GitHub](https://github.com/Morfi28i/Awbah/releases)، ويظهر `v1.1.0` كأحدث إصدار.
+يبقى `v1.1.0` و`v1.0.0` وكل إصدار أقدم محفوظاً في [قسم الإصدارات السابقة على GitHub](https://github.com/Morfi28i/Awbah/releases)، ويظهر `v1.2.0` كأحدث إصدار.
 
 ---
 
@@ -134,14 +142,21 @@ adb install AWBAH-v1.1.0-watch-wearos.apk
 
 **AWBAH (أَوْبَة)** is a serene, privacy-first Muslim companion for **Android**, **Wear OS**, and **iOS** — prayer times, authentic Mushaf editions, recitations, and Adhkar with zero ads and zero tracking.
 
-### Highlights in v1.1.0
+### Highlights in v1.2.0
 - **OLED Obsidian, Charcoal Slate & Misty Sage-Teal Identity (`#000000` · `#363946` · `#696773` · `#819595`)** with seamless **System / Dark / Light** theme modes.
 - **Interactive Draggable iOS 26 Liquid Glass** across every segmented switcher, option pill, sheet, and floating dock.
-- **5 Authentic Mushaf Editions Selectable by Mushaf Name**: *Madinah Mushaf (KFGQPC Hafs)*, *Al-Mushaf Al-Amiri (Bulaq Cairo)*, *Mushaf Kitab (Nuqayah)*, *Mushaf Al-Qalam*, and *Al-Haramain Script*, inside an illuminated double-hairline Mushaf frame with marginalia.
-- **Thmanyah Sans Typography** across Arabic UI, Adhkar, and Du'as.
-- **53 Verified Quran Reciters + 240+ Adhan Recordings (165+ Muezzins)**: per-prayer muezzin customization, separated Fajr & regular muezzin sections selectable on any prayer, offline Sheikh Mohammed Jazi Abdullah recordings, and custom local audio import.
+- **Six Quran reading fonts**: *Madinah Mushaf (KFGQPC Hafs)*, *Al-Mushaf Al-Amiri (Bulaq Cairo)*, *Mushaf Kitab (Nuqayah)*, *Ornamental Naskh (Scheherazade New)*, *Al-Haramain Script*, and *Noto Naskh*.
+- **Font choices stay connected to the 604-page Mushaf ordering**: page boundaries and ayah grouping remain fixed as readers switch fonts.
+- **Thmanyah Sans Typography** across the Arabic UI, Adhkar, and Du'as; Quran text uses Quran-focused Naskh faces.
+- **53 Verified Quran Reciters + 237+ Adhan Recordings (160+ Muezzins)**: per-prayer muezzin customization, separated Fajr & regular muezzin sections selectable on any prayer, offline Sheikh Mohammed Jazi Abdullah recordings, and custom local audio import.
+- **Premium Quran reading** with decorated geometric ayah medallions, live seekable recitation progress, stronger Liquid Glass in both themes, and a movable compact vertical recitation dock on either side in landscape orientation.
+- **Android widgets** include real launcher previews and image scaling that preserves the intended aspect ratio.
+- **Real Google sign-in** through Google's account selector; optional Firebase backup, plus a profile picture picker.
+- **More reliable audio and reminders**: warm the player early, play the configured opening basmala, and rebuild scheduled reminders on app launch and resume.
+- **Manual location and theme fixes**: city choice persists, the light theme shows the sun and the dark theme the moon.
 - **Auto-Detected Device Language + Instant RTL/LTR Switcher** (`System / العربية / English`).
-- **Multi-Platform Releases**: Android Phone APKs (`AWBAH-v1.1.0-mobile-{arm64-v8a,armeabi-v7a,x86_64,universal}.apk`), Wear OS 3+ Watch APK (`AWBAH-v1.1.0-watch-wearos.apk`), and iPhone Unsigned IPA (`AWBAH-v1.1.0-ios-unsigned.ipa`).
+- **In-app updates**: checks the GitHub release when opened or resumed, downloads the universal APK privately, then launches Android's installer without sending users to a browser.
+- **Multi-Platform Releases**: Android Phone APKs (`AWBAH-v1.2.0-mobile-{arm64-v8a,armeabi-v7a,x86_64,universal}.apk`), Wear OS 3+ Watch APK (`AWBAH-v1.2.0-watch-wearos.apk`), and iPhone Unsigned IPA (`AWBAH-v1.2.0-ios-unsigned.ipa`).
 
 ### Build from Source
 

@@ -1,4 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AWBAH</string>
+    <string name="widget_next_label">Next Prayer</string>
+    <string name="widget_next_hint">Time remaining</string>
+    <string name="widget_next_description">Next prayer and a quiet countdown.</string>
+    <string name="widget_five_label">Prayer Times</string>
+    <string name="widget_five_description">Today’s five prayer times at a glance.</string>
+    <string name="widget_sun_label">Prayer Daylight</string>
+    <string name="widget_sun_description">Follow the day’s prayer points across the sky.</string>
+    <string name="widget_today_label">Today</string>
+    <string name="widget_today_description">A calm overview of today and the next prayer.</string>
+    <string name="widget_hijri_label">Hijri Calendar</string>
+    <string name="widget_hijri_description">Today’s Hijri date and upcoming occasion.</string>
+    <string name="widget_line_label">Prayer Time</string>
+    <string name="widget_line_description">A minimal next-prayer time strip.</string>
+    <string name="widget_dhikr_label">Dhikr</string>
+    <string name="widget_dhikr_description">A daily remembrance with its source.</string>
+    <string name="widget_tasbih_label">Tasbih</string>
+    <string name="widget_tasbih_description">Tap to count your tasbih.</string>
+    <string name="widget_wird_label">My Wird</string>
+    <string name="widget_wird_description">Continue your Qur’an reading from the home screen.</string>
+    <string name="widget_prayed_label">Prayer Check-in</string>
+    <string name="widget_prayed_description">Mark the prayers you have completed.</string>
 </resources>

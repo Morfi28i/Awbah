@@ -961,11 +961,22 @@ class Recitation extends ChangeNotifier {
   static final I = Recitation._();
   Recitation._() {
     _p.onPlayerComplete.listen((_) => _next());
+    _p.onPositionChanged.listen((value) {
+      position = value;
+      notifyListeners();
+    });
+    _p.onDurationChanged.listen((value) {
+      duration = value;
+      notifyListeners();
+    });
     // Warm the native player before the first tap so the first recitation does not pay
     // the platform-channel/player initialization cost.
     unawaited(_p.setReleaseMode(ReleaseMode.stop).catchError((Object _) {}));
   }
   final _p = AudioPlayer();
+  Duration position = Duration.zero;
+  Duration duration = Duration.zero;
+  int _trackGeneration = 0;
   List<(int, int)> queue = [];
   int index = -1;
   bool repeatAyah = false;
@@ -1059,6 +1070,30 @@ class Recitation extends ChangeNotifier {
   (int, int)? get current =>
       index >= 0 && index < queue.length ? queue[index] : null;
   bool get playing => current != null;
+  bool get paused => _p.state == PlayerState.paused;
+
+  Future<void> togglePause() async {
+    if (!playing) return;
+    if (paused) {
+      await _p.resume();
+    } else {
+      await _p.pause();
+    }
+    notifyListeners();
+  }
+
+  /// Seeks within the currently playing recitation track.
+  Future<void> seek(Duration value) async {
+    if (!playing || duration <= Duration.zero) return;
+    final target = Duration(
+      microseconds: value.inMicroseconds
+          .clamp(0, duration.inMicroseconds)
+          .toInt(),
+    );
+    await _p.seek(target);
+    position = target;
+    notifyListeners();
+  }
 
   Future<void> start(
     List<(int, int)> ayat,
@@ -1076,6 +1111,9 @@ class Recitation extends ChangeNotifier {
   Future<void> _play() async {
     final c = current;
     if (c == null) return;
+    final generation = ++_trackGeneration;
+    position = Duration.zero;
+    duration = Duration.zero;
     final r = reciterById(reciterId);
     final key = _reciteKey(r, c.$1, c.$2);
     final fileFuture = localFile(key);
@@ -1091,6 +1129,7 @@ class Recitation extends ChangeNotifier {
         unawaited(AudioCache.ensureCached(key, stream));
         await _p.play(UrlSource(stream));
       }
+      unawaited(_readTrackDuration(generation));
       if (speed != 1.0) await _p.setPlaybackRate(speed);
       // Pre-cache the upcoming ayah on first listen so continuous playback becomes 100% offline & gapless
       if (r.hasEveryAyah && index + 1 < queue.length) {
@@ -1100,6 +1139,21 @@ class Recitation extends ChangeNotifier {
       }
     } catch (_) {
       await stop();
+    }
+  }
+
+  Future<void> _readTrackDuration(int generation) async {
+    for (var attempt = 0; attempt < 16; attempt++) {
+      if (generation != _trackGeneration || !playing) return;
+      try {
+        final value = await _p.getDuration();
+        if (value != null && value > Duration.zero) {
+          duration = value;
+          notifyListeners();
+          return;
+        }
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 250));
     }
   }
 
@@ -1150,8 +1204,11 @@ class Recitation extends ChangeNotifier {
     _sleepT?.cancel();
     sleepAt = null;
     sleepEndOfSurah = false;
+    _trackGeneration++;
     await _p.stop();
     await _p.setVolume(1);
+    position = Duration.zero;
+    duration = Duration.zero;
     index = -1;
     queue = [];
     notifyListeners();
@@ -1212,7 +1269,7 @@ Future<File?> download(
   try {
     final req = await client.send(
       http.Request('GET', Uri.parse(url))
-        ..headers['User-Agent'] = 'Mozilla/5.0 AWBAH/1.1.0',
+        ..headers['User-Agent'] = 'Mozilla/5.0 AWBAH/1.2.0',
     );
     if (req.statusCode != 200 && req.statusCode != 206) return null;
     final total = req.contentLength ?? 0;
@@ -1270,9 +1327,39 @@ class NativeFiles {
 
   /// The app-open basmala, Minshawi (res/raw/intro_basmala). The native side plays it only when the ringer is on.
   static Future<void> chime() async {
+    String? nativeResult;
     try {
-      await _ch.invokeMethod('chime');
+      nativeResult = await _ch.invokeMethod<String>('chime');
     } catch (_) {}
+    if (nativeResult == 'played' || nativeResult == 'silent') return;
+
+    // The historical raw asset was absent from some builds. Cache Minshawi's first ayah once;
+    // it is the basmala, and later app openings can play it without a network connection.
+    final player = AudioPlayer();
+    final file = File(
+      '${(await getApplicationSupportDirectory()).path}/intro-basmala.mp3',
+    );
+    try {
+      if (!await file.exists() || await file.length() < 1024) {
+        final response = await http
+            .get(
+              Uri.parse(
+                'https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3',
+              ),
+            )
+            .timeout(const Duration(seconds: 8));
+        if (response.statusCode != 200 || response.bodyBytes.length < 1024) {
+          await player.dispose();
+          return;
+        }
+        await file.writeAsBytes(response.bodyBytes, flush: true);
+      }
+      await player.setReleaseMode(ReleaseMode.stop);
+      player.onPlayerComplete.listen((_) => player.dispose());
+      await player.play(DeviceFileSource(file.path));
+    } catch (_) {
+      await player.dispose();
+    }
   }
 
   static Future<void> openAutostart() async {

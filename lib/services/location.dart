@@ -7,16 +7,27 @@ class Loc {
   /// Returns null on success, or an Arabic error message.
   static Future<String?> detect() async {
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) return 'شغّل الـ Location من إعدادات الموبايل';
+      if (!await Geolocator.isLocationServiceEnabled())
+        return 'شغّل الـ Location من إعدادات الموبايل';
       var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return 'محتاجين إذن الموقع، أو اختار مدينتك يدويًا';
-      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 25)));
+      if (perm == LocationPermission.denied)
+        perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever)
+        return 'محتاجين إذن الموقع، أو اختار مدينتك يدويًا';
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 25),
+        ),
+      );
       final s = Settings.I;
       s.lat = pos.latitude;
       s.lng = pos.longitude;
+      s.timeZoneId = null; // GPS uses the phone's current IANA time zone.
       s.manualLocation = false;
       s.method = methodFor(pos.latitude, pos.longitude);
+      s.automaticMethod = true;
       s.city = _nearestCityName(pos.latitude, pos.longitude);
       await s.save();
       return null;
@@ -44,7 +55,8 @@ class Loc {
     s.lat = c.lat;
     s.lng = c.lng;
     s.manualLocation = true;
-    s.method = c.method;
+    s.timeZoneId = c.timeZoneId;
+    if (s.automaticMethod) s.method = c.method;
     await s.save();
   }
 }

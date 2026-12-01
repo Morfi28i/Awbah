@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart' hide Settings;
 import 'package:file_picker/file_picker.dart';
@@ -17,21 +18,23 @@ import '../data/settings.dart';
 import 'notify.dart';
 
 class AccountUser {
-  const AccountUser({required this.email, this.displayName = '', this.photoUrl});
+  const AccountUser({
+    required this.email,
+    this.displayName = '',
+    this.photoUrl,
+  });
   final String email;
   final String displayName;
   final String? photoUrl;
 }
 
-/// Optional Google account + Portable Cloud/Drive Backup:
-/// - Authenticates via Google Sign-In (and syncs to Firestore automatically when Firebase is configured).
-/// - Also works seamlessly on sideloaded APKs / IPAs without google-services.json, storing your linked
-///   Google profile + automatic local backup snapshot + 1-tap export/import to Google Drive or Files.
+/// Google OAuth identity + portable backups. Firestore sync is enabled only when Firebase is configured.
 class Account extends ChangeNotifier {
   static final I = Account._();
   Account._();
 
-  static const _webClientId = '48659574723-g3gscdjnu4biuk7r3b1lc2m4dpfc88tn.apps.googleusercontent.com';
+  static const _webClientId =
+      '48659574723-g3gscdjnu4biuk7r3b1lc2m4dpfc88tn.apps.googleusercontent.com';
   static const _keys = [
     'sakina.settings.v1',
     'read.mark',
@@ -46,7 +49,6 @@ class Account extends ChangeNotifier {
   bool firebaseReady = false;
   bool _gsiReady = false;
   bool busy = false;
-  bool needsFallbackSheet = false;
   DateTime? lastSync;
   String? error;
   Timer? _debounce;
@@ -60,22 +62,35 @@ class Account extends ChangeNotifier {
   AccountUser? get user {
     final fb = _fbUser;
     if (fb != null && (fb.email ?? '').isNotEmpty) {
-      return AccountUser(email: fb.email!, displayName: fb.displayName ?? _localName ?? '', photoUrl: fb.photoURL ?? _localPhoto);
+      return AccountUser(
+        email: fb.email!,
+        displayName: fb.displayName ?? _localName ?? '',
+        photoUrl: _localPhoto ?? fb.photoURL,
+      );
     }
     if (_localEmail != null && _localEmail!.isNotEmpty) {
-      return AccountUser(email: _localEmail!, displayName: _localName ?? '', photoUrl: _localPhoto);
+      return AccountUser(
+        email: _localEmail!,
+        displayName: _localName ?? '',
+        photoUrl: _localPhoto,
+      );
     }
     return null;
   }
+
+  String? get profilePhoto => _localPhoto ?? _fbUser?.photoURL;
 
   bool get signedIn => user != null;
 
   Future<void> init() async {
     ready = true;
     final sp = await SharedPreferences.getInstance();
-    _localEmail = sp.getString('account.google.email');
+    final oauthVerified = sp.getBool('account.google.oauth_verified') ?? false;
+    _localEmail = oauthVerified ? sp.getString('account.google.email') : null;
     _localName = sp.getString('account.google.name');
-    _localPhoto = sp.getString('account.google.photo');
+    _localPhoto =
+        sp.getString('profile.photo.path') ??
+        sp.getString('account.google.photo');
     final t = sp.getInt('account.lastSync');
     if (t != null) lastSync = DateTime.fromMillisecondsSinceEpoch(t);
 
@@ -87,9 +102,7 @@ class Account extends ChangeNotifier {
     }
 
     try {
-      await GoogleSignIn.instance.initialize(
-        serverClientId: firebaseReady ? _webClientId : null,
-      );
+      await GoogleSignIn.instance.initialize(serverClientId: _webClientId);
       _gsiReady = true;
     } catch (_) {
       _gsiReady = false;
@@ -107,15 +120,21 @@ class Account extends ChangeNotifier {
     _debounce = Timer(const Duration(seconds: 8), () => backup());
   }
 
-  DocumentReference<Map<String, dynamic>> get _doc => FirebaseFirestore.instance.collection('users').doc(_fbUser!.uid);
+  DocumentReference<Map<String, dynamic>> get _doc =>
+      FirebaseFirestore.instance.collection('users').doc(_fbUser!.uid);
 
-  Future<void> _persistLocalIdentity(String email, String name, String? photo) async {
+  Future<void> _persistLocalIdentity(
+    String email,
+    String name,
+    String? photo,
+  ) async {
     _localEmail = email;
     _localName = name;
     _localPhoto = photo;
     final sp = await SharedPreferences.getInstance();
     await sp.setString('account.google.email', email);
     await sp.setString('account.google.name', name);
+    await sp.setBool('account.google.oauth_verified', true);
     if (photo != null && photo.isNotEmpty) {
       await sp.setString('account.google.photo', photo);
     }
@@ -128,24 +147,54 @@ class Account extends ChangeNotifier {
     await s.save();
   }
 
+  /// Stores a user-selected avatar privately in the app's support directory.
+  Future<void> setProfilePhoto(
+    Uint8List bytes, {
+    String extension = 'jpg',
+  }) async {
+    if (bytes.isEmpty) return;
+    final dir = await getApplicationSupportDirectory();
+    final safeExt = extension.toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
+    final file = File(
+      '${dir.path}/profile-${DateTime.now().millisecondsSinceEpoch}.${safeExt.isEmpty ? 'jpg' : safeExt}',
+    );
+    await file.writeAsBytes(bytes, flush: true);
+    _localPhoto = file.path;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('profile.photo.path', file.path);
+    notifyListeners();
+  }
+
   /// Signs in with Google. Returns true if a cloud backup exists, false if new, or null if canceled/fallback needed.
   Future<bool?> signInWithGoogle() async {
     busy = true;
     error = null;
-    needsFallbackSheet = false;
     notifyListeners();
     try {
       if (!_gsiReady) {
         try {
-          await GoogleSignIn.instance.initialize(serverClientId: firebaseReady ? _webClientId : null);
+          await GoogleSignIn.instance.initialize(serverClientId: _webClientId);
           _gsiReady = true;
         } catch (_) {}
       }
       final acc = await GoogleSignIn.instance.authenticate();
-      await _persistLocalIdentity(acc.email, acc.displayName ?? '', acc.photoUrl);
+      if (acc.email.trim().isEmpty) {
+        error = 'Google ما رجّعش بريد الحساب، جرّب حسابًا آخر.';
+        return null;
+      }
+      await _persistLocalIdentity(
+        acc.email,
+        acc.displayName ?? '',
+        acc.photoUrl,
+      );
 
       if (firebaseReady && acc.authentication.idToken != null) {
-        final cred = GoogleAuthProvider.credential(idToken: acc.authentication.idToken);
+        final cred = GoogleAuthProvider.credential(
+          idToken: acc.authentication.idToken,
+        );
         await FirebaseAuth.instance.signInWithCredential(cred);
         final snap = await _doc.get();
         return snap.exists && snap.data()?['prefs'] != null;
@@ -156,27 +205,11 @@ class Account extends ChangeNotifier {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         return null;
       }
-      // On sideloaded APKs / emulators without Play Console SHA-1 registration, offer instant Google account link + Drive backup!
-      needsFallbackSheet = true;
+      error = 'تعذر تسجيل الدخول بحساب Google. راجع إعداد OAuth وبصمة التطبيق ثم حاول مجددًا.';
       return null;
     } catch (_) {
-      needsFallbackSheet = true;
+      error = 'تعذر تسجيل الدخول بحساب Google. تأكد من اتصال الإنترنت وإعداد Firebase/OAuth.';
       return null;
-    } finally {
-      busy = false;
-      notifyListeners();
-    }
-  }
-
-  /// Links Google account directly (fallback for sideloaded APKs / custom ROMs / iOS unsigned IPA).
-  Future<void> linkGoogleManual({required String email, required String name}) async {
-    busy = true;
-    error = null;
-    needsFallbackSheet = false;
-    notifyListeners();
-    try {
-      await _persistLocalIdentity(email.trim(), name.trim(), null);
-      await backup();
     } finally {
       busy = false;
       notifyListeners();
@@ -192,7 +225,7 @@ class Account extends ChangeNotifier {
     }
     return {
       'app': 'AWBAH',
-      'version': '1.0.0',
+      'version': '1.2.0',
       'email': user?.email ?? '',
       'exportedAt': DateTime.now().toIso8601String(),
       'prefs': prefs,
@@ -209,7 +242,11 @@ class Account extends ChangeNotifier {
       final rawPrefs = jsonEncode(payload['prefs']);
       await sp.setString('account.local_snapshot', jsonEncode(payload));
       if (firebaseReady && _fbUser != null) {
-        await _doc.set({'prefs': rawPrefs, 'updatedAt': FieldValue.serverTimestamp(), 'app': '1.0.0'});
+        await _doc.set({
+          'prefs': rawPrefs,
+          'updatedAt': FieldValue.serverTimestamp(),
+          'app': '1.2.0',
+        });
       }
       lastSync = DateTime.now();
       await sp.setInt('account.lastSync', lastSync!.millisecondsSinceEpoch);
@@ -229,7 +266,9 @@ class Account extends ChangeNotifier {
       final dir = await getTemporaryDirectory();
       final stamp = DateTime.now().toIso8601String().split('T').first;
       final file = File('${dir.path}/AWBAH-Backup-$stamp.json');
-      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(payload));
+      await file.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(payload),
+      );
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
@@ -260,10 +299,6 @@ class Account extends ChangeNotifier {
           ? jsonDecode(decoded['prefs'] as String) as Map<String, dynamic>
           : Map<String, dynamic>.from(decoded['prefs'] as Map? ?? decoded);
       await _applyPrefs(prefs);
-      final savedEmail = (decoded['email'] as String? ?? '').trim();
-      if (savedEmail.isNotEmpty && !signedIn) {
-        await _persistLocalIdentity(savedEmail, Settings.I.name, null);
-      }
       lastSync = DateTime.now();
       final sp = await SharedPreferences.getInstance();
       await sp.setInt('account.lastSync', lastSync!.millisecondsSinceEpoch);
@@ -285,7 +320,8 @@ class Account extends ChangeNotifier {
       if (v is int) await sp.setInt(e.key, v);
       if (v is double) await sp.setDouble(e.key, v);
       if (v is bool) await sp.setBool(e.key, v);
-      if (v is List) await sp.setStringList(e.key, v.map((x) => x.toString()).toList());
+      if (v is List)
+        await sp.setStringList(e.key, v.map((x) => x.toString()).toList());
     }
     await Settings.I.load();
     Settings.I.guest = false;
@@ -344,11 +380,12 @@ class Account extends ChangeNotifier {
     }
     _localEmail = null;
     _localName = null;
-    _localPhoto = null;
     final sp = await SharedPreferences.getInstance();
+    _localPhoto = sp.getString('profile.photo.path');
     await sp.remove('account.google.email');
     await sp.remove('account.google.name');
     await sp.remove('account.google.photo');
+    await sp.remove('account.google.oauth_verified');
     Settings.I.guest = true;
     await Settings.I.save();
     notifyListeners();
@@ -366,7 +403,9 @@ class Account extends ChangeNotifier {
         } on FirebaseAuthException catch (e) {
           if (e.code != 'requires-recent-login') rethrow;
           final acc = await GoogleSignIn.instance.authenticate();
-          await _fbUser!.reauthenticateWithCredential(GoogleAuthProvider.credential(idToken: acc.authentication.idToken));
+          await _fbUser!.reauthenticateWithCredential(
+            GoogleAuthProvider.credential(idToken: acc.authentication.idToken),
+          );
           await _fbUser!.delete();
         }
       }

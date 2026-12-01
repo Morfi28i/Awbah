@@ -207,12 +207,12 @@ const _plCatalog = [
     muezzin: 'مشاري راشد العفاسي',
   ),
   RemoteAdhan(
-    'pl_156',
+    'alafasy_adhan_3_hq',
     'مشاري راشد العفاسي · ٣',
     'الكويت',
-    '${_pl}156-mishary-rashid-alafasy-2.mp3',
+    'https://cdn.aladhan.com/audio/adhans/a9.mp3',
     group: AdhanGroup.famous,
-    duration: '4:13',
+    duration: '4:17 · 128 kbps',
     muezzin: 'مشاري راشد العفاسي',
   ),
   RemoteAdhan(
@@ -425,7 +425,6 @@ const _plCatalog = [
     group: AdhanGroup.famous,
     duration: '2:12',
     muezzin: 'ناصر القطامي',
-    youtubeUrl: 'https://youtu.be/GN1f4LNoTUs',
   ),
   RemoteAdhan(
     'pl_198',
@@ -435,11 +434,10 @@ const _plCatalog = [
     group: AdhanGroup.famous,
     duration: '2:12',
     muezzin: 'ناصر القطامي',
-    youtubeUrl: 'https://youtu.be/tANcNdcM2VE',
   ),
   RemoteAdhan(
     'pl_199',
-    'ناصر القطامي · ٣',
+    'ناصر القطامي · أذان ٣',
     'السعودية',
     '${_pl}199-nasser-al-qatami-2.mp3',
     group: AdhanGroup.famous,
@@ -456,17 +454,8 @@ const _plCatalog = [
     muezzin: 'ياسر الدوسري',
   ),
   RemoteAdhan(
-    'pl_152',
-    'منصور الزهراني · ١',
-    'السعودية',
-    '${_pl}152-mansur-al-zahrane.mp3',
-    group: AdhanGroup.famous,
-    duration: '3:03',
-    muezzin: 'منصور الزهراني',
-  ),
-  RemoteAdhan(
     'pl_153',
-    'منصور الزهراني · ٢',
+    'منصور الزهراني · ١',
     'السعودية',
     '${_pl}153-mansur-al-zahrane.mp3',
     group: AdhanGroup.famous,
@@ -481,7 +470,6 @@ const _plCatalog = [
     group: AdhanGroup.famous,
     duration: '3:26',
     muezzin: 'أحمد النفيس',
-    youtubeUrl: 'https://youtu.be/eF-ji4bJzO8',
   ),
   RemoteAdhan(
     'dlf_trablsy',

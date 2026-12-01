@@ -19,16 +19,33 @@ const prayerNames = {
 const alertModeNames = ['صامت', 'تنبيه', 'أذان قصير', 'أذان كامل'];
 
 class PrayerAlert {
-  PrayerAlert({this.mode = 3, this.preMinutes = 0, this.iqama = false, this.iqamaAfter = 15, this.voice});
+  PrayerAlert({
+    this.mode = 3,
+    this.preMinutes = 0,
+    this.iqama = false,
+    this.iqamaAfter = 15,
+    this.voice,
+  });
   int mode;
   int preMinutes;
   bool iqama;
   int iqamaAfter;
   String? voice; // this prayer's own adhan voice; null = the shared one (fajrVoice for Fajr, adhanVoice for the rest)
 
-  Map<String, dynamic> toJson() => {'mode': mode, 'pre': preMinutes, 'iq': iqama, 'iqa': iqamaAfter, if (voice != null) 'v': voice};
-  factory PrayerAlert.fromJson(Map<String, dynamic> j) =>
-      PrayerAlert(mode: j['mode'] ?? 3, preMinutes: j['pre'] ?? 0, iqama: j['iq'] ?? false, iqamaAfter: j['iqa'] ?? 15, voice: j['v']);
+  Map<String, dynamic> toJson() => {
+    'mode': mode,
+    'pre': preMinutes,
+    'iq': iqama,
+    'iqa': iqamaAfter,
+    if (voice != null) 'v': voice,
+  };
+  factory PrayerAlert.fromJson(Map<String, dynamic> j) => PrayerAlert(
+    mode: j['mode'] ?? 3,
+    preMinutes: j['pre'] ?? 0,
+    iqama: j['iq'] ?? false,
+    iqamaAfter: j['iqa'] ?? 15,
+    voice: j['v'],
+  );
 }
 
 /// A voice the user added: downloaded from the catalog or picked from the phone's files.
@@ -38,8 +55,14 @@ class CustomVoice {
   final String title;
   final String path; // absolute file path inside the app's storage
   final bool fajr;
-  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'path': path, 'fajr': fajr};
-  factory CustomVoice.fromJson(Map<String, dynamic> j) => CustomVoice(j['id'], j['title'], j['path'], fajr: j['fajr'] ?? false);
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'path': path,
+    'fajr': fajr,
+  };
+  factory CustomVoice.fromJson(Map<String, dynamic> j) =>
+      CustomVoice(j['id'], j['title'], j['path'], fajr: j['fajr'] ?? false);
 }
 
 /// All user settings, persisted as one JSON blob.
@@ -61,38 +84,53 @@ class Settings extends ChangeNotifier {
   double lat = 30.0444;
   double lng = 31.2357;
   bool manualLocation = false;
+  String? timeZoneId;
 
   // calculation
   String method = 'egyptian';
+  bool automaticMethod = true;
   bool hanafiAsr = false;
   Map<String, int> offsets = {for (final p in Prayer.values) p.name: 0};
   int hijriAdjust = 0;
   String highLat = 'auto'; // auto | middle | seventh | twilight
   double? fajrAngle; // null = the method's own angle
   double? ishaAngle;
-  int ishaInterval = 0; // minutes after maghrib (Umm al-Qura style); 0 = use the angle
+  int ishaInterval =
+      0; // minutes after maghrib (Umm al-Qura style); 0 = use the angle
   bool ramadanIsha = true; // Umm al-Qura: +30 min in Ramadan
   int dstShift = 0; // manual summer-time hour shift on top of the device clock
 
   // alerts
   Map<String, PrayerAlert> alerts = {
-    for (final p in [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha]) p.name: PrayerAlert(mode: 3),
+    for (final p in [
+      Prayer.fajr,
+      Prayer.dhuhr,
+      Prayer.asr,
+      Prayer.maghrib,
+      Prayer.isha,
+    ])
+      p.name: PrayerAlert(mode: 3),
   };
-  String adhanVoice = 'adhan_alafasy';
-  String fajrVoice = 'fajr_makkah';
+  String adhanVoice = 'adhan_jazi';
+  String fajrVoice = 'fajr_jazi';
   bool vibrate = true;
   double adhanVolume = 0.8; // Sakina's own adhan volume (0..1); -1 = follow the phone's alarm volume
-  bool adhanLoud = true; // the adhan sounds even in silent mode and Do Not Disturb
-  int adhanStream = 0; // 0 alarm, 1 notification, 2 media (AlMosaly's "sound pattern")
+  bool adhanLoud =
+      true; // the adhan sounds even in silent mode and Do Not Disturb
+  int adhanStream =
+      0; // 0 alarm, 1 notification, 2 media (AlMosaly's "sound pattern")
   bool morningReminder = true;
   bool eveningReminder = true;
   bool kahfReminder = true;
   bool wirdReminder = true; // the khatma's daily wird, if a plan is running
   bool occasionReminder = true; // Arafah, Ashura, Ramadan, the white days…
   bool fridayHour = true; // the last hour of Friday, before maghrib
-  int quietFrom = 23 * 60; // minutes after midnight; nothing but the adhan from here until Fajr
+  int quietFrom =
+      23 *
+      60; // minutes after midnight; nothing but the adhan from here until Fajr
   int dailyCap = 4; // reminders a day at most (the adhan is never counted)
-  bool quietDuringPrayer = false; // auto-silent / vibrate after each adhan and restore afterwards
+  bool quietDuringPrayer =
+      false; // auto-silent / vibrate after each adhan and restore afterwards
   int quietPrayerMode = 0; // 0 silent, 1 vibrate
   int quietPrayerAfter = 5; // minutes after adhan to enter quiet mode
   int quietPrayerDuration = 20; // minutes to stay quiet before restoring
@@ -101,14 +139,16 @@ class Settings extends ChangeNotifier {
   String dismissedVersion = '';
   bool openChime = true; // a soft chime when the app opens
   bool accountPitched = false; // the welcome + account page was shown once
-  Map<String, String> adhkarDone = {}; // 'morning' / 'evening' → the day they were read
+  Map<String, String> adhkarDone =
+      {}; // 'morning' / 'evening' → the day they were read
   String muteUntil = ''; // ISO time; adhan alerts are silent until then
-  bool ongoingNext = false; // persistent notification with the countdown to the next prayer
+  bool ongoingNext =
+      false; // persistent notification with the countdown to the next prayer
   List<CustomVoice> customVoices = [];
 
   // reading & appearance
   String reciter = 'mishary-alafasy/r1';
-  String quranFont = 'Hafs'; // Hafs | AmiriQuran | UthmanTN | Naskh
+  String quranFont = 'Hafs'; // Mushaf/read fonts: Hafs, AmiriQuran, UthmanTN, Naskh, KA Hand Swash, Thmanyah
   String themeMode = 'system'; // system | dark | light
   String appLocale = 'system'; // system | ar | en
   String muezzinSort = 'famous'; // famous | alpha
@@ -125,7 +165,8 @@ class Settings extends ChangeNotifier {
 
   late SharedPreferences _sp;
 
-  DateTime? get muteUntilTime => muteUntil.isEmpty ? null : DateTime.tryParse(muteUntil);
+  DateTime? get muteUntilTime =>
+      muteUntil.isEmpty ? null : DateTime.tryParse(muteUntil);
   bool get muted => (muteUntilTime?.isAfter(DateTime.now())) ?? false;
 
   /// The shared voice a prayer falls back to when it has none of its own.
@@ -144,12 +185,13 @@ class Settings extends ChangeNotifier {
     return own != null && voiceAvailable(own) && own != sharedVoiceFor(p);
   }
 
-  bool voiceAvailable(String id) => voices.any((v) => v.id == id) || customVoices.any((v) => v.id == id);
+  bool voiceAvailable(String id) =>
+      voices.any((v) => v.id == id) || customVoices.any((v) => v.id == id);
 
   /// After a voice is deleted: anything that pointed at it goes back to the defaults.
   void forgetVoice(String id) {
-    if (adhanVoice == id) adhanVoice = 'adhan_alafasy';
-    if (fajrVoice == id) fajrVoice = 'fajr_makkah';
+    if (adhanVoice == id) adhanVoice = 'adhan_jazi';
+    if (fajrVoice == id) fajrVoice = 'fajr_jazi';
     for (final a in alerts.values) {
       if (a.voice == id) a.voice = null;
     }
@@ -157,7 +199,12 @@ class Settings extends ChangeNotifier {
 
   /// Short label for settings/profile tiles: the default voice, plus how many prayers have their own.
   String get voicesSummary {
-    final own = [Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha].where(hasOwnVoice).length;
+    final own = [
+      Prayer.dhuhr,
+      Prayer.asr,
+      Prayer.maghrib,
+      Prayer.isha,
+    ].where(hasOwnVoice).length;
     if (own == 0) return voiceTitle(adhanVoice);
     return '${voiceTitle(adhanVoice)} · +$own';
   }
@@ -166,6 +213,7 @@ class Settings extends ChangeNotifier {
     _sp = await SharedPreferences.getInstance();
     final raw = _sp.getString(_key);
     if (raw == null) return;
+    var migratedCityTimeZone = false;
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       onboarded = j['onboarded'] ?? false;
@@ -178,7 +226,18 @@ class Settings extends ChangeNotifier {
       lat = (j['lat'] ?? lat).toDouble();
       lng = (j['lng'] ?? lng).toDouble();
       manualLocation = j['manual'] ?? false;
+      timeZoneId = j['timeZoneId'] as String?;
+      if (timeZoneId == null && manualLocation) {
+        for (final c in cities) {
+          if (c.name == city) {
+            timeZoneId = c.timeZoneId;
+            migratedCityTimeZone = true;
+            break;
+          }
+        }
+      }
       method = j['method'] ?? method;
+      automaticMethod = j['autoMethod'] ?? (method == methodFor(lat, lng));
       hanafiAsr = j['hanafi'] ?? false;
       offsets = Map<String, int>.from(j['offsets'] ?? offsets);
       hijriAdjust = j['hijriAdj'] ?? 0;
@@ -190,8 +249,17 @@ class Settings extends ChangeNotifier {
       dstShift = j['dst'] ?? 0;
       final a = j['alerts'] as Map<String, dynamic>?;
       if (a != null) {
-        alerts = a.map((k, v) => MapEntry(k, PrayerAlert.fromJson(Map<String, dynamic>.from(v))));
-        for (final p in [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha]) {
+        alerts = a.map(
+          (k, v) =>
+              MapEntry(k, PrayerAlert.fromJson(Map<String, dynamic>.from(v))),
+        );
+        for (final p in [
+          Prayer.fajr,
+          Prayer.dhuhr,
+          Prayer.asr,
+          Prayer.maghrib,
+          Prayer.isha,
+        ]) {
           alerts.putIfAbsent(p.name, () => PrayerAlert(mode: 3));
         }
       }
@@ -221,7 +289,31 @@ class Settings extends ChangeNotifier {
       adhkarDone = Map<String, String>.from(j['adhkarDone'] ?? {});
       muteUntil = j['muteUntil'] ?? '';
       ongoingNext = j['ongoing'] ?? false;
-      customVoices = [for (final v in (j['customVoices'] as List? ?? [])) CustomVoice.fromJson(Map<String, dynamic>.from(v))];
+      customVoices = [
+        for (final v in (j['customVoices'] as List? ?? []))
+          CustomVoice.fromJson(Map<String, dynamic>.from(v)),
+      ];
+      // v1.2.0 catalog cleanup: drop removed recordings and replace Alafasy take 3 with the higher-quality stream.
+      customVoices = [
+        for (final v in customVoices)
+          if (!const {'pl_152', 'pl_156'}.contains(v.id))
+            CustomVoice(
+              v.id,
+              v.id == 'pl_153' ? 'منصور الزهراني · ١' : v.title,
+              v.path,
+              fajr: v.fajr,
+            ),
+      ];
+      const removedAdhans = {'pl_152', 'pl_156'};
+      if (removedAdhans.contains(adhanVoice)) adhanVoice = 'adhan_jazi';
+      if (removedAdhans.contains(fajrVoice)) fajrVoice = 'fajr_jazi';
+      for (final a in alerts.values) {
+        if (removedAdhans.contains(a.voice)) a.voice = null;
+      }
+      // Some old builds listed recordings that were not actually bundled. Move those choices to
+      // the audio that ships with the app so scheduled adhans never resolve to a missing raw file.
+      if (!voiceAvailable(adhanVoice)) adhanVoice = 'adhan_jazi';
+      if (!voiceAvailable(fajrVoice)) fajrVoice = 'fajr_jazi';
       reciter = j['reciter'] ?? reciter;
       quranFont = j['quranFont'] ?? quranFont;
       themeMode = j['themeMode'] ?? themeMode;
@@ -237,6 +329,7 @@ class Settings extends ChangeNotifier {
       ayahBookmarks = Set<String>.from(j['ayahBm'] ?? []);
     } catch (_) {}
     _rollDay();
+    if (migratedCityTimeZone) await save();
   }
 
   void _rollDay() {
@@ -265,7 +358,8 @@ class Settings extends ChangeNotifier {
     save().then((_) => onPrayed?.call());
   }
 
-  static String dayKey([DateTime? d]) => (d ?? DateTime.now()).toIso8601String().substring(0, 10);
+  static String dayKey([DateTime? d]) =>
+      (d ?? DateTime.now()).toIso8601String().substring(0, 10);
 
   /// Morning / evening adhkar finished today (from the app or the «قريت ✓» button on the watch).
   bool adhkarRead(String which) => adhkarDone[which] == dayKey();
@@ -284,76 +378,80 @@ class Settings extends ChangeNotifier {
   Future<void> save() async {
     _rollDay();
     await _sp.setString(
-        _key,
-        jsonEncode({
-          'onboarded': onboarded,
-          'guest': guest,
-          'name': name,
-          'streak': streak,
-          'streakDay': streakDay,
-          'totalPrayed': totalPrayed,
-          'city': city,
-          'lat': lat,
-          'lng': lng,
-          'manual': manualLocation,
-          'method': method,
-          'hanafi': hanafiAsr,
-          'offsets': offsets,
-          'hijriAdj': hijriAdjust,
-          'highLat': highLat,
-          'fajrAngle': fajrAngle,
-          'ishaAngle': ishaAngle,
-          'ishaInterval': ishaInterval,
-          'ramadanIsha': ramadanIsha,
-          'dst': dstShift,
-          'alerts': alerts.map((k, v) => MapEntry(k, v.toJson())),
-          'voice2': adhanVoice,
-          'fajrVoice2': fajrVoice,
-          'vibrate': vibrate,
-          'stream': adhanStream,
-          'adhanVol': adhanVolume,
-          'adhanLoud': adhanLoud,
-          'morning': morningReminder,
-          'evening': eveningReminder,
-          'kahf': kahfReminder,
-          'wird': wirdReminder,
-          'occasions': occasionReminder,
-          'fridayHour': fridayHour,
-          'quietFrom': quietFrom,
-          'dailyCap': dailyCap,
-          'quietPrayer': quietDuringPrayer,
-          'quietPrayerMode': quietPrayerMode,
-          'quietPrayerAfter': quietPrayerAfter,
-          'quietPrayerDur': quietPrayerDuration,
-          'checkUpdates': checkUpdates,
-          'lastUpdateCheck': lastUpdateCheck,
-          'dismissedVer': dismissedVersion,
-          'chime': openChime,
-          'pitched': accountPitched,
-          'adhkarDone': adhkarDone,
-          'muteUntil': muteUntil,
-          'ongoing': ongoingNext,
-          'customVoices': [for (final v in customVoices) v.toJson()],
-          'reciter': reciter,
-          'quranFont': quranFont,
-          'themeMode': themeMode,
-          'appLocale': appLocale,
-          'muezzinSort': muezzinSort,
-          'reciterSort': reciterSort,
-          'dhikrSize': dhikrSize,
-          'prayed': prayedToday,
-          'prayedDay': prayedDay,
-          'qada': qada,
-          'tasbih': tasbihTotal,
-          'favs': favourites.toList(),
-          'ayahBm': ayahBookmarks.toList(),
-        }));
+      _key,
+      jsonEncode({
+        'onboarded': onboarded,
+        'guest': guest,
+        'name': name,
+        'streak': streak,
+        'streakDay': streakDay,
+        'totalPrayed': totalPrayed,
+        'city': city,
+        'lat': lat,
+        'lng': lng,
+        'manual': manualLocation,
+        'timeZoneId': timeZoneId,
+        'method': method,
+        'autoMethod': automaticMethod,
+        'hanafi': hanafiAsr,
+        'offsets': offsets,
+        'hijriAdj': hijriAdjust,
+        'highLat': highLat,
+        'fajrAngle': fajrAngle,
+        'ishaAngle': ishaAngle,
+        'ishaInterval': ishaInterval,
+        'ramadanIsha': ramadanIsha,
+        'dst': dstShift,
+        'alerts': alerts.map((k, v) => MapEntry(k, v.toJson())),
+        'voice2': adhanVoice,
+        'fajrVoice2': fajrVoice,
+        'vibrate': vibrate,
+        'stream': adhanStream,
+        'adhanVol': adhanVolume,
+        'adhanLoud': adhanLoud,
+        'morning': morningReminder,
+        'evening': eveningReminder,
+        'kahf': kahfReminder,
+        'wird': wirdReminder,
+        'occasions': occasionReminder,
+        'fridayHour': fridayHour,
+        'quietFrom': quietFrom,
+        'dailyCap': dailyCap,
+        'quietPrayer': quietDuringPrayer,
+        'quietPrayerMode': quietPrayerMode,
+        'quietPrayerAfter': quietPrayerAfter,
+        'quietPrayerDur': quietPrayerDuration,
+        'checkUpdates': checkUpdates,
+        'lastUpdateCheck': lastUpdateCheck,
+        'dismissedVer': dismissedVersion,
+        'chime': openChime,
+        'pitched': accountPitched,
+        'adhkarDone': adhkarDone,
+        'muteUntil': muteUntil,
+        'ongoing': ongoingNext,
+        'customVoices': [for (final v in customVoices) v.toJson()],
+        'reciter': reciter,
+        'quranFont': quranFont,
+        'themeMode': themeMode,
+        'appLocale': appLocale,
+        'muezzinSort': muezzinSort,
+        'reciterSort': reciterSort,
+        'dhikrSize': dhikrSize,
+        'prayed': prayedToday,
+        'prayedDay': prayedDay,
+        'qada': qada,
+        'tasbih': tasbihTotal,
+        'favs': favourites.toList(),
+        'ayahBm': ayahBookmarks.toList(),
+      }),
+    );
     notifyListeners();
   }
 
   /// Back to the calculation defaults (keeps location, alerts and history).
   void resetCalculation() {
     method = 'egyptian';
+    automaticMethod = true;
     hanafiAsr = false;
     offsets = {for (final p in Prayer.values) p.name: 0};
     highLat = 'auto';
@@ -375,22 +473,7 @@ class Voice {
 
 const voices = [
   Voice('adhan_jazi', 'محمد جازي عبدالله · الأذان الشهير', 'الأردن'),
-  Voice('adhan_alafasy', 'مشاري راشد العفاسي', 'الكويت'),
-  Voice('adhan_makkah', 'أذان المسجد الحرام', 'مكة المكرمة'),
-  Voice('adhan_madinah', 'أذان المسجد النبوي', 'المدينة المنورة'),
-  Voice('adhan_abdulbasit', 'عبد الباسط عبد الصمد', 'مصر'),
-  Voice('adhan_egypt', 'الأذان المصري', 'مصر'),
-  Voice('adhan_minshawi', 'محمد صديق المنشاوي', 'مصر'),
-  Voice('adhan_aqsa', 'أذان المسجد الأقصى', 'القدس'),
-  Voice('adhan_nafees', 'أحمد النفيس', 'الكويت'),
-  Voice('adhan_zahrani', 'منصور الزهراني', 'السعودية'),
-  Voice('adhan_refaat', 'محمد رفعت · أذان رمضان', 'مصر'),
   Voice('fajr_jazi', 'أذان الفجر · محمد جازي عبدالله', 'الأردن', fajr: true),
-  Voice('fajr_makkah', 'أذان الفجر · الحرم المكي', 'مكة المكرمة', fajr: true),
-  Voice('fajr_madinah', 'أذان الفجر · الحرم المدني', 'المدينة المنورة', fajr: true),
-  Voice('fajr_abdulbasit', 'أذان الفجر · عبد الباسط', 'مصر', fajr: true),
-  Voice('fajr_alafasy', 'أذان الفجر · العفاسي', 'الكويت', fajr: true),
-  Voice('adhan_short', 'تكبيرتان (قصير)', 'العفاسي'),
 ];
 
 String voiceTitle(String id) {
@@ -426,11 +509,18 @@ const highLatNames = {
 };
 
 class City {
-  const City(this.name, this.lat, this.lng, [this.method = 'egyptian']);
+  const City(
+    this.name,
+    this.lat,
+    this.lng, [
+    this.method = 'egyptian',
+    this.timeZoneId = 'Africa/Cairo',
+  ]);
   final String name;
   final double lat;
   final double lng;
   final String method;
+  final String timeZoneId;
 }
 
 const cities = [
@@ -454,32 +544,39 @@ const cities = [
   City('أسوان', 24.0889, 32.8998),
   City('الغردقة', 27.2579, 33.8116),
   City('شرم الشيخ', 27.9158, 34.3300),
-  City('مكة المكرمة', 21.4225, 39.8262, 'umm_al_qura'),
-  City('المدينة المنورة', 24.4672, 39.6111, 'umm_al_qura'),
-  City('الرياض', 24.7136, 46.6753, 'umm_al_qura'),
-  City('جدة', 21.4858, 39.1925, 'umm_al_qura'),
-  City('دبي', 25.2048, 55.2708, 'dubai'),
-  City('أبوظبي', 24.4539, 54.3773, 'dubai'),
-  City('الكويت', 29.3759, 47.9774, 'kuwait'),
-  City('الدوحة', 25.2854, 51.5310, 'qatar'),
-  City('عمّان', 31.9454, 35.9284, 'muslim_world_league'),
-  City('القدس', 31.7683, 35.2137, 'muslim_world_league'),
-  City('بيروت', 33.8938, 35.5018, 'muslim_world_league'),
-  City('بغداد', 33.3152, 44.3661, 'muslim_world_league'),
-  City('الخرطوم', 15.5007, 32.5599, 'egyptian'),
-  City('طرابلس', 32.8872, 13.1913, 'egyptian'),
-  City('تونس', 36.8065, 10.1815, 'muslim_world_league'),
-  City('الجزائر', 36.7538, 3.0588, 'muslim_world_league'),
-  City('الدار البيضاء', 33.5731, -7.5898, 'muslim_world_league'),
-  City('إسطنبول', 41.0082, 28.9784, 'turkey'),
-  City('لندن', 51.5072, -0.1276, 'muslim_world_league'),
-  City('باريس', 48.8566, 2.3522, 'muslim_world_league'),
-  City('نيويورك', 40.7128, -74.0060, 'north_america'),
+  City('مكة المكرمة', 21.4225, 39.8262, 'umm_al_qura', 'Asia/Riyadh'),
+  City('المدينة المنورة', 24.4672, 39.6111, 'umm_al_qura', 'Asia/Riyadh'),
+  City('الرياض', 24.7136, 46.6753, 'umm_al_qura', 'Asia/Riyadh'),
+  City('جدة', 21.4858, 39.1925, 'umm_al_qura', 'Asia/Riyadh'),
+  City('دبي', 25.2048, 55.2708, 'dubai', 'Asia/Dubai'),
+  City('أبوظبي', 24.4539, 54.3773, 'dubai', 'Asia/Dubai'),
+  City('الكويت', 29.3759, 47.9774, 'kuwait', 'Asia/Kuwait'),
+  City('الدوحة', 25.2854, 51.5310, 'qatar', 'Asia/Qatar'),
+  City('عمّان', 31.9454, 35.9284, 'muslim_world_league', 'Asia/Amman'),
+  City('القدس', 31.7683, 35.2137, 'muslim_world_league', 'Asia/Jerusalem'),
+  City('بيروت', 33.8938, 35.5018, 'muslim_world_league', 'Asia/Beirut'),
+  City('بغداد', 33.3152, 44.3661, 'muslim_world_league', 'Asia/Baghdad'),
+  City('الخرطوم', 15.5007, 32.5599, 'egyptian', 'Africa/Khartoum'),
+  City('طرابلس', 32.8872, 13.1913, 'egyptian', 'Africa/Tripoli'),
+  City('تونس', 36.8065, 10.1815, 'muslim_world_league', 'Africa/Tunis'),
+  City('الجزائر', 36.7538, 3.0588, 'muslim_world_league', 'Africa/Algiers'),
+  City(
+    'الدار البيضاء',
+    33.5731,
+    -7.5898,
+    'muslim_world_league',
+    'Africa/Casablanca',
+  ),
+  City('إسطنبول', 41.0082, 28.9784, 'turkey', 'Europe/Istanbul'),
+  City('لندن', 51.5072, -0.1276, 'muslim_world_league', 'Europe/London'),
+  City('باريس', 48.8566, 2.3522, 'muslim_world_league', 'Europe/Paris'),
+  City('نيويورك', 40.7128, -74.0060, 'north_america', 'America/New_York'),
 ];
 
 /// Picks the calculation method most countries' mosques follow, from coordinates (rough boxes).
 String methodFor(double lat, double lng) {
-  bool box(double a, double b, double c, double d) => lat >= a && lat <= b && lng >= c && lng <= d;
+  bool box(double a, double b, double c, double d) =>
+      lat >= a && lat <= b && lng >= c && lng <= d;
   if (box(22, 31.7, 24.7, 36.9)) return 'egyptian'; // Egypt
   if (box(16, 32.2, 34.5, 55.7)) return 'umm_al_qura'; // Saudi Arabia
   if (box(22.6, 26.1, 51.5, 56.4)) return 'dubai'; // UAE

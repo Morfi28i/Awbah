@@ -12,6 +12,7 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -34,6 +35,9 @@ object SakinaWidgets {
     const val ACTION_TASBIH = "app.sakina.app.WIDGET_TASBIH"
     const val ACTION_DHIKR_NEXT = "app.sakina.app.WIDGET_DHIKR_NEXT"
     const val ACTION_PRAYED_TOGGLE = "app.sakina.app.WIDGET_PRAYED_TOGGLE"
+
+    @Volatile private var widgetRegular: Typeface? = null
+    @Volatile private var widgetMedium: Typeface? = null
 
     data class PrayerEntry(val key: String, val name: String, val millis: Long, val timeStr: String)
 
@@ -70,6 +74,7 @@ object SakinaWidgets {
     }
 
     fun load(ctx: Context): Snapshot {
+        loadWidgetFonts(ctx)
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val raw = prefs.getString("data", "{}") ?: "{}"
         val obj = try {
@@ -153,6 +158,22 @@ object SakinaWidgets {
         }
     }
 
+    private fun loadWidgetFonts(ctx: Context) {
+        if (widgetRegular != null && widgetMedium != null) return
+        synchronized(this) {
+            if (widgetRegular == null) {
+                widgetRegular = runCatching {
+                    Typeface.createFromAsset(ctx.assets, "fonts/ThmanyahSans-Regular.otf")
+                }.getOrNull()
+            }
+            if (widgetMedium == null) {
+                widgetMedium = runCatching {
+                    Typeface.createFromAsset(ctx.assets, "fonts/ThmanyahSans-Medium.otf")
+                }.getOrNull()
+            }
+        }
+    }
+
     fun refreshAll(ctx: Context) {
         val m = AppWidgetManager.getInstance(ctx)
         fun upd(cls: Class<out AppWidgetProvider>, fn: (Context, AppWidgetManager, IntArray) -> Unit) {
@@ -171,15 +192,44 @@ object SakinaWidgets {
         upd(PrayedWidget::class.java, PrayedWidget::render)
     }
 
-    fun drawCard(c: Canvas, w: Float, h: Float, radius: Float = 52f, topColor: Int = 0xFF363946.toInt(), botColor: Int = 0xFF0B0C10.toInt(), stroke: Int = 0x66819595) {
+    fun drawCard(c: Canvas, w: Float, h: Float, radius: Float = 52f, topColor: Int = 0xFF3B3E4D.toInt(), botColor: Int = 0xFF000000.toInt(), stroke: Int = 0x88819595.toInt()) {
         val rect = RectF(2f, 2f, w - 2f, h - 2f)
+        val card = Path().apply {
+            addRoundRect(rect, radius, radius, Path.Direction.CW)
+        }
+        val save = c.save()
+        c.clipPath(card)
         val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(0f, 0f, 0f, h, topColor, botColor, Shader.TileMode.CLAMP)
         }
         c.drawRoundRect(rect, radius, radius, bg)
+        val glowRadius = max(w, h) * 0.72f
+        val tealGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                w * 0.84f,
+                h * 0.10f,
+                glowRadius,
+                intArrayOf(0x44819595.toInt(), 0x16819595, 0x00819595),
+                floatArrayOf(0f, 0.46f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        c.drawRect(rect, tealGlow)
+        val violetGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                w * 0.08f,
+                h * 0.94f,
+                glowRadius * 0.78f,
+                intArrayOf(0x28696773, 0x10696773, 0x00696773),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        c.drawRect(rect, violetGlow)
+        c.restoreToCount(save)
         val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 2.5f
+            strokeWidth = 3f
             color = stroke
         }
         c.drawRoundRect(rect, radius, radius, border)
@@ -190,7 +240,11 @@ object SakinaWidgets {
             textSize = size
             this.color = color
             textAlign = align
-            typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.create("sans-serif-light", Typeface.NORMAL)
+            typeface = if (bold) {
+                widgetMedium ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            } else {
+                widgetRegular ?: Typeface.create("sans-serif", Typeface.NORMAL)
+            }
         }
 }
 

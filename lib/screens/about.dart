@@ -13,7 +13,7 @@ import '../widgets/motion.dart';
 import 'features.dart';
 import 'more.dart';
 
-const appVersion = '1.1.0';
+const appVersion = '1.2.0';
 
 /// Lead developer of the redesigned 1.0.0 official edition & Art Director credit.
 class Dev {
@@ -36,10 +36,6 @@ class Dev {
   ];
   static const leadPortfolio = 'https://morfi28i.github.io/portfolio/';
   static const leadGithub = 'https://github.com/Morfi28i';
-  static const leadWhatsapp = 'https://wa.me/201127402410';
-  static const leadInstagram = 'https://www.instagram.com/morfi.28i/';
-  static const leadYoutube = 'https://www.youtube.com/@Morfi.28';
-  static const leadFacebook = 'https://www.facebook.com/morfi.28i';
 
   static const nameAr = 'أمير محمد';
   static const nameEn = 'Amir Mohamed';
@@ -79,15 +75,6 @@ Uri mailTo(String subject, {bool details = false}) {
     query:
         'subject=${Uri.encodeComponent(subject)}&body=${Uri.encodeComponent(body)}',
   );
-}
-
-/// Opens Morfi's portfolio WhatsApp contact with an optional user-approved message draft.
-Uri morfiWhatsApp(String subject, {bool details = false}) {
-  final s = Settings.I;
-  final body = details
-      ? '$subject\n\n— تفاصيل تساعدنا (راجعها قبل الإرسال) —\nأوبة $appVersion\nالمدينة: ${s.city}\nطريقة الحساب: ${s.method}\nالقارئ: ${reciterById(s.reciter).name}'
-      : subject;
-  return Uri.https('wa.me', '/201127402410', {'text': body});
 }
 
 class AboutScreen extends StatelessWidget {
@@ -406,7 +393,7 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: 18),
 
           Text(
-            L10n.tr('تواصل مع Morfi', 'Contact Morfi'),
+            L10n.tr('صفحة Morfi', 'Morfi’s Portfolio'),
             style: SK.t(12, c: SK.text3),
           ),
           const SizedBox(height: 8),
@@ -419,31 +406,15 @@ class AboutScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    '+20 112 740 2410',
+                    'morfi28i.github.io/portfolio',
                     textDirection: TextDirection.ltr,
                     style: SK.t(15, w: FontWeight.w600, c: SK.pearl),
                   ),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      social(
-                        'whatsapp',
-                        'WhatsApp',
-                        Uri.parse(Dev.leadWhatsapp),
-                      ),
-                      social(
-                        'instagram',
-                        'Instagram',
-                        Uri.parse(Dev.leadInstagram),
-                      ),
-                      social('youtube', 'YouTube', Uri.parse(Dev.leadYoutube)),
-                      social(
-                        'facebook',
-                        'Facebook',
-                        Uri.parse(Dev.leadFacebook),
-                      ),
-                    ],
+                  social(
+                    'share',
+                    L10n.tr('افتح البورتفوليو', 'Open portfolio'),
+                    Uri.parse(Dev.leadPortfolio),
                   ),
                 ],
               ),
@@ -515,19 +486,16 @@ class AboutScreen extends StatelessWidget {
                   'أي حاجة نفسك تبقى في أوبة',
                   'Tell us what you want next',
                 ),
-                () => openLink(context, morfiWhatsApp('أوبة · اقتراح')),
+                () => openLink(context, Uri.parse(Dev.leadPortfolio)),
               ),
               row(
                 'bug',
                 L10n.tr('بلّغ عن مشكلة', 'Report a bug'),
                 L10n.tr(
-                  'رسالة واتساب فيها تفاصيل تساعدنا؛ راجعها قبل الإرسال',
-                  'WhatsApp draft with helpful details; review before sending',
+                  'صفحة التواصل في البورتفوليو',
+                  'Open the portfolio contact page',
                 ),
-                () => openLink(
-                  context,
-                  morfiWhatsApp('أوبة · مشكلة', details: true),
-                ),
+                () => openLink(context, Uri.parse(Dev.leadPortfolio)),
               ),
               row(
                 'download',
@@ -663,7 +631,7 @@ class AboutScreen extends StatelessWidget {
                     'الصوت والإنترنت',
                     'التلاوات والتفسير وأصوات الأذان بتتحمّل من مصادرها المذكورة. مفيش إعلانات ولا أدوات تتبّع.',
                   ),
-                  ('تواصل', '+20 112 740 2410 · WhatsApp'),
+                  ('تواصل', 'Portfolio · morfi28i.github.io/portfolio'),
                 ]) ...[
                   Text(h, style: SK.t(15, c: SK.candle)),
                   const SizedBox(height: 4),

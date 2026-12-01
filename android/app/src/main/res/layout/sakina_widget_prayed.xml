@@ -27,7 +27,7 @@
             android:text="0/5"
             android:textColor="#F5F1FA"
             android:textSize="18sp"
-            android:fontFamily="sans-serif-light" />
+            android:fontFamily="@font/thmanyah_sans_regular" />
 
         <TextView
             android:layout_width="wrap_content"

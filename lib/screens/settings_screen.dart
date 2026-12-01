@@ -662,7 +662,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
             ),
             _switch(
               'إشعار بالتحديثات',
-              'بيسأل GitHub عن آخر نسخة مرتين في اليوم بالكتير من غير ما يبعت أي بيانات عنك',
+              'بيفحص آخر نسخة كل ساعتين عند فتح أوبة أو الرجوع لها، من غير ما يبعت أي بيانات عنك',
               s.checkUpdates,
               (v) => setState(() {
                 s.checkUpdates = v;
@@ -806,6 +806,7 @@ class _CalcSettingsState extends State<CalcSettings> {
   Widget build(BuildContext context) {
     final s = Settings.I;
     final t = PrayerEngine.today().times;
+    final zoneOffset = PrayerEngine.utcOffset();
     return FeaturePage(
       title: 'الحساب والمواقيت',
       image: 'assets/bg/dhuhr.jpg',
@@ -836,7 +837,7 @@ class _CalcSettingsState extends State<CalcSettings> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${s.lat.toStringAsFixed(4)}, ${s.lng.toStringAsFixed(4)} · المنطقة الزمنية UTC${DateTime.now().timeZoneOffset.isNegative ? '-' : '+'}${DateTime.now().timeZoneOffset.inHours.abs()}${DateTime.now().timeZoneOffset.inMinutes % 60 == 0 ? '' : ':${two(DateTime.now().timeZoneOffset.inMinutes.abs() % 60)}'}',
+                  '${s.lat.toStringAsFixed(4)}, ${s.lng.toStringAsFixed(4)} · توقيت ${s.city} UTC${zoneOffset.isNegative ? '-' : '+'}${zoneOffset.inHours.abs()}${zoneOffset.inMinutes % 60 == 0 ? '' : ':${two(zoneOffset.inMinutes.abs() % 60)}'}',
                   style: SK.t(11, c: SK.text3),
                 ),
               ],
@@ -847,6 +848,7 @@ class _CalcSettingsState extends State<CalcSettings> {
             'اختار الطريقة المعتمدة في بلدي تلقائي',
             onTap: () => setState(() {
               s.method = methodFor(s.lat, s.lng);
+              s.automaticMethod = true;
               _apply();
             }),
           ),
@@ -861,6 +863,7 @@ class _CalcSettingsState extends State<CalcSettings> {
                 title: Text(e.value, style: SK.t(14.5)),
                 onChanged: (v) => setState(() {
                   s.method = v!;
+                  s.automaticMethod = false;
                   _apply();
                 }),
               ),
@@ -1030,6 +1033,7 @@ class LocationSettings extends StatefulWidget {
 
 class _LocationSettingsState extends State<LocationSettings> {
   String? msg;
+  bool choosingCity = false;
   final lat = TextEditingController(), lng = TextEditingController();
 
   @override
@@ -1037,6 +1041,13 @@ class _LocationSettingsState extends State<LocationSettings> {
     super.initState();
     lat.text = Settings.I.lat.toStringAsFixed(4);
     lng.text = Settings.I.lng.toStringAsFixed(4);
+  }
+
+  @override
+  void dispose() {
+    lat.dispose();
+    lng.dispose();
+    super.dispose();
   }
 
   @override
@@ -1084,13 +1095,31 @@ class _LocationSettingsState extends State<LocationSettings> {
           ),
           const SizedBox(height: 8),
           GlassButton(
-            'اختار مدينة',
+            choosingCity ? 'بنحفظ المدينة…' : 'اختار مدينة',
             onTap: () async {
+              if (choosingCity) return;
               final c = await pickCity(context);
-              if (c != null) {
+              if (c == null || !mounted) return;
+              setState(() => choosingCity = true);
+              try {
                 await Loc.setCity(c);
-                await Notify.rescheduleAll();
-                setState(() {});
+                lat.text = c.lat.toStringAsFixed(4);
+                lng.text = c.lng.toStringAsFixed(4);
+                try {
+                  await Notify.rescheduleAll();
+                } catch (_) {
+                  // A notification scheduling issue must not undo city selection.
+                }
+                if (mounted)
+                  setState(
+                    () => msg =
+                        'تم اختيار ${c.name} وحساب مواقيتها حسب موقعها وإعداداتك',
+                  );
+              } catch (_) {
+                if (mounted)
+                  setState(() => msg = 'تعذر حفظ المدينة، حاول مرة تانية');
+              } finally {
+                if (mounted) setState(() => choosingCity = false);
               }
             },
           ),
@@ -1140,8 +1169,13 @@ class _LocationSettingsState extends State<LocationSettings> {
               s.lng = b;
               s.city = 'إحداثيات يدوي';
               s.manualLocation = true;
+              s.timeZoneId = null;
+              if (s.automaticMethod) s.method = methodFor(a, b);
               await _apply();
-              setState(() => msg = 'تم الحفظ');
+              setState(
+                () => msg =
+                    'تم حفظ الإحداثيات وإعادة حساب المواقيت على توقيت الجهاز',
+              );
             },
           ),
         ],

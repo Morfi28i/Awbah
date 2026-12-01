@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -286,6 +289,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _pickProfilePhoto() async {
+    final picked = await FilePicker.pickFile(type: FileType.image);
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ماقدرناش نقرأ الصورة', style: SK.t(13))),
+        );
+      return;
+    }
+    final ext = picked.extension ?? 'jpg';
+    await Account.I.setProfilePhoto(bytes, extension: ext);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Settings.I;
@@ -411,7 +429,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     // avatar: the mark inside a glowing lens
                     GestureDetector(
-                      onTap: _rename,
+                      onTap: _pickProfilePhoto,
                       child: Container(
                         width: 104,
                         height: 104,
@@ -436,12 +454,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                         alignment: Alignment.center,
-                        child: Account.I.user?.photoUrl != null
-                            ? CircleAvatar(
-                                radius: 50,
-                                backgroundImage: NetworkImage(
-                                  Account.I.user!.photoUrl!,
-                                ),
+                        child: Account.I.profilePhoto != null
+                            ? ClipOval(
+                                child: Account.I.profilePhoto!.startsWith('/')
+                                    ? Image.file(
+                                        File(Account.I.profilePhoto!),
+                                        width: 100,
+                                        height: 100,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : Image.network(
+                                        Account.I.profilePhoto!,
+                                        width: 100,
+                                        height: 100,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) =>
+                                            Image.asset(
+                                              'assets/brand/logo.png',
+                                              width: 74,
+                                            ),
+                                      ),
                               )
                             : s.name.isEmpty
                             ? ShaderMask(
@@ -461,6 +493,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 style: SK.t(42, w: FontWeight.w200),
                               ),
                       ),
+                    ),
+                    Text(
+                      'اضغط على الصورة لتغييرها',
+                      style: SK.t(10.5, c: SK.text3),
                     ),
                     const SizedBox(height: 12),
                     Text(greet, style: SK.t(13, c: SK.lilac)),

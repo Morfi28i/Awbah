@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -448,6 +450,7 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
   context: context,
   backgroundColor: Colors.transparent,
   isScrollControlled: true,
+  useSafeArea: true,
   builder: (_) {
     String q = '';
     return StatefulBuilder(
@@ -458,45 +461,132 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
                   q.isEmpty || c.name.toLowerCase().contains(q.toLowerCase()),
             )
             .toList();
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.68,
-          builder: (_, sc) => Sheet(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Column(
-              children: [
-                Glass(
-                  radius: 16,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: TextField(
-                    onChanged: (v) => setS(() => q = v.trim()),
-                    style: SK.t(14.5),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      hintText: L10n.tr('ابحث عن مدينتك…', 'Search city…'),
-                      hintStyle: SK.t(13.5, c: SK.text3),
+        return AnimatedPadding(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: SizedBox(
+            height: MediaQuery.sizeOf(ctx).height * 0.78,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(36),
+              ),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(36),
+                    ),
+                    border: Border(
+                      top: BorderSide(
+                        color: SK.isDark
+                            ? SK.candle.withValues(alpha: 0.55)
+                            : Colors.white.withValues(alpha: 0.94),
+                        width: 1.3,
+                      ),
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [SK.sheetTop, SK.sheetBottom],
+                      stops: const [0, 0.3],
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: ListView.builder(
-                    controller: sc,
-                    itemCount: filtered.length,
-                    itemBuilder: (_, i) {
-                      final c = filtered[i];
-                      return ListTile(
-                        title: Text(c.name, style: SK.t(15.5)),
-                        trailing: Text(
-                          '${c.lat.toStringAsFixed(2)}, ${c.lng.toStringAsFixed(2)}',
-                          style: SK.t(11, c: SK.text3),
+                  child: Column(
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 4.5,
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color: SK.candle.withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
                         ),
-                        onTap: () => Navigator.pop(ctx, c),
-                      );
-                    },
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 5, 4, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                L10n.tr('اختار مدينتك', 'Choose your city'),
+                                style: SK.t(18, w: FontWeight.w600),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: L10n.tr('إغلاق', 'Close'),
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              icon: Ico('close', size: 18, color: SK.text2),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Glass(
+                        radius: 16,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: TextField(
+                          onChanged: (v) => setS(() => q = v.trim()),
+                          style: SK.t(14.5),
+                          decoration: InputDecoration(
+                            border: InputBorder.none,
+                            hintText: L10n.tr(
+                              'ابحث عن مدينتك…',
+                              'Search city…',
+                            ),
+                            hintStyle: SK.t(13.5, c: SK.text3),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: filtered.isEmpty
+                            ? Center(
+                                child: Text(
+                                  L10n.tr(
+                                    'مفيش مدينة بالاسم ده',
+                                    'No cities found',
+                                  ),
+                                  style: SK.t(14, c: SK.text3),
+                                ),
+                              )
+                            : ListView.separated(
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, _) =>
+                                    Divider(height: 1, color: SK.sep),
+                                itemBuilder: (_, i) {
+                                  final c = filtered[i];
+                                  final selected = c.name == Settings.I.city;
+                                  return ListTile(
+                                    dense: true,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    title: Text(c.name, style: SK.t(15.5)),
+                                    trailing: Text(
+                                      selected
+                                          ? L10n.tr(
+                                              'محددة حاليًا ✓',
+                                              'Current ✓',
+                                            )
+                                          : '${c.lat.toStringAsFixed(2)}, ${c.lng.toStringAsFixed(2)}',
+                                      style: SK.t(
+                                        11,
+                                        c: selected ? SK.lilac : SK.text3,
+                                      ),
+                                    ),
+                                    onTap: () => Navigator.of(ctx).pop(c),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         );
