@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">أوبة</string>
     <string name="widget_next_label">الصلاة القادمة</string>
+    <string name="widget_next_hint">الوقت المتبقي</string>
     <string name="widget_next_description">الصلاة القادمة والوقت المتبقي لها.</string>
     <string name="widget_five_label">مواقيت الصلاة</string>
     <string name="widget_five_description">مواقيت الصلوات الخمس اليوم.</string>

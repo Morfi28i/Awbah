@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">AWBAH</string>
     <string name="widget_next_label">Next Prayer</string>
+    <string name="widget_next_hint">Time remaining</string>
     <string name="widget_next_description">Next prayer and a quiet countdown.</string>
     <string name="widget_five_label">Prayer Times</string>
     <string name="widget_five_description">Today’s five prayer times at a glance.</string>
