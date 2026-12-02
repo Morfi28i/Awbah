@@ -24,7 +24,7 @@
 | ٧. الحفظ المحلي (JSON) والملف الشخصي واللغة | [`SHORTCUTS.md §٧`](SHORTCUTS.md#L96-L104) · [`lib/services/local_backup.dart`](lib/services/local_backup.dart#L15-L256) · [`lib/screens/profile.dart`](lib/screens/profile.dart#L22-L791) · [`lib/data/l10n.dart`](lib/data/l10n.dart#L7-L34) |
 | ٨. نظام التحديث الداخلي (`1.2.1.1` / `1.2.2.0`) | [`SHORTCUTS.md §٨`](SHORTCUTS.md#L107-L116) · [`lib/services/updates.dart`](lib/services/updates.dart#L19-L410) · [`android/app/build.gradle.kts`](android/app/build.gradle.kts#L34-L69) |
 | ٩. الويدجتس الـ ١٠ المتحركة (`ViewFlipper` + `Today 4×4`) | [`SHORTCUTS.md §٩`](SHORTCUTS.md#L119-L135) · [`SakinaWidget.kt`](android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt#L47-L1788) · [`sakina_widget_img.xml`](android/app/src/main/res/layout/sakina_widget_img.xml#L1-L35) |
-| ١٠. الساعة Wear OS والأيفون وCI والموكابس | [`SHORTCUTS.md §١٠`](SHORTCUTS.md#L138-L150) · [`wear/MainActivity.kt`](android/wear/src/main/kotlin/app/sakina/app/MainActivity.kt#L89-L488) · [`.github/workflows/build.yml`](.github/workflows/build.yml#L1-L199) |
+| ١٠. الساعة Wear OS والأيفون وCI والموكابس | [`SHORTCUTS.md §١٠`](SHORTCUTS.md#L138-L150) · [`wear/MainActivity.kt`](android/wear/src/main/kotlin/app/sakina/app/MainActivity.kt#L89-L488) · [`.github/workflows/build.yml`](.github/workflows/build.yml#L1-L212) |
 
 ---
 
@@ -41,9 +41,10 @@
   - **معاينات منتقي الويدجتس على هواتف الشركات المصنّعة (OEM Launchers) وحفظ JSON الفعلي:** بعد توثيق ظهور الـ ١٠ معاينات و`Today 4×4` في منتقي ولانشر Android 15 على المحاكي، إبقاء ملاحظة التحقق على هاتف المستخدم الفعلي قائمة لحين تجربة تحديث `1.2.1.1` / `1.2.2.0` عليه.
   - **لوحة SWARM المحلية (`http://127.0.0.1:4788`):** ربط/تحديث حالة المراحل الموثقة إن أمكن دون احتساب نشاط الوكلاء نسبة إنجاز وهمية.
 
-- [x] **P2 — تجهيز ودفع التعديلات إلى GitHub وإطلاق مساري `v1.2.1.1` و `v1.2.2.0` (`@coordinator` 2026-12-02):**
-  - تم تحديث `.github/workflows/build.yml` (`--notes-file "docs/releases/${TAG}.md"`), `README.md`, `docs/releases/v1.2.1.1.md`, `docs/releases/v1.2.2.0.md`, و`SHORTCUTS.md` واجتياز `git diff --check`.
-  - تم تجميع وحفظ ملفات الإصدار في `releases/v1.2.1.1/` و`releases/v1.2.2.0/`، وجاري تنفيذ الرفع وتشغيل GitHub Actions (`build-android-and-watch` + `build-ios` + `publish-release`) لـ `v1.2.1.1` ثم `v1.2.2.0` مع الإبقاء على `v1.0.0` و`v1.1.0` و`v1.2.0` كما هي.
+- [x] **P2 — الرفع والنشر الكامل على GitHub (`Morfi28i/Awbah`) وضبط توجيه التحديث لـ `<= 1.2.0` (`@coordinator` 2026-12-02):**
+  - تم الدفع إلى `origin/main` (commit `aff88a8` ثم `61a4de6` لتصحيح مسار `app-*-legacy-release.apk` واجتياز CI على `main` بحالة `✓`) وتأمين `--latest=false` في [`.github/workflows/build.yml`](.github/workflows/build.yml#L193-L212) للإصدارات `v1.2.2.0+` حتى لا تتغير إشارة `/releases/latest` مستقبلاً.
+  - تم ضبط **`Latest` (`/releases/latest`) على [`v1.2.1.1`](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.1.1)** (`app.sakina.app`، مرفق به `AWBAH-v1.2.1.1-legacy-mobile-universal.apk` `79.3 MB` و`AWBAH-v1.2.1.1-legacy-watch-wearos.apk` `3.8 MB`)؛ وبذلك كل الهواتف المثبّت عليها فعلياً `v1.2.0` أو `v1.1.0` أو `v1.0.0` (والتي تستعلم حصرياً عن `/releases/latest`) تستقبل **`v1.2.1.1` فقط** وتتوقف عنده ولا تستقبل `v1.2.2.0`.
+  - الإصدار الأساسي الدائم [**`v1.2.2.0`**](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.2.0) (`app.awbah.app`، `prerelease: false` وبدون شارة `Latest`) مرفق به `AWBAH-v1.2.2.0-awbah-mobile-universal.apk` (`79.3 MB`) و`AWBAH-v1.2.2.0-ios-unsigned.ipa` (`13.6 MB`)، ويستعلم عن `/releases?per_page=100` ليصل إليه مساره المستقل فقط (`>= 1.2.2.0`)، مع الحفاظ الكامل على `v1.2.0` و`v1.1.0` و`v1.0.0`.
 
 ---
 

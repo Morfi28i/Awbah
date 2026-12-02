@@ -190,15 +190,21 @@ jobs:
             esac
             ASSETS+=("$f")
           done
+          LATEST_FLAG="--latest=false"
+          if [[ "$TAG" == "v1.2.1.1" ]]; then
+            LATEST_FLAG="--latest"
+          fi
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             if [[ -f "docs/releases/${TAG}.md" ]]; then
-              gh release create "$TAG" "${ASSETS[@]}" --title "أَوْبَة · AWBAH $TAG" --notes-file "docs/releases/${TAG}.md"
+              gh release create "$TAG" "${ASSETS[@]}" "$LATEST_FLAG" --title "أَوْبَة · AWBAH $TAG" --notes-file "docs/releases/${TAG}.md"
             else
-              gh release create "$TAG" "${ASSETS[@]}" --title "أَوْبَة · AWBAH $TAG" --generate-notes
+              gh release create "$TAG" "${ASSETS[@]}" "$LATEST_FLAG" --title "أَوْبَة · AWBAH $TAG" --generate-notes
             fi
           else
             if [[ -f "docs/releases/${TAG}.md" ]]; then
-              gh release edit "$TAG" --title "أَوْبَة · AWBAH $TAG" --notes-file "docs/releases/${TAG}.md"
+              gh release edit "$TAG" "$LATEST_FLAG" --title "أَوْبَة · AWBAH $TAG" --notes-file "docs/releases/${TAG}.md"
+            else
+              gh release edit "$TAG" "$LATEST_FLAG"
             fi
             for f in "${ASSETS[@]}"; do
               gh release upload "$TAG" "$f" --clobber
