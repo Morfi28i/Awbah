@@ -68,9 +68,9 @@ jobs:
           flutter build apk --release --flavor legacy --split-per-abi --build-number=19 --dart-define=AWBAH_LEGACY_TRACK=true --dart-define=AWBAH_APP_VERSION=1.2.1.1
           flutter build apk --release --flavor legacy --build-number=19 --dart-define=AWBAH_LEGACY_TRACK=true --dart-define=AWBAH_APP_VERSION=1.2.1.1
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/AWBAH-v1.2.1.1-legacy-mobile-armeabi-v7a.apk"
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/AWBAH-v1.2.1.1-legacy-mobile-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/AWBAH-v1.2.1.1-legacy-mobile-x86_64.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-legacy-release.apk "dist/AWBAH-v1.2.1.1-legacy-mobile-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-legacy-release.apk "dist/AWBAH-v1.2.1.1-legacy-mobile-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-legacy-release.apk "dist/AWBAH-v1.2.1.1-legacy-mobile-x86_64.apk"
           cp build/app/outputs/flutter-apk/app-legacy-release.apk "dist/AWBAH-v1.2.1.1-legacy-mobile-universal.apk"
 
       - name: Build canonical AWBAH Universal APK (app.awbah.app)
@@ -92,7 +92,7 @@ jobs:
       - name: Verify Android update signing certificate
         run: |
           APK_SIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort | tail -n 1)
-          for APK in build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-legacy-release.apk build/app/outputs/flutter-apk/app-awbah-release.apk; do
+          for APK in build/app/outputs/flutter-apk/app-arm64-v8a-legacy-release.apk build/app/outputs/flutter-apk/app-legacy-release.apk build/app/outputs/flutter-apk/app-awbah-release.apk; do
             CERT_OUTPUT=$("$APK_SIGNER" verify --print-certs "$APK")
             CERT_SHA1=$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/.*SHA-1 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
             echo "$APK certificate SHA-1: $CERT_SHA1"
