@@ -4,15 +4,16 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/l10n.dart';
 import '../data/settings.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import 'adhan_voices.dart';
 import '../data/quran.dart';
-import '../services/account.dart';
+import '../services/local_backup.dart';
+import '../services/updates.dart';
 import 'about.dart';
-import 'auth.dart';
 import 'features.dart';
 import 'more.dart';
 import 'settings_screen.dart';
@@ -31,7 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    Account.I.addListener(_refresh);
+    LocalBackup.I.addListener(_refresh);
     KhatmaPlan.load().then(
       (p) => mounted ? setState(() => khatmas = p?.completed ?? 0) : null,
     );
@@ -41,221 +42,245 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   void dispose() {
-    Account.I.removeListener(_refresh);
+    LocalBackup.I.removeListener(_refresh);
     super.dispose();
   }
 
-  String _ago(DateTime t) {
-    final d = DateTime.now().difference(t);
-    if (d.inMinutes < 2) return 'دلوقتي';
-    if (d.inHours < 1) return 'من ${d.inMinutes} دقيقة';
-    if (d.inDays < 1) return 'من ${d.inHours} ساعة';
-    return 'من ${d.inDays} يوم';
+  Future<void> _exportBackup() async {
+    final saved = await LocalBackup.I.exportToDevice();
+    if (!mounted) return;
+    if (saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: SK.plum,
+          content: Text(
+            L10n.tr(
+              'اتحفظ ملف النسخة في المكان اللي اخترته.',
+              'Backup saved in the folder you chose.',
+            ),
+            style: SK.t(13),
+          ),
+        ),
+      );
+    } else if (LocalBackup.I.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LocalBackup.I.error!, style: SK.t(13))),
+      );
+    }
   }
 
-  Future<void> _confirmDelete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
+  Future<void> _importBackup() async {
+    final restored = await LocalBackup.I.importFromDevice();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
         backgroundColor: SK.plum,
-        title: Text('مسح الحساب؟', style: SK.t(19)),
         content: Text(
-          'هنمسح النسخة المحفوظة على حسابك وحساب أوبة نفسه، ومينفعش نرجّعهم. سجلّك اللي على الموبايل ده هيفضل زي ما هو.',
-          style: SK.t(14, c: SK.text2, h: 1.6),
+          restored
+              ? L10n.tr(
+                  'اترجّع سجلّك على الجهاز ده ✓',
+                  'Your data is restored on this device ✓',
+                )
+              : (LocalBackup.I.error ??
+                    L10n.tr('ما اخترتش ملف نسخة.', 'No backup file selected.')),
+          style: SK.t(13),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _moveToAwbah() async {
+    final saveFirst = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: SK.plum,
+        title: Text(
+          L10n.tr('الانتقال إلى أوبة', 'Move to AWBAH'),
+          style: SK.t(19),
+        ),
+        content: Text(
+          L10n.tr(
+            'ننصح بحفظ نسخة محلية قبل الانتقال: التحديث داخل التطبيق القديم يحتفظ ببياناته تلقائيًا، لكن تطبيق أوبة الجديد له معرّف مختلف ولن ينقل Android بياناته الخاصة. احفظ ملف JSON في Downloads أو مجلد تختاره، ثم اختر «استرجاع نسخة» في أوبة. يمكنك متابعة الانتقال بدون نسخة.',
+            'We recommend saving a local backup before moving: updates to this same legacy app keep its data, but the new AWBAH app has a different package ID and Android will not transfer private data. Save the JSON file in Downloads or another folder, then choose Restore Backup in AWBAH. You can continue without a backup.',
+          ),
+          style: SK.t(13.5, c: SK.text2, h: 1.6),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('لا', style: SK.t(14, c: SK.text2)),
+            onPressed: () => Navigator.pop(dialogContext, null),
+            child: Text(
+              L10n.tr('إلغاء', 'Cancel'),
+              style: SK.t(13, c: SK.text3),
+            ),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(
-              'امسح',
-              style: SK.t(14, w: FontWeight.w600, c: SK.danger),
+              L10n.tr('تابع دون نسخة', 'Continue without backup'),
+              style: SK.t(12.5, c: SK.text2),
+            ),
+          ),
+          TextButton.icon(
+            icon: Ico('download', size: 15, color: SK.candle),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            label: Text(
+              L10n.tr('احفظ نسخة أولًا', 'Save backup first'),
+              style: SK.t(13, c: SK.candle),
             ),
           ),
         ],
       ),
     );
-    if (ok == true) {
-      final done = await Account.I.deleteAccount();
-      if (mounted)
+    if (!mounted || saveFirst == null) return;
+    if (saveFirst) {
+      final saved = await LocalBackup.I.exportToDevice();
+      if (!mounted) return;
+      if (!saved) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: SK.plum,
             content: Text(
-              done ? 'اتمسح الحساب' : (Account.I.error ?? ''),
+              LocalBackup.I.error ??
+                  L10n.tr(
+                    'ما اتحفظتش نسخة؛ هتقدر تكمل من غيرها.',
+                    'No backup was saved; you can continue without one.',
+                  ),
               style: SK.t(13),
             ),
           ),
         );
+      }
     }
-  }
 
-  Widget _account() {
-    final a = Account.I;
-    final u = a.user;
-    if (u == null) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [
-              SK.lilac.withValues(alpha: 0.14),
-              SK.isDark ? SK.pearl.withValues(alpha: 0.03) : SK.glassTint,
-            ],
+    final migration = await UpdateChecker.latestAwbahMigration();
+    if (!mounted) return;
+    if (migration == null || !migration.hasDirectDownload) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            L10n.tr(
+              'نسخة أوبة الجديدة غير متاحة للتنزيل الآن.',
+              'The new AWBAH app is not available to download right now.',
+            ),
+            style: SK.t(13),
           ),
-          border: Border.all(color: SK.lilac.withValues(alpha: 0.3)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Ico('cloud', size: 22, color: SK.lilacSoft),
-                const SizedBox(width: 10),
-                Expanded(child: Text('احفظ سجلّك على حسابك', style: SK.t(17))),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'صلواتك، والسلسلة، والختمة، ومكان ما وقفت، والمحفوظات. لو غيّرت موبايلك، كله يرجع معاك.',
-              style: SK.t(12.5, c: SK.text2, h: 1.6),
-            ),
-            const SizedBox(height: 12),
-            GoogleButton(busy: a.busy, onTap: () => signInFlow(context)),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton.icon(
-                    onPressed: () async {
-                      await a.exportBackupFile();
-                    },
-                    icon: Ico('share', size: 15, color: SK.lilacSoft),
-                    label: Text(
-                      'حفظ نسخة لـ Drive',
-                      style: SK.t(12.5, c: SK.lilacSoft),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: TextButton.icon(
-                    onPressed: () async {
-                      final ok = await a.importBackupFile();
-                      if (mounted && ok) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: SK.plum,
-                            content: Text(
-                              'تم استرجاع سجلّك بنجاح ✓',
-                              style: SK.t(13),
-                            ),
-                          ),
-                        );
-                        setState(() {});
-                      }
-                    },
-                    icon: Ico('download', size: 15, color: SK.lilacSoft),
-                    label: Text(
-                      'استرجاع نسخة',
-                      style: SK.t(12.5, c: SK.lilacSoft),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ),
       );
+      return;
     }
-    return Glass(
-      radius: 22,
-      padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
+    await showUpdateSheet(context, migration, migration: true);
+  }
+
+  Widget _localBackupCard() => ListenableBuilder(
+    listenable: LocalBackup.I,
+    builder: (context, _) => Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            SK.lilac.withValues(alpha: 0.14),
+            SK.isDark ? SK.pearl.withValues(alpha: 0.03) : SK.glassTint,
+          ],
+        ),
+        border: Border.all(color: SK.lilac.withValues(alpha: 0.3)),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Ico('cloud', size: 20, color: SK.lilac),
+              Ico('lock', size: 22, color: SK.lilacSoft),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      u.email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SK.t(14.5),
-                    ),
-                    Text(
-                      a.busy
-                          ? 'بنحفظ…'
-                          : (a.lastSync == null
-                                ? 'متصل بحساب Google'
-                                : 'متحفظ ${_ago(a.lastSync!)}'),
-                      style: SK.t(
-                        11.5,
-                        c: a.error != null ? SK.danger : SK.text3,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  L10n.tr(
+                    'بياناتك على جهازك',
+                    'Your data stays on this device',
+                  ),
+                  style: SK.t(17),
                 ),
-              ),
-              TextButton(
-                onPressed: a.busy ? null : a.backup,
-                child: Text('احفظ دلوقتي', style: SK.t(13, c: SK.candle)),
               ),
             ],
           ),
-          Divider(color: SK.sep, height: 14),
+          const SizedBox(height: 7),
+          Text(
+            L10n.tr(
+              'يحفظ التطبيق سجلّك محليًا. للتنقل من النسخة القديمة للتطبيق الجديد، احفظ ملف نسخة في Downloads أو مجلد تختاره ثم استرجعه في أوبة.',
+              'Your app data is stored locally. To move from the legacy app to AWBAH, save a backup in Downloads or another folder, then restore it in AWBAH.',
+            ),
+            style: SK.t(12.5, c: SK.text2, h: 1.6),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            LocalBackup.I.busy
+                ? L10n.tr('جارٍ تجهيز النسخة…', 'Preparing backup…')
+                : LocalBackup.I.lastBackup == null
+                ? L10n.tr(
+                    'البيانات الحالية تبقى على الجهاز عند تحديث التطبيق نفسه.',
+                    'Updates to this same app preserve its local data.',
+                  )
+                : L10n.tr(
+                    'آخر نسخة محلية: ${_formatBackupDate(LocalBackup.I.lastBackup!)}',
+                    'Last local backup: ${_formatBackupDate(LocalBackup.I.lastBackup!)}',
+                  ),
+            style: SK.t(11.5, c: SK.text3),
+          ),
+          if (LocalBackup.I.error != null) ...[
+            const SizedBox(height: 5),
+            Text(LocalBackup.I.error!, style: SK.t(11.5, c: SK.danger)),
+          ],
+          const SizedBox(height: 12),
           Row(
             children: [
-              TextButton.icon(
-                onPressed: a.exportBackupFile,
-                icon: Ico('share', size: 15, color: SK.lilacSoft),
+              Expanded(
+                child: PearlButton(
+                  LocalBackup.I.busy
+                      ? L10n.tr('لحظة…', 'Please wait…')
+                      : L10n.tr('حفظ نسخة على الجهاز', 'Save backup to device'),
+                  onTap: LocalBackup.I.busy ? null : _exportBackup,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: LocalBackup.I.busy ? null : _importBackup,
+                  icon: Ico('download', size: 15, color: SK.lilacSoft),
+                  label: Text(
+                    L10n.tr('استرجاع نسخة', 'Restore backup'),
+                    textAlign: TextAlign.center,
+                    style: SK.t(12.5, c: SK.lilacSoft),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (Platform.isAndroid && UpdateChecker.isLegacyTrack) ...[
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton.icon(
+                onPressed: LocalBackup.I.busy ? null : _moveToAwbah,
+                icon: Ico('download', size: 15, color: SK.lilacSoft),
                 label: Text(
-                  'نسخة لـ Drive',
+                  L10n.tr(
+                    'انتقل إلى تطبيق أوبة الجديد',
+                    'Move to the new AWBAH app',
+                  ),
                   style: SK.t(12.5, c: SK.lilacSoft),
                 ),
               ),
-              TextButton.icon(
-                onPressed: () async {
-                  final ok = await a.importBackupFile();
-                  if (mounted && ok) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        backgroundColor: SK.plum,
-                        content: Text(
-                          'تم استرجاع سجلّك بنجاح ✓',
-                          style: SK.t(13),
-                        ),
-                      ),
-                    );
-                    setState(() {});
-                  }
-                },
-                icon: Ico('download', size: 15, color: SK.lilacSoft),
-                label: Text('استرجاع', style: SK.t(12.5, c: SK.lilacSoft)),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: a.signOut,
-                child: Text('خروج', style: SK.t(12.5, c: SK.text2)),
-              ),
-              TextButton(
-                onPressed: _confirmDelete,
-                child: Text('مسح', style: SK.t(12.5, c: SK.danger)),
-              ),
-            ],
-          ),
+            ),
+          ],
         ],
       ),
-    );
+    ),
+  );
+
+  String _formatBackupDate(DateTime date) {
+    final d = date.toLocal();
+    return '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
   }
 
   Future<void> _rename() async {
@@ -301,7 +326,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
     final ext = picked.extension ?? 'jpg';
-    await Account.I.setProfilePhoto(bytes, extension: ext);
+    await LocalBackup.I.setProfilePhoto(bytes, extension: ext);
   }
 
   @override
@@ -454,25 +479,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                         alignment: Alignment.center,
-                        child: Account.I.profilePhoto != null
+                        child: LocalBackup.I.profilePhoto != null
                             ? ClipOval(
-                                child: Account.I.profilePhoto!.startsWith('/')
+                                child:
+                                    LocalBackup.I.profilePhoto!.startsWith('/')
                                     ? Image.file(
-                                        File(Account.I.profilePhoto!),
+                                        File(LocalBackup.I.profilePhoto!),
                                         width: 100,
                                         height: 100,
                                         fit: BoxFit.cover,
                                       )
-                                    : Image.network(
-                                        Account.I.profilePhoto!,
-                                        width: 100,
-                                        height: 100,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            Image.asset(
-                                              'assets/brand/logo.png',
-                                              width: 74,
-                                            ),
+                                    : Image.asset(
+                                        'assets/brand/logo.png',
+                                        width: 74,
                                       ),
                               )
                             : s.name.isEmpty
@@ -514,7 +533,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Ico('pin', size: 14, color: SK.text3),
                         const SizedBox(width: 4),
                         Text(
-                          '${s.city} · ${Account.I.signedIn ? 'سجلّك متحفظ على حسابك' : 'من غير حساب'}',
+                          '${s.city} · البيانات محفوظة على الجهاز',
                           style: SK.t(12, c: SK.text3),
                         ),
                       ],
@@ -679,9 +698,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-                        child: Text('حسابك', style: SK.t(12, c: SK.text3)),
+                        child: Text(
+                          L10n.tr('النسخة المحلية', 'Local backup'),
+                          style: SK.t(12, c: SK.text3),
+                        ),
                       ),
-                      _account(),
+                      _localBackupCard(),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
                         child: Text('إعداداتك', style: SK.t(12, c: SK.text3)),

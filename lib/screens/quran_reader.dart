@@ -600,7 +600,7 @@ Future<void> showSizeSheet(
   isScrollControlled: true,
   backgroundColor: Colors.transparent,
   builder: (_) {
-    var v = value;
+    var v = value.clamp(min, max);
     var font = Settings.I.quranFont;
     return StatefulBuilder(
       builder: (ctx, set) => ConstrainedBox(
@@ -1164,12 +1164,13 @@ class _LandscapeReaderPlayerDockState
                           end: Alignment.bottomRight,
                           colors: SK.isDark
                               ? [
-                                  const Color(0xD9363946),
-                                  const Color(0xE80E0F14),
+                                  const Color(0xFF434858).withValues(alpha: 0.36),
+                                  const Color(0xFF282B38).withValues(alpha: 0.28),
+                                  const Color(0xFF819595).withValues(alpha: 0.22),
                                 ]
                               : [
-                                  const Color(0xE8FFFFFF),
-                                  const Color(0xDDE6ECEC),
+                                  Colors.white.withValues(alpha: 0.72),
+                                  const Color(0xFFEAF2F2).withValues(alpha: 0.60),
                                 ],
                         ),
                       ),
@@ -1286,17 +1287,16 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
         );
         final dark = SK.isDark;
         return Container(
-          padding: EdgeInsets.fromLTRB(14, 22, 14, 12 + bottom),
+          padding: EdgeInsets.fromLTRB(14, 18, 14, 12 + bottom),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
                 SK.bg.withValues(alpha: 0),
-                SK.bg.withValues(alpha: 0.92),
-                SK.bg,
+                SK.bg.withValues(alpha: dark ? 0.34 : 0.26),
               ],
-              stops: const [0, 0.36, 1],
+              stops: const [0, 0.85],
             ),
           ),
           child: Container(
@@ -1304,9 +1304,16 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.45 : 0.12),
+                  color: Colors.black.withValues(alpha: dark ? 0.38 : 0.11),
                   blurRadius: 26,
                   offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: const Color(0xFF819595).withValues(
+                    alpha: dark ? 0.12 : 0.08,
+                  ),
+                  blurRadius: 16,
+                  offset: const Offset(0, 2),
                 ),
                 if (!dark)
                   BoxShadow(
@@ -1319,7 +1326,7 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(28),
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
                 child: CustomPaint(
                   foregroundPainter: LiquidRimPainter(
                     radius: 28,
@@ -1330,14 +1337,20 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(28),
                       gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                         colors: dark
-                            ? [const Color(0xEB363946), const Color(0xF50E0F14)]
+                            ? [
+                                const Color(0xFF434858).withValues(alpha: 0.36),
+                                const Color(0xFF282B38).withValues(alpha: 0.28),
+                                const Color(0xFF819595).withValues(alpha: 0.22),
+                              ]
                             : [
-                                const Color(0xF5FFFFFF),
-                                const Color(0xEBEDF2F2),
+                                Colors.white.withValues(alpha: 0.72),
+                                const Color(0xFFF2F7F7).withValues(alpha: 0.62),
+                                const Color(0xFFDFECEC).withValues(alpha: 0.56),
                               ],
+                        stops: const [0.0, 0.55, 1.0],
                       ),
                     ),
                     child: Column(
@@ -2038,6 +2051,153 @@ mixin _ChromeToggle<T extends StatefulWidget> on State<T> {
       );
 }
 
+/// Raw two-pointer [Listener] for conflict-free 2-finger pinch-to-zoom.
+/// Because it tracks active pointer IDs outside the GestureArena, 1-finger vertical
+/// scrolling and 1-finger horizontal [PageView] swiping NEVER conflict.
+class _TwoFingerPinchZoom extends StatefulWidget {
+  const _TwoFingerPinchZoom({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    this.onActiveChanged,
+    required this.child,
+  });
+
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<bool>? onActiveChanged;
+  final Widget child;
+
+  @override
+  State<_TwoFingerPinchZoom> createState() => _TwoFingerPinchZoomState();
+}
+
+class _TwoFingerPinchZoomState extends State<_TwoFingerPinchZoom> {
+  final Map<int, Offset> _pointers = <int, Offset>{};
+  double? _baseDistance;
+  double _baseValue = 26;
+  int? _lastHapticStep;
+  bool _active = false;
+
+  void _anchorTwoPointers() {
+    if (_pointers.length < 2) return;
+    final it = _pointers.values.iterator;
+    it.moveNext();
+    final p0 = it.current;
+    it.moveNext();
+    final p1 = it.current;
+    final dist = (p0 - p1).distance;
+    if (dist > 8.0) {
+      _baseDistance = dist;
+      _baseValue = widget.value;
+      _lastHapticStep = widget.value.round();
+      if (!_active) {
+        _active = true;
+        widget.onActiveChanged?.call(true);
+      }
+    }
+  }
+
+  void _releaseIfNeeded() {
+    if (_pointers.length >= 2) {
+      _anchorTwoPointers();
+      return;
+    }
+    _baseDistance = null;
+    if (_active) {
+      _active = false;
+      widget.onActiveChanged?.call(false);
+    }
+  }
+
+  void _onPointerDown(PointerDownEvent e) {
+    _pointers[e.pointer] = e.position;
+    if (_pointers.length == 2) {
+      _anchorTwoPointers();
+    }
+  }
+
+  void _onPointerMove(PointerMoveEvent e) {
+    if (!_pointers.containsKey(e.pointer)) return;
+    _pointers[e.pointer] = e.position;
+    if (_pointers.length < 2) return;
+    if (_baseDistance == null || _baseDistance! <= 8.0) {
+      _anchorTwoPointers();
+      return;
+    }
+    final it = _pointers.values.iterator;
+    it.moveNext();
+    final p0 = it.current;
+    it.moveNext();
+    final p1 = it.current;
+    final dist = (p0 - p1).distance;
+    final scale = (dist / _baseDistance!).clamp(0.35, 2.8);
+    final next = (_baseValue * scale).clamp(widget.min, widget.max);
+    if ((next - widget.value).abs() >= 0.12) {
+      widget.onChanged(next);
+      final step = next.round();
+      if (_lastHapticStep != step) {
+        _lastHapticStep = step;
+        HapticFeedback.selectionClick();
+      }
+    }
+  }
+
+  void _onPointerUpOrCancel(PointerEvent e) {
+    _pointers.remove(e.pointer);
+    _releaseIfNeeded();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: _onPointerDown,
+    onPointerMove: _onPointerMove,
+    onPointerUp: _onPointerUpOrCancel,
+    onPointerCancel: _onPointerUpOrCancel,
+    child: widget.child,
+  );
+}
+
+class _ZoomHudPill extends StatelessWidget {
+  const _ZoomHudPill({required this.visible, required this.size});
+  final bool visible;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: AnimatedOpacity(
+      opacity: visible ? 1.0 : 0.0,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      child: AnimatedScale(
+        scale: visible ? 1.0 : 0.92,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        child: LilacGlass(
+          radius: 999,
+          blur: 20,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Ico('quran', size: 14, color: SK.candle),
+              const SizedBox(width: 6),
+              Text(
+                'حجم الخط · ${arabicDigits(size.round())}',
+                style: SK.t(12.5, w: FontWeight.w600, c: SK.pearl),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 // ---------- surah reader (continuous) ----------
 
 class SurahReader extends StatefulWidget {
@@ -2057,6 +2217,10 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
   int? selected;
   double? dl; // download progress
   bool downloaded = false;
+  bool _pinching = false;
+  bool _showZoomHud = false;
+  Timer? _zoomHudTimer;
+  SharedPreferences? _sp;
   final Map<int, TapGestureRecognizer> _tap = {};
   final Map<int, TapGestureRecognizer> _numberTap = {};
   final _para = GlobalKey();
@@ -2098,13 +2262,19 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
       ).then((d) => mounted ? setState(() => downloaded = d) : null);
     });
     SharedPreferences.getInstance().then((sp) {
+      _sp = sp;
       sp.setInt('quran.last', widget.n);
-      setState(() => size = sp.getDouble('quran.size2') ?? 30);
+      if (mounted) {
+        setState(
+          () => size = (sp.getDouble('quran.size2') ?? 30).clamp(22.0, 44.0),
+        );
+      }
     });
   }
 
   @override
   void dispose() {
+    _zoomHudTimer?.cancel();
     Recitation.I.removeListener(_onRecite);
     Recitation.I.stop(); // no player is left running with no way to stop it
     for (final r in _tap.values) {
@@ -2220,8 +2390,26 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
   }
 
   Future<void> _setSize(double v) async {
-    setState(() => size = v);
-    (await SharedPreferences.getInstance()).setDouble('quran.size2', v);
+    final clamped = v.clamp(22.0, 44.0);
+    setState(() => size = clamped);
+    final sp = _sp ?? await SharedPreferences.getInstance();
+    _sp = sp;
+    await sp.setDouble('quran.size2', clamped);
+  }
+
+  void _onPinchActiveChanged(bool active) {
+    _zoomHudTimer?.cancel();
+    if (active) {
+      setState(() {
+        _pinching = true;
+        _showZoomHud = true;
+      });
+    } else {
+      setState(() => _pinching = false);
+      _zoomHudTimer = Timer(const Duration(milliseconds: 650), () {
+        if (mounted) setState(() => _showZoomHud = false);
+      });
+    }
   }
 
   Future<void> _download() async {
@@ -2277,9 +2465,18 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                 onTap: () => selected != null
                     ? setState(() => selected = null)
                     : toggleChrome(),
-                child: CustomScrollView(
-                  controller: sc,
-                  slivers: [
+                child: _TwoFingerPinchZoom(
+                  value: size,
+                  min: 22.0,
+                  max: 44.0,
+                  onChanged: _setSize,
+                  onActiveChanged: _onPinchActiveChanged,
+                  child: CustomScrollView(
+                    controller: sc,
+                    physics: _pinching
+                        ? const NeverScrollableScrollPhysics()
+                        : null,
+                    slivers: [
                     SliverToBoxAdapter(child: SizedBox(height: top + 86)),
                     SliverToBoxAdapter(
                       child: Padding(
@@ -2436,6 +2633,7 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                   ],
                 ),
               ),
+              ),
             ),
           ),
           Positioned(
@@ -2533,10 +2731,9 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                     end: Alignment.bottomCenter,
                     colors: [
                       SK.bg.withValues(alpha: 0.0),
-                      SK.bg.withValues(alpha: 0.94),
-                      SK.bg,
+                      SK.bg.withValues(alpha: SK.isDark ? 0.28 : 0.20),
                     ],
-                    stops: const [0.0, 0.22, 1.0],
+                    stops: const [0.0, 1.0],
                   ),
                 ),
                 child: Column(
@@ -2581,6 +2778,14 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
               label: 'استمع للسورة',
               onPlay: () => _play(0),
             ),
+          Positioned(
+            top: top + 74,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: _ZoomHudPill(visible: _showZoomHud, size: size),
+            ),
+          ),
         ],
       ),
     );
@@ -2601,6 +2806,10 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
   late final PageController pc = PageController(initialPage: widget.page - 1);
   int page = 1;
   double size = 26;
+  bool _pinching = false;
+  bool _showZoomHud = false;
+  Timer? _zoomHudTimer;
+  SharedPreferences? _sp;
   (int, int)? selected;
   (int, int)? mark; // where you stopped, marked with the ribbon
   final _tap = <String, TapGestureRecognizer>{};
@@ -2616,9 +2825,14 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
       (m) => m != null && mounted ? setState(() => mark = (m.s, m.a)) : null,
     );
     Recitation.I.addListener(_follow);
-    SharedPreferences.getInstance().then(
-      (sp) => setState(() => size = sp.getDouble('mushaf.size2') ?? 26),
-    );
+    SharedPreferences.getInstance().then((sp) {
+      _sp = sp;
+      if (mounted) {
+        setState(
+          () => size = (sp.getDouble('mushaf.size2') ?? 26).clamp(20.0, 38.0),
+        );
+      }
+    });
   }
 
   /// Turn the page by itself when the recitation reaches the next page.
@@ -2636,6 +2850,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
 
   @override
   void dispose() {
+    _zoomHudTimer?.cancel();
     Recitation.I.removeListener(_follow);
     Recitation.I.stop();
     for (final r in _tap.values) {
@@ -2677,8 +2892,26 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
   }
 
   Future<void> _setSize(double v) async {
-    setState(() => size = v);
-    (await SharedPreferences.getInstance()).setDouble('mushaf.size2', v);
+    final clamped = v.clamp(20.0, 38.0);
+    setState(() => size = clamped);
+    final sp = _sp ?? await SharedPreferences.getInstance();
+    _sp = sp;
+    await sp.setDouble('mushaf.size2', clamped);
+  }
+
+  void _onPinchActiveChanged(bool active) {
+    _zoomHudTimer?.cancel();
+    if (active) {
+      setState(() {
+        _pinching = true;
+        _showZoomHud = true;
+      });
+    } else {
+      setState(() => _pinching = false);
+      _zoomHudTimer = Timer(const Duration(milliseconds: 650), () {
+        if (mounted) setState(() => _showZoomHud = false);
+      });
+    }
   }
 
   Widget _page(int p) {
@@ -2761,6 +2994,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
         flush();
         final firstAyah = ayat.first;
         return SingleChildScrollView(
+          physics: _pinching ? const NeverScrollableScrollPhysics() : null,
           padding: EdgeInsets.fromLTRB(
             14,
             MediaQuery.paddingOf(context).top + 92,
@@ -2804,22 +3038,32 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                       onTap: () => selected != null
                           ? setState(() => selected = null)
                           : toggleChrome(),
-                      child: PageView.builder(
-                        controller: pc,
-                        itemCount: 604,
-                        onPageChanged: (p) {
-                          setState(() {
-                            page = p + 1;
-                            selected = null;
-                          });
-                          SharedPreferences.getInstance().then(
-                            (sp) => sp.setInt('mushaf.last', p + 1),
-                          );
-                          final first = QuranMeta.ayatOn(p + 1, all).first;
-                          ReadMark.save(first.$1, first.$2);
-                          if (p + 1 == 604) maybeCelebrateKhatma(context);
-                        },
-                        itemBuilder: (_, i) => _page(i + 1),
+                      child: _TwoFingerPinchZoom(
+                        value: size,
+                        min: 20.0,
+                        max: 38.0,
+                        onChanged: _setSize,
+                        onActiveChanged: _onPinchActiveChanged,
+                        child: PageView.builder(
+                          controller: pc,
+                          physics: _pinching
+                              ? const NeverScrollableScrollPhysics()
+                              : null,
+                          itemCount: 604,
+                          onPageChanged: (p) {
+                            setState(() {
+                              page = p + 1;
+                              selected = null;
+                            });
+                            SharedPreferences.getInstance().then(
+                              (sp) => sp.setInt('mushaf.last', p + 1),
+                            );
+                            final first = QuranMeta.ayatOn(p + 1, all).first;
+                            ReadMark.save(first.$1, first.$2);
+                            if (p + 1 == 604) maybeCelebrateKhatma(context);
+                          },
+                          itemBuilder: (_, i) => _page(i + 1),
+                        ),
                       ),
                     ),
                   ),
@@ -2908,10 +3152,9 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                   end: Alignment.bottomCenter,
                   colors: [
                     SK.bg.withValues(alpha: 0.0),
-                    SK.bg.withValues(alpha: 0.94),
-                    SK.bg,
+                    SK.bg.withValues(alpha: SK.isDark ? 0.28 : 0.20),
                   ],
-                  stops: const [0.0, 0.22, 1.0],
+                  stops: const [0.0, 1.0],
                 ),
               ),
               child: Column(
@@ -2968,6 +3211,14 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                 );
               },
             ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 74,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: _ZoomHudPill(visible: _showZoomHud, size: size),
+            ),
+          ),
         ],
       ),
     );

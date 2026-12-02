@@ -2,12 +2,34 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:padding="0dp">
 
-    <ImageView
-        android:id="@+id/w_img"
+    <ViewFlipper
+        android:id="@+id/w_flipper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="fitCenter"
-        android:contentDescription="@string/app_name" />
+        android:autoStart="true"
+        android:flipInterval="3200"
+        android:inAnimation="@android:anim/fade_in"
+        android:outAnimation="@android:anim/fade_out">
+
+        <ImageView
+            android:id="@+id/w_img_a"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="0dp"
+            android:adjustViewBounds="false"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/app_name" />
+
+        <ImageView
+            android:id="@+id/w_img_b"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="0dp"
+            android:adjustViewBounds="false"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/app_name" />
+    </ViewFlipper>
 </FrameLayout>

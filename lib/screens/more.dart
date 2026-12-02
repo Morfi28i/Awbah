@@ -51,168 +51,332 @@ class _MoreTabState extends State<MoreTab> {
 
   @override
   Widget build(BuildContext context) {
-    void push(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w)).then((_) => _load());
+    void push(Widget w) => Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => w),
+    ).then((_) => _load());
     final s = Settings.I;
     final qada = s.qada.fold(0, (a, b) => a + b);
     final groups = [
-      (L10n.tr('عبادتك', 'Worship'), [
-        ('beads', L10n.tr('التسبيح', 'Tasbih'), L10n.tr('عدّاد حر', 'Free counter'), () => push(const TasbihScreen())),
-        ('hands', L10n.tr('الدعاء', 'Du’a'), L10n.tr('حسب المناسبة', 'By occasion'), () => push(const DuaScreen())),
-        ('check', L10n.tr('طاعاتك', 'Daily Deeds'), L10n.tr('اليوم', 'Today'), () => push(const DeedsScreen())),
-        ('cal', L10n.tr('الجدول الشهري', 'Monthly Schedule'), L10n.tr('مواقيت الشهر', 'Monthly times'), () => push(const MonthlyScreen())),
-      ]),
-      (L10n.tr('خدمات', 'Tools'), [
-        ('car', L10n.tr('المسافر', 'Traveler'), L10n.tr('القصر والجمع', 'Shortening & combining'), () => push(const TravelerScreen())),
-        ('calc', L10n.tr('الزكاة', 'Zakat'), L10n.tr('حاسبة', 'Calculator'), () => push(const ZakatScreen())),
-        ('heart', L10n.tr('الصدقات', 'Sadaqah'), L10n.tr('سجلّك', 'Your log'), () => push(const SadaqaScreen())),
-      ]),
-      (L10n.tr('الإعدادات', 'Settings'), [
-        ('user', L10n.tr('البروفايل', 'Profile'), s.name.isEmpty ? L10n.tr('حسابك', 'Your account') : s.name, () => push(const ProfileScreen())),
-        ('sound', L10n.tr('أصوات الأذان', 'Adhan Voices'), s.voicesSummary, () => push(const AdhanVoicesScreen())),
-        ('bell', L10n.tr('الأذان', 'Adhan & Alerts'), L10n.tr('والإقامة والتذكير', 'Iqama & reminders'), () => push(const AlertsSettings())),
-        ('sliders', L10n.tr('الحساب', 'Calculation'), L10n.tr('الطريقة والتعديل', 'Method & offsets'), () => push(const CalcSettings())),
-        ('pin', L10n.tr('الموقع', 'Location'), s.city, () => push(const LocationSettings())),
-        ('info', L10n.tr('عن أوبة', 'About AWBAH'), L10n.tr('المطوّر والتواصل', 'Developer & info'), () => push(const AboutScreen())),
-      ]),
-    ];
-    Widget tile(String icon, String title, String sub, String big, VoidCallback onTap) => Expanded(
-          child: PressScale(
-            onTap: onTap,
-            child: Glass(
-              radius: 22,
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [Ico(icon, size: 20, color: SK.lilac), const Spacer(), Text(big, style: SK.t(22, w: FontWeight.w300))]),
-                const SizedBox(height: 10),
-                Text(title, style: SK.t(15, w: FontWeight.w500)),
-                Text(sub, style: SK.t(11.5, c: SK.text3), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ]),
-            ),
+      (
+        L10n.tr('عبادتك', 'Worship'),
+        [
+          (
+            'beads',
+            L10n.tr('التسبيح', 'Tasbih'),
+            L10n.tr('عدّاد حر', 'Free counter'),
+            () => push(const TasbihScreen()),
           ),
-        );
+          (
+            'hands',
+            L10n.tr('الدعاء', 'Du’a'),
+            L10n.tr('حسب المناسبة', 'By occasion'),
+            () => push(const DuaScreen()),
+          ),
+          (
+            'check',
+            L10n.tr('طاعاتك', 'Daily Deeds'),
+            L10n.tr('اليوم', 'Today'),
+            () => push(const DeedsScreen()),
+          ),
+          (
+            'cal',
+            L10n.tr('الجدول الشهري', 'Monthly Schedule'),
+            L10n.tr('مواقيت الشهر', 'Monthly times'),
+            () => push(const MonthlyScreen()),
+          ),
+        ],
+      ),
+      (
+        L10n.tr('خدمات', 'Tools'),
+        [
+          (
+            'car',
+            L10n.tr('المسافر', 'Traveler'),
+            L10n.tr('القصر والجمع', 'Shortening & combining'),
+            () => push(const TravelerScreen()),
+          ),
+          (
+            'calc',
+            L10n.tr('الزكاة', 'Zakat'),
+            L10n.tr('حاسبة', 'Calculator'),
+            () => push(const ZakatScreen()),
+          ),
+          (
+            'heart',
+            L10n.tr('الصدقات', 'Sadaqah'),
+            L10n.tr('سجلّك', 'Your log'),
+            () => push(const SadaqaScreen()),
+          ),
+        ],
+      ),
+      (
+        L10n.tr('الإعدادات', 'Settings'),
+        [
+          (
+            'user',
+            L10n.tr('البروفايل', 'Profile'),
+            s.name.isEmpty
+                ? L10n.tr('بياناتك على الجهاز', 'Your local profile')
+                : s.name,
+            () => push(const ProfileScreen()),
+          ),
+          (
+            'sound',
+            L10n.tr('أصوات الأذان', 'Adhan Voices'),
+            s.voicesSummary,
+            () => push(const AdhanVoicesScreen()),
+          ),
+          (
+            'bell',
+            L10n.tr('الأذان', 'Adhan & Alerts'),
+            L10n.tr('والإقامة والتذكير', 'Iqama & reminders'),
+            () => push(const AlertsSettings()),
+          ),
+          (
+            'sliders',
+            L10n.tr('الحساب', 'Calculation'),
+            L10n.tr('الطريقة والتعديل', 'Method & offsets'),
+            () => push(const CalcSettings()),
+          ),
+          (
+            'pin',
+            L10n.tr('الموقع', 'Location'),
+            s.city,
+            () => push(const LocationSettings()),
+          ),
+          (
+            'info',
+            L10n.tr('عن أوبة', 'About AWBAH'),
+            L10n.tr('المطوّر والتواصل', 'Developer & info'),
+            () => push(const AboutScreen()),
+          ),
+        ],
+      ),
+    ];
+    Widget tile(
+      String icon,
+      String title,
+      String sub,
+      String big,
+      VoidCallback onTap,
+    ) => Expanded(
+      child: PressScale(
+        onTap: onTap,
+        child: Glass(
+          radius: 22,
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Ico(icon, size: 20, color: SK.lilac),
+                  const Spacer(),
+                  Text(big, style: SK.t(22, w: FontWeight.w300)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(title, style: SK.t(15, w: FontWeight.w500)),
+              Text(
+                sub,
+                style: SK.t(11.5, c: SK.text3),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     return TabPage(
       image: 'assets/bg/isha.jpg',
       sheetTop: 140,
-      sheet: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(L10n.tr('المزيد', 'More'), style: SK.t(26, w: FontWeight.w300)),
-        const SizedBox(height: 10),
-        MotionReveal(
-          index: 0,
-          child: LiquidGlassSegment(
-            labels: [L10n.tr('شبه الجهاز', 'System'), L10n.tr('داكن', 'Dark'), L10n.tr('فاتح', 'Light')],
-            selected: const ['system', 'dark', 'light'].indexOf(s.themeMode).clamp(0, 2),
-            height: 36,
-            radius: 18,
-            onChanged: (i) {
-              HapticFeedback.selectionClick();
-              setState(() => s.themeMode = const ['system', 'dark', 'light'][i]);
-              s.save();
-            },
-          ),
-        ),
-        const SizedBox(height: 8),
-        MotionReveal(
-          index: 0,
-          child: LiquidGlassSegment(
-            labels: [L10n.tr('شبه الجهاز', 'System'), 'العربية', 'English'],
-            selected: const ['system', 'ar', 'en'].indexOf(s.appLocale).clamp(0, 2),
-            height: 34,
-            radius: 18,
-            fontSize: 12,
-            onChanged: (i) {
-              HapticFeedback.selectionClick();
-              setState(() => s.appLocale = const ['system', 'ar', 'en'][i]);
-              s.save();
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (plan != null)
-          MotionReveal(index: 1, child: KhatmaCard(plan: plan!, page: page, onTap: () => push(const KhatmaScreen())))
-        else
+      sheet: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(L10n.tr('المزيد', 'More'), style: SK.t(26, w: FontWeight.w300)),
+          const SizedBox(height: 10),
           MotionReveal(
-            index: 1,
-            child: PressScale(
-              onTap: () => push(const KhatmaScreen()),
-              child: LilacGlass(
-                radius: 24,
-                padding: const EdgeInsets.all(16),
-                child: Row(children: [
-                  Ico('book', size: 24, color: SK.lilacSoft),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('ابدأ ختمة', style: SK.t(18)),
-                      Text('بتمشي لوحدها مع قرايتك، ووردك كل يوم جاهز', style: SK.t(12, c: SK.lilacSoft)),
-                    ]),
-                  ),
-                  Ico('fwd', size: 18, color: SK.lilacSoft),
-                ]),
-              ),
+            index: 0,
+            child: LiquidGlassSegment(
+              labels: [
+                L10n.tr('شبه الجهاز', 'System'),
+                L10n.tr('داكن', 'Dark'),
+                L10n.tr('فاتح', 'Light'),
+              ],
+              selected: const [
+                'system',
+                'dark',
+                'light',
+              ].indexOf(s.themeMode).clamp(0, 2),
+              height: 36,
+              radius: 18,
+              onChanged: (i) {
+                HapticFeedback.selectionClick();
+                setState(
+                  () => s.themeMode = const ['system', 'dark', 'light'][i],
+                );
+                s.save();
+              },
             ),
           ),
-        const SizedBox(height: 10),
-        MotionReveal(
-          index: 2,
-          child: Row(children: [
-            tile('bookmark', 'محفوظاتي', 'الآيات اللي حفظتها', arabicDigits(s.ayahBookmarks.length), () => push(const SavedAyatScreen())),
-            const SizedBox(width: 10),
-            tile('loop', 'القضاء', qada == 0 ? 'مفيش عليك قضاء' : 'صلوات فاضلة', arabicDigits(qada), () => push(const QadaScreen())),
-          ]),
-        ),
-        for (var gi = 0; gi < groups.length; gi++) ...[
-          Padding(padding: const EdgeInsets.fromLTRB(8, 18, 8, 8), child: Text(groups[gi].$1, style: SK.t(12, c: SK.text3))),
+          const SizedBox(height: 8),
           MotionReveal(
-            index: 3 + gi,
-            child: LiquidGlassOptionGroup(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              children: [
-                for (var i = 0; i < groups[gi].$2.length; i++)
-                  InkWell(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      groups[gi].$2[i].$4();
-                    },
-                    child: Container(
-                      height: 56,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Row(children: [
-                        Ico(groups[gi].$2[i].$1, size: 19, color: SK.lilac),
-                        const SizedBox(width: 12),
-                        Text(groups[gi].$2[i].$2, style: SK.t(15)),
-                        const Spacer(),
-                        Flexible(child: Text(groups[gi].$2[i].$3, maxLines: 1, overflow: TextOverflow.ellipsis, style: SK.t(12, c: SK.text3))),
-                        const SizedBox(width: 6),
-                        Ico('fwd', size: 14, color: SK.text3),
-                      ]),
-                    ),
+            index: 0,
+            child: LiquidGlassSegment(
+              labels: [L10n.tr('شبه الجهاز', 'System'), 'العربية', 'English'],
+              selected: const [
+                'system',
+                'ar',
+                'en',
+              ].indexOf(s.appLocale).clamp(0, 2),
+              height: 34,
+              radius: 18,
+              fontSize: 12,
+              onChanged: (i) {
+                HapticFeedback.selectionClick();
+                setState(() => s.appLocale = const ['system', 'ar', 'en'][i]);
+                s.save();
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (plan != null)
+            MotionReveal(
+              index: 1,
+              child: KhatmaCard(
+                plan: plan!,
+                page: page,
+                onTap: () => push(const KhatmaScreen()),
+              ),
+            )
+          else
+            MotionReveal(
+              index: 1,
+              child: PressScale(
+                onTap: () => push(const KhatmaScreen()),
+                child: LilacGlass(
+                  radius: 24,
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Ico('book', size: 24, color: SK.lilacSoft),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('ابدأ ختمة', style: SK.t(18)),
+                            Text(
+                              'بتمشي لوحدها مع قرايتك، ووردك كل يوم جاهز',
+                              style: SK.t(12, c: SK.lilacSoft),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Ico('fwd', size: 18, color: SK.lilacSoft),
+                    ],
                   ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 10),
+          MotionReveal(
+            index: 2,
+            child: Row(
+              children: [
+                tile(
+                  'bookmark',
+                  'محفوظاتي',
+                  'الآيات اللي حفظتها',
+                  arabicDigits(s.ayahBookmarks.length),
+                  () => push(const SavedAyatScreen()),
+                ),
+                const SizedBox(width: 10),
+                tile(
+                  'loop',
+                  'القضاء',
+                  qada == 0 ? 'مفيش عليك قضاء' : 'صلوات فاضلة',
+                  arabicDigits(qada),
+                  () => push(const QadaScreen()),
+                ),
               ],
             ),
           ),
+          for (var gi = 0; gi < groups.length; gi++) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 18, 8, 8),
+              child: Text(groups[gi].$1, style: SK.t(12, c: SK.text3)),
+            ),
+            MotionReveal(
+              index: 3 + gi,
+              child: LiquidGlassOptionGroup(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                children: [
+                  for (var i = 0; i < groups[gi].$2.length; i++)
+                    InkWell(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        groups[gi].$2[i].$4();
+                      },
+                      child: Container(
+                        height: 56,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Row(
+                          children: [
+                            Ico(groups[gi].$2[i].$1, size: 19, color: SK.lilac),
+                            const SizedBox(width: 12),
+                            Text(groups[gi].$2[i].$2, style: SK.t(15)),
+                            const Spacer(),
+                            Flexible(
+                              child: Text(
+                                groups[gi].$2[i].$3,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: SK.t(12, c: SK.text3),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Ico('fwd', size: 14, color: SK.text3),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          MotionReveal(
+            index: 6,
+            child: Glass(
+              radius: 22,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Ico('shield', size: 22, color: SK.candle),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'أوبة من غير إعلانات، ومن غير أي SDK بيجمع بياناتك. موقعك وسجلّك على موبايلك وبس.',
+                      style: SK.t(12.5, c: SK.text2, h: 1.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              'نص القرآن وخطّه: مجمع الملك فهد لطباعة المصحف الشريف\nالأذان: praytimes.org · aladhan.com · prayertime.live\nالتلاوات: mp3quran.net · everyayah.com · الأذكار: hisnmuslim.com',
+              style: SK.t(10, c: SK.text3, h: 1.6),
+              textAlign: TextAlign.center,
+            ),
+          ),
         ],
-        const SizedBox(height: 16),
-        MotionReveal(
-          index: 6,
-          child: Glass(
-            radius: 22,
-            padding: const EdgeInsets.all(14),
-            child: Row(children: [
-              Ico('shield', size: 22, color: SK.candle),
-              const SizedBox(width: 12),
-              Expanded(child: Text('أوبة من غير إعلانات، ومن غير أي SDK بيجمع بياناتك. موقعك وسجلّك على موبايلك وبس.', style: SK.t(12.5, c: SK.text2, h: 1.6))),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            'نص القرآن وخطّه: مجمع الملك فهد لطباعة المصحف الشريف\nالأذان: praytimes.org · aladhan.com · prayertime.live\nالتلاوات: mp3quran.net · everyayah.com · الأذكار: hisnmuslim.com',
-            style: SK.t(10, c: SK.text3, h: 1.6),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ]),
+      ),
     );
   }
 }
@@ -238,7 +402,8 @@ class _SavedAyatScreenState extends State<SavedAyatScreen> {
     final s = Settings.I;
     final keys = s.ayahBookmarks.toList()
       ..sort((x, y) {
-        final a = x.split(':').map(int.parse).toList(), b = y.split(':').map(int.parse).toList();
+        final a = x.split(':').map(int.parse).toList(),
+            b = y.split(':').map(int.parse).toList();
         return a[0] != b[0] ? a[0] - b[0] : a[1] - b[1];
       });
     return FeaturePage(
@@ -247,19 +412,26 @@ class _SavedAyatScreenState extends State<SavedAyatScreen> {
       child: all.isEmpty
           ? const SizedBox(height: 120)
           : keys.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 30),
-                  child: Column(children: [
-                    Ico('bookmark', size: 30, color: SK.lilac),
-                    const SizedBox(height: 12),
-                    Text('لسه مفيش آيات محفوظة', style: SK.t(16)),
-                    const SizedBox(height: 4),
-                    Text('اضغط على أي آية وانت بتقرا، واختار "احفظ"', style: SK.t(12.5, c: SK.text3)),
-                  ]),
-                )
-              : Column(children: [
-                  for (final k in keys)
-                    Builder(builder: (_) {
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 30),
+              child: Column(
+                children: [
+                  Ico('bookmark', size: 30, color: SK.lilac),
+                  const SizedBox(height: 12),
+                  Text('لسه مفيش آيات محفوظة', style: SK.t(16)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'اضغط على أي آية وانت بتقرا، واختار "احفظ"',
+                    style: SK.t(12.5, c: SK.text3),
+                  ),
+                ],
+              ),
+            )
+          : Column(
+              children: [
+                for (final k in keys)
+                  Builder(
+                    builder: (_) {
                       final p = k.split(':').map(int.parse).toList();
                       final su = all[p[0] - 1];
                       return Padding(
@@ -269,35 +441,60 @@ class _SavedAyatScreenState extends State<SavedAyatScreen> {
                           child: Glass(
                             radius: 22,
                             padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                              Row(children: [
-                                Text('سورة ${su.name} · الآية ${arabicDigits(p[1])}', style: SK.t(12.5, c: SK.candle)),
-                                const Spacer(),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'شيل من المحفوظات',
-                                  onPressed: () {
-                                    s.ayahBookmarks.remove(k);
-                                    s.save();
-                                    setState(() {});
-                                  },
-                                  icon: Ico('close', size: 16, color: SK.text3),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'سورة ${su.name} · الآية ${arabicDigits(p[1])}',
+                                      style: SK.t(12.5, c: SK.candle),
+                                    ),
+                                    const Spacer(),
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      tooltip: 'شيل من المحفوظات',
+                                      onPressed: () {
+                                        s.ayahBookmarks.remove(k);
+                                        s.save();
+                                        setState(() {});
+                                      },
+                                      icon: Ico(
+                                        'close',
+                                        size: 16,
+                                        color: SK.text3,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ]),
-                              Text(su.ayat[p[1] - 1], maxLines: 3, overflow: TextOverflow.ellipsis, textDirection: TextDirection.rtl, style: SK.q(21, h: 1.9)),
-                            ]),
+                                Text(
+                                  su.ayat[p[1] - 1],
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  textDirection: TextDirection.rtl,
+                                  style: SK.q(21, h: 1.9),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );
-                    }),
-                ]),
+                    },
+                  ),
+              ],
+            ),
     );
   }
 }
 
 /// Simple sub-page scaffold used by More's features.
 class FeaturePage extends StatelessWidget {
-  const FeaturePage({super.key, required this.title, required this.image, required this.child});
+  const FeaturePage({
+    super.key,
+    required this.title,
+    required this.image,
+    required this.child,
+  });
   final String title;
   final String image;
   final Widget child;
@@ -306,15 +503,45 @@ class FeaturePage extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     final sc = ScrollController();
     return Scaffold(
-      body: Stack(children: [
-        Positioned.fill(child: LivingBackground(image: image, scroll: sc, orbAt: top + 80)),
-        CustomScrollView(controller: sc, physics: const BouncingScrollPhysics(), slivers: [
-          SliverToBoxAdapter(child: SizedBox(height: top + 130)),
-          SliverToBoxAdapter(child: Sheet(padding: const EdgeInsets.fromLTRB(16, 10, 16, 60), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(title, style: SK.t(24, w: FontWeight.w300)), const SizedBox(height: 12), child]))),
-          SliverFillRemaining(hasScrollBody: false, child: Container(color: SK.sheetFill)),
-        ]),
-        Positioned(top: top + 10, right: 16, child: HeaderChip(onTap: () => Navigator.pop(context), child: const Ico('back', size: 18))),
-      ]),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: LivingBackground(image: image, scroll: sc, orbAt: top + 80),
+          ),
+          CustomScrollView(
+            controller: sc,
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(child: SizedBox(height: top + 130)),
+              SliverToBoxAdapter(
+                child: Sheet(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 60),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(title, style: SK.t(24, w: FontWeight.w300)),
+                      const SizedBox(height: 12),
+                      child,
+                    ],
+                  ),
+                ),
+              ),
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Container(color: SK.sheetFill),
+              ),
+            ],
+          ),
+          Positioned(
+            top: top + 10,
+            right: 16,
+            child: HeaderChip(
+              onTap: () => Navigator.pop(context),
+              child: const Ico('back', size: 18),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -340,41 +567,84 @@ class _QadaScreenState extends State<QadaScreen> {
     return FeaturePage(
       title: 'قضاء الصلوات',
       image: 'assets/bg/fajr.jpg',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Glass(
-          radius: 24,
-          padding: const EdgeInsets.all(18),
-          child: Row(children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('فاضل عليك', style: SK.t(13, c: SK.text2)), Text('$total', style: SK.t(40, w: FontWeight.w200))]),
-            const Spacer(),
-            SizedBox(width: 160, child: Text(total == 0 ? 'ربنا يتقبل.' : 'لو قضيت فرض مع كل صلاة، هتخلص في حوالي ${(total / 5).ceil()} يوم.', style: SK.t(12.5, c: SK.text2, h: 1.6))),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        Glass(
-          radius: 24,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Column(children: [
-            for (var i = 0; i < 5; i++)
-              Container(
-                height: 58,
-                decoration: BoxDecoration(border: i < 4 ? Border(bottom: BorderSide(color: SK.sep)) : null),
-                child: Row(children: [
-                  Text(names[i], style: SK.t(15.5)),
-                  const Spacer(),
-                  IconButton(onPressed: () => set(i, -1), icon: const Ico('minus', size: 18)),
-                  SizedBox(width: 40, child: Text('${q[i]}', textAlign: TextAlign.center, style: SK.t(17))),
-                  IconButton(onPressed: () => set(i, 1), icon: Ico('plus', size: 18, color: SK.lilac)),
-                ]),
-              ),
-          ]),
-        ),
-        const SizedBox(height: 14),
-        PearlButton('قضيت فرض دلوقتي', onTap: () {
-          final i = q.indexWhere((v) => v > 0);
-          if (i >= 0) set(i, -1);
-        }),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Glass(
+            radius: 24,
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('فاضل عليك', style: SK.t(13, c: SK.text2)),
+                    Text('$total', style: SK.t(40, w: FontWeight.w200)),
+                  ],
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: 160,
+                  child: Text(
+                    total == 0
+                        ? 'ربنا يتقبل.'
+                        : 'لو قضيت فرض مع كل صلاة، هتخلص في حوالي ${(total / 5).ceil()} يوم.',
+                    style: SK.t(12.5, c: SK.text2, h: 1.6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Glass(
+            radius: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Column(
+              children: [
+                for (var i = 0; i < 5; i++)
+                  Container(
+                    height: 58,
+                    decoration: BoxDecoration(
+                      border: i < 4
+                          ? Border(bottom: BorderSide(color: SK.sep))
+                          : null,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(names[i], style: SK.t(15.5)),
+                        const Spacer(),
+                        IconButton(
+                          onPressed: () => set(i, -1),
+                          icon: const Ico('minus', size: 18),
+                        ),
+                        SizedBox(
+                          width: 40,
+                          child: Text(
+                            '${q[i]}',
+                            textAlign: TextAlign.center,
+                            style: SK.t(17),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => set(i, 1),
+                          icon: Ico('plus', size: 18, color: SK.lilac),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          PearlButton(
+            'قضيت فرض دلوقتي',
+            onTap: () {
+              final i = q.indexWhere((v) => v > 0);
+              if (i >= 0) set(i, -1);
+            },
+          ),
+        ],
+      ),
     );
   }
 }
@@ -384,25 +654,82 @@ class MonthlyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final days = [for (var i = 0; i < 30; i++) DateTime(now.year, now.month, now.day).add(Duration(days: i))];
-    String t(DateTime d) => '${d.hour % 12 == 0 ? 12 : d.hour % 12}:${two(d.minute)}';
+    final days = [
+      for (var i = 0; i < 30; i++)
+        DateTime(now.year, now.month, now.day).add(Duration(days: i)),
+    ];
+    String t(DateTime d) =>
+        '${d.hour % 12 == 0 ? 12 : d.hour % 12}:${two(d.minute)}';
     return FeaturePage(
       title: 'الجدول الشهري',
       image: 'assets/bg/dhuhr.jpg',
       child: Glass(
         radius: 22,
         padding: const EdgeInsets.all(8),
-        child: Column(children: [
-          Row(children: [for (final h in ['اليوم', 'الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(h, textAlign: TextAlign.center, style: SK.t(11.5, c: SK.text3))))]),
-          for (final d in days)
-            Container(
-              decoration: BoxDecoration(color: d.day == now.day ? SK.lilac.withValues(alpha: 0.14) : null, borderRadius: BorderRadius.circular(10), border: Border(top: BorderSide(color: SK.sep))),
-              child: Row(children: [
-                Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 9), child: Text('${d.day}/${d.month}', textAlign: TextAlign.center, style: SK.t(12.5)))),
-                for (final p in [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha]) Expanded(child: Text(t(PrayerEngine.forDate(d).times[p]!), textAlign: TextAlign.center, style: SK.t(12.5, c: SK.text2))),
-              ]),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                for (final h in [
+                  'اليوم',
+                  'الفجر',
+                  'الظهر',
+                  'العصر',
+                  'المغرب',
+                  'العشاء',
+                ])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        h,
+                        textAlign: TextAlign.center,
+                        style: SK.t(11.5, c: SK.text3),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-        ]),
+            for (final d in days)
+              Container(
+                decoration: BoxDecoration(
+                  color: d.day == now.day
+                      ? SK.lilac.withValues(alpha: 0.14)
+                      : null,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border(top: BorderSide(color: SK.sep)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        child: Text(
+                          '${d.day}/${d.month}',
+                          textAlign: TextAlign.center,
+                          style: SK.t(12.5),
+                        ),
+                      ),
+                    ),
+                    for (final p in [
+                      Prayer.fajr,
+                      Prayer.dhuhr,
+                      Prayer.asr,
+                      Prayer.maghrib,
+                      Prayer.isha,
+                    ])
+                      Expanded(
+                        child: Text(
+                          t(PrayerEngine.forDate(d).times[p]!),
+                          textAlign: TextAlign.center,
+                          style: SK.t(12.5, c: SK.text2),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -45,27 +45,27 @@ class SK {
   static Color get sep =>
       _dark ? const Color(0x3D696773) : const Color(0x26696773);
 
-  // Semantic helpers for Liquid Glass surfaces
+  // Semantic helpers for Liquid Glass surfaces (iOS 26 translucent crystal: 0.22–0.36 Dark, 0.55–0.74 Light)
   static Color get sheetTop =>
-      _dark ? const Color(0xEB191B22) : const Color(0xF0F7F9F9);
+      _dark ? const Color(0x4D2A2E3D) : const Color(0xA8FFFFFF);
   static Color get sheetBottom =>
-      _dark ? const Color(0xFA000000) : const Color(0xFAEDF1F1);
+      _dark ? const Color(0x5C0B0D14) : const Color(0xB8EAF0F0);
   static Color get sheetFill =>
-      _dark ? const Color(0xF5000000) : const Color(0xEEEDF1F1);
+      _dark ? const Color(0x5C0B0D14) : const Color(0xB8EAF0F0);
   static Color get dockBg =>
-      _dark ? const Color(0xBD242630) : const Color(0xD9FFFFFF);
+      _dark ? const Color(0x472B2F3E) : const Color(0xA3FFFFFF);
   static Color get chipTint =>
-      _dark ? const Color(0x99363946) : const Color(0xCCFFFFFF);
+      _dark ? const Color(0x4D363946) : const Color(0xADFFFFFF);
   static Color get glassTint =>
-      _dark ? const Color(0x6B363946) : const Color(0xC6FFFFFF);
+      _dark ? const Color(0x47363946) : const Color(0xA6FFFFFF);
   static Color get glassBorder =>
-      _dark ? const Color(0x80696773) : const Color(0x4D696773);
+      _dark ? const Color(0x99819595) : const Color(0x66696773);
   static Color get track =>
       _dark ? const Color(0x47696773) : const Color(0x29696773);
   static Color get surfaceSoft =>
-      _dark ? const Color(0x42363946) : const Color(0x14363946);
+      _dark ? const Color(0x47363946) : const Color(0x94FFFFFF);
   static Color get subtleBorder =>
-      _dark ? const Color(0x66696773) : const Color(0x42696773);
+      _dark ? const Color(0x73819595) : const Color(0x4D696773);
   static Color get danger =>
       _dark ? const Color(0xFFFF8A8A) : const Color(0xFFC62828);
 
@@ -204,7 +204,9 @@ class SK {
   );
 }
 
-/// Specular refractive rim painter for iOS 26 Liquid Glass: luminous top-left highlight melting into `#819595` & `#696773`.
+/// Specular refractive rim & upper-curve sheen painter for iOS 26 Liquid Glass:
+/// crisp `1.6px` prismatic outer specular rim (`Colors.white` 0.72 top-left -> `#AEC0C0` -> `#696773` -> `#819595` caustic reflection),
+/// `1.1px` top inner crystal lip (`Colors.white` 0.36), and a soft diagonal specular sheen wash across the upper curve.
 class LiquidRimPainter extends CustomPainter {
   const LiquidRimPainter({
     required this.radius,
@@ -219,63 +221,113 @@ class LiquidRimPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || size.shortestSide < 4) return;
     final rect = Offset.zero & size;
     final r = radius.clamp(0.0, size.shortestSide / 2);
-    final rrect = RRect.fromRectAndRadius(
-      rect.deflate(0.6),
-      Radius.circular(r),
+    final outerRRect = RRect.fromRectAndRadius(
+      rect.deflate(0.8),
+      Radius.circular((r - 0.8).clamp(0.0, r)),
     );
-    final colors = accent
-        ? (dark
-              ? [
-                  Colors.white.withValues(alpha: 0.58),
-                  const Color(0xFF819595).withValues(alpha: 0.68),
-                  const Color(0xFF696773).withValues(alpha: 0.44),
-                ]
-              : [
-                  Colors.white.withValues(alpha: 1.0),
-                  const Color(0xFF819595).withValues(alpha: 0.64),
-                  const Color(0xFF696773).withValues(alpha: 0.38),
-                ])
-        : (dark
-              ? [
-                  Colors.white.withValues(alpha: 0.43),
-                  (border ?? const Color(0x99696773)),
-                  const Color(0xFF819595).withValues(alpha: 0.34),
-                ]
-              : [
-                  Colors.white.withValues(alpha: 1.0),
-                  (border ?? const Color(0x66696773)),
-                  const Color(0xFF819595).withValues(alpha: 0.36),
-                ]);
+
+    // 1. Soft diagonal specular sheen wash across the upper curve + subtle bottom-right caustic glow
+    canvas.save();
+    canvas.clipRRect(outerRRect);
+
+    final curveDepth = (size.height * 0.48).clamp(10.0, 96.0);
+    final upperSheenPath = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, curveDepth * 0.16)
+      ..cubicTo(
+        size.width * 0.68,
+        curveDepth * 0.24,
+        size.width * 0.34,
+        curveDepth * 0.68,
+        0,
+        curveDepth,
+      )
+      ..close();
+
+    final upperSheenPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: const Alignment(0.55, 0.45),
+        colors: dark
+            ? [
+                Colors.white.withValues(alpha: accent ? 0.17 : 0.13),
+                const Color(0xFFAEC0C0).withValues(alpha: accent ? 0.08 : 0.05),
+                Colors.transparent,
+              ]
+            : [
+                Colors.white.withValues(alpha: accent ? 0.46 : 0.36),
+                Colors.white.withValues(alpha: 0.14),
+                Colors.transparent,
+              ],
+        stops: const [0.0, 0.50, 1.0],
+      ).createShader(rect);
+    canvas.drawPath(upperSheenPath, upperSheenPaint);
+
+    final causticPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..shader = RadialGradient(
+        center: Alignment.bottomRight,
+        radius: 0.85,
+        colors: [
+          const Color(0xFF819595).withValues(
+            alpha: dark ? (accent ? 0.14 : 0.09) : (accent ? 0.12 : 0.07),
+          ),
+          Colors.transparent,
+        ],
+      ).createShader(rect);
+    canvas.drawRect(rect, causticPaint);
+    canvas.restore();
+
+    // 2. Crisp 1.6px prismatic outer specular rim (White 0.72 -> #AEC0C0 -> #696773 -> #819595 caustic reflection)
+    final midSlate = border ?? const Color(0xFF696773);
+    final outerColors = dark
+        ? [
+            Colors.white.withValues(alpha: accent ? 0.80 : 0.72),
+            const Color(0xFFAEC0C0).withValues(alpha: accent ? 0.64 : 0.50),
+            midSlate.withValues(alpha: accent ? 0.44 : 0.36),
+            const Color(0xFF819595).withValues(alpha: accent ? 0.72 : 0.58),
+          ]
+        : [
+            Colors.white.withValues(alpha: 0.96),
+            const Color(0xFFAEC0C0).withValues(alpha: accent ? 0.70 : 0.54),
+            midSlate.withValues(alpha: accent ? 0.38 : 0.28),
+            const Color(0xFF819595).withValues(alpha: accent ? 0.64 : 0.48),
+          ];
 
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = accent ? 1.55 : 1.35
+      ..strokeWidth = accent ? 1.75 : 1.6
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: colors,
-        stops: const [0.0, 0.48, 1.0],
+        colors: outerColors,
+        stops: const [0.0, 0.32, 0.68, 1.0],
       ).createShader(rect);
-    canvas.drawRRect(rrect, stroke);
+    canvas.drawRRect(outerRRect, stroke);
 
-    // Subtle top specular inner lip
+    // 3. 1.1px top inner crystal lip (Colors.white alpha 0.36 in Dark, luminous in Light)
     final inner = RRect.fromRectAndRadius(
-      rect.deflate(1.7),
-      Radius.circular((r - 1.1).clamp(0.0, r)),
+      rect.deflate(2.0),
+      Radius.circular((r - 2.0).clamp(0.0, r)),
     );
     final sheen = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.05
+      ..strokeWidth = 1.1
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Colors.white.withValues(alpha: dark ? 0.25 : 0.92),
+          Colors.white.withValues(alpha: dark ? 0.36 : 0.84),
+          Colors.white.withValues(alpha: dark ? 0.08 : 0.22),
           Colors.transparent,
+          const Color(0xFFAEC0C0).withValues(alpha: dark ? 0.16 : 0.20),
         ],
-        stops: const [0.0, 0.35],
+        stops: const [0.0, 0.28, 0.72, 1.0],
       ).createShader(rect);
     canvas.drawRRect(inner, sheen);
   }
@@ -288,7 +340,8 @@ class LiquidRimPainter extends CustomPainter {
       old.border != border;
 }
 
-/// iOS 26 Liquid Glass surface — Charcoal Slate `#363946` frosted core in Dark, crisp Alabaster in Light.
+/// iOS 26 Liquid Glass surface — translucent Charcoal-Slate/Sage crystal (`0.22–0.36`) in Dark,
+/// crisp refractive Alabaster crystal (`0.55–0.74`) in Light, with real `BackdropFilter` blur.
 class Glass extends StatelessWidget {
   const Glass({
     super.key,
@@ -297,7 +350,7 @@ class Glass extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.tint,
     this.border,
-    this.blur = 0,
+    this.blur = 22,
   });
   final Widget child;
   final double radius;
@@ -319,7 +372,6 @@ class Glass extends StatelessWidget {
       child: Container(
         padding: padding,
         decoration: BoxDecoration(
-          color: t,
           borderRadius: BorderRadius.circular(radius),
           gradient: tint != null
               ? LinearGradient(
@@ -327,7 +379,7 @@ class Glass extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [
                     Color.alphaBlend(
-                      Colors.white.withValues(alpha: dark ? 0.08 : 0.35),
+                      Colors.white.withValues(alpha: dark ? 0.10 : 0.28),
                       t,
                     ),
                     t,
@@ -338,19 +390,19 @@ class Glass extends StatelessWidget {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          const Color(0xFF363946).withValues(alpha: 0.82),
-                          const Color(0xFF363946).withValues(alpha: 0.62),
+                          const Color(0xFF434858).withValues(alpha: 0.35),
+                          const Color(0xFF363946).withValues(alpha: 0.25),
                           const Color(0xFF819595).withValues(alpha: 0.22),
                         ],
-                        stops: const [0.0, 0.58, 1.0],
+                        stops: const [0.0, 0.56, 1.0],
                       )
                     : LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Colors.white.withValues(alpha: 0.88),
-                          const Color(0xFFF7F9F9).withValues(alpha: 0.78),
-                          const Color(0xFF819595).withValues(alpha: 0.20),
+                          Colors.white.withValues(alpha: 0.72),
+                          const Color(0xFFF3F8F8).withValues(alpha: 0.62),
+                          const Color(0xFFDFECEC).withValues(alpha: 0.56),
                         ],
                         stops: const [0.0, 0.55, 1.0],
                       )),
@@ -375,20 +427,25 @@ class Glass extends StatelessWidget {
         boxShadow: dark
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.52),
-                  blurRadius: 22,
+                  color: Colors.black.withValues(alpha: 0.38),
+                  blurRadius: 24,
                   offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: const Color(0xFF819595).withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 2),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: const Color(0xFF363946).withValues(alpha: 0.08),
-                  blurRadius: 20,
-                  offset: const Offset(0, 7),
+                  color: const Color(0xFF363946).withValues(alpha: 0.09),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
                 ),
                 BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.70),
-                  blurRadius: 4,
+                  color: Colors.white.withValues(alpha: 0.68),
+                  blurRadius: 5,
                   offset: const Offset(0, -1),
                 ),
               ],
@@ -405,7 +462,7 @@ class LilacGlass extends StatelessWidget {
     required this.child,
     this.radius = 22,
     this.padding = EdgeInsets.zero,
-    this.blur = 0,
+    this.blur = 20,
   });
   final Widget child;
   final double radius;
@@ -430,14 +487,14 @@ class LilacGlass extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: dark
                 ? [
-                    const Color(0xFF819595).withValues(alpha: 0.34),
-                    const Color(0xFF363946).withValues(alpha: 0.68),
-                    const Color(0xFF696773).withValues(alpha: 0.28),
+                    const Color(0xFFAEC0C0).withValues(alpha: 0.36),
+                    const Color(0xFF819595).withValues(alpha: 0.27),
+                    const Color(0xFF363946).withValues(alpha: 0.23),
                   ]
                 : [
-                    Colors.white.withValues(alpha: 0.84),
-                    const Color(0xFF819595).withValues(alpha: 0.26),
-                    const Color(0xFF696773).withValues(alpha: 0.14),
+                    Colors.white.withValues(alpha: 0.74),
+                    const Color(0xFFDCE9E9).withValues(alpha: 0.63),
+                    const Color(0xFFC8DCDC).withValues(alpha: 0.56),
                   ],
             stops: const [0.0, 0.52, 1.0],
           ),
@@ -460,7 +517,7 @@ class LilacGlass extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF819595)
-                .withValues(alpha: dark ? 0.20 : 0.16),
+                .withValues(alpha: dark ? 0.22 : 0.16),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -487,64 +544,75 @@ class Sheet extends StatelessWidget {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
-            border: Border(
-              top: BorderSide(
-                color: dark
-                    ? const Color(0xFF819595).withValues(alpha: 0.42)
-                    : Colors.white.withValues(alpha: 0.94),
-                width: 1.2,
-              ),
-            ),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [SK.sheetTop, SK.sheetBottom],
-              stops: const [0, 0.30],
-            ),
-            boxShadow: dark
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.65),
-                      blurRadius: 32,
-                      offset: const Offset(0, -8),
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: const Color(0xFF363946).withValues(alpha: 0.10),
-                      blurRadius: 30,
-                      offset: const Offset(0, -8),
-                    ),
-                  ],
+        filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+        child: CustomPaint(
+          foregroundPainter: LiquidRimPainter(
+            radius: 36,
+            dark: dark,
+            accent: true,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4.5,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        SK.candle.withValues(alpha: 0.35),
-                        SK.candle.withValues(alpha: 0.80),
-                        SK.candle.withValues(alpha: 0.35),
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(36),
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: dark
+                    ? [
+                        const Color(0xFF363946).withValues(alpha: 0.34),
+                        SK.sheetTop,
+                        SK.sheetBottom,
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.72),
+                        SK.sheetTop,
+                        SK.sheetBottom,
                       ],
+                stops: const [0.0, 0.38, 1.0],
+              ),
+              boxShadow: dark
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.48),
+                        blurRadius: 32,
+                        offset: const Offset(0, -8),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: const Color(0xFF363946).withValues(alpha: 0.10),
+                        blurRadius: 30,
+                        offset: const Offset(0, -8),
+                      ),
+                    ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4.5,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          SK.candle.withValues(alpha: 0.42),
+                          Colors.white.withValues(alpha: dark ? 0.78 : 0.92),
+                          SK.candle.withValues(alpha: 0.42),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(99),
                     ),
-                    borderRadius: BorderRadius.circular(99),
                   ),
                 ),
-              ),
-              child,
-            ],
+                child,
+              ],
+            ),
           ),
         ),
       ),
@@ -576,7 +644,7 @@ class LiquidGlassPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = SK.isDark;
-    final pill = CustomPaint(
+    final core = CustomPaint(
       foregroundPainter: LiquidRimPainter(
         radius: 999,
         dark: dark,
@@ -594,14 +662,14 @@ class LiquidGlassPill extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: dark
                       ? [
-                          const Color(0xFF9EB0B0),
-                          const Color(0xFF819595),
-                          const Color(0xFF687C7C),
+                          const Color(0xFFA8BABA).withValues(alpha: 0.90),
+                          const Color(0xFF819595).withValues(alpha: 0.84),
+                          const Color(0xFF687C7C).withValues(alpha: 0.88),
                         ]
                       : [
-                          const Color(0xFF5D7676),
-                          const Color(0xFF4F6666),
-                          const Color(0xFF3A4E4E),
+                          const Color(0xFF5D7676).withValues(alpha: 0.92),
+                          const Color(0xFF4F6666).withValues(alpha: 0.88),
+                          const Color(0xFF3A4E4E).withValues(alpha: 0.92),
                         ],
                 )
               : LinearGradient(
@@ -609,31 +677,14 @@ class LiquidGlassPill extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: dark
                       ? [
-                          const Color(0xFF363946).withValues(alpha: 0.72),
-                          const Color(0xFF363946).withValues(alpha: 0.44),
+                          const Color(0xFF434858).withValues(alpha: 0.35),
+                          const Color(0xFF363946).withValues(alpha: 0.24),
                         ]
                       : [
-                          Colors.white.withValues(alpha: 0.95),
-                          const Color(0xFFEDF1F1).withValues(alpha: 0.86),
+                          Colors.white.withValues(alpha: 0.72),
+                          const Color(0xFFE6F0F0).withValues(alpha: 0.58),
                         ],
                 ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF819595)
-                        .withValues(alpha: dark ? 0.32 : 0.26),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : [
-                  if (!dark)
-                    BoxShadow(
-                      color: const Color(0xFF363946).withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -652,6 +703,35 @@ class LiquidGlassPill extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+    final pill = Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: selected
+            ? [
+                BoxShadow(
+                  color: const Color(0xFF819595)
+                      .withValues(alpha: dark ? 0.32 : 0.26),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : [
+                if (!dark)
+                  BoxShadow(
+                    color: const Color(0xFF363946).withValues(alpha: 0.06),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: core,
         ),
       ),
     );
@@ -698,7 +778,10 @@ class _LiquidGlassSegmentState extends State<LiquidGlassSegment> {
 
     return Glass(
       radius: widget.radius,
-      blur: 12,
+      blur: 22,
+      tint: dark
+          ? const Color(0xFF363946).withValues(alpha: 0.26)
+          : Colors.white.withValues(alpha: 0.60),
       padding: const EdgeInsets.all(3.5),
       child: LayoutBuilder(
         builder: (context, cons) {
@@ -849,7 +932,7 @@ class LiquidGlassOptionGroup extends StatelessWidget {
     super.key,
     required this.children,
     this.radius = 22,
-    this.blur = 0,
+    this.blur = 22,
     this.padding = const EdgeInsets.symmetric(horizontal: 14),
   });
 

@@ -828,14 +828,23 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final mine = s.customVoices
+    final savedCatalogVoices = s.customVoices
+        .where(_downloaded)
         .where(
           (v) =>
               filter == _VoiceFilter.all ||
-              (filter == _VoiceFilter.fajr ? v.fajr : !v.fajr) ||
-              !_downloaded(v),
+              (filter == _VoiceFilter.fajr ? v.fajr : !v.fajr),
         )
         .toList();
+    final catalogOrder = <String, int>{
+      for (var i = 0; i < adhanCatalog.length; i++) adhanCatalog[i].id: i,
+    };
+    savedCatalogVoices.sort(
+      (a, b) => (catalogOrder[a.id] ?? 1 << 30).compareTo(
+        catalogOrder[b.id] ?? 1 << 30,
+      ),
+    );
+    final localVoices = s.customVoices.where((v) => !_downloaded(v)).toList();
     final t = tab;
 
     return FeaturePage(
@@ -860,6 +869,35 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
               ],
               revealIndex: 1,
             ),
+          if (savedCatalogVoices.isNotEmpty)
+            _group(L10n.tr('أصوات المكتبة المحفوظة', 'Saved Library Voices'), [
+              for (final v in savedCatalogVoices)
+                _tile(
+                  id: v.id,
+                  title: v.title,
+                  sub: [
+                    L10n.tr(
+                      'من مكتبة أوبة · محفوظ على الجهاز',
+                      'Awbah library · saved on device',
+                    ),
+                    if (v.fajr) L10n.tr('أذان الفجر', 'Fajr'),
+                  ].join(' · '),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _playBtn(
+                        v.id,
+                        () async => audio_players.DeviceFileSource(v.path),
+                      ),
+                      IconButton(
+                        tooltip: L10n.tr('حذف التنزيل', 'Remove download'),
+                        onPressed: () => _remove(v),
+                        icon: Ico('trash', size: 18, color: SK.text3),
+                      ),
+                    ],
+                  ),
+                ),
+            ], revealIndex: 2),
           _group(L10n.tr('أصوات من الهاتف', 'From Device'), [
             _tile(
               id: '_pick',
@@ -871,7 +909,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
               trailing: Ico('folder', size: 20, color: SK.lilac),
               onTap: _pickFile,
             ),
-            for (final v in mine)
+            for (final v in localVoices)
               _tile(
                 id: v.id,
                 title: v.title,

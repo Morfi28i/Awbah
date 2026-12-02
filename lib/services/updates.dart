@@ -37,17 +37,29 @@ class UpdateInfo {
 
   /// Best direct one-tap download link for the current device platform.
   String get directDownloadUrl {
-    if (Platform.isIOS) return iosIpaUrl ?? url;
-    if (Platform.isAndroid) return mobileUniversalUrl ?? mobileArm64Url ?? url;
+    if (Platform.isIOS) return iosIpaUrl ?? '';
+    // Universal is the only supported Android in-app update. Never send users
+    // to the release page or silently substitute an architecture-specific APK.
+    if (Platform.isAndroid) return mobileUniversalUrl ?? '';
     return url;
   }
+
+  bool get hasDirectDownload => directDownloadUrl.isNotEmpty;
 }
 
 /// Polls GitHub Releases (Morfi28i/Awbah) automatically on launch & app resume (every 2 hours)
 /// and dispatches a local notification + in-app Liquid Glass update sheet whenever a new release drops.
 class UpdateChecker {
-  static const _endpoint =
-      'https://api.github.com/repos/Morfi28i/Awbah/releases/latest';
+  static const _legacyTrack = bool.fromEnvironment(
+    'AWBAH_LEGACY_TRACK',
+    defaultValue: true,
+  );
+  static const _legacyFinalVersion = '1.2.1.1';
+  static const _awbahFirstVersion = '1.2.2.0';
+  static const _legacyEndpoint =
+      'https://api.github.com/repos/Morfi28i/Awbah/releases/tags/v1.2.1.1';
+  static const _releasesEndpoint =
+      'https://api.github.com/repos/Morfi28i/Awbah/releases?per_page=100';
   static const _minIntervalMs =
       2 * 60 * 60 * 1000; // check every 2 hours so users get updates promptly
   static const _notifiedKey = 'awbah.notified_update_version';
@@ -58,6 +70,58 @@ class UpdateChecker {
   static int _lastProcessCheckMs = 0;
   static const _files = MethodChannel('sakina/files');
 
+  static bool get isLegacyTrack => _legacyTrack;
+
+  /// Latest canonical package offered to legacy users only through an explicit migration flow.
+  static Future<UpdateInfo?> latestAwbahMigration() async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(_releasesEndpoint),
+            headers: const {
+              'Accept': 'application/vnd.github+json',
+              'User-Agent': 'AWBAH/$appVersion',
+            },
+          )
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is! List) return null;
+      final releases =
+          decoded.whereType<Map<String, dynamic>>().where((release) {
+            if (release['draft'] == true || release['prerelease'] == true) {
+              return false;
+            }
+            final version = _cleanVersion(
+              (release['tag_name'] as String? ?? '').trim(),
+            );
+            return version.isNotEmpty &&
+                !isNewer(_awbahFirstVersion, version) &&
+                _hasTrackUniversal(release, 'awbah');
+          }).toList()..sort(
+            (a, b) => _compareVersions(
+              _cleanVersion((b['tag_name'] as String? ?? '').trim()),
+              _cleanVersion((a['tag_name'] as String? ?? '').trim()),
+            ),
+          );
+      if (releases.isEmpty) return null;
+      final release = releases.first;
+      final universal = (release['assets'] as List)
+          .whereType<Map>()
+          .where((asset) => _isTrackUniversalAsset(asset, 'awbah'))
+          .map((asset) => asset['browser_download_url'] as String)
+          .first;
+      return UpdateInfo(
+        version: _cleanVersion((release['tag_name'] as String? ?? '').trim()),
+        notes: (release['body'] as String? ?? '').trim(),
+        url: (release['html_url'] as String? ?? '').trim(),
+        mobileUniversalUrl: universal,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Downloads an Android APK into the app's private storage so GitHub and the browser stay closed.
   static Future<File> downloadAndroidUpdate(
     UpdateInfo update, {
@@ -65,6 +129,19 @@ class UpdateChecker {
   }) async {
     if (!Platform.isAndroid)
       throw UnsupportedError('APK updates require Android.');
+    final downloadUrl = update.mobileUniversalUrl;
+    if (downloadUrl == null || downloadUrl.isEmpty) {
+      throw StateError(
+        'No universal Android APK is available for this release.',
+      );
+    }
+    final uri = Uri.tryParse(downloadUrl);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host != 'github.com' ||
+        !uri.path.startsWith('/Morfi28i/Awbah/releases/download/')) {
+      throw const FormatException('Unexpected universal APK download URL.');
+    }
     final dir = await getApplicationSupportDirectory();
     final file = File('${dir.path}/AWBAH-${update.version}-update.apk');
     if (await file.exists() && await file.length() > 10 * 1024 * 1024) {
@@ -75,7 +152,7 @@ class UpdateChecker {
     final partial = File('${file.path}.part');
     final client = http.Client();
     try {
-      final request = http.Request('GET', Uri.parse(update.directDownloadUrl))
+      final request = http.Request('GET', uri)
         ..headers['User-Agent'] = 'AWBAH/$appVersion';
       final response = await client
           .send(request)
@@ -159,9 +236,14 @@ class UpdateChecker {
     await s.save();
 
     try {
+      if (_legacyTrack && !isNewer(_legacyFinalVersion, appVersion)) {
+        latest.value = null;
+        _cached = null;
+        return null;
+      }
       final res = await http
           .get(
-            Uri.parse(_endpoint),
+            Uri.parse(_legacyTrack ? _legacyEndpoint : _releasesEndpoint),
             headers: const {
               'Accept': 'application/vnd.github+json',
               'User-Agent': 'AWBAH/$appVersion',
@@ -169,7 +251,39 @@ class UpdateChecker {
           )
           .timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
-      final j = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+      Map<String, dynamic> j;
+      if (_legacyTrack) {
+        if (decoded is! Map<String, dynamic> ||
+            decoded['draft'] == true ||
+            decoded['prerelease'] == true ||
+            !_hasTrackUniversal(decoded, 'legacy')) {
+          return null;
+        }
+        j = decoded;
+      } else {
+        if (decoded is! List) return null;
+        final candidates =
+            decoded.whereType<Map<String, dynamic>>().where((release) {
+              if (release['draft'] == true || release['prerelease'] == true) {
+                return false;
+              }
+              final candidate = _cleanVersion(
+                (release['tag_name'] as String? ?? '').trim(),
+              );
+              return candidate.isNotEmpty &&
+                  !isNewer(_awbahFirstVersion, candidate) &&
+                  isNewer(candidate, appVersion) &&
+                  _hasTrackUniversal(release, 'awbah');
+            }).toList()..sort(
+              (a, b) => _compareVersions(
+                _cleanVersion((b['tag_name'] as String? ?? '').trim()),
+                _cleanVersion((a['tag_name'] as String? ?? '').trim()),
+              ),
+            );
+        if (candidates.isEmpty) return null;
+        j = candidates.first;
+      }
       final rawTag = (j['tag_name'] as String? ?? '').trim();
       final remote = _cleanVersion(rawTag);
       if (remote.isEmpty || !isNewer(remote, appVersion)) return null;
@@ -192,11 +306,19 @@ class UpdateChecker {
           final name = (item['name'] as String? ?? '').toLowerCase();
           final dl = (item['browser_download_url'] as String? ?? '').trim();
           if (dl.isEmpty) continue;
-          if (name.contains('arm64') && name.endsWith('.apk')) arm64 = dl;
-          if (name.contains('universal') && name.endsWith('.apk'))
-            universal = dl;
-          if (name.contains('watch') && name.endsWith('.apk')) watch = dl;
-          if (name.endsWith('.ipa')) ipa = dl;
+          final expectedTrack = _legacyTrack ? 'legacy' : 'awbah';
+          if (name.contains(expectedTrack) &&
+              name.contains('arm64') &&
+              name.endsWith('.apk'))
+            arm64 = dl;
+          if (_isTrackUniversalAsset(item, expectedTrack)) universal = dl;
+          if (_legacyTrack &&
+              name.contains('legacy') &&
+              name.contains('watch') &&
+              name.endsWith('.apk'))
+            watch = dl;
+          if (!_legacyTrack && name.contains('awbah') && name.endsWith('.ipa'))
+            ipa = dl;
         }
       }
 
@@ -233,12 +355,39 @@ class UpdateChecker {
   }
 
   static String _cleanVersion(String tag) {
-    final m = RegExp(r'(\d+\.\d+(?:\.\d+)?)').firstMatch(tag);
+    // Accept only stable vX.Y.Z or vX.Y.Z.W tags. A suffix such as -rc1
+    // must never be mistaken for a stable update.
+    final m = RegExp(r'^v?(\d+\.\d+\.\d+(?:\.\d+)?)$').firstMatch(tag.trim());
     return m?.group(1) ?? '';
+  }
+
+  static bool _hasTrackUniversal(Map<String, dynamic> release, String track) {
+    final assets = release['assets'];
+    if (assets is! List) return false;
+    return assets.whereType<Map>().any(
+      (asset) => _isTrackUniversalAsset(asset, track),
+    );
+  }
+
+  static bool _isTrackUniversalAsset(Map asset, String track) {
+    final name = (asset['name'] as String? ?? '').toLowerCase();
+    final rawUrl = (asset['browser_download_url'] as String? ?? '').trim();
+    final uri = Uri.tryParse(rawUrl);
+    return name.contains(track) &&
+        name.contains('universal') &&
+        name.endsWith('.apk') &&
+        uri != null &&
+        uri.scheme == 'https' &&
+        uri.host == 'github.com' &&
+        uri.path.startsWith('/Morfi28i/Awbah/releases/download/');
   }
 
   /// True when semver [remote] is strictly greater than [local].
   static bool isNewer(String remote, String local) {
+    return _compareVersions(remote, local) > 0;
+  }
+
+  static int _compareVersions(String remote, String local) {
     List<int> parts(String v) =>
         _cleanVersion(v)
             .split('.')
@@ -251,14 +400,18 @@ class UpdateChecker {
     for (var i = 0; i < n; i++) {
       final rv = i < r.length ? r[i] : 0;
       final lv = i < l.length ? l[i] : 0;
-      if (rv != lv) return rv > lv;
+      if (rv != lv) return rv.compareTo(lv);
     }
-    return false;
+    return 0;
   }
 }
 
 /// Opens a rich Liquid Glass sheet displaying the new version changelog and direct platform download buttons.
-Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
+Future<void> showUpdateSheet(
+  BuildContext context,
+  UpdateInfo u, {
+  bool migration = false,
+}) {
   Future<void> launchUrlStr(String target) async {
     try {
       await launchUrl(Uri.parse(target), mode: LaunchMode.externalApplication);
@@ -364,15 +517,23 @@ Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
                       children: [
                         Text(
                           L10n.tr(
-                            'تحديث جديد متاح · v${u.version}',
-                            'New Update Available · v${u.version}',
+                            migration
+                                ? 'نسخة أوبة الجديدة · v${u.version}'
+                                : 'تحديث جديد متاح · v${u.version}',
+                            migration
+                                ? 'New AWBAH app · v${u.version}'
+                                : 'New Update Available · v${u.version}',
                           ),
                           style: SK.t(17.5, w: FontWeight.w600),
                         ),
                         Text(
                           L10n.tr(
-                            'نزّل أحدث إصدار من أَوْبَة مباشرةً بدون فقدان بياناتك',
-                            'Install directly over your current app without losing data',
+                            migration
+                                ? 'سيُثبّت كتطبيق منفصل؛ بيانات النسخة القديمة لا تنتقل تلقائيًا.'
+                                : 'نزّل أحدث إصدار من أَوْبَة مباشرةً بدون فقدان بياناتك',
+                            migration
+                                ? 'This installs as a separate app; old app data is not transferred automatically.'
+                                : 'Install directly over your current app without losing data',
                           ),
                           style: SK.t(12, c: SK.text3),
                         ),
@@ -405,14 +566,20 @@ Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
                         'Download iOS IPA Directly',
                       )
                     : L10n.tr(
-                        downloadedApk == null
+                        downloadedApk == null && u.hasDirectDownload
                             ? 'تنزيل Universal وتثبيتها من داخل أوبة'
+                            : downloadedApk == null
+                            ? 'نسخة Universal غير متاحة حاليًا'
                             : 'تثبيت التحديث الآن',
-                        downloadedApk == null
+                        downloadedApk == null && u.hasDirectDownload
                             ? 'Download Universal APK in AWBAH'
+                            : downloadedApk == null
+                            ? 'Universal APK is not available yet'
                             : 'Install Update Now',
                       ),
-                onTap: downloading
+                onTap: !u.hasDirectDownload
+                    ? null
+                    : downloading
                     ? () {}
                     : Platform.isAndroid
                     ? () => downloadOrInstall(setSheetState)
@@ -452,16 +619,6 @@ Future<void> showUpdateSheet(BuildContext context, UpdateInfo u) {
                 ),
               ],
               const SizedBox(height: 10),
-              GlassButton(
-                L10n.tr(
-                  'فتح صفحة الإصدار الكاملة (الموبايل والساعة والأيفون)',
-                  'View All Platform Downloads on GitHub',
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  launchUrlStr(u.url);
-                },
-              ),
             ],
           ),
         ),

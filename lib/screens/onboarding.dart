@@ -5,18 +5,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
 import '../data/settings.dart';
-import '../services/account.dart';
+import '../services/local_backup.dart';
 import '../services/location.dart';
 import '../services/notify.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/logo.dart';
-import 'auth.dart';
 import 'home.dart';
 
 /// Polished 3-step Liquid Glass Intro & Onboarding:
-/// 1. Welcome + Google Account / Restore Backup / Guest (+ live Arabic/English toggle)
+/// 1. Welcome + local backup restore (+ live Arabic/English toggle)
 /// 2. City & Prayer Calculation (GPS or searchable city picker)
 /// 3. Exact Adhan Alarms & Battery Permissions (+ 1-tap Allow All)
 class OnboardingFlow extends StatefulWidget {
@@ -26,7 +25,7 @@ class OnboardingFlow extends StatefulWidget {
 }
 
 class _OnboardingFlowState extends State<OnboardingFlow> {
-  int step = 0; // 0 = Welcome & Account, 1 = Location, 2 = Permissions
+  int step = 0; // 0 = Welcome, 1 = Location, 2 = Permissions
   String? locError;
   bool busy = false;
   final granted = [false, false, false, false];
@@ -201,7 +200,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   Widget _content() {
     switch (step) {
       case 0:
-        return WelcomeAccount(onDone: () => setState(() => step = 1));
+        return WelcomeLocal(onDone: () => setState(() => step = 1));
       case 1:
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -595,15 +594,42 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
   },
 );
 
-/// Welcome and Google account in one calm Liquid Glass card.
-class WelcomeAccount extends StatelessWidget {
-  const WelcomeAccount({super.key, required this.onDone});
+/// Welcome screen with a local restore option and no account registration.
+class WelcomeLocal extends StatelessWidget {
+  const WelcomeLocal({super.key, required this.onDone});
   final VoidCallback onDone;
+
+  Future<void> _restore(BuildContext context) async {
+    final restored = await LocalBackup.I.importFromDevice();
+    if (!context.mounted) return;
+    if (restored) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: SK.plum,
+          content: Text(
+            L10n.tr(
+              'اترجّع سجلّك على الجهاز ده. كمّل الإعداد عشان تبدأ.',
+              'Your data is restored on this device. Continue setup to begin.',
+            ),
+            style: SK.t(13),
+          ),
+        ),
+      );
+      onDone();
+    } else if (LocalBackup.I.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: SK.plum,
+          content: Text(LocalBackup.I.error!, style: SK.t(13)),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    Widget why(String icon, String text) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5.5),
+    Widget why(String icon, String ar, String en) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           LilacGlass(
@@ -613,162 +639,82 @@ class WelcomeAccount extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(text, style: SK.t(13.5, c: SK.text2, h: 1.45)),
+            child: Text(
+              L10n.tr(ar, en),
+              style: SK.t(13.5, c: SK.text2, h: 1.45),
+            ),
           ),
         ],
       ),
     );
-    return ListenableBuilder(
-      listenable: Account.I,
-      builder: (_, __) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const AwbahWordmark(markSize: 82, fontSize: 42, showLatin: true),
-          const SizedBox(height: 8),
-          Text(
-            L10n.tr(
-              'الصلاة والقرآن والأذكار، بهدوء.',
-              'Prayer, Qur’an & Adhkar, in peace.',
-            ),
-            textAlign: TextAlign.center,
-            style: SK.t(17, w: FontWeight.w300, c: SK.pearl),
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const AwbahWordmark(markSize: 82, fontSize: 42, showLatin: true),
+        const SizedBox(height: 8),
+        Text(
+          L10n.tr(
+            'الصلاة والقرآن والأذكار، بهدوء.',
+            'Prayer, Qur’an & Adhkar, in peace.',
           ),
-          const SizedBox(height: 16),
-          Glass(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: Column(
-              children: [
-                why(
-                  'check',
-                  L10n.tr(
-                    'صلواتك وختمتك ومحفوظاتك تنتقل معاك لأي جهاز بحساب Google',
-                    'Keep prayers, Khatma & bookmarks synced with Google',
-                  ),
-                ),
-                why(
-                  'headphones',
-                  L10n.tr(
-                    'أي صوت أذان أو تلاوة تسمعه بيتحمّل تلقائيًا أول مرة ليشتغل بدون نت',
-                    'Every recitation or Adhan you play auto-caches on first listen',
-                  ),
-                ),
-                why(
-                  'lock',
-                  L10n.tr(
-                    'مجاني بالكامل · صفر إعلانات وصفر تتبّع للأبد',
-                    '100% free · Zero ads and zero tracking forever',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          GoogleButton(
-            busy: Account.I.busy,
-            onTap: () async {
-              if (await signInFlow(context)) onDone();
-            },
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          textAlign: TextAlign.center,
+          style: SK.t(17, w: FontWeight.w300, c: SK.pearl),
+        ),
+        const SizedBox(height: 16),
+        Glass(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Column(
             children: [
-              TextButton(
-                onPressed: () async {
-                  Settings.I.guest = true;
-                  Settings.I.accountPitched = true;
-                  await Settings.I.save();
-                  onDone();
-                },
-                child: Text(
-                  L10n.tr('ادخل كزائر', 'Continue as Guest'),
-                  style: SK.t(14.5, w: FontWeight.w600, c: SK.lilacSoft),
+              why(
+                'lock',
+                'بياناتك تفضل على جهازك، من غير تسجيل أو حساب سحابي.',
+                'Your data stays on this device, with no login or cloud account.',
+              ),
+              why(
+                'download',
+                'احفظ نسخة في مجلد تختاره، واسترجعها على جهازك الجديد.',
+                'Save a backup in a folder you choose, then restore it on your new device.',
+              ),
+              why(
+                'headphones',
+                'الأذكار والصلوات والختمة ومكان القراءة ضمن النسخة.',
+                'Prayers, Khatma, bookmarks and reading position are included.',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        ListenableBuilder(
+          listenable: LocalBackup.I,
+          builder: (context, _) => Row(
+            children: [
+              Expanded(
+                child: PearlButton(
+                  L10n.tr('كمّل الإعداد', 'Continue setup'),
+                  onTap: onDone,
                 ),
               ),
-              Text('·', style: SK.t(14, c: SK.text3)),
-              TextButton(
-                onPressed: () async {
-                  final ok = await Account.I.importBackupFile();
-                  if (ok) onDone();
-                },
-                child: Text(
-                  L10n.tr('استرجاع نسخة سابقة', 'Restore Backup'),
-                  style: SK.t(13.5, c: SK.text2),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: LocalBackup.I.busy
+                      ? null
+                      : () => _restore(context),
+                  icon: Ico('download', size: 16, color: SK.lilacSoft),
+                  label: Text(
+                    LocalBackup.I.busy
+                        ? L10n.tr('جارٍ الاسترجاع…', 'Restoring…')
+                        : L10n.tr('استرجاع نسخة', 'Restore backup'),
+                    textAlign: TextAlign.center,
+                    style: SK.t(12.5, c: SK.lilacSoft),
+                  ),
                 ),
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Shown once to people upgrading as guests.
-class AccountPitchScreen extends StatelessWidget {
-  const AccountPitchScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    void done() {
-      Settings.I.accountPitched = true;
-      Settings.I.save();
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 500),
-          pageBuilder: (_, __, ___) => const HomeShell(),
-          transitionsBuilder: (_, a, __, c) =>
-              FadeTransition(opacity: a, child: c),
         ),
-      );
-    }
-
-    final h = MediaQuery.sizeOf(context).height;
-    return Scaffold(
-      backgroundColor: SK.bg,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: LivingBackground(
-              image: 'assets/bg/welcome.jpg',
-              orbAt: h * 0.26,
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      SK.bg.withValues(alpha: 0),
-                      SK.bg.withValues(alpha: 0),
-                      SK.bg.withValues(alpha: 0.85),
-                      SK.bg.withValues(alpha: 0.95),
-                    ],
-                    stops: const [0, .32, .6, 1],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  const Spacer(flex: 6),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: WelcomeAccount(onDone: done),
-                  ),
-                  const Spacer(flex: 2),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

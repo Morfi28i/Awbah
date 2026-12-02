@@ -12,7 +12,7 @@ import 'screens/features.dart';
 import 'screens/hisn.dart';
 import 'screens/quran_reader.dart';
 import 'screens/splash.dart';
-import 'services/account.dart';
+import 'services/local_backup.dart';
 import 'services/audio.dart';
 import 'services/notify.dart';
 import 'services/updates.dart';
@@ -36,7 +36,7 @@ Future<void> main() async {
   L10n.sync(
     L10n.resolve(Settings.I.appLocale, PlatformDispatcher.instance.locale),
   );
-  await Account.I.init();
+  await LocalBackup.I.init();
   await Notify.init();
   Notify.onOpen = _route;
   // tapped the floating adhan notification: open on the adhan screen

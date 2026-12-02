@@ -1,6 +1,7 @@
 import 'package:geolocator/geolocator.dart';
 
 import '../data/settings.dart';
+import 'notify.dart';
 
 /// Gets the device location once and stores it; the app then works fully offline.
 class Loc {
@@ -30,6 +31,8 @@ class Loc {
       s.automaticMethod = true;
       s.city = _nearestCityName(pos.latitude, pos.longitude);
       await s.save();
+      await Notify.rescheduleAll().catchError((_) {});
+      await Notify.refreshWidgets().catchError((_) {});
       return null;
     } catch (e) {
       return 'معرفناش نحدد موقعك، اختار مدينتك يدويًا';
@@ -58,5 +61,7 @@ class Loc {
     s.timeZoneId = c.timeZoneId;
     if (s.automaticMethod) s.method = c.method;
     await s.save();
+    await Notify.rescheduleAll().catchError((_) {});
+    await Notify.refreshWidgets().catchError((_) {});
   }
 }

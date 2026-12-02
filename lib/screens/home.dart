@@ -74,20 +74,23 @@ class _HomeShellState extends State<HomeShell> {
             ),
           ),
         ),
-        // scroll-edge fade under the floating bar
+        // soft scroll-edge fade under the floating bar (kept translucent so sky/content refracts through dock)
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          height: 140 + bottom,
+          height: 98 + bottom,
           child: IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [SK.bg.withValues(alpha: 0), SK.bg.withValues(alpha: 0.92)],
-                  stops: const [0, 0.72],
+                  colors: [
+                    SK.bg.withValues(alpha: 0),
+                    SK.bg.withValues(alpha: SK.isDark ? 0.36 : 0.28),
+                  ],
+                  stops: const [0, 0.85],
                 ),
               ),
             ),
@@ -101,14 +104,28 @@ class _HomeShellState extends State<HomeShell> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: SK.isDark ? 0.45 : 0.12), blurRadius: 28, offset: const Offset(0, 10)),
-                if (!SK.isDark) BoxShadow(color: Colors.white.withValues(alpha: 0.72), blurRadius: 4, offset: const Offset(0, -1)),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: SK.isDark ? 0.38 : 0.11),
+                  blurRadius: 28,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: const Color(0xFF819595).withValues(alpha: SK.isDark ? 0.12 : 0.08),
+                  blurRadius: 18,
+                  offset: const Offset(0, 2),
+                ),
+                if (!SK.isDark)
+                  BoxShadow(
+                    color: Colors.white.withValues(alpha: 0.72),
+                    blurRadius: 4,
+                    offset: const Offset(0, -1),
+                  ),
               ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(999),
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
                 child: CustomPaint(
                   foregroundPainter: LiquidRimPainter(radius: 999, dark: SK.isDark, accent: true),
                   child: AnimatedContainer(
@@ -116,14 +133,22 @@ class _HomeShellState extends State<HomeShell> {
                     height: 66,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     decoration: BoxDecoration(
-                      color: SK.dockBg,
                       borderRadius: BorderRadius.circular(999),
                       gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                         colors: SK.isDark
-                            ? [const Color(0xFF363946).withValues(alpha: 0.85), SK.dockBg, const Color(0xEB000000)]
-                            : [Colors.white.withValues(alpha: 0.95), SK.dockBg, const Color(0xE6E5E9E9)],
+                            ? [
+                                const Color(0xFF434858).withValues(alpha: 0.36),
+                                const Color(0xFF282B38).withValues(alpha: 0.27),
+                                const Color(0xFF819595).withValues(alpha: 0.22),
+                              ]
+                            : [
+                                Colors.white.withValues(alpha: 0.72),
+                                const Color(0xFFF2F7F7).withValues(alpha: 0.62),
+                                const Color(0xFFDFECEC).withValues(alpha: 0.56),
+                              ],
+                        stops: const [0.0, 0.55, 1.0],
                       ),
                     ),
                     child: LayoutBuilder(builder: (context, cons) {
@@ -223,7 +248,7 @@ class HeaderChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PressScale(
         onTap: onTap,
-        child: Glass(radius: 999, blur: 16, tint: SK.chipTint, border: SK.glassBorder, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), child: child),
+        child: Glass(radius: 999, blur: 20, tint: SK.chipTint, border: SK.glassBorder, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), child: child),
       );
 }
 

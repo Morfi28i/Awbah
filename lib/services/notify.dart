@@ -479,9 +479,14 @@ class Notify {
         {'c': ch.title, 't': d.text, 's': d.source},
     ];
 
+    final upcomingList = upcoming(45);
+    final (_, lastThirdDt) = PrayerEngine.night(now);
+    final imsakDt = today[Prayer.fajr]!.subtract(const Duration(minutes: 10));
+    final duhaDt = today[Prayer.sunrise]!.add(const Duration(minutes: 15));
+
     final payload = {
       'upcoming': [
-        for (final e in upcoming(45))
+        for (final e in upcomingList)
           {
             'k': e.$1.name,
             'n': prayerLabel(e.$1, e.$2),
@@ -498,6 +503,16 @@ class Notify {
             's': fmtTime(today[p]!),
           },
       ],
+      'city': s.city,
+      'nextAfterName': upcomingList.length > 1
+          ? prayerLabel(upcomingList[1].$1, upcomingList[1].$2)
+          : '',
+      'nextAfterTime':
+          upcomingList.length > 1 ? fmtTime(upcomingList[1].$2) : '',
+      'imsak': fmtTime(imsakDt),
+      'duha': fmtTime(duhaDt),
+      'lastThird': fmtTime(lastThirdDt),
+      'streak': s.streak,
       'hijriDay': '${h.hDay}',
       'hijriMonth': hMonths[(h.hMonth - 1).clamp(0, 11)],
       'hijriYear': '${h.hYear}',

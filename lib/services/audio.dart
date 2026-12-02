@@ -1269,7 +1269,7 @@ Future<File?> download(
   try {
     final req = await client.send(
       http.Request('GET', Uri.parse(url))
-        ..headers['User-Agent'] = 'Mozilla/5.0 AWBAH/1.2.0',
+        ..headers['User-Agent'] = 'Mozilla/5.0 AWBAH/1.2.1',
     );
     if (req.statusCode != 200 && req.statusCode != 206) return null;
     final total = req.contentLength ?? 0;

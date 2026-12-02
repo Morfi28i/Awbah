@@ -1,83 +1,162 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center_vertical|end"
-    android:padding="14dp"
-    android:background="@drawable/widget_bg"
-    android:layoutDirection="rtl">
+    android:padding="0dp">
+
+    <ViewFlipper
+        android:id="@+id/w_flipper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="3200"
+        android:inAnimation="@android:anim/fade_in"
+        android:outAnimation="@android:anim/fade_out">
+
+        <ImageView
+            android:id="@+id/w_img_a"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="0dp"
+            android:adjustViewBounds="false"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/app_name" />
+
+        <ImageView
+            android:id="@+id/w_img_b"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="0dp"
+            android:adjustViewBounds="false"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/app_name" />
+    </ViewFlipper>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp"
+        android:layoutDirection="rtl">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/widget_pill"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:text="@string/widget_next_label"
-            android:textColor="#AEC0C0"
-            android:textSize="11sp"
-            android:fontFamily="@font/thmanyah_sans_regular" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/widget_pill"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:text="@string/widget_next_label"
+                android:textColor="#E8EEEE"
+                android:textSize="11sp"
+                android:fontFamily="@font/thmanyah_sans_medium" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="#44819595" />
+
+            <TextView
+                android:id="@+id/w_city"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/widget_pill"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:text=""
+                android:textColor="#AEC0C0"
+                android:textSize="10.5sp"
+                android:fontFamily="@font/thmanyah_sans_regular" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/w_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textColor="#F2F5F5"
+                    android:textSize="25sp"
+                    android:fontFamily="@font/thmanyah_sans_medium" />
+
+                <TextView
+                    android:id="@+id/w_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="-2dp"
+                    android:text=""
+                    android:textColor="#AEC0C0"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/thmanyah_sans_regular" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="end">
+
+                <Chronometer
+                    android:id="@+id/w_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#E8EEEE"
+                    android:textSize="22sp"
+                    android:fontFamily="@font/thmanyah_sans_medium" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="-2dp"
+                    android:text="@string/widget_next_hint"
+                    android:textColor="#9C9AA6"
+                    android:textSize="10sp"
+                    android:fontFamily="@font/thmanyah_sans_regular" />
+            </LinearLayout>
+        </LinearLayout>
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:background="#55819595" />
+            android:background="#44696773" />
 
         <TextView
-            android:id="@+id/w_time"
-            android:layout_width="wrap_content"
+            android:id="@+id/w_after"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:text=""
-            android:textColor="#D6E8EEEE"
-            android:textSize="12sp"
-            android:fontFamily="@font/thmanyah_sans_regular" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/w_name"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="@string/app_name"
-        android:textColor="#F2F5F5"
-        android:textSize="24sp"
-        android:fontFamily="@font/thmanyah_sans_regular" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="-2dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/widget_next_hint"
-            android:textColor="#99F2F5F5"
+            android:textColor="#AEC0C0"
             android:textSize="11sp"
             android:fontFamily="@font/thmanyah_sans_regular" />
-
-        <Chronometer
-            android:id="@+id/w_count"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:textColor="#AEC0C0"
-            android:textSize="20sp"
-            android:fontFamily="@font/thmanyah_sans_regular" />
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

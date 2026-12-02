@@ -3,11 +3,6 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Apply Google Services only when Firebase config is present (README: app runs without it, backup stays off).
-if (file("google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
-}
-
 android {
     // Lint's release check crashes on this toolchain (a detector error, not a code issue); skip it.
     lint {
@@ -34,8 +29,25 @@ android {
         versionName = flutter.versionName
     }
 
-    // The owner's test key (keys/sakina-debug.keystore, kept out of git) signed Sakina 0.9; using it keeps updates
-    // installable over each other on any machine. Falls back to the local debug key if it's absent.
+    // Keep the legacy installation upgradeable while building the new AWBAH
+    // identity side by side. Each build uses a matching Dart update channel.
+    flavorDimensions += "releaseTrack"
+    productFlavors {
+        create("legacy") {
+            dimension = "releaseTrack"
+            applicationId = "app.sakina.app"
+            versionName = "1.2.1.1"
+            versionCode = 19
+        }
+        create("awbah") {
+            dimension = "releaseTrack"
+            applicationId = "app.awbah.app"
+            // The canonical track's version is supplied by the release tag so
+            // later AWBAH releases can advance without editing the flavor.
+        }
+    }
+
+    // Reuse the existing signing key so v1.2.1 remains installable over v1.2.0.
     val sharedKey = rootProject.file("../keys/sakina-debug.keystore")
     signingConfigs {
         if (sharedKey.exists()) {
@@ -50,7 +62,6 @@ android {
 
     buildTypes {
         release {
-            // Test builds are signed with the shared debug key so they install straight from the file.
             signingConfig = if (sharedKey.exists()) signingConfigs.getByName("sakina") else signingConfigs.getByName("debug")
             isMinifyEnabled = false
             isShrinkResources = false

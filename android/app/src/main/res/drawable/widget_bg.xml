@@ -8,13 +8,13 @@
     </item>
     <item>
         <shape>
-            <gradient android:type="radial" android:gradientRadius="240dp" android:centerX="0.92" android:centerY="0.04" android:startColor="#55819595" android:centerColor="#22819595" android:endColor="#00363946" />
+            <gradient android:type="radial" android:gradientRadius="240dp" android:centerX="0.92" android:centerY="0.04" android:startColor="#66819595" android:centerColor="#33819595" android:endColor="#00363946" />
             <corners android:radius="28dp" />
         </shape>
     </item>
     <item>
         <shape>
-            <gradient android:type="radial" android:gradientRadius="180dp" android:centerX="0.08" android:centerY="0.95" android:startColor="#38696773" android:centerColor="#18696773" android:endColor="#00363946" />
+            <gradient android:type="radial" android:gradientRadius="180dp" android:centerX="0.08" android:centerY="0.95" android:startColor="#4C8C82A8" android:centerColor="#268C82A8" android:endColor="#00363946" />
             <corners android:radius="28dp" />
         </shape>
     </item>
@@ -22,7 +22,7 @@
         <shape>
             <solid android:color="#00000000" />
             <corners android:radius="28dp" />
-            <stroke android:width="1dp" android:color="#88819595" />
+            <stroke android:width="1dp" android:color="#AA9CB7B6" />
         </shape>
     </item>
 </layer-list>

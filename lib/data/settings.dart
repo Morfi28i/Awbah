@@ -73,7 +73,6 @@ class Settings extends ChangeNotifier {
 
   // onboarding / profile
   bool onboarded = false;
-  bool guest = true;
   String name = '';
   int streak = 0;
   String streakDay = '';
@@ -138,7 +137,6 @@ class Settings extends ChangeNotifier {
   int lastUpdateCheck = 0; // epoch ms
   String dismissedVersion = '';
   bool openChime = true; // a soft chime when the app opens
-  bool accountPitched = false; // the welcome + account page was shown once
   Map<String, String> adhkarDone =
       {}; // 'morning' / 'evening' → the day they were read
   String muteUntil = ''; // ISO time; adhan alerts are silent until then
@@ -217,7 +215,6 @@ class Settings extends ChangeNotifier {
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       onboarded = j['onboarded'] ?? false;
-      guest = j['guest'] ?? true;
       name = j['name'] ?? '';
       streak = j['streak'] ?? 0;
       streakDay = j['streakDay'] ?? '';
@@ -285,7 +282,6 @@ class Settings extends ChangeNotifier {
       lastUpdateCheck = j['lastUpdateCheck'] ?? 0;
       dismissedVersion = j['dismissedVer'] ?? '';
       openChime = j['chime'] ?? true;
-      accountPitched = j['pitched'] ?? false;
       adhkarDone = Map<String, String>.from(j['adhkarDone'] ?? {});
       muteUntil = j['muteUntil'] ?? '';
       ongoingNext = j['ongoing'] ?? false;
@@ -381,7 +377,6 @@ class Settings extends ChangeNotifier {
       _key,
       jsonEncode({
         'onboarded': onboarded,
-        'guest': guest,
         'name': name,
         'streak': streak,
         'streakDay': streakDay,
@@ -425,7 +420,6 @@ class Settings extends ChangeNotifier {
         'lastUpdateCheck': lastUpdateCheck,
         'dismissedVer': dismissedVersion,
         'chime': openChime,
-        'pitched': accountPitched,
         'adhkarDone': adhkarDone,
         'muteUntil': muteUntil,
         'ongoing': ongoingNext,

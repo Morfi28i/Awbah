@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/adhkar.dart';
 import '../data/l10n.dart';
 import '../data/settings.dart';
 import '../services/notify.dart';
@@ -31,10 +33,59 @@ class _SplashScreenState extends State<SplashScreen>
     duration: const Duration(seconds: 6),
   )..repeat(reverse: true);
   bool _navigated = false;
+  Dhikr? _introDhikr;
+  String? _introMeaning;
+
+  static const _translations = <String, String>{
+    'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ': 'O Allah, by You we reach the morning and evening, live and die, and to You is the resurrection.',
+    'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ': 'In the name of Allah, with whose name nothing on earth or in heaven can cause harm; He is the All-Hearing, All-Knowing.',
+    'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا': 'I am pleased with Allah as my Lord, Islam as my religion, and Muhammad ﷺ as my Prophet.',
+    'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ': 'Allah is sufficient for me. There is no god but Him. I put my trust in Him, Lord of the Mighty Throne.',
+    'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ': 'O Ever-Living, O Sustainer, by Your mercy I seek help. Set right all my affairs and do not leave me to myself even for a blink.',
+    'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ': 'Glory and praise be to Allah.',
+    'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ':
+        'O Allah, send blessings and peace upon our Prophet Muhammad.',
+  };
+
+  Future<void> _chooseIntroDhikr() async {
+    final morning = chapters.firstWhere(
+      (chapter) => chapter.title == 'أذكار الصباح',
+    );
+    final choices = morning.items
+        .where(
+          (dhikr) =>
+              dhikr.text.length <= 105 && _translations.containsKey(dhikr.text),
+        )
+        .toList(growable: false);
+    if (choices.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final previous = prefs.getInt('intro.lastDhikrIndex');
+    final available = List<int>.generate(choices.length, (i) => i)
+      ..remove(previous);
+    final index = available[math.Random.secure().nextInt(available.length)];
+    await prefs.setInt('intro.lastDhikrIndex', index);
+    if (!mounted) return;
+    setState(() {
+      _introDhikr = choices[index];
+      _introMeaning = _translations[choices[index].text];
+    });
+  }
+
+  String _sourceInEnglish(String source) => switch (source) {
+    'صحيح مسلم' => 'Sahih Muslim',
+    'رواه أبو داود' => 'Sunan Abi Dawud',
+    'رواه الترمذي' => 'Jami at-Tirmidhi',
+    'رواه أبو داود والترمذي' => 'Sunan Abi Dawud and Jami at-Tirmidhi',
+    'رواه الحاكم وصححه' => 'Al-Hakim (graded authentic)',
+    'رواه الطبراني وحسّنه الألباني' =>
+      'Al-Tabarani (graded hasan by al-Albani)',
+    _ => source,
+  };
 
   @override
   void initState() {
     super.initState();
+    _chooseIntroDhikr();
     c.forward().whenComplete(_go);
   }
 
@@ -45,9 +96,7 @@ class _SplashScreenState extends State<SplashScreen>
     final s = Settings.I;
     final Widget next = !s.onboarded
         ? const OnboardingFlow()
-        : (s.guest && !s.accountPitched && p == null
-              ? const AccountPitchScreen()
-              : const HomeShell());
+        : const HomeShell();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 460),
@@ -221,6 +270,57 @@ class _SplashScreenState extends State<SplashScreen>
                               ),
                             ),
                           ),
+                          if (_introDhikr case final dhikr?) ...[
+                            const SizedBox(height: 18),
+                            Opacity(
+                              opacity: _iv(.14, .43),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: math.min(size.width - 48, 460),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      dhikr.text,
+                                      textAlign: TextAlign.center,
+                                      textDirection: TextDirection.rtl,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: SK.dhikr,
+                                        fontFamilyFallback: [SK.naskh],
+                                        fontSize: 18,
+                                        height: 1.7,
+                                        color: SK.pearl,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      L10n.tr(
+                                        'ذكر من أذكار الصباح',
+                                        _introMeaning ??
+                                            'A morning remembrance',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: SK.t(10.5, c: SK.text2, h: 1.35),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      L10n.tr(
+                                        'المصدر: ${dhikr.source}',
+                                        'Source: ${_sourceInEnglish(dhikr.source)}',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: SK.t(9.5, c: SK.text3),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

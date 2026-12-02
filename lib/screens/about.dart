@@ -13,7 +13,10 @@ import '../widgets/motion.dart';
 import 'features.dart';
 import 'more.dart';
 
-const appVersion = '1.2.0';
+const appVersion = String.fromEnvironment(
+  'AWBAH_APP_VERSION',
+  defaultValue: '1.2.1.1',
+);
 
 /// Lead developer of the redesigned 1.0.0 official edition & Art Director credit.
 class Dev {
@@ -446,8 +449,8 @@ class AboutScreen extends StatelessWidget {
                     (
                       'cloud',
                       L10n.tr(
-                        'الحساب اختياري، بس عشان تنقل سجلّك',
-                        'Optional account, only for syncing your progress',
+                        'صدّر نسخة محلية وانقل سجلّك وقت ما تحب',
+                        'Export a local backup and move your progress when you like',
                       ),
                     ),
                     (
@@ -616,12 +619,12 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 for (final (h, b) in [
                   (
-                    'على موبايلك بس',
-                    'موقعك، ومواقيتك، وسجل صلواتك، والختمة، والآيات المحفوظة، والإعدادات، كلها محفوظة على موبايلك.',
+                    'بياناتك على جهازك',
+                    'الموقع، والمواقيت، وسجل الصلوات، والختمة، والمحفوظات، والإعدادات محفوظة محليًا على جهازك. لا يوجد تسجيل دخول أو نسخ سحابي.',
                   ),
                   (
-                    'الحساب (اختياري)',
-                    'لو دخلت بحساب Google، بنحفظ نسخة من السجل ده بس على Firebase باسم حسابك، عشان ترجّعه على موبايل تاني. محدش غيرك يقدر يشوفها، وتقدر تمسحها في أي وقت من البروفايل.',
+                    'نقل بياناتك لجهاز أو تطبيق جديد',
+                    'من البروفايل احفظ ملف JSON في مجلد تختاره، ثم افتح النسخة الجديدة واختر «استرجاع نسخة». تحديث التطبيق بنفس معرّف الحزمة يحتفظ ببياناته تلقائيًا؛ تثبيت التطبيق الجديد بمعرّف مختلف لا ينقل بيانات Android الخاصة تلقائيًا.',
                   ),
                   (
                     'الموقع',
