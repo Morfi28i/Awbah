@@ -70,6 +70,17 @@
      - **في الثيم الداكن (`Dark Mode`, `_dark == true`):** زيادة حضور اللون **الأبيض النقي (`#FFFFFF` / `#F2F5F5`)** في لمعان الزجاج `SK.glassTint`، حدود `SK.glassBorder` / `SK.subtleBorder`، `SK.sheetTop`، `SK.dockBg`، وفي `LiquidRimPainter` ([`lib/theme.dart#L210-L344`](lib/theme.dart#L210-L344)) لرفع إشراقة الزجاج السائل ووضوح الحدود فوق الخلفية السوداء `#000000`.
      - **في الثيم الفاتح (`Light Mode`, `_dark == false`):** زيادة حضور ووضوح اللون **الأسود (`#000000` / `#101218`)** في نصوص وعتامة حدود وإطارات الزجاج السائل (`SK.pearl`, `SK.text2`, `SK.text3`, `SK.glassBorder`, `SK.subtleBorder` في [`lib/theme.dart#L11-L70`](lib/theme.dart#L11-L70) وفروع `!dark` داخل `LiquidRimPainter` و`Glass` و`LilacGlass` و`Sheet` و`LiquidGlassPill` و`LiquidGlassSegment`) لإعطاء عمق وتباين حاد ومقروئية عالية في النهار، ثم إعادة التحقق البصري للوضعين الداكن والفاتح وإعادة توليد لقطات `test/shots/` و`docs/` واختبارات `flutter analyze` و`flutter test`.
 
+- [ ] **P1 — تخصيص شامل وكامل لواجهة المستخدم (`Full UI Customization Hub`):**
+  - بناء شاشة **«تخصيص الواجهة والمظهر»** يمكن الوصول إليها من تبويب [`MoreTab`](lib/screens/more.dart#L21-L240) والإعدادات ([`settings_screen.dart`](lib/screens/settings_screen.dart)) مع معاينة حية أعلى الشاشة تتحدث لحظياً وزر لاستعادة الإعدادات الافتراضية، وحفظ كل التفضيلات داخل [`Settings`](lib/data/settings.dart#L148-L440) لتُنسخ وتُستعاد تلقائياً في [`LocalBackup`](lib/services/local_backup.dart#L19-L27):
+    1. **ألوان وهوية التطبيق (`accentPreset` & Theme Mode):** الإبقاء على `OLED Obsidian` و`Sage-Teal (#819595)` افتراضياً مع إتاحة ثيمات إضافية متناسقة (`Emerald Gold`، `Deep Sky`، `Desert Sand`، `Pure Monochrome`) في [`lib/theme.dart`](lib/theme.dart#L11-L150).
+    2. **تخصيص الخلفية السماوية (`skyStyle`) والزجاج السائل (`glassLevel`):** اختيار خلفية السماء الحية [`LivingBackground`](lib/widgets/living_bg.dart#L16-L100) أو أسود `OLED` صافي أو تدرج هادئ، والتحكم بدرجة ضبابية وشفافية وحدّة الـ `Liquid Glass` (`زجاج كامل / متوازن / تباين عالٍ موفر للطاقة`) بما يتوافق مع تحسينات الأداء `P0`.
+    3. **تخصيص الخطوط والمقاسات والأرقام (`uiScale`, `digitsStyle`, `quranFont`, `dhikrSize`):** ضبط حجم خط الواجهة العام، التبديل بين الأرقام العربية (`١٢٣`) والإنجليزية (`123`) في كل التطبيق، واختيار خطوط الواجهة والأذكار والقرآن.
+    4. **تخصيص تخطيط شاشات التطبيق والتنقل (`HomeShell` + `TodayTab`):**
+       - إعادة ترتيب وإظهار/إخفاء بطاقات شاشة **اليوم** ([`TodayTab`](lib/screens/today.dart#L26-L679)) (الصلاة القادمة، المواقيت الخمسة، أوقات الليل والضحى، الختمة، ذكر الوقت، الوصول السريع).
+       - تخصيص شريط التنقل السفلي العائم [`HomeShell`](lib/screens/home.dart#L18-L243) (نمط الكبسولة، إظهار النصوص أو الأيقونات فقط، وشاشة البداية الافتراضية عند فتح التطبيق).
+       - خيارات تقليل الحركة والاهتزازات (`reduceMotion` / `hapticsEnabled`) من مكان واحد.
+    5. **التحقق:** تحديث [`SK.sync`](lib/theme.dart#L16) / المراقبين في [`lib/main.dart`](lib/main.dart) دون إعادة بناء ثقيلة، وإضافة اختبارات لحفظ واستعادة إعدادات التخصيص مع اجتياز `flutter analyze` و`flutter test`.
+
 - [ ] **P1 — إضافة ويدجتس جديدة + دعم تعدد الثيمات لكل ويدجت (`Multi-Widget Expansion & Per-Widget Themes`):**
   1. **إضافة ويدجتس جديدة فوق الـ ١٠ ويدجتس الحالية (مع الالتزام بـ `100% Fit` وخط ثمانية والتفاعلية والأنيميشن):**
      - مقترح التوسعة المستمدة مباشرة من شاشات أوبة:
