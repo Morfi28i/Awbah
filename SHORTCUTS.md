@@ -10,7 +10,7 @@
 
 | اسم الميزة | الملف (رابط مباشر) | الكلاس / الدالة الأساسية ورقم السطر | ملخص سريع لو عايز تعدلها |
 | :--- | :--- | :--- | :--- |
-| لوحة الألوان الداكنة والفاتحة وخطوط التطبيق والمصحف | [lib/theme.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/theme.dart#L11-L150) | `SK` (`L11`), `SK.sync` (`L16`), `SK.quranFonts` (`L84`), `SK.q` (`L127`), `SK.theme` (`L139`) | لتعديل تباين الأبيض في الداكن والأسود في الفاتح (`SK.glassTint/glassBorder/pearl/text2/text3`) أو خطوط المصحف. |
+| لوحة الألوان الداكنة والفاتحة وخطوط التطبيق والمصحف | [lib/theme.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/theme.dart#L11-L150) | `SK` (`L11`), `SK.sync` (`L16`), `SK.quranFonts` (`L84`), `SK.q` (`L127`), `SK.theme` (`L139`) | لتعديل تباين الأبيض في الداكن والأسود في الفاتح، إضافة الـ Glow المتوازن، وتوسيع خطوط المصحف من `amirmhmdart/Sakina`. |
 | حافة الانكسار البلورية المزدوجة | [lib/theme.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/theme.dart#L210-L344) | `LiquidRimPainter` (`L210`), `paint` (`L223`) | للتحكم في سُمك الحافة `1.6px/1.75px`، تعزيز اللمعة البيضاء في الداكن والحد الأسود في الفاتح، والوهج المنعكس. |
 | حاويات الزجاج السائل وورقة الإعدادات | [lib/theme.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/theme.dart#L345-L623) | `Glass` (`L345`), `LilacGlass` (`L459`), `Sheet` (`L532`) | لتغيير قيمة `BackdropFilter` blur (`20–26`) أو حواف الكروت والـ Bottom Sheets. |
 | كبسولات وأشرطة الخيارات القابلة للسحب | [lib/theme.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/theme.dart#L624-L1055) | `LiquidGlassPill` (`L624`), `LiquidGlassSegment` (`L746`), `LiquidGlassOptionGroup` (`L930`), `PearlButton` (`L965`), `GlassButton` (`L1027`) | لتعديل أي زر كبسولة، شريط تبويب منزلق باللمس، أو مجموعة صفوف إعدادات زجاجية. |
@@ -18,7 +18,7 @@
 | سماء أوبة الحية (القمر/الشمس والنجوم والأطوار والكسوف) | [lib/widgets/living_bg.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/widgets/living_bg.dart#L16-L683) | `LivingBackground` (`L16`), `isNight` theme override (`L113-L117`), `_SkyPhase` (`L182`), `_SkyPainter` (`L376`), `_drawCrescent` (`L655`) | لربط مراحل الشمس وأطوار القمر الهجرية والكسوف/الخسوف بالوقت الفعلي بدل الثيم. |
 | حركات الواجهة والموجات والزخرفة الهندسية | [lib/widgets/motion.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/widgets/motion.dart#L9-L267) | `MotionReveal` (`L9`), `PressScale` (`L53`), `LiquidShimmer` (`L83`), `AudioWaveBars` (`L144`), `IslamicFiligree` (`L188`) | لضبط توقيت الظهور التدريجي، نبض الضغط، لمعة الزجاج المتحركة، أو الوردة الثمانية. |
 | شعار أوبة والكتابة المضيئة | [lib/widgets/logo.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/widgets/logo.dart#L7-L238) | `AwbahMark` (`L7`), `MarkPainter` (`L36`), `AwbahWordmark` (`L178`) | لتعديل رسم القوس الهندسي والشعار النصي `AWBAH`. |
-| تعريف الخطوط والأصول في Flutter | [pubspec.yaml](file:///Users/morphine/Desktop/أَوْبَة · Awbah/pubspec.yaml#L72-L123) | `assets` (`L73`), `fonts` (`L77`) | لإضافة أو تغيير ملفات `ThmanyahSans`, `Hafs`, `AmiriQuran`, `Kitab`, `Qalam`, `UthmanTN`, `Naskh`. |
+| تعريف الخطوط والأصول في Flutter | [pubspec.yaml](file:///Users/morphine/Desktop/أَوْبَة · Awbah/pubspec.yaml#L72-L123) | `assets` (`L73`), `fonts` (`L77`) | لإضافة خطوط `amirmhmdart/Sakina` بجانب `ThmanyahSans`, `Hafs`, `AmiriQuran`, `Kitab`, `Qalam`, `UthmanTN`, `Naskh`. |
 
 ---
 

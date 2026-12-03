@@ -26,3 +26,8 @@
 - **Mandatory Quick-Jump Shortcuts Maintenance (`SHORTCUTS.md`)**: Always jump directly to target code using [`SHORTCUTS.md`](SHORTCUTS.md) and the Quick-Jump index in `PROJECT_STATUS.md` instead of blind searching, and immediately update exact line numbers/entries in `SHORTCUTS.md` whenever adding, moving, or refactoring any feature.
 - Read `PROJECT_STATUS.md`, `SHORTCUTS.md`, and `AGENTS.md` before making any code change.
 - Add every new user request to `PROJECT_STATUS.md` immediately upon arrival (before implementation) with its priority (`P0`/`P1`/`P2`) and full sub-points, move it through `Up Next → In Progress → Done` live as work progresses, and preserve all historical facts without deleting past entries.
+
+## 4. Mandatory Final Cross-Platform Smoothness & Issue-Resolution Gate (قاعدة اختبار السلاسة الشامل وحل المشاكل في نهاية كل مشروع أو تحديث)
+
+- **Mandatory Release-Closing Smoothness Gate**: Before closing any project batch, shipping any release, or calling any update finished, run a complete smoothness, responsiveness, and functional test across **every feature and every supported platform** (**Android Mobile + Home-Screen Widgets + Wear OS Watch + iOS + Web App PWA**) — including scroll FPS, touch responsiveness, animations/glow performance, system overlay/gesture smoothness (notification shade & screenshots), audio/backup flows, and CI builds — and resolve every detected bug or jank before marking the release ready.
+- **إلزامية فحص السلاسة وحل كل المشاكل في نهاية أي مشروع أو تحديث**: لا يُعتمد إغلاق أي تحديث أو مرحلة إلا بعد إجراء اختبار سلاسة وأداء وتجربة حية لكل ميزة على كل منصة (أندرويد، الويدجتس، ساعة Wear OS، الأيفون iOS، والويب PWA) والتأكد من خلوّها التام من اللاج أو الأخطاء وإصلاح أي مشكلة تُكتشف فوراً.
