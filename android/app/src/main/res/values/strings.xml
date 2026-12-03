@@ -26,4 +26,6 @@
     <string name="widget_ayah_description">A calm verse every day from the Uthmani Mushaf; tap to open it.</string>
     <string name="widget_night_label">Night Times</string>
     <string name="widget_night_description">Imsak, sunrise, Duha, midnight and the last third of the night.</string>
+    <string name="widget_qibla_label">Qibla &amp; Adhan</string>
+    <string name="widget_qibla_description">The Qibla direction for your city and the muezzin of the next prayer.</string>
 </resources>

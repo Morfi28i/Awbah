@@ -8,13 +8,13 @@
 تطبيق يومي هادئ على **أندرويد (Mobile)**، **ساعات Wear OS**، و**الأيفون (iOS)**. مجاني بالكامل، من غير إعلانات، ومن غير أي تتبّع.
 
 <p align="right">
-  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.2.2.0-819595?style=for-the-badge" alt="Version 1.2.2.0"></a>
+  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.2.3.0-819595?style=for-the-badge" alt="Version 1.2.3.0"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Android-APK-363946?style=for-the-badge&logo=android&logoColor=F2F5F5" alt="Android APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Wear_OS-APK-363946?style=for-the-badge&logo=wearos&logoColor=F2F5F5" alt="Wear OS APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/iOS-IPA-000000?style=for-the-badge&logo=apple&logoColor=F2F5F5" alt="iOS IPA"></a>
 </p>
 
-> **قناتا التحديث:** `v1.2.1.1` تحديث أخير لهوية Android القديمة `app.sakina.app` لمن لديهم `v1.2.0` أو أقدم. الإصدار الأساسي الحالي `v1.2.2.0` هو `app.awbah.app`؛ ويستقبل تحديثات لاحقة من Universal APK المطابق لهويته فقط.
+> **قناتا التحديث:** `v1.2.1.1` تحديث أخير لهوية Android القديمة `app.sakina.app` لمن لديهم `v1.2.0` أو أقدم. الإصدار الأساسي الحالي `v1.2.3.0` هو `app.awbah.app`؛ ويستقبل تحديثات لاحقة من Universal APK المطابق لهويته فقط.
 
 ---
 
@@ -99,7 +99,7 @@
 ## التثبيت على جميع المنصات
 
 ### ١. موبايل أندرويد (Android Mobile APK)
-لترقية التثبيتات القديمة (`app.sakina.app`) استخدم [Universal APK النهائي v1.2.1.1](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.1.1)، المتوافق مع `v1.2.0` وما قبله بنفس التوقيع. التثبيتات الجديدة تستخدم [Universal APK لـ v1.2.2.0](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.2.0) بمعرّف `app.awbah.app`. بعد موافقة المستخدم داخل التطبيق، يُنزّل Universal APK المطابق لهوية التطبيق ثم يفتح مثبت Android دون فتح المتصفح أو صفحة GitHub.
+لترقية التثبيتات القديمة (`app.sakina.app`) استخدم [Universal APK النهائي v1.2.1.1](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.1.1)، المتوافق مع `v1.2.0` وما قبله بنفس التوقيع. التثبيتات الجديدة تستخدم [Universal APK لـ v1.2.3.0](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.3.0) بمعرّف `app.awbah.app`. بعد موافقة المستخدم داخل التطبيق، يُنزّل Universal APK المطابق لهوية التطبيق ثم يفتح مثبت Android دون فتح المتصفح أو صفحة GitHub.
 
 ### ٢. الساعة الذكية (Wear OS 3+ Watch APK)
 ثبّت تطبيق **أوبة** على موبايلك أولاً، ثم فعّل **تصحيح ADB اللاسلكي** من خيارات المطوّر في الساعة ونفّذ:
@@ -115,7 +115,7 @@ adb install AWBAH-v1.2.1.1-legacy-watch-wearos.apk
 <div dir="rtl">
 
 ### ٣. الأيفون والأيباد (iOS / iPhone IPA)
-نزّل ملف **`AWBAH-v1.2.2.0-ios-unsigned.ipa`** من [الإصدار الأساسي](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.2.0) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء على جهازك.
+نزّل ملف **`AWBAH-v1.2.3.0-ios-unsigned.ipa`** من [الإصدار الأساسي](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.3.0) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء على جهازك.
 
 ### الإصدارات السابقة
 تبقى الإصدارات الأقدم محفوظة في [قسم الإصدارات السابقة على GitHub](https://github.com/Morfi28i/Awbah/releases).
@@ -174,7 +174,7 @@ adb install AWBAH-v1.2.1.1-legacy-watch-wearos.apk
 ```bash
 # 1. Android Phone Release APKs (Canonical AWBAH & Final Legacy Track)
 flutter pub get
-flutter build apk --release --flavor awbah --build-name=1.2.2.0 --build-number=20 --dart-define=AWBAH_LEGACY_TRACK=false --dart-define=AWBAH_APP_VERSION=1.2.2.0
+flutter build apk --release --flavor awbah --build-name=1.2.3.0 --build-number=21 --dart-define=AWBAH_LEGACY_TRACK=false --dart-define=AWBAH_APP_VERSION=1.2.3.0
 flutter build apk --release --flavor legacy --build-number=19 --dart-define=AWBAH_LEGACY_TRACK=true --dart-define=AWBAH_APP_VERSION=1.2.1.1
 
 # 2. Wear OS Watch Release APK

@@ -34,6 +34,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -176,6 +177,9 @@ object SakinaWidgets {
         val ayahSurah: String = "",
         val ayahS: Int = 1,
         val ayahA: Int = 1,
+        val lat: Double = 30.0444,
+        val lng: Double = 31.2357,
+        val muezzin: String = "",
     ) {
         fun next(now: Long): PrayerEntry? = upcoming.firstOrNull { it.millis > now }
 
@@ -357,6 +361,9 @@ object SakinaWidgets {
             ayahSurah = obj.optJSONObject("ayah")?.optString("sn", "") ?: "",
             ayahS = obj.optJSONObject("ayah")?.optInt("s", 1) ?: 1,
             ayahA = obj.optJSONObject("ayah")?.optInt("a", 1) ?: 1,
+            lat = obj.optDouble("lat", 30.0444),
+            lng = obj.optDouble("lng", 31.2357),
+            muezzin = obj.optString("muezzin", ""),
             dhikrList = dhikrList,
         )
     }
@@ -475,6 +482,7 @@ object SakinaWidgets {
         upd(PrayedWidget::class.java, PrayedWidget::render)
         upd(AyahWidget::class.java, AyahWidget::render)
         upd(NightTimesWidget::class.java, NightTimesWidget::render)
+        upd(QiblaWidget::class.java, QiblaWidget::render)
         scheduleDhikrTick(ctx)
     }
 
@@ -1858,6 +1866,56 @@ class NightTimesWidget : AppWidgetProvider() {
                         c.drawText(cell.first, cx, top + 58f * sy, SakinaWidgets.tp(20f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
                         c.drawText(SakinaWidgets.arDigits(cell.second), cx, top + 128f * sy, SakinaWidgets.tp(30f * s, SakinaWidgets.COL_PEARL, Paint.Align.CENTER, true))
                     }
+                }
+                v.setOnClickPendingIntent(R.id.w_root, open)
+                manager.updateAppWidget(id, v)
+            }
+        }
+    }
+}
+
+
+/** 13. القبلة والمؤذن: the Qibla bearing for the chosen city + the next prayer's muezzin. */
+class QiblaWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) =
+        render(context, appWidgetManager, intArrayOf(appWidgetId))
+
+    companion object {
+        /** Great-circle initial bearing from (lat, lng) to the Kaaba, degrees from true north. */
+        fun bearing(lat: Double, lng: Double): Double {
+            val k1 = Math.toRadians(21.4225); val k2 = Math.toRadians(39.8262)
+            val p1 = Math.toRadians(lat); val l1 = Math.toRadians(lng)
+            val y = sin(k2 - l1) * cos(k1)
+            val x = cos(p1) * sin(k1) - sin(p1) * cos(k1) * cos(k2 - l1)
+            return (Math.toDegrees(kotlin.math.atan2(y, x)) + 360.0) % 360.0
+        }
+
+        fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
+            val snap = SakinaWidgets.load(ctx)
+            val deg = bearing(snap.lat, snap.lng)
+            val next = snap.next(System.currentTimeMillis())
+            val open = SakinaWidgets.openIntent(ctx, reqCode = 63)
+            for (id in ids) {
+                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 400, 400)
+                val sx = w / 400f; val sy = h / 400f; val s = min(sx, sy)
+                val wf = w.toFloat(); val hf = h.toFloat()
+                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    SakinaWidgets.drawLivingCard(c, wf, hf, 44f * s, phase, wf * 0.5f, hf * 0.42f)
+                    val cx = wf / 2f; val cy = 168f * sy; val r = 96f * s
+                    c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f * s; color = 0x66AEC0C0 })
+                    c.drawText("ش", cx, cy - r - 10f * s, SakinaWidgets.tp(18f * s, SakinaWidgets.COL_TEXT3, Paint.Align.CENTER, true))
+                    val a = Math.toRadians(deg)
+                    val tx = cx + (sin(a) * (r - 14f * s)).toFloat()
+                    val ty = cy - (cos(a) * (r - 14f * s)).toFloat()
+                    c.drawLine(cx, cy, tx, ty, Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 5f * s; strokeCap = Paint.Cap.ROUND; color = SakinaWidgets.COL_PEARL })
+                    SakinaWidgets.drawBreathingHalo(c, tx, ty, 26f * s, phase, 0.9f)
+                    c.drawRect(tx - 9f * s, ty - 9f * s, tx + 9f * s, ty + 9f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0B0D12.toInt() })
+                    c.drawCircle(cx, cy, 6f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SakinaWidgets.COL_SAGE_SOFT })
+                    c.drawText("القبلة ${SakinaWidgets.arDigits(deg.roundToInt())}°", cx, 310f * sy, SakinaWidgets.tp(26f * s, SakinaWidgets.COL_PEARL, Paint.Align.CENTER, true))
+                    val mz = snap.muezzin.ifBlank { "الأذان" }
+                    val mp = SakinaWidgets.tp(18f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.CENTER)
+                    c.drawText(TextUtils.ellipsize("${next?.name ?: ""} · $mz", mp, wf - 40f * sx, TextUtils.TruncateAt.END).toString(), cx, 350f * sy, mp)
                 }
                 v.setOnClickPendingIntent(R.id.w_root, open)
                 manager.updateAppWidget(id, v)

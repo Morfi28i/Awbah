@@ -26,4 +26,6 @@
     <string name="widget_ayah_description">آية هادية كل يوم من المصحف العثماني؛ المسها تفتحها.</string>
     <string name="widget_night_label">أوقات الليل</string>
     <string name="widget_night_description">الإمساك والشروق والضحى ومنتصف الليل والثلث الأخير.</string>
+    <string name="widget_qibla_label">القبلة والمؤذن</string>
+    <string name="widget_qibla_description">اتجاه القبلة لمدينتك ومؤذن الصلاة الجاية.</string>
 </resources>

@@ -142,7 +142,13 @@ class Notify {
     await plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@drawable/ic_stat_awbah'),
-        iOS: DarwinInitializationSettings(),
+        // Don't ask on iOS before the UI exists (it blanked the first launch);
+        // onboarding asks at the right moment via [requestNotifications].
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestSoundPermission: false,
+          requestBadgePermission: false,
+        ),
       ),
       onDidReceiveNotificationResponse: (r) {
         final a = r.actionId;
@@ -165,8 +171,11 @@ class Notify {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
-  static Future<bool> requestNotifications() async =>
-      await _android?.requestNotificationsPermission() ?? false;
+  static Future<bool> requestNotifications() async {
+    final ios = plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+    if (ios != null) return await ios.requestPermissions(alert: true, sound: true, badge: true) ?? false;
+    return await _android?.requestNotificationsPermission() ?? false;
+  }
   static Future<bool> requestExactAlarms() async =>
       await _android?.requestExactAlarmsPermission() ?? false;
   static Future<bool> requestFullScreen() async =>
@@ -550,6 +559,10 @@ class Notify {
       // the Moon's real phase, drawn by the Hijri widget
       'moonK': MoonPhase.at(now).illumination,
       'ayah': ?ayahOfDay,
+      // Qibla widget: the city and the muezzin of the next prayer
+      'lat': s.lat,
+      'lng': s.lng,
+      'muezzin': upcomingList.isEmpty ? '' : voiceTitle(s.voiceFor(upcomingList.first.$1)),
       'moonWax': MoonPhase.at(now).waxing,
     };
     await NativeFiles.updateWidget(jsonEncode(payload));

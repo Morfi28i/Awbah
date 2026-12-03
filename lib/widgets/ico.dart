@@ -93,10 +93,16 @@ class Ico extends StatelessWidget {
         '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
     final d = paths[name] ?? paths['circle']!;
     final f = fill == 'none' ? 'none' : hex;
-    return SvgPicture.string(
+    final icon = SvgPicture.string(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="$f" stroke="$hex" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="$d"/></svg>',
       width: size,
       height: size,
     );
+    // the chevrons are drawn for RTL (back = →); mirror them in English (LTR)
+    final directional = name == 'back' || name == 'fwd';
+    if (directional && Directionality.maybeOf(context) == TextDirection.ltr) {
+      return Transform.flip(flipX: true, child: icon);
+    }
+    return icon;
   }
 }
