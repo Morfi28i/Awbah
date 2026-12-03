@@ -53,6 +53,11 @@
     2. عند الاستعادة في `LocalBackup._applyPrefs` / [`AdhanVoicesScreen`](lib/screens/adhan_voices.dart#L873): فك وكتابة ملفات الصوت المستعادة داخل مجلد `audio/` للتطبيق الحالي وتحديث مساراتها لتشير إلى مسار التطبيق الفعلي الحالي، وإذا كان الصوت من كتالوج أونلاين غير موجود محلياً يتم تنزيله تلقائياً أو تفعيله عبر [`download`](lib/services/audio.dart#L1261) / [`NativeFiles.soundUri`](lib/services/audio.dart#L1304) مع إعادة [`Notify.rescheduleAll()`](lib/services/notify.dart#L293).
     3. اختبار نهاية لنهاية: اختيار صوت أذان محفوظ/مخصص ← تصدير JSON ← حذف/تثبيت نظيف ← استعادة JSON ← تشغيل ومعاينة الصوت فوراً والتأكد من عمله في المعاينة والمنبّه + تحديث اختبارات `adhan_voices_test.dart` / اختبار النسخ الاحتياطي.
 
+- [ ] **P0 — فحص وتجربة `amirmhmdart/Sakina` + إعادة تصميم كل ما يتشابه معه لهوية أوبة البريميوم البسيطة + توحيد تناسق الثيم في كامل التطبيق:**
+  1. **تجربة وفحص [`https://github.com/amirmhmdart/Sakina`](https://github.com/amirmhmdart/Sakina) فعلياً:** استنساخ المستودع وبناؤه وتشغيله على المحاكي/الجهاز، وأخذ لقطات وجرد كل شاشة ومكوّن فيه مقارنةً بتطبيقنا أَوْبَة شاشة بشاشة (`Splash`, `Today`, `Quran`, `Mushaf`, `Adhkar`, `Tasbih`, `Qibla`, `Khatma`, `Profile`, `More`, `Widgets`).
+  2. **إعادة تصميم جذرية ومتميزة:** تغيير أي تصميم، توزيع بطاقات، تنقل، شريط سفلي، أو شكل واجهة يتشابه مع `amirmhmdart/Sakina` وتحويله إلى تجربة أصلية خاصة بـ **أَوْبَة (`AWBAH`)** تجمع بين **الفخامة الاحترافية (`Premium & Professional`)** و**البساطة الشاملة (`Simplicity-First`)** بدون تعقيد أو ازدحام بصري في أي شاشة.
+  3. **تناسق كامل للثيمات والألوان في كل أجزاء التطبيق (`Theme Consistency Across Everything`):** توحيد لوحة الألوان، التباين، الأقطار، الخطوط (`ThmanyahSans` + خطوط المصحف)، الأزرار، الحوارات، الكروت، والويدجتس بحيث تظل متناغمة 100% في كل شاشة وفي كل ثيم مخصّص.
+
 - [ ] **P0 — مطابقة الويدجتس الحية على الجهاز + تعميق الأسود + ويدجت اليوم `4×3` مبسّط بسطر ذكر يتغير كل ١٠ دقائق + تفاعلية وأنيميشن لكل الويدجتس + تعزيز الأبيض بالداكن والأسود بالفاتح في `Liquid Glass` (طلب المستخدم 2026-12-02 — يُنفّذ أولاً عند بدء العمل القادم):**
   1. **التحقق الحي ومطابقة الويدجتس الـ ١٠ الفعلية على الجهاز مقابل التصاميم المولّدة (`docs/widgets.jpg` و`widget_preview_*.png`):**
      - فحص كل ويدجت فعلياً على الشاشة الرئيسية والـ Widget Picker باستخدام `adb shell dumpsys appwidget` + `uiautomator` + لقطات `screencap` مقارنة بـ [`docs/widgets.jpg`](docs/widgets.jpg) و`android/app/src/main/res/drawable-nodpi/widget_preview_*.png` للتأكد من تطابق الألوان والتخطيط والخط حرفياً.
@@ -70,8 +75,8 @@
      - **في الثيم الداكن (`Dark Mode`, `_dark == true`):** زيادة حضور اللون **الأبيض النقي (`#FFFFFF` / `#F2F5F5`)** في لمعان الزجاج `SK.glassTint`، حدود `SK.glassBorder` / `SK.subtleBorder`، `SK.sheetTop`، `SK.dockBg`، وفي `LiquidRimPainter` ([`lib/theme.dart#L210-L344`](lib/theme.dart#L210-L344)) لرفع إشراقة الزجاج السائل ووضوح الحدود فوق الخلفية السوداء `#000000`.
      - **في الثيم الفاتح (`Light Mode`, `_dark == false`):** زيادة حضور ووضوح اللون **الأسود (`#000000` / `#101218`)** في نصوص وعتامة حدود وإطارات الزجاج السائل (`SK.pearl`, `SK.text2`, `SK.text3`, `SK.glassBorder`, `SK.subtleBorder` في [`lib/theme.dart#L11-L70`](lib/theme.dart#L11-L70) وفروع `!dark` داخل `LiquidRimPainter` و`Glass` و`LilacGlass` و`Sheet` و`LiquidGlassPill` و`LiquidGlassSegment`) لإعطاء عمق وتباين حاد ومقروئية عالية في النهار، ثم إعادة التحقق البصري للوضعين الداكن والفاتح وإعادة توليد لقطات `test/shots/` و`docs/` واختبارات `flutter analyze` و`flutter test`.
 
-- [ ] **P1 — تخصيص شامل وكامل لواجهة المستخدم (`Full UI Customization Hub`):**
-  - بناء شاشة **«تخصيص الواجهة والمظهر»** يمكن الوصول إليها من تبويب [`MoreTab`](lib/screens/more.dart#L21-L240) والإعدادات ([`settings_screen.dart`](lib/screens/settings_screen.dart)) مع معاينة حية أعلى الشاشة تتحدث لحظياً وزر لاستعادة الإعدادات الافتراضية، وحفظ كل التفضيلات داخل [`Settings`](lib/data/settings.dart#L148-L440) لتُنسخ وتُستعاد تلقائياً في [`LocalBackup`](lib/services/local_backup.dart#L19-L27):
+- [ ] **P1 — تخصيص شامل وكامل لواجهة المستخدم (`Full UI Customization Hub`) + زر مباشر بالرئيسية والإعدادات:**
+  - بناء شاشة **«تخصيص الواجهة والمظهر»** متاحة من **زر مباشر في رأس الواجهة الرئيسية** ([`TodayTab header` في `lib/screens/today.dart#L108-L160`](lib/screens/today.dart#L108-L160)) **ومن داخل الإعدادات** ([`MoreTab`](lib/screens/more.dart#L21-L240) و[`settings_screen.dart`](lib/screens/settings_screen.dart)) مع معاينة حية تتحدث لحظياً، زر استعادة الافتراضي، التزام الصارم بالبساطة وتناسق الثيمات في كل التطبيق، وحفظ التفضيلات داخل [`Settings`](lib/data/settings.dart#L148-L440) لتُنسخ تلقائياً في [`LocalBackup`](lib/services/local_backup.dart#L19-L27) والمزامنة الاختيارية:
     1. **ألوان وهوية التطبيق (`accentPreset` & Theme Mode):** الإبقاء على `OLED Obsidian` و`Sage-Teal (#819595)` افتراضياً مع إتاحة ثيمات إضافية متناسقة (`Emerald Gold`، `Deep Sky`، `Desert Sand`، `Pure Monochrome`) في [`lib/theme.dart`](lib/theme.dart#L11-L150).
     2. **تخصيص الخلفية السماوية (`skyStyle`) والزجاج السائل (`glassLevel`):** اختيار خلفية السماء الحية [`LivingBackground`](lib/widgets/living_bg.dart#L16-L100) أو أسود `OLED` صافي أو تدرج هادئ، والتحكم بدرجة ضبابية وشفافية وحدّة الـ `Liquid Glass` (`زجاج كامل / متوازن / تباين عالٍ موفر للطاقة`) بما يتوافق مع تحسينات الأداء `P0`.
     3. **تخصيص الخطوط والمقاسات والأرقام (`uiScale`, `digitsStyle`, `quranFont`, `dhikrSize`):** ضبط حجم خط الواجهة العام، التبديل بين الأرقام العربية (`١٢٣`) والإنجليزية (`123`) في كل التطبيق، واختيار خطوط الواجهة والأذكار والقرآن.
@@ -80,6 +85,18 @@
        - تخصيص شريط التنقل السفلي العائم [`HomeShell`](lib/screens/home.dart#L18-L243) (نمط الكبسولة، إظهار النصوص أو الأيقونات فقط، وشاشة البداية الافتراضية عند فتح التطبيق).
        - خيارات تقليل الحركة والاهتزازات (`reduceMotion` / `hapticsEnabled`) من مكان واحد.
     5. **التحقق:** تحديث [`SK.sync`](lib/theme.dart#L16) / المراقبين في [`lib/main.dart`](lib/main.dart) دون إعادة بناء ثقيلة، وإضافة اختبارات لحفظ واستعادة إعدادات التخصيص مع اجتياز `flutter analyze` و`flutter test`.
+
+- [ ] **P1 — تغيّر شكل الشمس والقمر في الواجهة حسب وقت اليوم الحقيقي وليس الثيم ([`lib/widgets/living_bg.dart`](lib/widgets/living_bg.dart#L105-L260)):**
+  - **المشكلة المرصودة في الكود:** السطر [`living_bg.dart#L113-L117`](lib/widgets/living_bg.dart#L113-L117) يجبر السماء على `isNight: dark` و`stars: dark ? timed.stars : 0`، فيظهر القمر والنجوم طوال النهار في الثيم الداكن وتظهر الشمس طوال الليل في الثيم الفاتح!
+  - **المطلوب:** فصل دورة الشمس والقمر تماماً عن Dark/Light Theme وربطهما **بأوقات اليوم ومواقيت الصلاة الحقيقية** (الشمس تشرق وتصعد للظهر وتغرب نحو العصر/المغرب، والهلال/القمر والنجوم ليلاً من المغرب حتى الفجر مع محاكاة طور القمر الهجري وتناسق ألوان السماء مع نص الثيمين الداكن والفاتح).
+
+- [ ] **P1 — ربط حقيقي واختياري لحساب Google لمزامنة وحفظ الداتا (`Optional Google Sign-In & Drive Backup`):**
+  - إضافة مزامنة سحابية حقيقية عبر **حساب Google** (تسجيل دخول Google حقيقي + حفظ واستعادة البيانات المشفرة/الخاصة عبر Google Drive `appDataFolder` أو Firebase/Drive API) **كخيار طوعي بالكامل (اختياري 100% وليس إجبارياً)**:
+    1. يبقى التطبيق يعمل بالكامل أوفلاين وبدون حساب عبر [`LocalBackup`](lib/services/local_backup.dart#L15-L256)، ويُضاف زر اختياري «ربط حساب Google للمزامنة» في [شاشة الملف الشخصي](lib/screens/profile.dart#L173) وخطوة ترحيب قابلة للتخطي في [`onboarding.dart`](lib/screens/onboarding.dart#L598).
+    2. مزامنة نفس بيانات التفضيلات والتلاوة والختمة وأصوات الأذان المحفوظة وربط OAuth SHA-1 الرسمي لحزمة [`app.awbah.app`](android/app/build.gradle.kts#L42-L59) (مع اختبار فعلي لتسجيل الدخول والرفع والاستعادة وفصل الحساب).
+
+- [ ] **P1 — إضافة القارئين «أحمد ديبان» و«حسام الأجاوي» في مكتبة القرّاء ([`lib/services/audio.dart#L481`](lib/services/audio.dart#L481)):**
+  - إضافة القارئ **أحمد ديبان** والقارئ **حسام الأجاوي** إلى مصفوفة `reciters` بنفس بنية `Reciter(...)`، والتحقق عملياً عبر الشبكة من صحة روابط MP3 (`HTTP 200/206`) وحصر السور المتاحة لكل منهما إذا لم يكن المصحف كاملاً، وتحديث العداد التوثيقي (`53 ← 55` قارئاً) واختبارات القراء.
 
 - [ ] **P1 — إضافة ويدجتس جديدة + دعم تعدد الثيمات لكل ويدجت (`Multi-Widget Expansion & Per-Widget Themes`):**
   1. **إضافة ويدجتس جديدة فوق الـ ١٠ ويدجتس الحالية (مع الالتزام بـ `100% Fit` وخط ثمانية والتفاعلية والأنيميشن):**
