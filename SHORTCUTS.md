@@ -29,7 +29,7 @@
 | شاشة الإنترو السينمائية (~2.4 ثانية) | [lib/screens/splash.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/screens/splash.dart#L18-L383) | `SplashScreen` (`L18`), `_SplashScreenState` (`L25`), `_go` (`L92`), `build` (`L128`) | لتعديل مدة السبلاتش، التخطي بالضغط، أو الانتقال لـ `OnboardingFlow` / `HomeShell`. |
 | اختيار ذكر الافتتاح المتجدد بدون تكرار | [lib/screens/splash.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/screens/splash.dart#L39-L83) | `_translations` (`L39`), `_chooseIntroDhikr` (`L50`), `_sourceInEnglish` (`L74`) | لإضافة أذكار جديدة أو ترجمات إنجليزية؛ تحفظ `intro.lastDhikrIndex` لمنع التكرار في الفتح التالي. |
 | التهيئة عند فتح التطبيق وتشغيل البسملة | [lib/main.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/main.dart#L25-L66) | `main` (`L25`), `NativeFiles.chime()` (`L58`), `_Life` (`L68`) | لضبط تسلسل التشغيل الأولي، ربط `Notify` و`Wear`، وإعادة جدولة المنبهات عند الرجوع للتطبيق. |
-| مسار الإعداد الأولي (Onboarding) | [lib/screens/onboarding.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/screens/onboarding.dart#L21-L595) | `OnboardingFlow` (`L21`), `_OnboardingFlowState` (`L27`), `_content` (`L200`) | لتعديل خطوات الترحيب، الصلاحيات، واختيار المدينة في أول تشغيل. |
+| مسار الإعداد الأولي والجولة التعريفية بالمميزات | [lib/screens/onboarding.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/screens/onboarding.dart#L21-L595) | `OnboardingFlow` (`L21`), `_go` ([splash.dart#L92](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/screens/splash.dart#L92)), `_content` (`L200`) | لتعديل صفحات التوتوريال الكاملة للجديد (وللجميع في الإصدار القادم) وصفحات «ما الجديد» للمحدّث. |
 
 ---
 
