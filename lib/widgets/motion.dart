@@ -91,10 +91,37 @@ class LiquidShimmer extends StatefulWidget {
 }
 
 class _LiquidShimmerState extends State<LiquidShimmer> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: widget.duration)..repeat();
+  // Only the visible part of the sweep is animated; between sweeps the ticker
+  // is fully stopped so no frames are produced. (A forever-repeating vsync
+  // controller here kept the dock's Liquid Glass blurs re-rendering at 120 Hz.)
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: (widget.duration.inMilliseconds * 0.42).round()),
+  )..addStatusListener(_onStatus);
+  Timer? _rest;
+
+  @override
+  void initState() {
+    super.initState();
+    _rest = Timer(const Duration(milliseconds: 600), _sweep);
+  }
+
+  void _sweep() {
+    if (!mounted) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _c.forward(from: 0);
+  }
+
+  void _onStatus(AnimationStatus s) {
+    if (s == AnimationStatus.completed) {
+      _rest?.cancel();
+      _rest = Timer(widget.duration, _sweep);
+    }
+  }
 
   @override
   void dispose() {
+    _rest?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -113,7 +140,7 @@ class _LiquidShimmerState extends State<LiquidShimmer> with SingleTickerProvider
                 animation: _c,
                 builder: (_, _) {
                   // Glides smoothly across the card once per cycle, resting quietly between sweeps
-                  final sweep = -1.6 + _c.value * 4.2;
+                  final sweep = -1.6 + Curves.easeInOutSine.transform(_c.value) * 3.2;
                   return DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

@@ -14,6 +14,7 @@ import '../screens/about.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
 import 'notify.dart';
+import 'release_notes.dart';
 
 /// Information about a newer release published on GitHub (Morfi28i/Awbah), including direct binary links.
 class UpdateInfo {
@@ -470,7 +471,10 @@ Future<void> showUpdateSheet(
             downloadedApk = file;
             downloading = false;
             downloadProgress = 1;
-            downloadStatus = 'اكتمل التنزيل. جاري فتح مثبت أندرويد.';
+            downloadStatus = L10n.tr(
+              'اكتمل التنزيل. جاري فتح مثبت أندرويد.',
+              'Download complete. Opening the Android installer.',
+            );
           });
           final started = await UpdateChecker.installDownloadedAndroidUpdate(
             file,
@@ -542,7 +546,7 @@ Future<void> showUpdateSheet(
                   ),
                 ],
               ),
-              if (u.notes.isNotEmpty) ...[
+              if (userNotes(u.notes, ar: !L10n.isEn).isNotEmpty) ...[
                 const SizedBox(height: 14),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 220),
@@ -551,7 +555,7 @@ Future<void> showUpdateSheet(
                     padding: const EdgeInsets.all(14),
                     child: SingleChildScrollView(
                       child: Text(
-                        u.notes,
+                        userNotes(u.notes, ar: !L10n.isEn),
                         style: SK.t(13, c: SK.text2, h: 1.6),
                       ),
                     ),

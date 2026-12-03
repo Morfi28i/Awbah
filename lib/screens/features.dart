@@ -475,7 +475,7 @@ class KhatmaCard extends StatelessWidget {
                 width: 78,
                 height: 78,
                 child: Stack(alignment: Alignment.center, children: [
-                  SizedBox.expand(child: CircularProgressIndicator(value: prog, strokeWidth: 5, color: SK.candle, backgroundColor: SK.track, strokeCap: StrokeCap.round)),
+                  GlowRing(value: prog),
                   Column(mainAxisSize: MainAxisSize.min, children: [
                     Text('${arabicDigits((prog * 100).round())}٪', style: SK.t(17, w: FontWeight.w500)),
                     Text('صفحة ${arabicDigits(page)}', style: SK.t(10, c: SK.text3)),

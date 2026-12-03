@@ -1,3 +1,4 @@
+import '../data/astro.dart';
 import 'package:hijri/hijri_calendar.dart';
 
 import '../data/adhkar.dart';
@@ -5,7 +6,7 @@ import '../data/prayer.dart';
 import '../data/settings.dart';
 
 /// What kind of reminder. The order is the priority when a day has more than the cap.
-enum PingKind { occasion, morning, evening, kahf, wird, fridayHour, whiteDays }
+enum PingKind { eclipse, occasion, morning, evening, kahf, wird, fridayHour, whiteDays }
 
 /// One calm, non-adhan reminder the planner decided to send.
 class Ping {
@@ -44,6 +45,42 @@ class Planner {
     for (var d = 0; d < days; d++) {
       final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
       out.addAll(_day(day, now, s, d == 0 ? wird : (wird == null ? null : WirdState(active: wird.active, leftToday: wird.target, target: wird.target))));
+    }
+    if (s.eclipseReminder) out.addAll(eclipsePings(now, s));
+    out.sort((a, b) => a.when.compareTo(b.when));
+    return out;
+  }
+
+  /// Solar / lunar eclipses visible from the user's city: one reminder 24 hours
+  /// before (moved to the previous day's Dhuhr if that falls in quiet hours) and
+  /// one as it begins — the eclipse prayer is sunnah at the event itself, so this
+  /// opt-in reminder may ring outside the usual quiet hours.
+  static List<Ping> eclipsePings(DateTime now, Settings s) {
+    final out = <Ping>[];
+    List<LocalEclipse> list;
+    try {
+      list = upcomingEclipses(now, s.lat, s.lng, limit: 2);
+    } catch (_) {
+      return out;
+    }
+    for (final l in list) {
+      final start = l.start.toLocal();
+      final peak = l.peak.toLocal();
+      final hhmm = '${arabicNum(peak.hour % 12 == 0 ? 12 : peak.hour % 12)}:${arabicNum(peak.minute).padLeft(2, '٠')} ${peak.hour < 12 ? 'ص' : 'م'}';
+      final e = l.eclipse;
+      var before = start.subtract(const Duration(hours: 24));
+      try {
+        final t = PrayerEngine.forDate(before, s).times;
+        final quietStart = DateTime(before.year, before.month, before.day).add(Duration(minutes: s.quietFrom));
+        if (before.isBefore(t[Prayer.fajr]!) || !before.isBefore(quietStart)) before = t[Prayer.dhuhr]!;
+      } catch (_) {}
+      final big = '${e.nameAr} بكرة، ذروته حوالي $hhmm.\nيُسنّ عند رؤيته ${e.prayerAr} والذكر والدعاء والصدقة: «فإذا رأيتم ذلك فادعوا الله وكبّروا وصلّوا وتصدّقوا» متفق عليه';
+      if (before.isAfter(now)) {
+        out.add(Ping(PingKind.eclipse, before, '${e.nameAr} بكرة', 'ظاهر في مدينتك · الذروة $hhmm', big: big, payload: 'eclipse'));
+      }
+      if (start.isAfter(now)) {
+        out.add(Ping(PingKind.eclipse, start, 'بدأ ${e.nameAr}', '${e.prayerAr} · الذروة $hhmm', big: big, payload: 'eclipse'));
+      }
     }
     return out;
   }

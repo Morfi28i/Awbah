@@ -10,6 +10,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../data/astro.dart';
+import '../data/l10n.dart';
 import '../data/adhkar.dart';
 import '../data/prayer.dart';
 import '../data/quran.dart';
@@ -17,6 +19,7 @@ import '../data/settings.dart';
 import 'audio.dart';
 import 'planner.dart';
 import 'wear.dart';
+import 'release_notes.dart';
 
 /// Buttons pressed on a notification (phone or watch) while the app isn't running are handled in
 /// a background isolate. It can't touch the app's settings safely, so it drops a note in this inbox
@@ -469,6 +472,25 @@ class Notify {
       }
     } catch (_) {}
 
+    // Ayah of the day for the Ayah widget — references only; the text always
+    // comes from the bundled Uthmani Mushaf so it is exact.
+    Map<String, Object>? ayahOfDay;
+    try {
+      const refs = [
+        (13, 28), (2, 152), (94, 5), (94, 6), (93, 3), (93, 5), (20, 46), (40, 60),
+        (16, 128), (33, 41), (33, 42), (2, 153), (65, 3), (3, 139), (39, 53), (2, 186),
+      ];
+      final all = await Quran.load();
+      final day = DateTime(now.year, now.month, now.day).difference(DateTime(now.year)).inDays;
+      for (var k = 0; k < refs.length; k++) {
+        final (sn, an) = refs[(day + k) % refs.length];
+        final t = all[sn - 1].ayat[an - 1];
+        if (t.length > 160) continue;
+        ayahOfDay = {'t': t, 'sn': all[sn - 1].name, 's': sn, 'a': an};
+        break;
+      }
+    } catch (_) {}
+
     // Pick time-appropriate adhkar list for the Dhikr widget
     final hr = now.hour;
     final ch = hr >= 4 && hr < 12
@@ -525,6 +547,10 @@ class Notify {
       'wirdSub': wirdSub,
       'wirdRoute': wirdRoute,
       'dhikrList': dhikrList,
+      // the Moon's real phase, drawn by the Hijri widget
+      'moonK': MoonPhase.at(now).illumination,
+      'ayah': ?ayahOfDay,
+      'moonWax': MoonPhase.at(now).waxing,
     };
     await NativeFiles.updateWidget(jsonEncode(payload));
   }
@@ -717,10 +743,10 @@ class Notify {
   /// Dispatches a system notification whenever a new official Awbah release drops on GitHub.
   static Future<void> notifyUpdate(String version, String notes) async {
     try {
-      final cleanNotes = notes.replaceAll(RegExp(r'[#*`>\-]'), '').trim();
+      final cleanNotes = userNotes(notes, ar: !L10n.isEn);
       final summary = cleanNotes.isEmpty
-          ? 'اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة'
-          : cleanNotes.split('\n').first.trim();
+          ? L10n.tr('اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة', 'Tap to get the latest AWBAH and see what’s new')
+          : cleanNotes.split('\n').first.replaceFirst('• ', '').trim();
       const android = AndroidNotificationDetails(
         'awbah_updates',
         'تحديثات أوبة',
@@ -731,7 +757,7 @@ class Notify {
       );
       await plugin.show(
         id: 940,
-        title: 'نزل تحديث جديد لأوبة · v$version',
+        title: L10n.tr('نزل تحديث جديد لأوبة · v$version', 'A new AWBAH update · v$version'),
         body: summary,
         notificationDetails: const NotificationDetails(
           android: android,

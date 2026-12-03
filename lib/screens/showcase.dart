@@ -1,0 +1,196 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/l10n.dart';
+import '../data/settings.dart';
+import '../services/updates.dart';
+import '../theme.dart';
+import '../widgets/ico.dart';
+import '../widgets/living_bg.dart';
+import 'about.dart' show appVersion;
+
+/// The release from which every user — new or updating — sees the full tour once.
+const showcaseRelease = '1.2.3.0';
+
+/// One slide: an icon, a title, and the concrete reason AWBAH is different.
+typedef Slide = (String icon, String ar, String en, String arWhy, String enWhy);
+
+/// The full feature tour — each slide says plainly why AWBAH over other prayer apps.
+const fullTour = <Slide>[
+  ('mihrab', 'أوبة · هدوء بلا ضوضاء', 'AWBAH · calm, without the noise',
+      'من غير إعلانات ولا تتبّع ولا حساب إجباري. بياناتك على جهازك بس، وتقدر تاخد نسخة منها في أي وقت.',
+      'No ads, no tracking, no forced account. Your data stays on your phone, and you can back it up any time.'),
+  ('moon', 'سماء حقيقية فوقك', 'A real sky above you',
+      'الشمس والقمر بيتحركوا مع مواقيت مدينتك، والقمر بشكله الحقيقي كل ليلة، وتنبيه قبل الكسوف والخسوف بيوم لو ظاهرين عندك.',
+      'The sun and moon follow your city’s prayer times, the moon shows its true phase every night, and you get a heads-up a day before a visible eclipse.'),
+  ('book', 'المصحف كما تعرفه', 'The Mushaf as you know it',
+      '٦٠٤ صفحة ثابتة زي المصحف الورقي، تكبير بإصبعين، شاشة كاملة للقراءة، و٥٥ قارئ تسمعهم آية بآية.',
+      '604 fixed pages like the printed Mushaf, two-finger zoom, a full-screen reader, and 55 reciters verse by verse.'),
+  ('sound', 'أذانك بصوتك المفضّل', 'Your adhan, your voice',
+      'لكل صلاة مؤذنها، من أكتر من ٢٣٠ تسجيل، أو صوت من موبايلك — وبيرجع معاك سليم لو نقلت لجهاز جديد.',
+      'A muezzin per prayer from 230+ recordings, or your own file — and it comes back intact when you move to a new phone.'),
+  ('grid', 'على الشاشة الرئيسية وفي إيدك', 'On your home screen and wrist',
+      'ويدجتس تفاعلية: علّم صلاتك، سبّح، وغيّر الذكر من غير ما تفتح التطبيق — وساعة Wear OS متزامنة.',
+      'Interactive widgets: tick a prayer, count tasbih and change the dhikr without opening the app — plus a synced Wear OS watch.'),
+  ('star', 'شكلها على ذوقك', 'Made to your taste',
+      'غيّر الألوان والسماء ودرجة الزجاج السائل وحجم الخط من مكان واحد، بسلاسة ومن غير تقل على الموبايل.',
+      'Change colors, sky, Liquid Glass and text size in one place — smooth, and light on your phone.'),
+];
+
+/// «What's new» cards per release, in AWBAH's own words.
+const whatsNew = <String, List<Slide>>{
+  '1.2.3.0': [
+    ('flame', 'أخف وأسلس بكتير', 'Much lighter and smoother',
+        'السماء والزجاج بقوا يشتغلوا بشغل أقل بكتير على كارت الشاشة، فالموبايل كله يفضل سلس وأوبة مفتوحة.',
+        'The sky and glass now ask far less of your phone’s graphics, so everything stays smooth while AWBAH is open.'),
+    ('moon', 'القمر الحقيقي والكسوف', 'The real moon and eclipses',
+        'القمر بيظهر بطوره الحقيقي، وتنبيه قبل الكسوف والخسوف بيوم مع صلاتهم.',
+        'The moon shows its true phase, with a reminder a day before an eclipse and its prayer.'),
+    ('grid', 'ويدجت اليوم الجديدة', 'The new Today widget',
+        'مقاس ٤×٣ أبسط، علّم صلاتك منها مباشرة، وذكر جديد كل ١٠ دقايق.',
+        'A simpler 4×3 size, tick prayers right from it, and a fresh dhikr every 10 minutes.'),
+    ('star', 'تخصيص الواجهة', 'Customize',
+        'زرار جديد في الرئيسية تغيّر بيه الألوان والسماء والزجاج وحجم الخط.',
+        'A new button on Today to change colors, sky, glass and text size.'),
+  ],
+};
+
+bool _atLeast(String v, String min) => v == min || UpdateChecker.isNewer(v, min);
+
+/// What to show on this launch (null = nothing): the full tour once from
+/// [showcaseRelease] for everyone, else «what's new» once per updated version.
+List<Slide>? showcaseFor(Settings s, {String version = appVersion}) {
+  if (_atLeast(version, showcaseRelease) && s.showcaseSeen.isEmpty) return fullTour;
+  if (!s.onboarded) return null; // brand-new users before 1.2.3.0 keep the old flow
+  if (s.lastSeenVersion.isNotEmpty && s.lastSeenVersion != version) return whatsNew[version];
+  return null;
+}
+
+/// Records that this launch's tour / what's-new has been seen.
+Future<void> markShowcaseSeen(Settings s, {String version = appVersion}) async {
+  if (_atLeast(version, showcaseRelease)) s.showcaseSeen = version;
+  s.lastSeenVersion = version;
+  await s.save();
+}
+
+class ShowcaseScreen extends StatefulWidget {
+  const ShowcaseScreen({super.key, required this.slides, required this.next, this.whatsNew = false});
+  final List<Slide> slides;
+  final Widget next;
+  final bool whatsNew;
+  @override
+  State<ShowcaseScreen> createState() => _ShowcaseScreenState();
+}
+
+class _ShowcaseScreenState extends State<ShowcaseScreen> {
+  final _pc = PageController();
+  int page = 0;
+
+  @override
+  void dispose() {
+    _pc.dispose();
+    super.dispose();
+  }
+
+  Future<void> _done() async {
+    HapticFeedback.mediumImpact();
+    await markShowcaseSeen(Settings.I);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 420),
+        pageBuilder: (_, _, _) => widget.next,
+        transitionsBuilder: (_, a, _, c) => FadeTransition(opacity: a, child: c),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final last = page == widget.slides.length - 1;
+    return Scaffold(
+      backgroundColor: SK.bg,
+      body: Stack(children: [
+        Positioned.fill(child: LivingBackground(image: 'assets/bg/isha.jpg', orbAt: top + 120)),
+        Positioned(
+          top: top + 14,
+          left: 20,
+          right: 20,
+          child: Row(children: [
+            Text(widget.whatsNew ? L10n.tr('الجديد في أوبة', 'What’s new') : 'AWBAH',
+                style: SK.t(15, w: FontWeight.w600, c: SK.lilacSoft, ls: widget.whatsNew ? 0 : 3)),
+            const Spacer(),
+            if (!last)
+              TextButton(onPressed: _done, child: Text(L10n.tr('تخطي', 'Skip'), style: SK.t(14, c: SK.text3))),
+          ]),
+        ),
+        Positioned.fill(
+          top: top + 240,
+          bottom: 130 + bottom,
+          child: PageView.builder(
+            controller: _pc,
+            itemCount: widget.slides.length,
+            onPageChanged: (i) {
+              HapticFeedback.selectionClick();
+              setState(() => page = i);
+            },
+            itemBuilder: (_, i) {
+              final (icon, ar, en, arWhy, enWhy) = widget.slides[i];
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Center(
+                  child: Glass(
+                    radius: 28,
+                    glow: SK.candle,
+                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: SK.lilac.withValues(alpha: 0.18)),
+                        child: Ico(icon, size: 30, color: SK.candle),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(L10n.tr(ar, en), textAlign: TextAlign.center, style: SK.t(24, w: FontWeight.w500)),
+                      const SizedBox(height: 12),
+                      Text(L10n.tr(arWhy, enWhy), textAlign: TextAlign.center, style: SK.t(15, c: SK.text2, h: 1.7)),
+                    ]),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Positioned(
+          left: 20,
+          right: 20,
+          bottom: 30 + bottom,
+          child: Column(children: [
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < widget.slides.length; i++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: i == page ? 22 : 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    color: i == page ? SK.candle : SK.text3.withValues(alpha: 0.5),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 18),
+            PearlButton(
+              last ? L10n.tr('يلا نبدأ', 'Let’s begin') : L10n.tr('التالي', 'Next'),
+              onTap: last
+                  ? _done
+                  : () => _pc.nextPage(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic),
+              height: 52,
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}

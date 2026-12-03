@@ -248,4 +248,18 @@ void main() {
       expect(s.appLocale, 'ar');
     },
   );
+
+  test('Deeban and Al-Agawy reciters resolve to verified files', () {
+    final deeban = reciterById('ahmad-deeban/r1');
+    expect(deeban.name, 'أحمد ديبان');
+    expect(surahUrl(deeban, 1), 'https://cdn.mp3quran.net/audio/ahmad-deeban/r1/001.mp3');
+    final agawy = reciterById('hossam-agawy/r1');
+    expect(agawy.name, 'حسام الأجاوي');
+    expect(agawy.surahs, hasLength(18));
+    expect(surahUrl(agawy, 21), endsWith('/021.mp3'));
+    expect(surahUrl(agawy, 23), endsWith('/023_.mp3'));
+    // a surah he didn't record falls back to his first available one
+    expect(surahUrl(agawy, 2), endsWith('/021.mp3'));
+    expect(reciters.map((r) => r.id).toSet(), hasLength(reciters.length));
+  });
 }

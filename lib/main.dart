@@ -189,11 +189,19 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
                     : Brightness.dark,
               ),
             );
-            return Directionality(
-              textDirection: effectiveLocale.languageCode == 'ar'
-                  ? TextDirection.rtl
-                  : TextDirection.ltr,
-              child: child!,
+            // Customization hub: overall text size and the calm-motion switch.
+            final mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                textScaler: TextScaler.linear(mq.textScaler.scale(1) * Settings.I.uiScale),
+                disableAnimations: mq.disableAnimations || Settings.I.reduceMotion,
+              ),
+              child: Directionality(
+                textDirection: effectiveLocale.languageCode == 'ar'
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                child: child!,
+              ),
             );
           },
           home: SplashScreen(launchPayload: Notify.launchPayload),

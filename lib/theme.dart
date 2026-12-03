@@ -23,31 +23,46 @@ class SK {
       : const Color(0xFFE5E9E9); // elevated Charcoal Slate surface
   static Color get pearl => _dark
       ? const Color(0xFFF2F5F5)
-      : const Color(0xFF181A20); // crisp primary text / foreground
+      : const Color(0xFF101218); // crisp primary text / foreground
   static Color get ink => _dark
       ? const Color(0xFF000000)
       : const Color(0xFFFFFFFF); // text on primary filled buttons
-  static Color get lilac => _dark
-      ? const Color(0xFF819595)
-      : const Color(0xFF435B5B); // Misty Sage-Teal accent
-  static Color get lilacSoft =>
-      _dark ? const Color(0xFFAEC0C0) : const Color(0xFF536E6E);
-  static Color get lilacDeep =>
-      _dark ? const Color(0xFF5C7070) : const Color(0xFF314545);
-  static Color get candle => _dark
-      ? const Color(0xFF819595)
-      : const Color(0xFF4F6666); // Misty Sage-Teal highlight
+  /// Accent presets from the customization hub: (accent, soft, deep, highlight)
+  /// for dark, then light. Sage-Teal `#819595` stays AWBAH's default identity.
+  static const _accents = <String, List<int>>{
+    'sage': [0xFF819595, 0xFFAEC0C0, 0xFF5C7070, 0xFF819595, 0xFF435B5B, 0xFF536E6E, 0xFF314545, 0xFF4F6666],
+    'emerald': [0xFF5FA88A, 0xFF9CCFB8, 0xFF3E7A62, 0xFFC9A86A, 0xFF2F6B54, 0xFF3D7D64, 0xFF1F4E3C, 0xFF8A6A2E],
+    'sky': [0xFF7FA6C9, 0xFFB3CCE3, 0xFF51779A, 0xFF7FA6C9, 0xFF3A5F80, 0xFF4A7093, 0xFF27445F, 0xFF365A7A],
+    'sand': [0xFFC2A27A, 0xFFDCC6A6, 0xFF8E7450, 0xFFC2A27A, 0xFF7A5F3E, 0xFF8C704B, 0xFF5A452B, 0xFF735838],
+    'mono': [0xFFB8BCC4, 0xFFDADCE1, 0xFF7E828B, 0xFFB8BCC4, 0xFF3F424A, 0xFF52555E, 0xFF2A2C32, 0xFF3F424A],
+  };
+  static Color _acc(int i) {
+    final p = _accents[Settings.I.accent] ?? _accents['sage']!;
+    return Color(p[_dark ? i : i + 4]);
+  }
+
+  static Color get lilac => _acc(0); // accent
+  static Color get lilacSoft => _acc(1);
+  static Color get lilacDeep => _acc(2);
+  static Color get candle => _acc(3); // highlight
+
+  /// Live-blur multiplier from the hub's Liquid Glass level (0 = no BackdropFilter).
+  static double get blurScale => switch (Settings.I.glassLevel) {
+    0 => 0.0,
+    1 => 0.55,
+    _ => 1.0,
+  };
   static Color get text2 =>
-      _dark ? const Color(0xD6E8EEEE) : const Color(0xCC262933);
+      _dark ? const Color(0xDEF2F5F5) : const Color(0xE0101218);
   static Color get text3 => _dark
       ? const Color(0xFF9C9AA6)
-      : const Color(0xFF696773); // Smoky Slate subtext
+      : const Color(0xFF55535F); // Smoky Slate subtext (deeper for daylight contrast)
   static Color get sep =>
       _dark ? const Color(0x3D696773) : const Color(0x26696773);
 
   // Semantic helpers for Liquid Glass surfaces (iOS 26 translucent crystal: 0.22–0.36 Dark, 0.55–0.74 Light)
   static Color get sheetTop =>
-      _dark ? const Color(0x4D2A2E3D) : const Color(0xA8FFFFFF);
+      _dark ? const Color(0x4D343949) : const Color(0xA8FFFFFF);
   static Color get sheetBottom =>
       _dark ? const Color(0x5C0B0D14) : const Color(0xB8EAF0F0);
   static Color get sheetFill =>
@@ -57,15 +72,15 @@ class SK {
   static Color get chipTint =>
       _dark ? const Color(0x4D363946) : const Color(0xADFFFFFF);
   static Color get glassTint =>
-      _dark ? const Color(0x47363946) : const Color(0xA6FFFFFF);
+      _dark ? const Color(0x47404554) : const Color(0xA6FFFFFF);
   static Color get glassBorder =>
-      _dark ? const Color(0x99819595) : const Color(0x66696773);
+      _dark ? const Color(0x99C4D6D6) : const Color(0x7A101218);
   static Color get track =>
       _dark ? const Color(0x47696773) : const Color(0x29696773);
   static Color get surfaceSoft =>
       _dark ? const Color(0x47363946) : const Color(0x94FFFFFF);
   static Color get subtleBorder =>
-      _dark ? const Color(0x73819595) : const Color(0x4D696773);
+      _dark ? const Color(0x73AEC4C4) : const Color(0x4D101218);
   static Color get danger =>
       _dark ? const Color(0xFFFF8A8A) : const Color(0xFFC62828);
 
@@ -287,16 +302,16 @@ class LiquidRimPainter extends CustomPainter {
     final midSlate = border ?? const Color(0xFF696773);
     final outerColors = dark
         ? [
-            Colors.white.withValues(alpha: accent ? 0.80 : 0.72),
-            const Color(0xFFAEC0C0).withValues(alpha: accent ? 0.64 : 0.50),
+            Colors.white.withValues(alpha: accent ? 0.90 : 0.82),
+            const Color(0xFFDCEAEA).withValues(alpha: accent ? 0.64 : 0.52),
             midSlate.withValues(alpha: accent ? 0.44 : 0.36),
             const Color(0xFF819595).withValues(alpha: accent ? 0.72 : 0.58),
           ]
         : [
             Colors.white.withValues(alpha: 0.96),
-            const Color(0xFFAEC0C0).withValues(alpha: accent ? 0.70 : 0.54),
-            midSlate.withValues(alpha: accent ? 0.38 : 0.28),
-            const Color(0xFF819595).withValues(alpha: accent ? 0.64 : 0.48),
+            const Color(0xFF819595).withValues(alpha: accent ? 0.70 : 0.56),
+            (border ?? const Color(0xFF101218)).withValues(alpha: accent ? 0.40 : 0.30),
+            const Color(0xFF2A2C36).withValues(alpha: accent ? 0.52 : 0.40),
           ];
 
     final stroke = Paint()
@@ -322,7 +337,7 @@ class LiquidRimPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Colors.white.withValues(alpha: dark ? 0.36 : 0.84),
+          Colors.white.withValues(alpha: dark ? 0.46 : 0.84),
           Colors.white.withValues(alpha: dark ? 0.08 : 0.22),
           Colors.transparent,
           const Color(0xFFAEC0C0).withValues(alpha: dark ? 0.16 : 0.20),
@@ -351,6 +366,7 @@ class Glass extends StatelessWidget {
     this.tint,
     this.border,
     this.blur = 22,
+    this.glow,
   });
   final Widget child;
   final double radius;
@@ -358,6 +374,10 @@ class Glass extends StatelessWidget {
   final Color? tint;
   final Color? border;
   final double blur;
+
+  /// Optional soft halo (e.g. the next-prayer card). A static shadow: no ticker,
+  /// so it adds no frames — it only re-renders when something else changes.
+  final Color? glow;
 
   @override
   Widget build(BuildContext context) {
@@ -407,15 +427,21 @@ class Glass extends StatelessWidget {
                         stops: const [0.0, 0.55, 1.0],
                       )),
         ),
-        child: Material(type: MaterialType.transparency, child: child),
+        // Glass surfaces nested inside this card share one backdrop capture
+        // (see [BackdropGroup]) instead of each snapshotting the screen.
+        child: Material(
+          type: MaterialType.transparency,
+          child: BackdropGroup(child: child),
+        ),
       ),
     );
 
-    final surface = blur > 0
+    final b = blur * SK.blurScale;
+    final surface = b > 0
         ? ClipRRect(
             borderRadius: BorderRadius.circular(radius),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+            child: BackdropFilter.grouped(
+              filter: ImageFilter.blur(sigmaX: b, sigmaY: b),
               child: body,
             ),
           )
@@ -426,6 +452,12 @@ class Glass extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: dark
             ? [
+                if (glow != null)
+                  BoxShadow(
+                    color: glow!.withValues(alpha: 0.30),
+                    blurRadius: 34,
+                    spreadRadius: -6,
+                  ),
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.38),
                   blurRadius: 24,
@@ -438,6 +470,12 @@ class Glass extends StatelessWidget {
                 ),
               ]
             : [
+                if (glow != null)
+                  BoxShadow(
+                    color: glow!.withValues(alpha: 0.22),
+                    blurRadius: 30,
+                    spreadRadius: -6,
+                  ),
                 BoxShadow(
                   color: const Color(0xFF363946).withValues(alpha: 0.09),
                   blurRadius: 22,
@@ -452,6 +490,40 @@ class Glass extends StatelessWidget {
       ),
       child: surface,
     );
+  }
+}
+
+/// Progress ring with a soft Sage glow that grows with progress (tasbih, adhkar,
+/// khatma). Purely static: the halo is a shadow painted with the ring, no ticker.
+class GlowRing extends StatelessWidget {
+  const GlowRing({super.key, required this.value, this.size, this.strokeWidth = 5});
+  final double value;
+  final double? size;
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value.clamp(0.0, 1.0);
+    final ring = Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: SK.candle.withValues(alpha: (SK.isDark ? 0.10 : 0.06) + 0.26 * v),
+            blurRadius: 18 + 16 * v,
+            spreadRadius: -2,
+          ),
+        ],
+      ),
+      child: CircularProgressIndicator(
+        value: v,
+        strokeWidth: strokeWidth,
+        color: SK.candle,
+        backgroundColor: SK.track,
+        strokeCap: StrokeCap.round,
+      ),
+    );
+    return size == null ? SizedBox.expand(child: ring) : SizedBox(width: size, height: size, child: ring);
   }
 }
 
@@ -499,14 +571,15 @@ class LilacGlass extends StatelessWidget {
             stops: const [0.0, 0.52, 1.0],
           ),
         ),
-        child: child,
+        child: BackdropGroup(child: child),
       ),
     );
-    final clipped = blur > 0
+    final b = blur * SK.blurScale;
+    final clipped = b > 0
         ? ClipRRect(
             borderRadius: BorderRadius.circular(radius),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+            child: BackdropFilter.grouped(
+              filter: ImageFilter.blur(sigmaX: b, sigmaY: b),
               child: core,
             ),
           )
@@ -544,7 +617,8 @@ class Sheet extends StatelessWidget {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+        enabled: SK.blurScale > 0,
+        filter: ImageFilter.blur(sigmaX: 26 * SK.blurScale, sigmaY: 26 * SK.blurScale),
         child: CustomPaint(
           foregroundPainter: LiquidRimPainter(
             radius: 36,
@@ -610,7 +684,9 @@ class Sheet extends StatelessWidget {
                     ),
                   ),
                 ),
-                child,
+                // sibling glass cards on this sheet share one backdrop capture
+                // and, with equal sigma, a single blur pass.
+                BackdropGroup(child: child),
               ],
             ),
           ),
@@ -729,8 +805,9 @@ class LiquidGlassPill extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: BackdropFilter.grouped(
+          enabled: SK.blurScale > 0,
+          filter: ImageFilter.blur(sigmaX: 18 * SK.blurScale, sigmaY: 18 * SK.blurScale),
           child: core,
         ),
       ),

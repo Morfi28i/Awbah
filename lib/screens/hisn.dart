@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/services.dart';
@@ -152,10 +153,32 @@ class AdhkarReader extends StatefulWidget {
   State<AdhkarReader> createState() => _AdhkarReaderState();
 }
 
-class _AdhkarReaderState extends State<AdhkarReader> {
+class _AdhkarReaderState extends State<AdhkarReader> with SingleTickerProviderStateMixin {
   int i = 0;
   late List<int> counts = List.filled(widget.chapter.items.length, 0);
   int taps = 0;
+
+  /// A gentle side-to-side shake of the card when one dhikr ends and the next begins.
+  late final AnimationController _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+
+  /// Graduated haptics: strongest at the start of a dhikr's count AND at the start
+  /// of the chapter, easing down as both near completion.
+  void _countHaptic(Dhikr d) {
+    final n = widget.chapter.items.length;
+    final inDhikr = counts[i] / d.count; // 0..1 within this dhikr
+    final inChapter = (i + inDhikr) / n; // 0..1 across the chapter
+    final strength = (1 - inDhikr) * 0.65 + (1 - inChapter) * 0.35;
+    if (strength > 0.72) {
+      HapticFeedback.heavyImpact();
+      if (strength > 0.86) Future.delayed(const Duration(milliseconds: 70), HapticFeedback.lightImpact);
+    } else if (strength > 0.48) {
+      HapticFeedback.mediumImpact();
+    } else if (strength > 0.26) {
+      HapticFeedback.lightImpact();
+    } else {
+      HapticFeedback.selectionClick();
+    }
+  }
 
   void tap() {
     final d = widget.chapter.items[i];
@@ -165,7 +188,10 @@ class _AdhkarReaderState extends State<AdhkarReader> {
       taps++;
     });
     if (counts[i] >= d.count) {
+      // dhikr finished: a short double pulse + the card's shake, then the next one
       HapticFeedback.mediumImpact();
+      Future.delayed(const Duration(milliseconds: 110), HapticFeedback.heavyImpact);
+      _shake.forward(from: 0);
       // finishing the morning / evening adhkar silences today's reminder for them
       if (i == widget.chapter.items.length - 1) {
         final w = widget.chapter.title == 'أذكار الصباح' ? 'morning' : widget.chapter.title == 'أذكار المساء' ? 'evening' : null;
@@ -180,7 +206,7 @@ class _AdhkarReaderState extends State<AdhkarReader> {
         });
       }
     } else {
-      HapticFeedback.selectionClick();
+      _countHaptic(d);
     }
   }
 
@@ -195,7 +221,11 @@ class _AdhkarReaderState extends State<AdhkarReader> {
         Positioned.fill(child: LivingBackground(image: 'assets/bg/adhkar.jpg', pulse: taps, orbAt: top + 95)),
         Positioned.fill(
           top: top + 150,
-          child: Sheet(
+          child: AnimatedBuilder(
+            animation: _shake,
+            // damped sine: 3 swings that settle (≈8px → 0)
+            builder: (_, c) => Transform.translate(offset: Offset(math.sin(_shake.value * math.pi * 6) * 8 * (1 - _shake.value), 0), child: c),
+            child: Sheet(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
             child: Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -260,7 +290,7 @@ class _AdhkarReaderState extends State<AdhkarReader> {
                       width: 150,
                       height: 150,
                       child: Stack(alignment: Alignment.center, children: [
-                        SizedBox(width: 150, height: 150, child: CircularProgressIndicator(value: counts[i] / d.count, strokeWidth: 5, color: SK.candle, backgroundColor: SK.track, strokeCap: StrokeCap.round)),
+                        GlowRing(value: counts[i] / d.count, size: 150),
                         Glass(radius: 999, child: SizedBox(width: 136, height: 136)),
                         Column(mainAxisSize: MainAxisSize.min, children: [
                           TweenAnimationBuilder<double>(
@@ -285,6 +315,7 @@ class _AdhkarReaderState extends State<AdhkarReader> {
                 ]),
               ]),
             ),
+          ),
           ),
         ),
         Positioned(
@@ -330,6 +361,7 @@ class _AdhkarReaderState extends State<AdhkarReader> {
 
   @override
   void dispose() {
+    _shake.dispose();
     if (Listen.now.value?.startsWith('hisn:') ?? false) Listen.stop();
     super.dispose();
   }
@@ -403,7 +435,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                         width: 240,
                         height: 240,
                         child: Stack(alignment: Alignment.center, children: [
-                          SizedBox(width: 240, height: 240, child: CircularProgressIndicator(value: inRound / target, strokeWidth: 5, color: SK.candle, backgroundColor: SK.track, strokeCap: StrokeCap.round)),
+                          GlowRing(value: inRound / target, size: 240),
                           Glass(radius: 999, child: SizedBox(width: 224, height: 224)),
                           Column(mainAxisSize: MainAxisSize.min, children: [
                             Text(presets[p], style: TextStyle(fontFamily: SK.dhikr, fontSize: 19, color: SK.text2)),

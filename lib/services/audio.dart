@@ -133,6 +133,7 @@ class Reciter {
     this.everyAyah, {
     this.origin = '',
     this.surahs = const [],
+    this.files = const {},
   });
   final String id;
   final String name;
@@ -143,6 +144,8 @@ class Reciter {
   final String origin;
   final List<int>
   surahs; // available surah numbers when partial (empty = all 114)
+  final Map<int, String>
+  files; // per-surah file names when a source doesn't follow <001>.mp3
 
   bool get hasEveryAyah => everyAyah.isNotEmpty;
   int resolveSurah(int s) =>
@@ -477,7 +480,11 @@ const _baselMoanesSurahs = [
   114,
 ];
 
-/// 53 renowned & beloved reciters (default ordered by popularity) — every audio endpoint verified HTTP 200/206.
+/// Hossam Mohammad Al-Agawy (Egypt): the 18 surahs published on archive.org.
+const _agawySurahs = [21, 23, 30, 31, 50, 51, 52, 53, 54, 55, 56, 57, 67, 69, 75, 80, 82, 97];
+const _agawyFiles = {23: '023_.mp3', 31: '031_.mp3', 75: '075_.mp3', 97: '097_.mp3'};
+
+/// 55 renowned & beloved reciters (default ordered by popularity) — every audio endpoint verified HTTP 200/206.
 const reciters = [
   Reciter(
     'mishary-alafasy/r1',
@@ -855,14 +862,32 @@ const reciters = [
     'Sahl_Yassin_128kbps',
     origin: 'السعودية',
   ),
+  Reciter(
+    'ahmad-deeban/r1',
+    'أحمد ديبان',
+    'https://cdn.mp3quran.net/audio/ahmad-deeban/r1/',
+    '',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'hossam-agawy/r1',
+    'حسام الأجاوي',
+    'https://archive.org/download/rabieaaa2016_yahoo_021568/',
+    '',
+    origin: 'مصر',
+    surahs: _agawySurahs,
+    files: _agawyFiles,
+  ),
 ];
 
 Reciter reciterById(String id) =>
     reciters.firstWhere((r) => r.id == id, orElse: () => reciters.first);
 String _p3(int n) => n.toString().padLeft(3, '0');
-String surahUrl(Reciter r, int n) => r.server.endsWith('.mp3')
-    ? r.server
-    : '${r.server}${_p3(r.resolveSurah(n))}.mp3';
+String surahUrl(Reciter r, int n) {
+  if (r.server.endsWith('.mp3')) return r.server;
+  final s = r.resolveSurah(n);
+  return '${r.server}${r.files[s] ?? '${_p3(s)}.mp3'}';
+}
 String ayahUrl(Reciter r, int s, int a) => r.everyAyah.isEmpty
     ? surahUrl(r, s)
     : 'https://everyayah.com/data/${r.everyAyah}/${_p3(s)}${_p3(a)}.mp3';
@@ -1316,6 +1341,13 @@ class NativeFiles {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Sets the theme of every home-screen widget (0 OLED, 1 Crystal, 2 Clear, 3 Sky).
+  static Future<void> widgetTheme(int t) async {
+    try {
+      await _ch.invokeMethod('widgetTheme', {'t': t});
+    } catch (_) {}
   }
 
   /// Pushes the upcoming prayers to the home-screen widget (JSON list of {n: name, t: epochMillis}).

@@ -17,6 +17,7 @@ import 'home.dart';
 import 'profile.dart';
 import 'quran_screens.dart';
 import 'settings_screen.dart';
+import 'customize.dart';
 
 class MoreTab extends StatefulWidget {
   const MoreTab({super.key});
@@ -144,6 +145,12 @@ class _MoreTabState extends State<MoreTab> {
             L10n.tr('الموقع', 'Location'),
             s.city,
             () => push(const LocationSettings()),
+          ),
+          (
+            'star',
+            L10n.tr('تخصيص الواجهة', 'Customize'),
+            L10n.tr('الألوان والسماء والزجاج والخط', 'Colors, sky, glass & text'),
+            () => push(const CustomizeScreen()),
           ),
           (
             'info',

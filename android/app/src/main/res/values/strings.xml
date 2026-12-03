@@ -22,4 +22,8 @@
     <string name="widget_wird_description">Continue your Qur’an reading from the home screen.</string>
     <string name="widget_prayed_label">Prayer Check-in</string>
     <string name="widget_prayed_description">Mark the prayers you have completed.</string>
+    <string name="widget_ayah_label">Ayah of the Day</string>
+    <string name="widget_ayah_description">A calm verse every day from the Uthmani Mushaf; tap to open it.</string>
+    <string name="widget_night_label">Night Times</string>
+    <string name="widget_night_description">Imsak, sunrise, Duha, midnight and the last third of the night.</string>
 </resources>

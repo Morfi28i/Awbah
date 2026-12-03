@@ -608,9 +608,10 @@ class WelcomeLocal extends StatelessWidget {
           backgroundColor: SK.plum,
           content: Text(
             L10n.tr(
-              'اترجّع سجلّك على الجهاز ده. كمّل الإعداد عشان تبدأ.',
-              'Your data is restored on this device. Continue setup to begin.',
-            ),
+                  'اترجّع سجلّك على الجهاز ده. كمّل الإعداد عشان تبدأ.',
+                  'Your data is restored on this device. Continue setup to begin.',
+                ) +
+                LocalBackup.I.voicesNote,
             style: SK.t(13),
           ),
         ),

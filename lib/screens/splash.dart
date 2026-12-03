@@ -11,6 +11,8 @@ import '../theme.dart';
 import '../widgets/logo.dart';
 import 'home.dart';
 import 'onboarding.dart';
+import 'showcase.dart';
+import 'about.dart' show appVersion;
 
 /// Cinematic Liquid Glass intro (~2.4 s):
 /// The obsidian sky opens, dual misty-sage halos breathe, the arch traces itself, the orb rises,
@@ -94,9 +96,19 @@ class _SplashScreenState extends State<SplashScreen>
     _navigated = true;
     final p = widget.launchPayload;
     final s = Settings.I;
-    final Widget next = !s.onboarded
+    final Widget home = !s.onboarded
         ? const OnboardingFlow()
         : const HomeShell();
+    // Full feature tour once from 1.2.3.0 (new and updating users alike), then a
+    // short «what's new» once per update — never twice.
+    final slides = showcaseFor(s);
+    final Widget next = slides == null
+        ? home
+        : ShowcaseScreen(slides: slides, next: home, whatsNew: !identical(slides, fullTour));
+    if (slides == null && s.lastSeenVersion != appVersion) {
+      s.lastSeenVersion = appVersion;
+      s.save();
+    }
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 460),

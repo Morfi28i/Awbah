@@ -22,6 +22,7 @@ import 'home.dart';
 import 'profile.dart';
 import 'quran_screens.dart';
 import 'settings_screen.dart';
+import 'customize.dart';
 
 class TodayTab extends StatefulWidget {
   const TodayTab({super.key, required this.onGo});
@@ -142,6 +143,21 @@ class _TodayTabState extends State<TodayTab> {
             ),
           ),
           PressScale(
+            onTap: () => _push(const CustomizeScreen()),
+            child: Glass(
+              radius: 999,
+              blur: 16,
+              tint: SK.chipTint,
+              border: SK.glassBorder,
+              padding: const EdgeInsets.all(8),
+              child: Semantics(
+                label: L10n.tr('تخصيص الواجهة', 'Customize'),
+                child: Ico('sliders', size: 18, color: SK.lilacSoft),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          PressScale(
             onTap: () => showMuteSheet(context).then((_) => setState(() {})),
             child: Glass(
               radius: 999,
@@ -226,6 +242,7 @@ class _TodayTabState extends State<TodayTab> {
               child: Glass(
                 radius: 26,
                 blur: 14,
+                glow: SK.candle,
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

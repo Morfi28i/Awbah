@@ -518,6 +518,15 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 _apply();
               }),
             ),
+            _switch(
+              'الكسوف والخسوف',
+              'تنبيه قبلها بيوم ووقت بدايتها لو ظاهرة في مدينتك',
+              s.eclipseReminder,
+              (v) => setState(() {
+                s.eclipseReminder = v;
+                _apply();
+              }),
+            ),
           ]),
           _label('الهدوء'),
           _group([

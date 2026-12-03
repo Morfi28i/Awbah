@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
+import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
@@ -78,9 +79,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         content: Text(
           restored
               ? L10n.tr(
-                  'اترجّع سجلّك على الجهاز ده ✓',
-                  'Your data is restored on this device ✓',
-                )
+                      'اترجّع سجلّك على الجهاز ده ✓',
+                      'Your data is restored on this device ✓',
+                    ) +
+                    LocalBackup.I.voicesNote
               : (LocalBackup.I.error ??
                     L10n.tr('ما اخترتش ملف نسخة.', 'No backup file selected.')),
           style: SK.t(13),
@@ -628,11 +630,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ])
                               GestureDetector(
                                 onTap: () {
+                                  final done = s.prayedToday[p.name] ?? false;
+                                  // A prayer can only be ticked after its time comes in.
+                                  final at = PrayerEngine.today().times[p]!;
+                                  if (!done && PrayerEngine.now().isBefore(at)) {
+                                    HapticFeedback.lightImpact();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        backgroundColor: SK.plum,
+                                        content: Text(
+                                          L10n.tr(
+                                            'لسه وقت ${prayerNames[p]} ما دخلش',
+                                            "It isn't time for ${p.name} yet",
+                                          ),
+                                          style: SK.t(13),
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
                                   HapticFeedback.selectionClick();
-                                  s.markPrayed(
-                                    p.name,
-                                    !(s.prayedToday[p.name] ?? false),
-                                  );
+                                  s.markPrayed(p.name, !done);
                                   setState(() {});
                                 },
                                 child: Column(

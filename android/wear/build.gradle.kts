@@ -19,6 +19,26 @@ android {
         versionName = "1.2.1"
     }
 
+    // Same two tracks as the phone app: the Wearable Data Layer only pairs a watch
+    // and phone that share applicationId + signing key, so each watch build must
+    // match its phone flavor. The canonical track takes its version from CI
+    // (-PawbahVersionName / -PawbahVersionCode) so watch == phone on every release.
+    flavorDimensions += "releaseTrack"
+    productFlavors {
+        create("legacy") {
+            dimension = "releaseTrack"
+            applicationId = "app.sakina.app"
+            versionName = "1.2.1.1"
+            versionCode = 120019
+        }
+        create("awbah") {
+            dimension = "releaseTrack"
+            applicationId = "app.awbah.app"
+            versionName = (project.findProperty("awbahVersionName") as String?) ?: "1.2.2.0"
+            versionCode = 100000 + ((project.findProperty("awbahVersionCode") as String?)?.toIntOrNull() ?: 20)
+        }
+    }
+
     lint {
         checkReleaseBuilds = false
         abortOnError = false

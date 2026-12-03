@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
+import '../data/astro.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../theme.dart';
@@ -36,36 +37,139 @@ class LivingBackground extends StatefulWidget {
 }
 
 class _LivingBackgroundState extends State<LivingBackground>
-    with SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver {
+  /// The sky drifts slowly (26 s cycle). It used to run on a vsync
+  /// AnimationController, which made Flutter composite a brand-new frame at the
+  /// display's full 60–120 Hz forever — and every frame re-ran each Liquid
+  /// Glass `BackdropFilter` blur over the whole screen. That saturated the GPU
+  /// compositor so even SystemUI (notification shade, screenshot editor)
+  /// stuttered while AWBAH was open. The sky now advances on a plain timer at
+  /// [_skyFps], so the engine only produces ~20 frames/s while idle.
+  static const _skyFps = 20;
+  static const _cycleMs = 26000;
+
   StreamSubscription<AccelerometerEvent>? _sub;
   final _tilt = ValueNotifier(Offset.zero);
   final _scroll = ValueNotifier(0.0);
-  late final AnimationController _clock = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 26),
-  )..repeat();
+  final _t = ValueNotifier(0.0);
+  final _watch = Stopwatch();
+  Timer? _timer;
   Offset _target = Offset.zero;
+  bool _reduceMotion = false;
+  bool _tickerEnabled = true;
+  bool _foreground = true;
+
+  // Real-sky facts, recomputed at most once a minute (moon) / hour (eclipses).
+  MoonPhase? _moon;
+  DateTime? _moonAt;
+
+  MoonPhase _moonNow(DateTime now) {
+    if (_moon == null || _moonAt == null || now.difference(_moonAt!).inMinutes.abs() >= 1) {
+      _moon = MoonPhase.at(now);
+      _moonAt = now;
+    }
+    return _moon!;
+  }
+
+  /// Eclipses visible from the user's city, shared by every sky on screen and
+  /// computed off the build path (≈ a few hundred ms of trigonometry in debug),
+  /// refreshed at most every 6 hours or when the city changes.
+  static List<LocalEclipse> _eclipseCache = const [];
+  static String _eclipseKey = '';
+  static bool _eclipseBusy = false;
+  Timer? _eclipseTimer;
+
+  LocalEclipse? _eclipseNow(DateTime now) {
+    final key = '${Settings.I.lat.toStringAsFixed(2)},${Settings.I.lng.toStringAsFixed(2)},${now.millisecondsSinceEpoch ~/ 21600000}';
+    if (key != _eclipseKey && !_eclipseBusy) {
+      _eclipseBusy = true;
+      _eclipseTimer = Timer(const Duration(milliseconds: 900), () {
+        try {
+          _eclipseCache = upcomingEclipses(now, Settings.I.lat, Settings.I.lng, limit: 2);
+        } catch (_) {
+          _eclipseCache = const [];
+        }
+        _eclipseKey = key;
+        _eclipseBusy = false;
+        if (mounted) setState(() {});
+      });
+    }
+    for (final e in _eclipseCache) {
+      if (e.activeAt(now.toUtc())) return e;
+    }
+    return null;
+  }
 
   @override
   void initState() {
     super.initState();
-    try {
-      _sub = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval)
-          .listen(
-            (e) {
-              _target = Offset(
-                (e.x / 6).clamp(-1, 1),
-                ((e.y - 6) / 6).clamp(-1, 1),
-              );
-              final n = Offset.lerp(_tilt.value, _target, 0.18)!;
-              if ((n - _tilt.value).distance > 0.004) _tilt.value = n;
-            },
+    WidgetsBinding.instance.addObserver(this);
+    Settings.I.addListener(_onSettings);
+    final ls = WidgetsBinding.instance.lifecycleState;
+    _foreground = ls == null || ls == AppLifecycleState.resumed;
+    widget.scroll?.addListener(_onScroll);
+    widget.scrollOffset?.addListener(_onScrollOffset);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    // false while this sky sits on a covered route / offstage tab
+    _tickerEnabled = TickerMode.valuesOf(context).enabled;
+    _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _sync();
+  }
+
+  void _onSettings() {
+    if (!mounted) return;
+    setState(() {});
+    _sync();
+  }
+
+  /// Runs the sky clock + accelerometer only while the sky is actually visible
+  /// (and only for the "living" sky style chosen in the customization hub).
+  void _sync() {
+    final live = _foreground && _tickerEnabled && !_reduceMotion && Settings.I.skyStyle == 'living';
+    if (live) {
+      _watch.start();
+      _timer ??= Timer.periodic(
+        const Duration(milliseconds: 1000 ~/ _skyFps),
+        (_) => _tick(),
+      );
+      if (_sub == null) {
+        try {
+          _sub = accelerometerEventStream(
+            samplingPeriod: SensorInterval.uiInterval,
+          ).listen(
+            (e) => _target = Offset(
+              (e.x / 6).clamp(-1, 1),
+              ((e.y - 6) / 6).clamp(-1, 1),
+            ),
             onError: (_) {},
             cancelOnError: true,
           );
-    } catch (_) {}
-    widget.scroll?.addListener(_onScroll);
-    widget.scrollOffset?.addListener(_onScrollOffset);
+        } catch (_) {}
+      }
+    } else {
+      _watch.stop();
+      _timer?.cancel();
+      _timer = null;
+      _sub?.cancel();
+      _sub = null;
+    }
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final n = Offset.lerp(_tilt.value, _target, 0.35)!;
+    if ((n - _tilt.value).distance > 0.004) _tilt.value = n;
+    _t.value = (_watch.elapsedMilliseconds % _cycleMs) / _cycleMs;
   }
 
   void _onScroll() {
@@ -92,38 +196,58 @@ class _LivingBackgroundState extends State<LivingBackground>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    Settings.I.removeListener(_onSettings);
+    if (_eclipseTimer?.isActive ?? false) {
+      _eclipseTimer!.cancel();
+      _eclipseBusy = false; // let the next sky pick it up
+    }
     _sub?.cancel();
     widget.scroll?.removeListener(_onScroll);
     widget.scrollOffset?.removeListener(_onScrollOffset);
-    _clock.dispose();
+    _timer?.cancel();
     _tilt.dispose();
     _scroll.dispose();
+    _t.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // Hub option: pure OLED black — no sky painting at all (the lightest choice).
+    if (Settings.I.skyStyle == 'oled') return ColoredBox(color: SK.bg, child: const SizedBox.expand());
     final timed = _SkyPhase.now(dark: dark);
+    // The orb follows the REAL sky, not the theme: the Sun from sunrise to
+    // Maghrib, the Moon (in its true phase) from Maghrib until sunrise.
+    final now = PrayerEngine.now();
+    var night = dark;
+    try {
+      final t = PrayerEngine.forDate(now).times;
+      night = now.isBefore(t[Prayer.sunrise]!) || !now.isBefore(t[Prayer.maghrib]!);
+    } catch (_) {}
     final phase = _SkyPhase(
       top: timed.top,
       mid: timed.mid,
       horizon: timed.horizon,
       hill: timed.hill,
-      // The orb follows the selected theme: moon at night/dark, sun in light mode.
-      orbColor: dark ? const Color(0xFFE8EEEE) : const Color(0xFF435B5B),
+      orbColor: night
+          ? (dark ? const Color(0xFFE8EEEE) : const Color(0xFF4F6666))
+          : (dark ? const Color(0xFFF2F5F5) : const Color(0xFF435B5B)),
       glowColor: timed.glowColor,
-      isNight: dark,
-      stars: dark ? timed.stars.clamp(0.35, 1.0) : 0,
+      isNight: night,
+      stars: night ? (dark ? timed.stars.clamp(0.35, 1.0) : 0.28) : (dark ? timed.stars : 0),
       orbRise: timed.orbRise,
     );
+    final moon = _moonNow(now);
+    final eclipse = _eclipseNow(now);
     return Stack(
       children: [
         Positioned.fill(child: ColoredBox(color: SK.bg)),
         Positioned.fill(
           child: RepaintBoundary(
             child: AnimatedBuilder(
-              animation: Listenable.merge([_clock, _tilt, _scroll]),
+              animation: Listenable.merge([_t, _tilt, _scroll]),
               builder: (_, __) => TweenAnimationBuilder<double>(
                 key: ValueKey(widget.pulse),
                 tween: Tween(begin: widget.pulse == 0 ? 1.0 : 1.55, end: 1.0),
@@ -134,12 +258,14 @@ class _LivingBackgroundState extends State<LivingBackground>
                     phase: phase,
                     dark: dark,
                     bg: SK.bg,
-                    t: _clock.value,
+                    t: _t.value,
                     tilt: _tilt.value,
                     scroll: _scroll.value,
                     orbAt: widget.orbAt,
                     nearness: widget.nearness,
                     pulse: pulseScale,
+                    moon: moon,
+                    eclipse: eclipse?.eclipse.kind,
                   ),
                 ),
               ),
@@ -384,7 +510,13 @@ class _SkyPainter extends CustomPainter {
     required this.orbAt,
     required this.nearness,
     required this.pulse,
+    this.moon,
+    this.eclipse,
   });
+
+  /// The Moon's real phase (drawn at night) and an eclipse happening right now.
+  final MoonPhase? moon;
+  final EclipseKind? eclipse;
 
   final _SkyPhase phase;
   final bool dark;
@@ -556,8 +688,28 @@ class _SkyPainter extends CustomPainter {
     );
 
     // 6. Celestial orb (golden crescent at night, luminous warm sun during day)
-    if (phase.isNight) {
-      _drawCrescent(canvas, Offset(orbX - 4, orbY - 4), 25, phase.orbColor);
+    if (eclipse == EclipseKind.solar && !phase.isNight) {
+      // solar eclipse: a dark disc with a glowing corona
+      canvas.drawCircle(
+        Offset(orbX, orbY),
+        46,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [Colors.white.withValues(alpha: 0.55), Colors.white.withValues(alpha: 0)],
+            stops: const [0.5, 1.0],
+          ).createShader(Rect.fromCircle(center: Offset(orbX, orbY), radius: 46)),
+      );
+      canvas.drawCircle(Offset(orbX, orbY), 24, Paint()..color = const Color(0xFF07080C));
+    } else if (phase.isNight) {
+      if (eclipse == EclipseKind.lunar) {
+        // lunar eclipse: the whole disc glows a soft copper
+        canvas.drawCircle(Offset(orbX, orbY), 34, Paint()..color = const Color(0xFFB8734D).withValues(alpha: 0.18));
+        canvas.drawCircle(Offset(orbX, orbY), 25, Paint()..color = const Color(0xFFB0684A).withValues(alpha: 0.92));
+      } else if (moon != null) {
+        _drawMoonPhase(canvas, Offset(orbX, orbY), 25, phase.orbColor, moon!);
+      } else {
+        _drawCrescent(canvas, Offset(orbX - 4, orbY - 4), 25, phase.orbColor);
+      }
     } else {
       canvas.drawCircle(
         Offset(orbX, orbY),
@@ -652,6 +804,34 @@ class _SkyPainter extends CustomPainter {
     );
   }
 
+  /// The Moon in its true phase: a faint earthshine disc plus the lit part,
+  /// bounded by the limb and an elliptical terminator (lit on the right while
+  /// waxing, on the left while waning).
+  void _drawMoonPhase(Canvas canvas, Offset c, double r, Color color, MoonPhase m) {
+    canvas.drawCircle(c, r * 1.18, Paint()..color = color.withValues(alpha: 0.08));
+    canvas.drawCircle(c, r, Paint()..color = color.withValues(alpha: 0.10));
+    final k = m.illumination.clamp(0.0, 1.0);
+    if (k < 0.02) return;
+    final a = r * (1 - 2 * k).abs(); // terminator half-width
+    final lit = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..arcTo(Rect.fromCircle(center: c, radius: r), -math.pi / 2, math.pi, false)
+      ..arcTo(
+        Rect.fromCenter(center: c, width: 2 * a, height: 2 * r),
+        math.pi / 2,
+        k < 0.5 ? -math.pi : math.pi,
+        false,
+      )
+      ..close();
+    canvas.save();
+    if (!m.waxing) {
+      canvas.translate(c.dx * 2, 0);
+      canvas.scale(-1, 1);
+    }
+    canvas.drawPath(lit, Paint()..color = color.withValues(alpha: 0.96));
+    canvas.restore();
+  }
+
   void _drawCrescent(Canvas canvas, Offset c, double r, Color color) {
     canvas.drawCircle(
       c,
@@ -678,6 +858,9 @@ class _SkyPainter extends CustomPainter {
       old.orbAt != orbAt ||
       old.nearness != nearness ||
       old.pulse != pulse ||
+      old.moon?.illumination != moon?.illumination ||
+      old.eclipse != eclipse ||
+      old.phase.isNight != phase.isNight ||
       old.dark != dark ||
       old.phase.top != phase.top;
 }

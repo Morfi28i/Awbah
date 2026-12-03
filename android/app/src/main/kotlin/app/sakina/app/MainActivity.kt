@@ -152,6 +152,15 @@ class MainActivity : FlutterActivity() {
                         SakinaWidget.save(this, call.argument<String>("data") ?: "[]")
                         result.success(true)
                     }
+                    // theme for every AWBAH widget (clears per-widget overrides)
+                    "widgetTheme" -> {
+                        val t = (call.argument<Int>("t") ?: 0).coerceIn(0, 3)
+                        SakinaWidgets.setTheme(this, null, t)
+                        val p = getSharedPreferences(SakinaWidgets.PREFS, MODE_PRIVATE)
+                        p.edit().apply { p.all.keys.filter { it.startsWith("theme_") && it != "theme_default" }.forEach { remove(it) } }.apply()
+                        SakinaWidgets.refreshAll(this)
+                        result.success(true)
+                    }
                     // vendor auto-start screens (Xiaomi, Oppo, Vivo, Huawei); falls back to app settings
                     "autostart" -> {
                         val targets = listOf(

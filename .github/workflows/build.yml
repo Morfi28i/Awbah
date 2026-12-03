@@ -83,16 +83,22 @@ jobs:
           flutter build apk --release --flavor awbah --build-name="$VERSION" --build-number="$BUILD_NUMBER" --dart-define=AWBAH_LEGACY_TRACK=false --dart-define="AWBAH_APP_VERSION=$VERSION"
           cp build/app/outputs/flutter-apk/app-awbah-release.apk "dist/AWBAH-${TAG}-awbah-mobile-universal.apk"
 
-      - name: Build Wear OS Watch Release APK
+      - name: Build Wear OS Watch Release APKs (one per phone track)
         run: |
-          ./android/gradlew -p android :wear:assembleRelease
-          WEAR_APK=$(find build/wear android/wear/build -name "*release*.apk" 2>/dev/null | head -n 1)
-          cp "$WEAR_APK" "dist/AWBAH-v1.2.1.1-legacy-watch-wearos.apk"
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.2.0"; fi
+          VERSION="${TAG#v}"
+          BUILD_NUMBER=$((20 + GITHUB_RUN_NUMBER))
+          ./android/gradlew -p android :wear:assembleLegacyRelease :wear:assembleAwbahRelease -PawbahVersionName="$VERSION" -PawbahVersionCode="$BUILD_NUMBER"
+          LEGACY_WEAR=$(find build/wear android/wear/build -path "*legacy*" -name "*release*.apk" 2>/dev/null | head -n 1)
+          AWBAH_WEAR=$(find build/wear android/wear/build -path "*awbah*" -name "*release*.apk" 2>/dev/null | head -n 1)
+          cp "$LEGACY_WEAR" "dist/AWBAH-v1.2.1.1-legacy-watch-wearos.apk"
+          cp "$AWBAH_WEAR" "dist/AWBAH-${TAG}-awbah-watch-wearos.apk"
 
       - name: Verify Android update signing certificate
         run: |
           APK_SIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort | tail -n 1)
-          for APK in build/app/outputs/flutter-apk/app-arm64-v8a-legacy-release.apk build/app/outputs/flutter-apk/app-legacy-release.apk build/app/outputs/flutter-apk/app-awbah-release.apk; do
+          for APK in build/app/outputs/flutter-apk/app-arm64-v8a-legacy-release.apk build/app/outputs/flutter-apk/app-legacy-release.apk build/app/outputs/flutter-apk/app-awbah-release.apk dist/*-watch-wearos.apk; do
             CERT_OUTPUT=$("$APK_SIGNER" verify --print-certs "$APK")
             CERT_SHA1=$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/.*SHA-1 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
             echo "$APK certificate SHA-1: $CERT_SHA1"

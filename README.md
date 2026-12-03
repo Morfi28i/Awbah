@@ -33,7 +33,7 @@
 - **خط القراءة مرتبط بعرض المصحف**: تغيير الخط لا يغيّر حدود الصفحات الـ٦٠٤ أو الآيات التي تنتمي لكل صفحة. يظل خط ثمانية للواجهة والموكابس.
 - **صفحة مصحف ملكية بإطار وحاشية مصحف حقيقية**: برواز مزدوج بزوايا زخرفية، حاشية علوية للجزء والحزب والسورة، أرقام آيات صغيرة داخل ميداليات بوردة هندسية، ومشغّل تلاوة زجاجي بشريط تقديم مباشر.
 - **مشاركة الآيات أو الصفحة كاملة كصورة فنية أو نص**: تظهر إعدادات الحفظ والمشاركة فقط عند الضغط على «مشاركة»، مع تصدير بطاقة عالية الدقة (3x PNG) بتون التطبيق أو كنص خالص.
-- **٥٣ قارئاً مشهوراً للتلاوات**: شاملين كبار القراء والقرّاء الشباب (إسلام صبحي، عمير شميم، أنس عمادي، بندر بليلة، فيصل الهاجري، عبدالرحمن الماجد، هزاع البلوشي، باسل مؤنس، هيثم الدخين، أحمد العبيد، أسامة خرمة، عبدالله القرافي، محمد عبادة، محمد اللحيدان، بدر التركي، مشاري العفاسي، المنشاوي، الحصري، عبدالباسط وغيرهم) مع ترتيب **الأشهر أولاً** أو **أبجدي (أ-ي)**.
+- **٥٥ قارئاً مشهوراً للتلاوات**: شاملين كبار القراء والقرّاء الشباب (أحمد ديبان، حسام الأجاوي، إسلام صبحي، عمير شميم، أنس عمادي، بندر بليلة، فيصل الهاجري، عبدالرحمن الماجد، هزاع البلوشي، باسل مؤنس، هيثم الدخين، أحمد العبيد، أسامة خرمة، عبدالله القرافي، محمد عبادة، محمد اللحيدان، بدر التركي، مشاري العفاسي، المنشاوي، الحصري، عبدالباسط وغيرهم) مع ترتيب **الأشهر أولاً** أو **أبجدي (أ-ي)**.
 - **تخصيص مؤذن لكل صلاة + ٢٣٧+ أذان (١٦٠+ مؤذن)**:
   - فصل **مؤذنين أذان الفجر** في قسم خاص و**باقي الصلوات** في قسم خاص، مع إمكانية الاختيار من القسمين بحرية لأي صلاة.
   - صوت الشيخ **محمد جازي عبدالله** مدمج أوفلاين داخل التطبيق (أذان عادي + أذان فجر)، مع إمكانية إضافة أي ملف صوتي من جهازك وتسميته.
@@ -156,7 +156,7 @@ adb install AWBAH-v1.2.1.1-legacy-watch-wearos.apk
 - **Six Quran reading fonts**: *Madinah Mushaf (KFGQPC Hafs)*, *Al-Mushaf Al-Amiri (Bulaq Cairo)*, *Mushaf Kitab (Nuqayah)*, *Ornamental Naskh (Scheherazade New)*, *Al-Haramain Script*, and *Noto Naskh*.
 - **Font choices stay connected to the 604-page Mushaf ordering**: page boundaries and ayah grouping remain fixed as readers switch fonts.
 - **Thmanyah Sans Typography** across the Arabic UI, Adhkar, and Du'as; Quran text uses Quran-focused Naskh faces.
-- **53 Verified Quran Reciters + 237+ Adhan Recordings (160+ Muezzins)**: per-prayer muezzin customization, separated Fajr & regular muezzin sections selectable on any prayer, offline Sheikh Mohammed Jazi Abdullah recordings, and custom local audio import.
+- **55 Verified Quran Reciters + 237+ Adhan Recordings (160+ Muezzins)**: per-prayer muezzin customization, separated Fajr & regular muezzin sections selectable on any prayer, offline Sheikh Mohammed Jazi Abdullah recordings, and custom local audio import.
 - **Premium Quran reading** with decorated geometric ayah medallions, smooth two-finger pinch-to-zoom (`mushaf.size2` / `quran.size2` keeping 604 pages intact), live seekable recitation progress, stronger Liquid Glass in both themes, and a movable compact vertical recitation dock on either side in landscape orientation.
 - **10 Animated App-Derived Android Widgets (100% Cell Fit)**: battery-safe native `ViewFlipper` two-phase breathing glow/sheen + `Chronometer` live countdown, zero outer gaps via `onAppWidgetOptionsChanged`, and real launcher previews preserving intended aspect ratio.
 - **No login or cloud account**: reading progress, settings, khatma and an optional profile photo stay local. Export a portable JSON backup to a folder you choose and restore it on another install.

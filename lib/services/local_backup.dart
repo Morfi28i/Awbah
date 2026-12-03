@@ -8,7 +8,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/quran.dart';
+import '../data/l10n.dart';
 import '../data/settings.dart';
+import 'audio.dart';
 import 'notify.dart';
 
 /// Device-only profile, autosave and portable backup/restore. No account or cloud auth.
@@ -25,6 +27,23 @@ class LocalBackup extends ChangeNotifier {
     'mushaf.last',
     'quran.last',
   ];
+
+  /// Embedded adhan recordings are capped so a backup stays a sane size.
+  static const _maxVoiceBytes = 8 * 1024 * 1024;
+  static const _maxVoicesBytes = 40 * 1024 * 1024;
+
+  /// How many chosen adhan voices could not be brought back by the last restore
+  /// (no copy in the backup and the catalog download failed). They fall back to
+  /// the default adhan so the alarm is never silent.
+  int voicesMissingAfterRestore = 0;
+
+  /// Extra line for the restore snackbar when some adhan voices fell back.
+  String get voicesNote => voicesMissingAfterRestore == 0
+      ? ''
+      : L10n.tr(
+          '\n$voicesMissingAfterRestore من أصوات الأذان محتاجة تتحمّل تاني (اشتغل الأذان الافتراضي مكانها).',
+          '\n$voicesMissingAfterRestore adhan voice(s) need re-downloading (the default adhan is used meanwhile).',
+        );
 
   bool busy = false;
   bool hasLocalSnapshot = false;
@@ -112,6 +131,98 @@ class LocalBackup extends ChangeNotifier {
     return payload;
   }
 
+  /// Recordings the user picked from their phone cannot be fetched again, so
+  /// they travel inside the export. Catalog voices are re-downloaded on restore.
+  Future<List<Map<String, dynamic>>> _collectVoices() async {
+    final out = <Map<String, dynamic>>[];
+    var total = 0;
+    for (final v in Settings.I.customVoices) {
+      if (_catalogUrl(v.id) != null) continue;
+      final f = File(v.path);
+      if (!await f.exists()) continue;
+      final len = await f.length();
+      if (len < 256 || len > _maxVoiceBytes || total + len > _maxVoicesBytes) {
+        continue;
+      }
+      total += len;
+      out.add({'id': v.id, 'base64': base64Encode(await f.readAsBytes())});
+    }
+    return out;
+  }
+
+  static String? _catalogUrl(String id) => remoteAdhanById(id)?.url;
+
+  /// Re-homes every custom adhan voice into this install's `audio/` folder:
+  /// writes embedded recordings, re-downloads catalog ones, rewrites stale paths
+  /// (e.g. from the old `app.sakina.app` sandbox), and drops voices that can't
+  /// be recovered so prayers fall back to an adhan that actually plays.
+  @visibleForTesting
+  Future<int> restoreVoices(
+    dynamic embedded, {
+    Future<File?> Function(String id, String url)? fetch,
+  }) async {
+    final blobs = <String, String>{};
+    if (embedded is List) {
+      for (final e in embedded) {
+        if (e is Map && e['id'] is String && e['base64'] is String) {
+          blobs[e['id'] as String] = e['base64'] as String;
+        }
+      }
+    }
+    final s = Settings.I;
+    final kept = <CustomVoice>[];
+    var missing = 0;
+    for (final v in s.customVoices) {
+      // Never trust a path from the backup file: always derive it from the id.
+      final dest = await localFile(v.id);
+      var ok = await dest.exists() && await dest.length() >= 256;
+      final blob = blobs[v.id];
+      if (!ok && blob != null) {
+        try {
+          final bytes = base64Decode(blob);
+          if (bytes.length >= 256 && bytes.length <= _maxVoiceBytes) {
+            await dest.writeAsBytes(bytes, flush: true);
+            ok = true;
+          }
+        } catch (_) {}
+      }
+      if (!ok) {
+        final old = File(v.path);
+        try {
+          if (v.path != dest.path &&
+              await old.exists() &&
+              await old.length() >= 256) {
+            await old.copy(dest.path);
+            ok = true;
+          }
+        } catch (_) {}
+      }
+      final url = _catalogUrl(v.id);
+      if (!ok && url != null) {
+        final f = await (fetch ?? _fetch)(v.id, url);
+        ok = f != null && await f.exists();
+      }
+      if (ok) {
+        kept.add(CustomVoice(v.id, v.title, dest.path, fajr: v.fajr));
+      } else {
+        missing++;
+      }
+    }
+    final dropped = s.customVoices
+        .where((v) => !kept.any((k) => k.id == v.id))
+        .map((v) => v.id)
+        .toList();
+    s.customVoices = kept;
+    for (final id in dropped) {
+      s.forgetVoice(id);
+    }
+    await s.save();
+    return missing;
+  }
+
+  static Future<File?> _fetch(String id, String url) =>
+      AudioCache.ensureCached(id, url);
+
   Future<void> savePrivateSnapshot() async {
     try {
       final payload = await _collectPayload();
@@ -138,6 +249,8 @@ class LocalBackup extends ChangeNotifier {
     try {
       await savePrivateSnapshot();
       final payload = await _collectPayload();
+      final voices = await _collectVoices();
+      if (voices.isNotEmpty) payload['voices'] = voices;
       final stamp = DateTime.now().toIso8601String().split('T').first;
       final uri = await FilePicker.saveFile(
         fileName: 'AWBAH-Backup-$stamp.json',
@@ -179,6 +292,10 @@ class LocalBackup extends ChangeNotifier {
       if (prefs.isEmpty) throw const FormatException('Backup has no app data');
       await _applyPrefs(prefs);
       await _restoreProfilePhoto(decoded['profilePhoto']);
+      voicesMissingAfterRestore = await restoreVoices(decoded['voices']);
+      try {
+        await Notify.rescheduleAll();
+      } catch (_) {}
       await savePrivateSnapshot();
       return error == null;
     } catch (_) {
@@ -234,6 +351,11 @@ class LocalBackup extends ChangeNotifier {
   Future<void> _applyPrefs(Map<String, dynamic> prefs) async {
     final sp = await SharedPreferences.getInstance();
     for (final entry in prefs.entries) {
+      // Only AWBAH's own backup keys may be restored: a crafted backup must not
+      // be able to plant arbitrary preferences (update URLs, flags, paths…).
+      if (!_keys.contains(entry.key) && !entry.key.startsWith('sakina.f.')) {
+        continue;
+      }
       final value = entry.value;
       if (value is String) await sp.setString(entry.key, value);
       if (value is int) await sp.setInt(entry.key, value);

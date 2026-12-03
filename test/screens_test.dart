@@ -154,7 +154,8 @@ void main() {
           }
           tester.takeException();
           await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/${s.key}_tapped_${sz.key}.png'));
-          if (s.key == 'n_araf') {
+          // the reciter chip only shows while the player bar is open
+          if (s.key == 'n_araf' && find.text('القارئ').evaluate().isNotEmpty) {
             await tester.tap(find.text('القارئ').first);
             for (var i = 0; i < 4; i++) {
               await tester.pump(const Duration(milliseconds: 300));
@@ -164,7 +165,8 @@ void main() {
           }
         }
         await tester.pumpWidget(const SizedBox());
-        await tester.pump(const Duration(seconds: 2));
+        // let delayed UI hints (e.g. the reader's 5 s ayah highlight) run out
+        await tester.pump(const Duration(seconds: 6));
         tester.takeException();
       });
     }

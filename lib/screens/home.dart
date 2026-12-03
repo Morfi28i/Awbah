@@ -1,3 +1,4 @@
+import '../data/settings.dart';
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
@@ -16,14 +17,14 @@ import 'today.dart';
 
 /// Five tabs under a floating liquid-glass bar with a sliding lens.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, this.initial = 0});
-  final int initial;
+  const HomeShell({super.key, this.initial});
+  final int? initial;
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
 class _HomeShellState extends State<HomeShell> {
-  late int tab = widget.initial;
+  late int tab = widget.initial ?? Settings.I.startTab;
   double? _dockDrag;
   bool _dockDragging = false;
   final _scrollOffset = ValueNotifier<double>(0.0);
@@ -49,6 +50,9 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // SK.isDark is a static mirror of the theme: read the Theme here so the dock
+    // (and the whole shell) rebuilds when the user / system flips dark ↔ light.
+    Theme.of(context);
     final pages = [TodayTab(onGo: go), const QuranTab(), const HisnTab(), const QiblaTab(), const MoreTab()];
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -125,30 +129,32 @@ class _HomeShellState extends State<HomeShell> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(999),
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                enabled: SK.blurScale > 0,
+                filter: ImageFilter.blur(sigmaX: 28 * SK.blurScale, sigmaY: 28 * SK.blurScale),
                 child: CustomPaint(
                   foregroundPainter: LiquidRimPainter(radius: 999, dark: SK.isDark, accent: true),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 280),
-                    height: 66,
+                    height: 58,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
+                        // #navSeg --dock: pearl sheen → slate → near-black (dark) / white → mist (light)
                         colors: SK.isDark
                             ? [
-                                const Color(0xFF434858).withValues(alpha: 0.36),
-                                const Color(0xFF282B38).withValues(alpha: 0.27),
-                                const Color(0xFF819595).withValues(alpha: 0.22),
+                                const Color(0xFFF2F5F5).withValues(alpha: 0.20),
+                                const Color(0xFF485262).withValues(alpha: 0.44),
+                                const Color(0xFF0E1018).withValues(alpha: 0.58),
                               ]
                             : [
                                 Colors.white.withValues(alpha: 0.72),
-                                const Color(0xFFF2F7F7).withValues(alpha: 0.62),
-                                const Color(0xFFDFECEC).withValues(alpha: 0.56),
+                                const Color(0xFFF0F6F6).withValues(alpha: 0.64),
+                                const Color(0xFFE8F2F2).withValues(alpha: 0.56),
                               ],
-                        stops: const [0.0, 0.55, 1.0],
+                        stops: const [0.0, 0.48, 1.0],
                       ),
                     ),
                     child: LayoutBuilder(builder: (context, cons) {
@@ -187,16 +193,16 @@ class _HomeShellState extends State<HomeShell> {
                         onHorizontalDragCancel: finishDockDrag,
                         child: Stack(children: [
                           AnimatedPositionedDirectional(
-                            duration: _dockDragging ? Duration.zero : const Duration(milliseconds: 340),
-                            curve: Curves.easeOutBack,
+                            duration: _dockDragging ? Duration.zero : const Duration(milliseconds: 360),
+                            curve: _navSegSpring,
                             start: pos + 2,
                             top: 5,
                             width: w - 4,
-                            height: 56,
+                            height: 48,
                             child: AnimatedScale(
                               scale: _dockDragging ? 1.06 : 1.0,
                               duration: const Duration(milliseconds: 140),
-                              child: const LiquidShimmer(radius: 999, child: LilacGlass(radius: 999, child: SizedBox())),
+                              child: LiquidShimmer(radius: 999, child: _DockLens(dragging: _dockDragging)),
                             ),
                           ),
                           Row(children: [
@@ -210,16 +216,26 @@ class _HomeShellState extends State<HomeShell> {
                                     borderRadius: BorderRadius.circular(999),
                                     onTap: () => go(i),
                                     child: SizedBox(
-                                      height: 66,
+                                      height: 58,
                                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                         AnimatedScale(
                                           scale: i == previewTab ? 1.14 : 1.0,
                                           duration: const Duration(milliseconds: 240),
                                           curve: Curves.easeOutBack,
-                                          child: Ico(tabs[i].$1, size: 21, color: i == previewTab ? (SK.isDark ? SK.candle : SK.lilac) : SK.text3),
+                                          child: Ico(tabs[i].$1, size: 20, color: i == previewTab ? (SK.isDark ? SK.candle : SK.lilac) : SK.text3),
                                         ),
-                                        const SizedBox(height: 2),
-                                        Text(tabs[i].$2, style: SK.t(11, w: i == previewTab ? FontWeight.w600 : FontWeight.w500, c: i == previewTab ? SK.pearl : SK.text3)),
+                                        if (Settings.I.dockLabels) const SizedBox(height: 2),
+                                        if (Settings.I.dockLabels) AnimatedDefaultTextStyle(
+                                          duration: const Duration(milliseconds: 200),
+                                          style: SK.t(
+                                            11,
+                                            w: i == previewTab ? FontWeight.w600 : FontWeight.w400,
+                                            c: i == previewTab
+                                                ? (SK.isDark ? const Color(0xFFF2F5F5) : const Color(0xFF1E2430))
+                                                : SK.text3,
+                                          ),
+                                          child: Text(tabs[i].$2),
+                                        ),
                                       ]),
                                     ),
                                   ),
@@ -236,6 +252,84 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// The #navSeg lens spring: `cubic-bezier(.22, 1.28, .36, 1)` (a soft overshoot).
+const _navSegSpring = Cubic(0.22, 1.28, 0.36, 1);
+
+/// Active dock lens, matching the #navSeg `.lg-lens` reference: translucent
+/// white → Sage `#92B8B8` → lavender-slate `#A494DC`, a crisp 1.2px white frame,
+/// a luminous top lip, and a soft Sage glow that brightens while dragging.
+class _DockLens extends StatelessWidget {
+  const _DockLens({required this.dragging});
+  final bool dragging;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = SK.isDark;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dragging ? 0.48 : (dark ? 0.34 : 0.14)),
+            blurRadius: dragging ? 28 : 20,
+            offset: Offset(0, dragging ? 10 : 6),
+          ),
+          BoxShadow(
+            color: const Color(0xFF9ACCCC).withValues(alpha: dragging ? 0.42 : 0.24),
+            blurRadius: dragging ? 22 : 14,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: BackdropFilter(
+          enabled: SK.blurScale > 0,
+          filter: ImageFilter.blur(sigmaX: 22 * SK.blurScale, sigmaY: 22 * SK.blurScale),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                width: 1.2,
+                color: Colors.white.withValues(alpha: dragging ? 0.96 : 0.72),
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: dark
+                    ? [
+                        Colors.white.withValues(alpha: dragging ? 0.44 : 0.34),
+                        const Color(0xFF92B8B8).withValues(alpha: dragging ? 0.42 : 0.34),
+                        const Color(0xFFA494DC).withValues(alpha: 0.26),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.82),
+                        const Color(0xFF94BABA).withValues(alpha: 0.38),
+                        const Color(0xFFA496DA).withValues(alpha: 0.26),
+                      ],
+                stops: dark ? const [0.0, 0.55, 1.0] : const [0.0, 0.60, 1.0],
+              ),
+            ),
+            // luminous top lip (inset 0 2px 0 white)
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: const Alignment(0, -0.55),
+                colors: [
+                  Colors.white.withValues(alpha: dragging ? 0.72 : 0.55),
+                  Colors.white.withValues(alpha: 0),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

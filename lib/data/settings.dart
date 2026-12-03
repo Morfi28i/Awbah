@@ -123,6 +123,7 @@ class Settings extends ChangeNotifier {
   bool kahfReminder = true;
   bool wirdReminder = true; // the khatma's daily wird, if a plan is running
   bool occasionReminder = true; // Arafah, Ashura, Ramadan, the white days…
+  bool eclipseReminder = true; // a day before a solar / lunar eclipse visible from this city
   bool fridayHour = true; // the last hour of Friday, before maghrib
   int quietFrom =
       23 *
@@ -148,6 +149,17 @@ class Settings extends ChangeNotifier {
   String reciter = 'mishary-alafasy/r1';
   String quranFont = 'Hafs'; // Mushaf/read fonts: Hafs, AmiriQuran, UthmanTN, Naskh, KA Hand Swash, Thmanyah
   String themeMode = 'system'; // system | dark | light
+  // ── Customization hub ──
+  String accent = 'sage'; // sage | emerald | sky | sand | mono
+  String skyStyle = 'living'; // living | calm | oled
+  int glassLevel = 2; // 2 full Liquid Glass · 1 balanced · 0 battery saver (no live blur)
+  double uiScale = 1.0; // 0.9 .. 1.25 on top of the phone's own text size
+  int startTab = 0; // tab the app opens on (0 Today … 4 More)
+  bool dockLabels = true; // labels under the dock icons
+  int widgetTheme = 0; // home-screen widgets: 0 OLED · 1 Crystal · 2 Clear · 3 Sky
+  bool reduceMotion = false; // calmer UI: no sky drift / shimmer / big transitions
+  String showcaseSeen = ''; // app version whose full feature tour was seen
+  String lastSeenVersion = ''; // last app version opened (drives «what's new»)
   String appLocale = 'system'; // system | ar | en
   String muezzinSort = 'famous'; // famous | alpha
   String reciterSort = 'famous'; // famous | alpha
@@ -271,6 +283,17 @@ class Settings extends ChangeNotifier {
       kahfReminder = j['kahf'] ?? true;
       wirdReminder = j['wird'] ?? true;
       occasionReminder = j['occasions'] ?? true;
+      eclipseReminder = j['eclipse'] ?? true;
+      accent = const {'sage', 'emerald', 'sky', 'sand', 'mono'}.contains(j['accent']) ? j['accent'] : 'sage';
+      skyStyle = const {'living', 'calm', 'oled'}.contains(j['sky']) ? j['sky'] : 'living';
+      glassLevel = ((j['glass'] ?? 2) as num).toInt().clamp(0, 2);
+      uiScale = ((j['uiScale'] ?? 1.0) as num).toDouble().clamp(0.9, 1.25);
+      startTab = ((j['startTab'] ?? 0) as num).toInt().clamp(0, 4);
+      dockLabels = j['dockLabels'] ?? true;
+      widgetTheme = ((j['widgetTheme'] ?? 0) as num).toInt().clamp(0, 3);
+      reduceMotion = j['reduceMotion'] ?? false;
+      showcaseSeen = j['showcaseSeen'] ?? '';
+      lastSeenVersion = j['lastSeenVersion'] ?? '';
       fridayHour = j['fridayHour'] ?? true;
       quietFrom = j['quietFrom'] ?? quietFrom;
       dailyCap = j['dailyCap'] ?? dailyCap;
@@ -409,6 +432,17 @@ class Settings extends ChangeNotifier {
         'kahf': kahfReminder,
         'wird': wirdReminder,
         'occasions': occasionReminder,
+        'eclipse': eclipseReminder,
+        'accent': accent,
+        'sky': skyStyle,
+        'glass': glassLevel,
+        'uiScale': uiScale,
+        'startTab': startTab,
+        'dockLabels': dockLabels,
+        'widgetTheme': widgetTheme,
+        'reduceMotion': reduceMotion,
+        'showcaseSeen': showcaseSeen,
+        'lastSeenVersion': lastSeenVersion,
         'fridayHour': fridayHour,
         'quietFrom': quietFrom,
         'dailyCap': dailyCap,

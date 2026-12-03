@@ -2806,6 +2806,11 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
   late final PageController pc = PageController(initialPage: widget.page - 1);
   int page = 1;
   double size = 26;
+
+  /// Fullscreen reading: the recitation bar stays hidden behind a small
+  /// headphones button until the reader asks for it (or audio is playing).
+  bool _player = false;
+  bool get _showPlayer => _player || Recitation.I.playing;
   bool _pinching = false;
   bool _showZoomHud = false;
   Timer? _zoomHudTimer;
@@ -2993,15 +2998,9 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
         }
         flush();
         final firstAyah = ayat.first;
-        return SingleChildScrollView(
-          physics: _pinching ? const NeverScrollableScrollPhysics() : null,
-          padding: EdgeInsets.fromLTRB(
-            14,
-            MediaQuery.paddingOf(context).top + 92,
-            14,
-            210,
-          ),
-          child: RoyalMushafPageFrame(
+        final padTop = MediaQuery.paddingOf(context).top + 92;
+        final padBottom = _showPlayer ? 210.0 : 24 + MediaQuery.paddingOf(context).bottom;
+        final frame = RoyalMushafPageFrame(
             rightHeader:
                 'الجزء ${arabicDigits(QuranMeta.juzOf(firstAyah.$1, firstAyah.$2))} · الحزب ${arabicDigits(QuranMeta.hizbOf(firstAyah.$1, firstAyah.$2))}',
             leftHeader: 'سورة ${all[firstAyah.$1 - 1].name}',
@@ -3010,7 +3009,25 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: blocks,
             ),
-          ),
+          );
+        // At the smallest size the whole page fits one screen: scale the frame
+        // down to the viewport instead of scrolling. Larger sizes scroll as usual.
+        if (size <= 20) {
+          return LayoutBuilder(
+            builder: (context, box) => Padding(
+              padding: EdgeInsets.fromLTRB(14, padTop, 14, padBottom),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: SizedBox(width: box.maxWidth - 28, child: frame),
+              ),
+            ),
+          );
+        }
+        return SingleChildScrollView(
+          physics: _pinching ? const NeverScrollableScrollPhysics() : null,
+          padding: EdgeInsets.fromLTRB(14, padTop, 14, padBottom),
+          child: frame,
         );
       },
     );
@@ -3082,6 +3099,19 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                       ? ''
                       : 'الجزء ${arabicDigits(QuranMeta.juzOf(first.$1, first.$2))} · صفحة ${arabicDigits(page)}',
                   actions: [
+                    BarIcon(
+                      _showPlayer && !Recitation.I.playing ? 'close' : 'headphones',
+                      tip: _showPlayer ? 'إخفاء المشغّل' : 'استمع للصفحة',
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        if (Recitation.I.playing) {
+                          Recitation.I.stop();
+                          setState(() => _player = false);
+                        } else {
+                          setState(() => _player = !_player);
+                        }
+                      },
+                    ),
                     BarIcon(
                       'share',
                       tip: 'مشاركة الصفحة',
@@ -3180,6 +3210,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                     ),
                   if (MediaQuery.orientationOf(context) !=
                           Orientation.landscape &&
+                      _showPlayer &&
                       (sel == null || Recitation.I.playing))
                     slide(
                       top: false,
@@ -3200,6 +3231,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
             ),
           ),
           if (MediaQuery.orientationOf(context) == Orientation.landscape &&
+              _showPlayer &&
               (sel == null || Recitation.I.playing))
             _LandscapeReaderPlayerDock(
               label: 'استمع للصفحة',
