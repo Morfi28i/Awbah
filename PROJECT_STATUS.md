@@ -70,6 +70,26 @@
      - **في الثيم الداكن (`Dark Mode`, `_dark == true`):** زيادة حضور اللون **الأبيض النقي (`#FFFFFF` / `#F2F5F5`)** في لمعان الزجاج `SK.glassTint`، حدود `SK.glassBorder` / `SK.subtleBorder`، `SK.sheetTop`، `SK.dockBg`، وفي `LiquidRimPainter` ([`lib/theme.dart#L210-L344`](lib/theme.dart#L210-L344)) لرفع إشراقة الزجاج السائل ووضوح الحدود فوق الخلفية السوداء `#000000`.
      - **في الثيم الفاتح (`Light Mode`, `_dark == false`):** زيادة حضور ووضوح اللون **الأسود (`#000000` / `#101218`)** في نصوص وعتامة حدود وإطارات الزجاج السائل (`SK.pearl`, `SK.text2`, `SK.text3`, `SK.glassBorder`, `SK.subtleBorder` في [`lib/theme.dart#L11-L70`](lib/theme.dart#L11-L70) وفروع `!dark` داخل `LiquidRimPainter` و`Glass` و`LilacGlass` و`Sheet` و`LiquidGlassPill` و`LiquidGlassSegment`) لإعطاء عمق وتباين حاد ومقروئية عالية في النهار، ثم إعادة التحقق البصري للوضعين الداكن والفاتح وإعادة توليد لقطات `test/shots/` و`docs/` واختبارات `flutter analyze` و`flutter test`.
 
+- [ ] **P1 — إضافة ويدجتس جديدة + دعم تعدد الثيمات لكل ويدجت (`Multi-Widget Expansion & Per-Widget Themes`):**
+  1. **إضافة ويدجتس جديدة فوق الـ ١٠ ويدجتس الحالية (مع الالتزام بـ `100% Fit` وخط ثمانية والتفاعلية والأنيميشن):**
+     - مقترح التوسعة المستمدة مباشرة من شاشات أوبة:
+       - **`AyahWidget` (`4×2`)**: آية يومية متجددة بخط المصحف + السورة ورقم الآية + زر تفاعلي لتبديل الآية أو فتح المصحف عليها.
+       - **`KhatmaWidget` (`2×2` / `4×2`)**: نسبة إنجاز الختمة، آخر موضع توقف، وزر متابعة القراءة مباشرة.
+       - **`NightTimesWidget` (`4×2`)**: الإمساك، الشروق، الضحى، منتصف الليل، والثلث الأخير من الليل بتصميم سماء ليلية متحركة.
+       - **`QiblaAdhanWidget` (`2×2`)**: اتجاه القبلة للمدينة المختارة + اسم المؤذن المعيّن للصلاة القادمة.
+     - تسجيل المزودين في [`AndroidManifest.xml`](android/app/src/main/AndroidManifest.xml#L80-L145) و[`strings.xml`](android/app/src/main/res/values/strings.xml#L4-L25) وإنشاء `res/xml/widget_*_info.xml` و`res/layout/widget_preview_*.xml` (`fitXY`) ومعاينات `drawable-nodpi/widget_preview_*.png`.
+  2. **نظام تعدد الثيمات لكل ويدجت على حدة (`Per-Widget Theme Engine` في [`SakinaWidget.kt`](android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt#L48-L585)):**
+     - بناء مصفوفة `WidgetTheme` متعددة داخل `drawLivingCard` ورسام كل ويدجت (على الأقل ٤ ثيمات مستوحاة من أوبة):
+       1. **OLED Obsidian (`#000000` الأسود الحاد — الافتراضي)** بحواف `Liquid Glass` البيضاء و`Sage-Teal`.
+       2. **Crystal Light (`#F3F5F5` الزجاجي النهاري)** بنصوص وحدود داكنة `#000000/#181A20`.
+       3. **Transparent Glass (شفاف كلياً على خلفية الهاتف)** بإطار بلوري ولمعة قطرية حادة.
+       4. **Deep Sky / Misty Sage (تدرج سماء أوبة الليلية)** بالنجوم والهلال المتوهج.
+     - حفظ الثيم لكل معرّف ويدجت مستقل `theme_$appWidgetId` داخل `SharedPreferences(PREFS)` (`sakina_widget`) كي يتمكن المستخدم من وضع أكثر من ويدجت على الشاشة الرئيسية بثيمات مختلفة أو تبديل الثيم بضغطة تفاعلية / إعادة تهيئة.
+  3. **واجهة اختيار الثيم من النظام ومن داخل التطبيق:**
+     - إضافة `AppWidgetConfigureActivity` (مع `android:configure` و`android:widgetFeatures="reconfigurable"` في ملفات `widget_*_info.xml`) لتخصيص الثيم فور إضافة الويدجت أو عند تعديلها لاحقاً من اللانشر.
+     - إضافة شاشة/بطاقة **«الـ Widgets والثيمات»** داخل التطبيق ([`lib/screens/more.dart`](lib/screens/more.dart) أو [`lib/screens/settings_screen.dart`](lib/screens/settings_screen.dart)) تزامن الإعدادات مع [`Notify.refreshWidgets`](lib/services/notify.dart#L420-L536) وتحديث جميع الإطارات في [`SakinaWidgets`](android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt#L50).
+     - تحديث [`docs/widgets.jpg`](docs/widgets.jpg) ومعاينات المنتقي والتحقق البصري الحي عبر `adb` + `screencap` لكل ويدجت بكل ثيم.
+
 - [ ] **P1 — الأذكار: إحساس وهزّة خفيفة عند الانتقال + هابتيك متدرّج تنازلي مع العداد ومع إتمام الأذكار ([`lib/screens/hisn.dart#L148-L286`](lib/screens/hisn.dart#L148-L286)):**
   1. **هزّة خفيفة مع اهتزاز عند الانتقال بين الأذكار:** في `AdhkarReader` / `_AdhkarReaderState.tap()` ([`hisn.dart#L160-L185`](lib/screens/hisn.dart#L160-L185)) وعند الانتقال للذكر التالي (`i++`), إضافة حركة هزّة لطيفة للبطاقة (`AnimationController` أفقي/توافقي خفيف) مع اهتزاز قصير لتنبيه المستخدم بانقضاء الذكر والانتقال للتالي.
   2. **هابتيك متدرّج تنازلي (قوي في البداية ويقل تدريجياً نحو النهاية):**
