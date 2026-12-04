@@ -36,6 +36,7 @@ Future<void> main() async {
     ),
   );
   usePathUrlStrategy(); // web: real paths (/quran, /mushaf/25) instead of /#/
+  WebRoutes.initialPath; // read the opened address before the Navigator rewrites it
   await Settings.I.load();
   L10n.sync(
     L10n.resolve(Settings.I.appLocale, PlatformDispatcher.instance.locale),
