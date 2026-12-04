@@ -19,6 +19,8 @@
 
 - **Strict Priority Execution (`P0 → P1 → P2`)**: Always sort tasks strictly by priority (`P0` critical user requests & blockers first, `P1` core feature/verification completions second, `P2` docs/release polish third). Finish and verify each `P0` item completely before moving to `P1` or `P2`.
 - **ترتيب الأولويات إلزامي**: رتّب المهام دائماً حسب الأهمية (`P0` ثم `P1` ثم `P2`)، وخلّص كل أولوية قصوى وتأكد منها فعلياً قبل الانتقال للأقل.
+- **Unified Batched Release Rule (`قاعدة تجميع المزايا والتعديلات في تحديث واحد — ممنوع إصدار تحديث لكل ميزة منفردة`):** Whenever a task batch or work sprint includes **multiple tasks, features, or fixes**, implement and verify **ALL** of them together and ship them inside **ONE unified update/release** (`vX.Y.Z.W`). NEVER build, tag, or publish a separate release for each individual feature when multiple tasks belong to the batch — only release once every task in the batch passes code analysis, tests, smoothness, zero-regression, security audit, and the release kit.
+  - **ممنوع إصدار تحديث منفصل لكل ميزة:** عند وجود دفعة عمل فيها أكثر من تاسك أو ميزة، يجب إنهاء كل التاسكات وتجربتها معاً وإخراجها في **تحديث واحد مجمّع ومختبر بالكامل** وليس تحديثاً مستقلاً لكل ميزة.
 - **Mandatory 3-Section Live Tracking**: Keep `PROJECT_STATUS.md` organized in real time into three live sections sorted `P0 → P1 → P2`:
   1. `## 🔄 ١. تاسكات شغالين عليها حالياً (In Progress)`
   2. `## ⏭️ ٢. تاسكات هنشتغل عليها بعد كده (Up Next / Queued)`
