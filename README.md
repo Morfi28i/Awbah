@@ -16,7 +16,7 @@
 
 > **قناتا التحديث:** `v1.2.1.1` تحديث أخير لهوية Android القديمة `app.sakina.app` لمن لديهم `v1.2.0` أو أقدم. الإصدار الأساسي الحالي `v1.2.5.1` هو `app.awbah.app`؛ ويستقبل تحديثات لاحقة من Universal APK المطابق لهويته فقط.
 
-> **أوبة على الويب (PWA):** [awbah.pages.dev](https://awbah.pages.dev) — تتنشر على Cloudflare تلقائياً مع كل تحديث على `main`.
+> **أوبة على الويب (PWA):** [awbah.pages.dev](https://awbah.pages.dev) — على Cloudflare Pages، وكل صفحة ليها رابطها (`/quran`، `/mushaf/25`…)، والأذان والتلاوة شغالين، وبتشتغل على الموبايل والتابلت والكمبيوتر.
 
 ---
 
@@ -43,15 +43,17 @@
 - **تحديثات الإصدار من داخل أوبة**: ينزّل Android ملف Universal APK في مساحة أوبة الخاصة ثم يفتح مثبت Android، من دون فتح صفحة GitHub. يتطلب التثبيت تأكيد أندرويد.
 - **تحديث متوافق للهوية القديمة في `v1.2.1.1`**: يحتفظ بمعرّف `app.sakina.app` وشهادة التوقيع الحالية كي يُحدّث `v1.2.0` وما قبله مباشرة دون حذف بيانات التطبيق. هذا آخر تحديث لهذه الهوية.
 - **تحسين صفحة القرآن**: أرقام آيات داخل دوائر مزخرفة بوردة هندسية، تكبير وتصغير حجم النص بإصبعين (`Pinch-to-Zoom`) بسلاسة مع الحفاظ على حدود صفحات المصحف الـ٦٠٤، شريط تقديم للتلاوة، زجاج سائل بلوري واضح في الوضعين، ومع المشغل بالعرض يمكن ضغطه مطولًا وسحبه إلى اليمين أو اليسار عموديًا.
-- **١٠ ويدجتس متحركة بتصميم أوبة (100% Fit بلا فراغات)**: مواقيت ومسار الشمس والتقويم والذكر والورد والسبحة وتسجيل الصلاة؛ حركة هادئة أصلية على الشاشة الرئيسية (`ViewFlipper` ثنائي الإطارات + `Chronometer` للعد التنازلي)، خط ثمانية عربي، تدرجات Sage-Teal ولمعة زجاج سائل مستوحاة من التطبيق، وتكيّف ديناميكي مع مقاس خلايا اللانشر (`onAppWidgetOptionsChanged`) بدون قص أو هوامش فارغة.
-- **بدون حساب أو تسجيل دخول**: بيانات القراءة والإعدادات والختمة محفوظة محليًا؛ يمكن حفظ نسخة JSON في مجلد تختاره واستعادتها، وتشمل صورة الملف إن وجدت.
+- **١٣ ويدجت متحركة بتصميم أوبة (100% Fit بلا فراغات) و٤ ثيمات لكل ويدجت**: مواقيت ومسار الشمس والتقويم والذكر والورد والسبحة وتسجيل الصلاة وآية اليوم وأوقات الليل والقبلة؛ حركة هادئة أصلية على الشاشة الرئيسية (`ViewFlipper` ثنائي الإطارات + `Chronometer` للعد التنازلي)، خط ثمانية عربي، تدرجات Sage-Teal ولمعة زجاج سائل مستوحاة من التطبيق، وتكيّف ديناميكي مع مقاس خلايا اللانشر (`onAppWidgetOptionsChanged`) بدون قص أو هوامش فارغة.
+- **بدون حساب إجباري**: بيانات القراءة والإعدادات والختمة محفوظة محليًا؛ يمكن حفظ نسخة JSON في مجلد تختاره واستعادتها، وتشمل صورة الملف وأصوات الأذان اللي اخترتها من موبايلك. (نسخة اختيارية على Google Drive في فولدر خاص بأوبة بس — قريباً.)
 - **الصوت والتذكيرات**: تهيئة مبكرة لمشغلات القراء والمؤذنين، صوت افتتاح بسملة مدمج بصوت الشيخ المنشاوي (`intro_basmala.mp3`) عند تفعيل الاختيار، وإعادة جدولة التذكيرات وتحديث الويدجتس تلقائياً عند تغيير المدينة أو عند فتح التطبيق والعودة إليه.
 - **ذكر افتتاح متجدد**: يظهر في شاشة البداية ذكر صباح موثق من مجموعة الأذكار المدعومة، مع معناه بالإنجليزية عند استخدام التطبيق بالإنجليزية؛ يختار التطبيق ذكرًا عشوائيًا ويحفظه محليًا لتجنب تكراره في فتحين باردين متتاليين.
-- **ويدجت اليوم 4×4 الشاملة**: لوحة Bento متلاصقة بلا فراغات تعرض المدينة والتاريخين الهجري والميلادي، عداد رمضان، الصلاة القادمة والعد التنازلي، الصلاة التالية، الإمساك والضحى وثلث الليل الأخير، ومواقيت الصلوات الستة في جدول `2×3` متلاصق، مع وِردك اليومي، ذكر وتسبيح اليوم، وشريط إنجاز الصلوات الخمس. إبراز Sage-Teal وCrystal Glow للصلاة القادمة والإنجاز؛ يستخدم النص العربي خط ثمانية.
-- **موقع وثيم أدق**: حفظ المدينة يدويًا وحساب المواقيت بإحداثياتها ومنطقتها الزمنية وطريقتها التلقائية، مع الحفاظ على طريقة الحساب المخصصة وتعديلات المستخدم؛ الشمس في الفاتح والقمر في الداكن.
+- **ويدجت اليوم 4×3 الشاملة**: لوحة Bento متلاصقة بلا فراغات تعرض المدينة والتاريخين الهجري والميلادي، عداد رمضان، الصلاة القادمة والعد التنازلي، الصلاة التالية، الإمساك والضحى وثلث الليل الأخير، ومواقيت الصلوات الستة في جدول `2×3` متلاصق، مع وِردك اليومي، ذكر وتسبيح اليوم، وشريط إنجاز الصلوات الخمس. إبراز Sage-Teal وCrystal Glow للصلاة القادمة والإنجاز؛ يستخدم النص العربي خط ثمانية.
+- **موقع وثيم أدق**: حفظ المدينة يدويًا وحساب المواقيت بإحداثياتها ومنطقتها الزمنية وطريقتها التلقائية، مع الحفاظ على طريقة الحساب المخصصة وتعديلات المستخدم؛ السماء بتتبع الوقت الحقيقي (شمس بالنهار، وقمر بطوره الحقيقي بالليل، وكسوف وخسوف في مواعيدهم مع تنبيه قبلها بيوم).
 - **اكتشاف لغة الجهاز تلقائياً + التبديل الحي**: يدعم **العربية (RTL)** و **English (LTR)** مع متابعة لغة النظام تلقائياً أو التبديل بضغطة واحدة.
 - **سماء واحدة حيّة**: تتفاعل مع وقت اليوم في مدينتك من الفجر للشروق للظهر للمغرب والليل بالنجوم والشهب.
-- **١٠ ويدجتس للشاشة الرئيسية على أندرويد**: الصلاة الجاية، الخمس صلوات، رحلة الشمس، اليوم، التقويم الهجري، سطر شفاف، ذكر الوقت، السبحة، وِردك، و«صلّيت؟».
+- **١٣ ويدجت للشاشة الرئيسية على أندرويد**: الصلاة الجاية، الخمس صلوات، رحلة الشمس، اليوم، التقويم الهجري، سطر شفاف، ذكر الوقت، السبحة، وِردك، «صلّيت؟»، آية اليوم، أوقات الليل والضحى، والقبلة والمؤذن.
+- **تخصيص كامل**: لون الهوية، السماء، درجة الزجاج، حجم الخط، شكل الأرقام (عربي/إنجليزي)، الاهتزاز، ترتيب كروت «اليوم»، وشاشة البداية.
+- **صفحة المصحف على قد الشاشة**: الصفحة كلها قدامك بعرض الشاشة ومن غير تمرير.
 - **صامت وقت الصلاة** (اختياري): تحويل الهاتف لصامت أو هزاز تلقائياً بعد الأذان وإرجاعه بعد انتهاء الصلاة.
 - **الختمة الذكية، حصن المسلم بمصادره، اتجاه القبلة، السبحة، القضاء، وحاسبة الزكاة**.
 - **تطبيق مستقل ومتكامل للساعة (Wear OS 3+)**: الصلاة القادمة، جدول الصلوات مع زر «صلّيت» المتزامن مع الموبايل، السبحة بالإطار الدوّار، الأذكار، القبلة، الأذان على معصمك، مع Tile و Complication.
@@ -77,7 +79,7 @@
 </tr>
 </table>
 
-## ويدجتس الشاشة الرئيسية (١٠ ويدجتس)
+## ويدجتس الشاشة الرئيسية (١٣ ويدجت)
 
 <p align="center"><img src="docs/widgets.jpg" width="640" alt="ويدجتس أوبة"></p>
 
@@ -144,13 +146,21 @@ adb install AWBAH-v1.2.1.1-legacy-watch-wearos.apk
 
 ## English
 
-**AWBAH (أَوْبَة)** is a serene, privacy-first Muslim companion for **Android**, **Wear OS**, and **iOS** — prayer times, authentic Mushaf editions, recitations, and Adhkar with zero ads and zero tracking.
+**AWBAH (أَوْبَة)** is a serene, privacy-first Muslim companion for **Android**, **Wear OS**, **iOS** and the **web** ([awbah.pages.dev](https://awbah.pages.dev)) — prayer times, authentic Mushaf editions, recitations, and Adhkar with zero ads and zero tracking.
 
 ### Android release tracks
 - `v1.2.1.1` is the final update for legacy `app.sakina.app` installations on v1.2.0 and earlier. Its updater checks only that tagged release and stops after installation.
 - `v1.2.2.0` is the canonical `app.awbah.app` track. It and later releases download only the matching AWBAH Universal APK from the in-app updater.
 - The in-app Android updater downloads only the Universal APK into private storage before opening Android's installer; it never opens GitHub.
 - Disable cleartext HTTP traffic for the Android app.
+
+### New since v1.2.2.0 (up to v1.2.5.1)
+- **Web app** at [awbah.pages.dev](https://awbah.pages.dev): every screen has its own URL (`/quran`, `/mushaf/25`…), adhan previews and recitation stream in the browser, and the layout adapts to phones, tablets and desktops.
+- **Own release key** for `app.awbah.app` through APK Signature Scheme v3 key rotation — updates still install over every earlier version with all data.
+- **13 widgets with 4 themes each** (new: Ayah of the Day, Night Times, Qibla & Adhan), real picker previews, and widgets now redraw themselves after updates, reboots and time changes.
+- **Real sky**: the sun by day and the moon in its true phase by night, with solar/lunar eclipses for your city and a reminder a day before.
+- **Customization hub**: accent, sky, glass level, text size, Arabic/Latin digits, haptics, Today card order and start tab.
+- **The Mushaf page fits the screen**, the feature tour appears right after setup, and iPhone setup asks for notifications only.
 
 ### Highlights in v1.2.2.0
 - **OLED Obsidian, Charcoal Slate & Misty Sage-Teal Identity (`#000000` · `#363946` · `#696773` · `#819595`)** with seamless **System / Dark / Light** theme modes.
@@ -160,12 +170,12 @@ adb install AWBAH-v1.2.1.1-legacy-watch-wearos.apk
 - **Thmanyah Sans Typography** across the Arabic UI, Adhkar, and Du'as; Quran text uses Quran-focused Naskh faces.
 - **55 Verified Quran Reciters + 237+ Adhan Recordings (160+ Muezzins)**: per-prayer muezzin customization, separated Fajr & regular muezzin sections selectable on any prayer, offline Sheikh Mohammed Jazi Abdullah recordings, and custom local audio import.
 - **Premium Quran reading** with decorated geometric ayah medallions, smooth two-finger pinch-to-zoom (`mushaf.size2` / `quran.size2` keeping 604 pages intact), live seekable recitation progress, stronger Liquid Glass in both themes, and a movable compact vertical recitation dock on either side in landscape orientation.
-- **10 Animated App-Derived Android Widgets (100% Cell Fit)**: battery-safe native `ViewFlipper` two-phase breathing glow/sheen + `Chronometer` live countdown, zero outer gaps via `onAppWidgetOptionsChanged`, and real launcher previews preserving intended aspect ratio.
+- **Animated App-Derived Android Widgets (100% Cell Fit — 13 as of v1.2.5)**: battery-safe native `ViewFlipper` two-phase breathing glow/sheen + `Chronometer` live countdown, zero outer gaps via `onAppWidgetOptionsChanged`, and real launcher previews preserving intended aspect ratio.
 - **No login or cloud account**: reading progress, settings, khatma and an optional profile photo stay local. Export a portable JSON backup to a folder you choose and restore it on another install.
 - **More reliable audio and reminders**: warm the player early, bundled Sheikh Al-Minshawi `intro_basmala.mp3` chime, and automatically reschedule prayer alarms + refresh widgets on launch, resume, and city change.
 - **Rotating opening remembrance**: show a source-attributed morning dhikr from the supported collection, with an English meaning when English is selected. The randomized choice is stored locally so consecutive cold launches do not repeat it.
-- **Today 4×4 Rich Bento Widget**: edge-to-edge `4×4` layout with city pill, Hijri/Gregorian dates, Ramadan countdown, next & next-after prayer with countdown, Imsak/Duha/Last-Third times, contiguous `2×3` six-prayer grid, daily Wird, daily Dhikr + Tasbih, and 5-prayer completion bar in `ThmanyahSans`.
-- **Manual location and theme fixes**: city choice persists, the light theme shows the sun and the dark theme the moon.
+- **Today 4×3 Rich Bento Widget**: edge-to-edge `4×3` layout with city pill, Hijri/Gregorian dates, Ramadan countdown, next & next-after prayer with countdown, Imsak/Duha/Last-Third times, contiguous `2×3` six-prayer grid, daily Wird, daily Dhikr + Tasbih, and 5-prayer completion bar in `ThmanyahSans`.
+- **Manual location fixes**: the chosen city persists; the sky follows the real time of day (since v1.2.3.0).
 - **Auto-Detected Device Language + Instant RTL/LTR Switcher** (`System / العربية / English`).
 - **In-app updates**: checks the GitHub release when opened or resumed, downloads only the universal APK to private storage, then launches Android's installer without opening GitHub.
 - **Android Release Tracks**: legacy `AWBAH-v1.2.1.1-legacy-mobile-universal.apk` and canonical `AWBAH-v1.2.2.0-awbah-mobile-universal.apk`; the updater selects only the matching package track.
