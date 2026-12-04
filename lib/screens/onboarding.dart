@@ -314,7 +314,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             ),
             Notify.requestBattery,
           ),
-        ].where((r) => !OS.web || r.$1 == 'bell').toList(); // the browser only has notifications
+        ].where((r) => OS.android || r.$1 == 'bell').toList(); // exact alarms, full-screen and battery are Android-only; iOS and the browser only have notifications
         final allGranted = granted.take(rows.length).every((v) => v);
         return Column(
           mainAxisSize: MainAxisSize.min,

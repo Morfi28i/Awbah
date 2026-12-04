@@ -82,7 +82,7 @@ jobs:
       - name: Build canonical AWBAH Universal APK (app.awbah.app)
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.1"; fi
           [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+){2,3}$ ]] || { echo "Canonical release tags must be stable vX.Y.Z or vX.Y.Z.W values" >&2; exit 1; }
           VERSION="${TAG#v}"
           BUILD_NUMBER=$((20 + GITHUB_RUN_NUMBER))
@@ -92,7 +92,7 @@ jobs:
       - name: Build Wear OS Watch Release APKs (one per phone track)
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.1"; fi
           VERSION="${TAG#v}"
           BUILD_NUMBER=$((20 + GITHUB_RUN_NUMBER))
           ./android/gradlew -p android :wear:assembleLegacyRelease :wear:assembleAwbahRelease -PawbahVersionName="$VERSION" -PawbahVersionCode="$BUILD_NUMBER"
@@ -213,7 +213,7 @@ jobs:
         run: |
           flutter pub get
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.1"; fi
           flutter build web --release --base-href "/" --dart-define=AWBAH_APP_VERSION="${TAG#v}" $GOOGLE_DEFINES
           mkdir -p build/web/sounds && cp android/app/src/main/res/raw/*.mp3 build/web/sounds/
           mkdir -p dist && (cd build/web && zip -qr "../../dist/AWBAH-${TAG}-web-pwa.zip" .)

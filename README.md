@@ -14,7 +14,7 @@
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/iOS-IPA-000000?style=for-the-badge&logo=apple&logoColor=F2F5F5" alt="iOS IPA"></a>
 </p>
 
-> **قناتا التحديث:** `v1.2.1.1` تحديث أخير لهوية Android القديمة `app.sakina.app` لمن لديهم `v1.2.0` أو أقدم. الإصدار الأساسي الحالي `v1.2.5.0` هو `app.awbah.app`؛ ويستقبل تحديثات لاحقة من Universal APK المطابق لهويته فقط.
+> **قناتا التحديث:** `v1.2.1.1` تحديث أخير لهوية Android القديمة `app.sakina.app` لمن لديهم `v1.2.0` أو أقدم. الإصدار الأساسي الحالي `v1.2.5.1` هو `app.awbah.app`؛ ويستقبل تحديثات لاحقة من Universal APK المطابق لهويته فقط.
 
 > **أوبة على الويب (PWA):** [awbah.pages.dev](https://awbah.pages.dev) — تتنشر على Cloudflare تلقائياً مع كل تحديث على `main`.
 
@@ -101,7 +101,7 @@
 ## التثبيت على جميع المنصات
 
 ### ١. موبايل أندرويد (Android Mobile APK)
-لترقية التثبيتات القديمة (`app.sakina.app`) استخدم [Universal APK النهائي v1.2.1.1](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.1.1)، المتوافق مع `v1.2.0` وما قبله بنفس التوقيع. التثبيتات الجديدة تستخدم [Universal APK لـ v1.2.5.0](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.5.0) بمعرّف `app.awbah.app`. بعد موافقة المستخدم داخل التطبيق، يُنزّل Universal APK المطابق لهوية التطبيق ثم يفتح مثبت Android دون فتح المتصفح أو صفحة GitHub.
+لترقية التثبيتات القديمة (`app.sakina.app`) استخدم [Universal APK النهائي v1.2.1.1](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.1.1)، المتوافق مع `v1.2.0` وما قبله بنفس التوقيع. التثبيتات الجديدة تستخدم [Universal APK لـ v1.2.5.1](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.5.1) بمعرّف `app.awbah.app`. بعد موافقة المستخدم داخل التطبيق، يُنزّل Universal APK المطابق لهوية التطبيق ثم يفتح مثبت Android دون فتح المتصفح أو صفحة GitHub.
 
 ### ٢. الساعة الذكية (Wear OS 3+ Watch APK)
 ثبّت تطبيق **أوبة** على موبايلك أولاً، ثم فعّل **تصحيح ADB اللاسلكي** من خيارات المطوّر في الساعة ونفّذ:
@@ -117,7 +117,7 @@ adb install AWBAH-v1.2.1.1-legacy-watch-wearos.apk
 <div dir="rtl">
 
 ### ٣. الأيفون والأيباد (iOS / iPhone IPA)
-نزّل ملف **`AWBAH-v1.2.5.0-ios-unsigned.ipa`** من [الإصدار الأساسي](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.5.0) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء على جهازك.
+نزّل ملف **`AWBAH-v1.2.5.1-ios-unsigned.ipa`** من [الإصدار الأساسي](https://github.com/Morfi28i/Awbah/releases/tag/v1.2.5.1) وثبّته باستخدام **AltStore** أو **SideStore** أو **Sideloadly** بحساب Apple ID أو حساب مطوّر، أو افتح `ios/Runner.xcworkspace` في Xcode للبناء على جهازك.
 
 ### الإصدارات السابقة
 تبقى الإصدارات الأقدم محفوظة في [قسم الإصدارات السابقة على GitHub](https://github.com/Morfi28i/Awbah/releases).

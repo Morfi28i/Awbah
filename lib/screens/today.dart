@@ -10,6 +10,7 @@ import '../data/adhkar.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
+import '../services/os.dart';
 import '../services/notify.dart';
 import '../services/updates.dart';
 import '../theme.dart';
@@ -64,6 +65,7 @@ class _TodayTabState extends State<TodayTab> {
 
   /// Like WeMuslim's "fix problems for prayer reminder": warn when Android may delay the adhan.
   Future<void> _checkReminders() async {
+    if (!OS.android) return; // battery/exact-alarm limits exist only on Android
     try {
       final ok = await Notify.batteryOk() && await Notify.exactOk();
       if (mounted) setState(() => remindersOk = ok);
