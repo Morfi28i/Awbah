@@ -1,0 +1,10 @@
+{
+  // AWBAH Web PWA on Cloudflare (Workers static assets). Build first:
+  //   flutter build web --release --base-href "/"
+  "name": "awbah",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./build/web",
+    "not_found_handling": "single-page-application"
+  }
+}

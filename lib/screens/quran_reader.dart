@@ -20,6 +20,7 @@ import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
 import '../widgets/quran_share.dart';
 import 'features.dart';
+import '../services/haptics.dart';
 
 // ---------- shared ayah actions ----------
 
@@ -94,7 +95,7 @@ Future<void> showAyahMenu(
   required VoidCallback onChanged,
   required void Function() playFromHere,
 }) {
-  HapticFeedback.mediumImpact();
+  Haptics.mediumImpact();
   final st = Settings.I;
   final key = '${surah.n}:$a';
   return showModalBottomSheet(
@@ -772,7 +773,7 @@ Future<void> showSizeSheet(
                         InkWell(
                           borderRadius: BorderRadius.circular(14),
                           onTap: () async {
-                            HapticFeedback.selectionClick();
+                            Haptics.selectionClick();
                             set(() => font = id);
                             Settings.I.quranFont = id;
                             Settings.I.save();
@@ -1796,7 +1797,7 @@ Future<void> pickReciter(BuildContext context) => showModalBottomSheet(
                               vertical: 7,
                             ),
                             onTap: () {
-                              HapticFeedback.selectionClick();
+                              Haptics.selectionClick();
                               set(() => f = i);
                             },
                           ),
@@ -1812,7 +1813,7 @@ Future<void> pickReciter(BuildContext context) => showModalBottomSheet(
                           vertical: 7,
                         ),
                         onTap: () {
-                          HapticFeedback.selectionClick();
+                          Haptics.selectionClick();
                           set(
                             () => sort = sort == 'famous' ? 'alpha' : 'famous',
                           );
@@ -2141,7 +2142,7 @@ class _TwoFingerPinchZoomState extends State<_TwoFingerPinchZoom> {
       final step = next.round();
       if (_lastHapticStep != step) {
         _lastHapticStep = step;
-        HapticFeedback.selectionClick();
+        Haptics.selectionClick();
       }
     }
   }
@@ -2298,7 +2299,7 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
     a,
     () => TapGestureRecognizer()
       ..onTap = () {
-        HapticFeedback.selectionClick();
+        Haptics.selectionClick();
         setState(() {
           selected = a;
           at = a;
@@ -2880,7 +2881,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
     '$s:$a',
     () => TapGestureRecognizer()
       ..onTap = () {
-        HapticFeedback.selectionClick();
+        Haptics.selectionClick();
         setState(() {
           selected = (s, a);
           mark = (s, a);
@@ -3103,7 +3104,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                       _showPlayer && !Recitation.I.playing ? 'close' : 'headphones',
                       tip: _showPlayer ? 'إخفاء المشغّل' : 'استمع للصفحة',
                       onTap: () {
-                        HapticFeedback.selectionClick();
+                        Haptics.selectionClick();
                         if (Recitation.I.playing) {
                           Recitation.I.stop();
                           setState(() => _player = false);

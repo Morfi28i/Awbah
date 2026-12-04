@@ -101,7 +101,8 @@ class _SplashScreenState extends State<SplashScreen>
         : const HomeShell();
     // Full feature tour once from 1.2.3.0 (new and updating users alike), then a
     // short «what's new» once per update — never twice.
-    final slides = showcaseFor(s);
+    // New users register (onboarding) first; the tour comes right after it.
+    final slides = s.onboarded ? showcaseFor(s) : null;
     final Widget next = slides == null
         ? home
         : ShowcaseScreen(slides: slides, next: home, whatsNew: !identical(slides, fullTour));

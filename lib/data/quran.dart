@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'settings.dart';
+
 class Surah {
   Surah(this.n, this.name, this.meccan, this.ayat);
   final int n;
@@ -75,6 +77,7 @@ class QuranMeta {
 }
 
 String arabicDigits(int n) {
+  if (Settings.I.digits == 'latin') return '$n';
   const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   return n.toString().split('').map((c) => d[int.parse(c)]).join();
 }

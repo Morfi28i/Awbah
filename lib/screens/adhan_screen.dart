@@ -8,6 +8,7 @@ import '../services/notify.dart';
 import '../theme.dart';
 import '../widgets/living_bg.dart';
 import 'hisn.dart';
+import '../services/haptics.dart';
 
 /// Full-screen adhan, shown over the lock screen when the alarm fires (or from "test adhan").
 class AdhanScreen extends StatefulWidget {
@@ -79,7 +80,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: GlassButton('صلّيت', onTap: () {
-                    HapticFeedback.mediumImpact();
+                    Haptics.mediumImpact();
                     Settings.I.markPrayed(p.name, true);
                     _stop();
                   }),

@@ -158,6 +158,10 @@ class Settings extends ChangeNotifier {
   bool dockLabels = true; // labels under the dock icons
   int widgetTheme = 0; // home-screen widgets: 0 OLED · 1 Crystal · 2 Clear · 3 Sky
   bool reduceMotion = false; // calmer UI: no sky drift / shimmer / big transitions
+  String digits = 'auto'; // auto | arabic (٠١٢) | latin (012)
+  bool haptics = true; // gentle vibration on taps and counters
+  static const todayCards = ['date', 'prayers', 'night', 'context', 'features', 'ayah'];
+  List<String> todayOrder = List.of(todayCards); // order of the cards under the hero on Today
   String showcaseSeen = ''; // app version whose full feature tour was seen
   String lastSeenVersion = ''; // last app version opened (drives «what's new»)
   String appLocale = 'system'; // system | ar | en
@@ -292,6 +296,13 @@ class Settings extends ChangeNotifier {
       dockLabels = j['dockLabels'] ?? true;
       widgetTheme = ((j['widgetTheme'] ?? 0) as num).toInt().clamp(0, 3);
       reduceMotion = j['reduceMotion'] ?? false;
+      digits = const ['auto', 'arabic', 'latin'].contains(j['digits']) ? j['digits'] as String : 'auto';
+      haptics = j['haptics'] is bool ? j['haptics'] as bool : true;
+      final order = (j['todayOrder'] is List ? (j['todayOrder'] as List).whereType<String>() : const <String>[])
+          .where(todayCards.contains)
+          .toSet()
+          .toList();
+      todayOrder = [...order, ...todayCards.where((c) => !order.contains(c))];
       showcaseSeen = j['showcaseSeen'] ?? '';
       lastSeenVersion = j['lastSeenVersion'] ?? '';
       fridayHour = j['fridayHour'] ?? true;
@@ -441,6 +452,9 @@ class Settings extends ChangeNotifier {
         'dockLabels': dockLabels,
         'widgetTheme': widgetTheme,
         'reduceMotion': reduceMotion,
+        'digits': digits,
+        'haptics': haptics,
+        'todayOrder': todayOrder,
         'showcaseSeen': showcaseSeen,
         'lastSeenVersion': lastSeenVersion,
         'fridayHour': fridayHour,

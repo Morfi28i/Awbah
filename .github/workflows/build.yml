@@ -76,7 +76,7 @@ jobs:
       - name: Build canonical AWBAH Universal APK (app.awbah.app)
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.3.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.4.0"; fi
           [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+){2,3}$ ]] || { echo "Canonical release tags must be stable vX.Y.Z or vX.Y.Z.W values" >&2; exit 1; }
           VERSION="${TAG#v}"
           BUILD_NUMBER=$((20 + GITHUB_RUN_NUMBER))
@@ -86,7 +86,7 @@ jobs:
       - name: Build Wear OS Watch Release APKs (one per phone track)
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.3.0"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.4.0"; fi
           VERSION="${TAG#v}"
           BUILD_NUMBER=$((20 + GITHUB_RUN_NUMBER))
           ./android/gradlew -p android :wear:assembleLegacyRelease :wear:assembleAwbahRelease -PawbahVersionName="$VERSION" -PawbahVersionCode="$BUILD_NUMBER"
@@ -155,7 +155,7 @@ jobs:
           path: dist/*.ipa
 
   build-web:
-    name: Web App (PWA) → GitHub Pages
+    name: Web App (PWA) → Cloudflare
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -169,36 +169,42 @@ jobs:
         run: |
           flutter pub get
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.3.0"; fi
-          flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/" --dart-define=AWBAH_APP_VERSION="${TAG#v}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.4.0"; fi
+          flutter build web --release --base-href "/" --dart-define=AWBAH_APP_VERSION="${TAG#v}"
           mkdir -p dist && (cd build/web && zip -qr "../../dist/AWBAH-${TAG}-web-pwa.zip" .)
       - name: Upload web bundle
         uses: actions/upload-artifact@v4
         with:
           name: awbah-web
           path: dist/*.zip
-      # The github-pages environment only accepts the default branch, so the
-      # PWA is published from main (every merged change), not from tags.
-      - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload site for Cloudflare
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        uses: actions/upload-artifact@v4
         with:
+          name: awbah-web-site
           path: build/web
 
   deploy-web:
-    name: Publish the PWA on GitHub Pages
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    name: Publish the PWA on Cloudflare
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [ build-web ]
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Checkout repository (wrangler.jsonc)
+        uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: awbah-web-site
+          path: build/web
+      - name: Deploy with Wrangler (Workers static assets → awbah.wbah.workers.dev)
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: npx --yes wrangler@4 deploy
+      - name: Cloudflare secrets missing
+        if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: echo "::warning::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repo secrets to publish the PWA on Cloudflare Pages."
 
   publish-release:
     name: Attach iOS & Missing Platform Assets to GitHub Release

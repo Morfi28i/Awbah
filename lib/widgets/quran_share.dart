@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../theme.dart';
 import 'ico.dart';
 import 'motion.dart';
+import '../services/haptics.dart';
 
 /// Share an ayah OR an entire Mushaf page either as an ornamental image matching Sakina's
 /// Emerald & Gold visual tone (Dark / Light / Midnight Gold) OR as clean plain text.
@@ -38,7 +39,7 @@ class _QuranShareSheet extends StatefulWidget {
   State<_QuranShareSheet> createState() => _QuranShareSheetState();
 }
 
-enum _CardTone { app, emerald, ivory, midnight }
+enum _CardTone { app, emerald, ivory, midnight, sky }
 
 class _QuranShareSheetState extends State<_QuranShareSheet> {
   final _key = GlobalKey();
@@ -61,7 +62,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
     fontSize: 12,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     onTap: () {
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
       setState(onTap);
     },
   );
@@ -81,13 +82,14 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
       _CardTone.emerald => (const Color(0xFF363946), const Color(0xFF000000), const Color(0xFFF2F5F5), const Color(0xFF819595), const Color(0x66696773)),
       _CardTone.ivory => (const Color(0xFFF7F9F9), const Color(0xFFE5ECEC), const Color(0xFF181A20), const Color(0xFF4F6666), const Color(0x4D696773)),
       _CardTone.midnight => (const Color(0xFF1C1E26), const Color(0xFF000000), const Color(0xFFE8EEEE), const Color(0xFF819595), const Color(0x59819595)),
+      _CardTone.sky => (const Color(0xFF1A1C24), const Color(0xFF000000), const Color(0xFFF2F5F5), const Color(0xFFAEC0C0), const Color(0x59AEC0C0)),
       _CardTone.app => (const Color(0xFF363946), const Color(0xFF000000), const Color(0xFFF2F5F5), const Color(0xFF819595), const Color(0x66696773)),
     };
   }
 
   Future<void> _share() async {
     if (busy) return;
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     if (!asImage) {
       final header = widget.subtitle.isEmpty ? widget.title : '${widget.title} · ${widget.subtitle}';
       await SharePlus.instance.share(ShareParams(text: '${widget.text}\n\n— $header · تطبيق أوبة'));
@@ -165,7 +167,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                 radius: 16,
                 fontSize: 13,
                 onChanged: (i) {
-                  HapticFeedback.selectionClick();
+                  Haptics.selectionClick();
                   setState(() => asImage = i == 0);
                 },
               ),
@@ -182,6 +184,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                       (_CardTone.emerald, 'داكن ضبابي'),
                       (_CardTone.ivory, 'عاجي فاتح'),
                       (_CardTone.midnight, 'ليلي هادئ'),
+                      (_CardTone.sky, 'سماء أوبة'),
                     ])
                       LiquidGlassPill(
                         label: lbl,
@@ -189,7 +192,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                         fontSize: 12,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         onTap: () {
-                          HapticFeedback.selectionClick();
+                          Haptics.selectionClick();
                           setState(() => tone = t);
                         },
                       ),
@@ -228,6 +231,14 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(28),
                       gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [bg1, bg2]),
+                      // «سماء أوبة»: the app's night sky behind the verses, dimmed for legibility.
+                      image: tone == _CardTone.sky
+                          ? const DecorationImage(
+                              image: AssetImage('assets/bg/isha.jpg'),
+                              fit: BoxFit.cover,
+                              colorFilter: ColorFilter.mode(Color(0x8C000000), BlendMode.darken),
+                            )
+                          : null,
                       border: Border.all(color: border, width: 1.4),
                     ),
                     child: Stack(children: [

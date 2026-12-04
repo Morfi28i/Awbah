@@ -18,6 +18,7 @@ import 'profile.dart';
 import 'quran_screens.dart';
 import 'settings_screen.dart';
 import 'customize.dart';
+import '../services/haptics.dart';
 
 class MoreTab extends StatefulWidget {
   const MoreTab({super.key});
@@ -220,7 +221,7 @@ class _MoreTabState extends State<MoreTab> {
               height: 36,
               radius: 18,
               onChanged: (i) {
-                HapticFeedback.selectionClick();
+                Haptics.selectionClick();
                 setState(
                   () => s.themeMode = const ['system', 'dark', 'light'][i],
                 );
@@ -242,7 +243,7 @@ class _MoreTabState extends State<MoreTab> {
               radius: 18,
               fontSize: 12,
               onChanged: (i) {
-                HapticFeedback.selectionClick();
+                Haptics.selectionClick();
                 setState(() => s.appLocale = const ['system', 'ar', 'en'][i]);
                 s.save();
               },
@@ -324,7 +325,7 @@ class _MoreTabState extends State<MoreTab> {
                   for (var i = 0; i < groups[gi].$2.length; i++)
                     InkWell(
                       onTap: () {
-                        HapticFeedback.selectionClick();
+                        Haptics.selectionClick();
                         groups[gi].$2[i].$4();
                       },
                       child: Container(
@@ -566,7 +567,7 @@ class _QadaScreenState extends State<QadaScreen> {
     final q = Settings.I.qada;
     final total = q.fold(0, (a, b) => a + b);
     void set(int i, int d) {
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
       setState(() => q[i] = (q[i] + d).clamp(0, 99999));
       Settings.I.save();
     }

@@ -5,6 +5,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'l10n.dart';
 import 'settings.dart';
 
 /// Prayer times computed on the device (no network), from the user's settings.
@@ -224,7 +225,7 @@ class PrayerEngine {
 String fmtTime(DateTime t) {
   final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
   final m = t.minute.toString().padLeft(2, '0');
-  return '$h:$m ${t.hour < 12 ? 'ص' : 'م'}';
+  return digitsStyled('$h:$m ${t.hour < 12 ? L10n.tr('ص', 'AM') : L10n.tr('م', 'PM')}');
 }
 
 String two(int n) => n.toString().padLeft(2, '0');

@@ -15,6 +15,7 @@ import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
 import 'home.dart';
+import '../services/haptics.dart';
 
 void openChapter(BuildContext context, Chapter c) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => AdhkarReader(chapter: c)));
@@ -77,7 +78,7 @@ class _HisnTabState extends State<HisnTab> {
                     fontSize: 13,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     onTap: () {
-                      HapticFeedback.selectionClick();
+                      Haptics.selectionClick();
                       setState(() => cat = i);
                     },
                   ),
@@ -115,7 +116,7 @@ class _HisnTabState extends State<HisnTab> {
                           IconButton(
                             tooltip: s.favourites.contains(list[i].title) ? 'شيل من المفضلة' : 'ضيف للمفضلة',
                             onPressed: () {
-                              HapticFeedback.selectionClick();
+                              Haptics.selectionClick();
                               s.favourites.contains(list[i].title) ? s.favourites.remove(list[i].title) : s.favourites.add(list[i].title);
                               s.save();
                               setState(() {});
@@ -169,14 +170,14 @@ class _AdhkarReaderState extends State<AdhkarReader> with SingleTickerProviderSt
     final inChapter = (i + inDhikr) / n; // 0..1 across the chapter
     final strength = (1 - inDhikr) * 0.65 + (1 - inChapter) * 0.35;
     if (strength > 0.72) {
-      HapticFeedback.heavyImpact();
-      if (strength > 0.86) Future.delayed(const Duration(milliseconds: 70), HapticFeedback.lightImpact);
+      Haptics.heavyImpact();
+      if (strength > 0.86) Future.delayed(const Duration(milliseconds: 70), Haptics.lightImpact);
     } else if (strength > 0.48) {
-      HapticFeedback.mediumImpact();
+      Haptics.mediumImpact();
     } else if (strength > 0.26) {
-      HapticFeedback.lightImpact();
+      Haptics.lightImpact();
     } else {
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
     }
   }
 
@@ -189,8 +190,8 @@ class _AdhkarReaderState extends State<AdhkarReader> with SingleTickerProviderSt
     });
     if (counts[i] >= d.count) {
       // dhikr finished: a short double pulse + the card's shake, then the next one
-      HapticFeedback.mediumImpact();
-      Future.delayed(const Duration(milliseconds: 110), HapticFeedback.heavyImpact);
+      Haptics.mediumImpact();
+      Future.delayed(const Duration(milliseconds: 110), Haptics.heavyImpact);
       _shake.forward(from: 0);
       // finishing the morning / evening adhkar silences today's reminder for them
       if (i == widget.chapter.items.length - 1) {
@@ -382,9 +383,9 @@ class _TasbihScreenState extends State<TasbihScreen> {
     setState(() => n++);
     Settings.I.tasbihTotal++;
     if (n % target == 0) {
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
     } else {
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
     }
     if (n % 10 == 0) Settings.I.save();
   }
@@ -416,7 +417,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                           fontSize: 13.5,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                           onTap: () {
-                            HapticFeedback.selectionClick();
+                            Haptics.selectionClick();
                             setState(() {
                               p = i;
                               n = 0;

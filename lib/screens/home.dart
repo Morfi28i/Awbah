@@ -14,6 +14,7 @@ import 'more.dart';
 import 'qibla.dart';
 import 'quran_screens.dart';
 import 'today.dart';
+import '../services/haptics.dart';
 
 /// Five tabs under a floating liquid-glass bar with a sliding lens.
 class HomeShell extends StatefulWidget {
@@ -43,7 +44,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void go(int i) {
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     _scrollOffset.value = 0.0;
     setState(() => tab = i);
   }

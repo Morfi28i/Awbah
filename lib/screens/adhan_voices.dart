@@ -15,6 +15,7 @@ import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/motion.dart';
 import 'more.dart';
+import '../services/haptics.dart';
 
 /// أصوات الأذان: a voice for every prayer — from your phone, bundled with the app, or from a big
 /// library of famous muezzins (separated cleanly into Fajr & Regular lists, selectable on any tab).
@@ -92,7 +93,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
   }
 
   Future<void> _select(String id, {Prayer? target, bool useTab = true}) async {
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     final t = useTab ? tab : target;
     void apply() {
       if (t == null) {
@@ -117,7 +118,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
   }
 
   Future<void> _sameForAll() async {
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     setState(() {
       for (final p in _others) {
         s.alerts[p.name]?.voice = null;
@@ -433,7 +434,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       radius: 16,
       fontSize: 12,
       onChanged: (i) {
-        HapticFeedback.selectionClick();
+        Haptics.selectionClick();
         setState(() => tab = _tabs[i]);
       },
     );
@@ -448,7 +449,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       fontSize: 11.5,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       onTap: () {
-        HapticFeedback.selectionClick();
+        Haptics.selectionClick();
         setState(() => filter = f);
       },
     );
@@ -484,7 +485,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
             fontSize: 11,
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             onTap: () {
-              HapticFeedback.selectionClick();
+              Haptics.selectionClick();
               setState(() => s.muezzinSort = isAlpha ? 'famous' : 'alpha');
               s.save();
             },

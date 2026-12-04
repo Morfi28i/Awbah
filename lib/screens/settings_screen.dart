@@ -13,6 +13,7 @@ import 'adhan_screen.dart';
 import 'adhan_voices.dart';
 import 'more.dart';
 import 'onboarding.dart';
+import '../services/haptics.dart';
 
 Future<void> _apply() async {
   await Settings.I.save();
@@ -46,7 +47,7 @@ Widget _switch(String title, String sub, bool v, ValueChanged<bool> on) =>
           Switch(
             value: v,
             onChanged: (x) {
-              HapticFeedback.selectionClick();
+              Haptics.selectionClick();
               on(x);
             },
             activeTrackColor: SK.lilacDeep,
@@ -63,7 +64,7 @@ Widget _seg(List<String> labels, int sel, ValueChanged<int> on) =>
       height: 36,
       radius: 14,
       onChanged: (i) {
-        HapticFeedback.selectionClick();
+        Haptics.selectionClick();
         on(i);
       },
     );
@@ -1254,7 +1255,7 @@ class NotifyPreviewScreen extends StatelessWidget {
               for (final (id, name, sub, icon) in rows)
                 InkWell(
                   onTap: () async {
-                    HapticFeedback.selectionClick();
+                    Haptics.selectionClick();
                     await Notify.preview(id);
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(

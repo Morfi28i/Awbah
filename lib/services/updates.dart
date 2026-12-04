@@ -15,6 +15,7 @@ import '../theme.dart';
 import '../widgets/ico.dart';
 import 'notify.dart';
 import 'release_notes.dart';
+import 'os.dart';
 
 /// Information about a newer release published on GitHub (Morfi28i/Awbah), including direct binary links.
 class UpdateInfo {
@@ -38,10 +39,10 @@ class UpdateInfo {
 
   /// Best direct one-tap download link for the current device platform.
   String get directDownloadUrl {
-    if (Platform.isIOS) return iosIpaUrl ?? '';
+    if (OS.ios) return iosIpaUrl ?? '';
     // Universal is the only supported Android in-app update. Never send users
     // to the release page or silently substitute an architecture-specific APK.
-    if (Platform.isAndroid) return mobileUniversalUrl ?? '';
+    if (OS.android) return mobileUniversalUrl ?? '';
     return url;
   }
 
@@ -128,7 +129,7 @@ class UpdateChecker {
     UpdateInfo update, {
     void Function(double)? onProgress,
   }) async {
-    if (!Platform.isAndroid)
+    if (!OS.android)
       throw UnsupportedError('APK updates require Android.');
     final downloadUrl = update.mobileUniversalUrl;
     if (downloadUrl == null || downloadUrl.isEmpty) {
@@ -564,7 +565,7 @@ Future<void> showUpdateSheet(
               ],
               const SizedBox(height: 16),
               PearlButton(
-                Platform.isIOS
+                OS.ios
                     ? L10n.tr(
                         'تحميل نسخة الأيفون (IPA) مباشرةً',
                         'Download iOS IPA Directly',
@@ -585,7 +586,7 @@ Future<void> showUpdateSheet(
                     ? null
                     : downloading
                     ? () {}
-                    : Platform.isAndroid
+                    : OS.android
                     ? () => downloadOrInstall(setSheetState)
                     : () {
                         Navigator.pop(ctx);

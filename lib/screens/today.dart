@@ -23,6 +23,7 @@ import 'profile.dart';
 import 'quran_screens.dart';
 import 'settings_screen.dart';
 import 'customize.dart';
+import '../services/haptics.dart';
 
 class TodayTab extends StatefulWidget {
   const TodayTab({super.key, required this.onGo});
@@ -329,183 +330,206 @@ class _TodayTabState extends State<TodayTab> {
               ),
             ),
           ],
-          const SizedBox(height: 12),
-          // date strip with day navigation (Gregorian + Hijri)
-          MotionReveal(
-            index: 0,
-            child: Glass(
-              radius: 18,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => setState(() => dayOffset--),
-                    icon: Ico('back', size: 16, color: SK.text2),
-                  ),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => dayOffset = 0),
-                      child: Column(
-                        children: [
-                          Text(
-                            '${weekday(viewDay)} · ${gregorianFull(viewDay)}',
-                            style: SK.t(13, w: FontWeight.w500),
-                          ),
-                          Text(
-                            hijriLabel(viewDay, adjust: s.hijriAdjust),
-                            style: SK.t(
-                              11.5,
-                              c: dayOffset == 0 ? SK.lilac : SK.candle,
+          // Today's cards, in the order chosen in Customize (Settings.todayOrder).
+          for (final id in s.todayOrder)
+            ...switch (id) {
+              'date' => [
+                const SizedBox(height: 12),
+                // date strip with day navigation (Gregorian + Hijri)
+                MotionReveal(
+                  index: 0,
+                  child: Glass(
+                    radius: 18,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => setState(() => dayOffset--),
+                          icon: Ico('back', size: 16, color: SK.text2),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => dayOffset = 0),
+                            child: Column(
+                              children: [
+                                Text(
+                                  '${weekday(viewDay)} · ${gregorianFull(viewDay)}',
+                                  style: SK.t(13, w: FontWeight.w500),
+                                ),
+                                Text(
+                                  hijriLabel(viewDay, adjust: s.hijriAdjust),
+                                  style: SK.t(
+                                    11.5,
+                                    c: dayOffset == 0 ? SK.lilac : SK.candle,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        IconButton(
+                          onPressed: () => setState(() => dayOffset++),
+                          icon: Ico('fwd', size: 16, color: SK.text2),
+                        ),
+                      ],
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () => setState(() => dayOffset++),
-                    icon: Ico('fwd', size: 16, color: SK.text2),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          MotionReveal(
-            index: 1,
-            child: Glass(
-              radius: 26,
-              padding: const EdgeInsets.all(6),
-              child: Column(
-                children: [
-                  for (final p in Prayer.values) _row(p, day, next, at),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          MotionReveal(
-            index: 2,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _nightChip(L10n.tr('منتصف الليل', 'Midnight'), mid),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _nightChip(
-                    L10n.tr('الثلث الأخير', 'Last Third'),
-                    lastThird,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                PressScale(
-                  onTap: () => _share(day),
-                  child: Glass(
-                    radius: 999,
-                    padding: const EdgeInsets.all(10),
-                    child: Ico('share', size: 16, color: SK.lilacSoft),
                   ),
                 ),
               ],
-            ),
-          ),
-          if (nextOccasion(now, s.hijriAdjust) case final o?) ...[
-            const SizedBox(height: 10),
-            MotionReveal(index: 3, child: OccasionChip(o)),
-          ],
-          const SizedBox(height: 14),
-          MotionReveal(index: 3, child: _context(context, next)),
-          const SizedBox(height: 14),
-          // AlMosaly-style feature grid, in Sakina's glass
-          MotionReveal(
-            index: 4,
-            child: Glass(
-              radius: 26,
-              padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
-              child: GridView.count(
-                crossAxisCount: 4,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: 0.86,
-                children: [
-                  _feat(
-                    'quran',
-                    L10n.tr('المصحف', 'Mushaf'),
-                    () => openMushaf(context),
-                  ),
-                  _feat(
-                    'shield',
-                    L10n.tr('الأذكار', 'Adhkar'),
-                    () => widget.onGo(2),
-                  ),
-                  _feat(
-                    'beads',
-                    L10n.tr('السبحة', 'Tasbih'),
-                    () => _push(const TasbihScreen()),
-                  ),
-                  _feat(
-                    'qibla',
-                    L10n.tr('القبلة', 'Qibla'),
-                    () => widget.onGo(3),
-                  ),
-                  _feat(
-                    'hands',
-                    L10n.tr('الدعاء', 'Du’a'),
-                    () => _push(const DuaScreen()),
-                  ),
-                  _feat(
-                    'book',
-                    L10n.tr('الختمة', 'Khatma'),
-                    () => _push(const KhatmaScreen()),
-                  ),
-                  _feat(
-                    'check',
-                    L10n.tr('طاعاتك', 'Deeds'),
-                    () => _push(const DeedsScreen()),
-                  ),
-                  _feat(
-                    'grid',
-                    L10n.tr('المزيد', 'More'),
-                    () => widget.onGo(4),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          MotionReveal(
-            index: 5,
-            child: Glass(
-              radius: 24,
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    L10n.tr('آية اليوم', 'Ayah of the Day'),
-                    style: SK.t(12, c: SK.lilac),
-                  ),
-                  const SizedBox(height: 6),
-                  Center(
-                    child: Text(
-                      'أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ',
-                      style: TextStyle(
-                        fontFamily: SK.quran,
-                        fontSize: 24,
-                        height: 2,
-                        color: SK.pearl,
-                      ),
+              'prayers' => [
+                const SizedBox(height: 10),
+                MotionReveal(
+                  index: 1,
+                  child: Glass(
+                    radius: 26,
+                    padding: const EdgeInsets.all(6),
+                    child: Column(
+                      children: [
+                        for (final p in Prayer.values) _row(p, day, next, at),
+                      ],
                     ),
                   ),
-                  Text(
-                    L10n.tr('سورة الرعد · 28', 'Surah Ar-Ra’d · 28'),
-                    style: SK.t(12, c: SK.text3),
+                ),
+              ],
+              'night' => [
+                const SizedBox(height: 10),
+                MotionReveal(
+                  index: 2,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _nightChip(
+                          L10n.tr('منتصف الليل', 'Midnight'),
+                          mid,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _nightChip(
+                          L10n.tr('الثلث الأخير', 'Last Third'),
+                          lastThird,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      PressScale(
+                        onTap: () => _share(day),
+                        child: Glass(
+                          radius: 999,
+                          padding: const EdgeInsets.all(10),
+                          child: Ico('share', size: 16, color: SK.lilacSoft),
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                if (nextOccasion(now, s.hijriAdjust) case final o?) ...[
+                  const SizedBox(height: 10),
+                  MotionReveal(index: 3, child: OccasionChip(o)),
                 ],
-              ),
-            ),
-          ),
+              ],
+              'context' => [
+                const SizedBox(height: 14),
+                MotionReveal(index: 3, child: _context(context, next)),
+              ],
+              'features' => [
+                const SizedBox(height: 14),
+                // AlMosaly-style feature grid, in Sakina's glass
+                MotionReveal(
+                  index: 4,
+                  child: Glass(
+                    radius: 26,
+                    padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
+                    child: GridView.count(
+                      crossAxisCount: 4,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      childAspectRatio: 0.86,
+                      children: [
+                        _feat(
+                          'quran',
+                          L10n.tr('المصحف', 'Mushaf'),
+                          () => openMushaf(context),
+                        ),
+                        _feat(
+                          'shield',
+                          L10n.tr('الأذكار', 'Adhkar'),
+                          () => widget.onGo(2),
+                        ),
+                        _feat(
+                          'beads',
+                          L10n.tr('السبحة', 'Tasbih'),
+                          () => _push(const TasbihScreen()),
+                        ),
+                        _feat(
+                          'qibla',
+                          L10n.tr('القبلة', 'Qibla'),
+                          () => widget.onGo(3),
+                        ),
+                        _feat(
+                          'hands',
+                          L10n.tr('الدعاء', 'Du’a'),
+                          () => _push(const DuaScreen()),
+                        ),
+                        _feat(
+                          'book',
+                          L10n.tr('الختمة', 'Khatma'),
+                          () => _push(const KhatmaScreen()),
+                        ),
+                        _feat(
+                          'check',
+                          L10n.tr('طاعاتك', 'Deeds'),
+                          () => _push(const DeedsScreen()),
+                        ),
+                        _feat(
+                          'grid',
+                          L10n.tr('المزيد', 'More'),
+                          () => widget.onGo(4),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              'ayah' => [
+                const SizedBox(height: 14),
+                MotionReveal(
+                  index: 5,
+                  child: Glass(
+                    radius: 24,
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          L10n.tr('آية اليوم', 'Ayah of the Day'),
+                          style: SK.t(12, c: SK.lilac),
+                        ),
+                        const SizedBox(height: 6),
+                        Center(
+                          child: Text(
+                            'أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ',
+                            style: TextStyle(
+                              fontFamily: SK.quran,
+                              fontSize: 24,
+                              height: 2,
+                              color: SK.pearl,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          L10n.tr('سورة الرعد · 28', 'Surah Ar-Ra’d · 28'),
+                          style: SK.t(12, c: SK.text3),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              _ => const <Widget>[],
+            },
         ],
       ),
     );
@@ -530,7 +554,7 @@ class _TodayTabState extends State<TodayTab> {
   Widget _feat(String icon, String label, VoidCallback onTap) => PressScale(
     scale: 0.94,
     onTap: () {
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
       onTap();
     },
     child: Column(
@@ -571,7 +595,7 @@ class _TodayTabState extends State<TodayTab> {
       const tips = ['صامت', 'تنبيه بس', 'أذان قصير', 'أذان كامل'];
       sound = GestureDetector(
         onTap: () {
-          HapticFeedback.selectionClick();
+          Haptics.selectionClick();
           alert.mode = (mode + 3) % 4; // 3 → 2 → 1 → 0 → 3
           s.save();
           Notify.rescheduleAll();
@@ -612,7 +636,7 @@ class _TodayTabState extends State<TodayTab> {
             : (prayed ? 'إلغاء: صلّيت' : 'سجّل إنك صلّيت'),
         onPressed: can
             ? () {
-                HapticFeedback.lightImpact();
+                Haptics.lightImpact();
                 s.markPrayed(p.name, !prayed);
                 setState(() {});
               }
@@ -846,7 +870,7 @@ Future<void> showMuteSheet(BuildContext context) {
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       Future<void> pick(DateTime? until) async {
-        HapticFeedback.mediumImpact();
+        Haptics.mediumImpact();
         await Notify.muteUntil(until);
         if (ctx.mounted) Navigator.pop(ctx);
       }

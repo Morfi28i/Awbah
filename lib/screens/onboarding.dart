@@ -13,6 +13,9 @@ import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/logo.dart';
 import 'home.dart';
+import 'showcase.dart';
+import '../services/haptics.dart';
+import '../services/os.dart';
 
 /// Polished 3-step Liquid Glass Intro & Onboarding:
 /// 1. Welcome + local backup restore (+ live Arabic/English toggle)
@@ -48,17 +51,26 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   }
 
   Future<void> _finish() async {
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     Settings.I.onboarded = true;
     await Settings.I.save();
-    try {
-      await Notify.rescheduleAll();
-    } catch (_) {}
+    // Never let alarm scheduling hold the user on this screen (the browser PWA
+    // has no exact alarms, and a slow plugin must not block the tour/Home).
+    if (!OS.web) {
+      try {
+        await Notify.rescheduleAll().timeout(const Duration(seconds: 6));
+      } catch (_) {}
+    }
     if (!mounted) return;
+    // The feature tour comes right after registration, then Home.
+    final slides = showcaseFor(Settings.I);
+    final Widget next = slides == null
+        ? const HomeShell()
+        : ShowcaseScreen(slides: slides, next: const HomeShell(), whatsNew: !identical(slides, fullTour));
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 520),
-        pageBuilder: (_, __, ___) => const HomeShell(),
+        pageBuilder: (_, __, ___) => next,
         transitionsBuilder: (_, a, __, c) =>
             FadeTransition(opacity: a, child: c),
       ),
@@ -302,8 +314,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             ),
             Notify.requestBattery,
           ),
-        ];
-        final allGranted = granted.every((v) => v);
+        ].where((r) => !OS.web || r.$1 == 'bell').toList(); // the browser only has notifications
+        final allGranted = granted.take(rows.length).every((v) => v);
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

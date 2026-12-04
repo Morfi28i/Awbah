@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import 'about.dart' show appVersion;
+import '../services/haptics.dart';
 
 /// The release from which every user — new or updating — sees the full tour once.
 const showcaseRelease = '1.2.3.0';
@@ -39,6 +40,20 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.4.0': [
+    ('today', 'رتّب يومك على مزاجك', 'Arrange Today your way',
+        'اسحب بطاقات الرئيسية ورتّبها زي ما تحب من «تخصيص الواجهة».',
+        'Drag the Today cards into the order you like, from Customize.'),
+    ('type', 'أرقام عربي أو إنجليزي', 'Arabic or Latin digits',
+        'اختار شكل الأرقام في المواقيت والعدّادات، واقفل الاهتزاز لو حابب.',
+        'Pick how numbers look in times and counters, and turn haptics off if you like.'),
+    ('moon', 'مشاركة الآية بسماء أوبة', 'Share a verse on AWBAH’s sky',
+        'خلفية جديدة لكارت مشاركة الآيات من سماء أوبة الليلية.',
+        'A new share-card background from AWBAH’s night sky.'),
+    ('download', 'أوبة على الويب', 'AWBAH on the web',
+        'افتح أوبة من أي متصفح وثبّتها كتطبيق على الكمبيوتر أو الموبايل.',
+        'Open AWBAH in any browser and install it as an app on desktop or phone.'),
+  ],
   '1.2.3.0': [
     ('flame', 'أخف وأسلس بكتير', 'Much lighter and smoother',
         'السماء والزجاج بقوا يشتغلوا بشغل أقل بكتير على كارت الشاشة، فالموبايل كله يفضل سلس وأوبة مفتوحة.',
@@ -93,7 +108,7 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
   }
 
   Future<void> _done() async {
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     await markShowcaseSeen(Settings.I);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -133,7 +148,7 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
             controller: _pc,
             itemCount: widget.slides.length,
             onPageChanged: (i) {
-              HapticFeedback.selectionClick();
+              Haptics.selectionClick();
               setState(() => page = i);
             },
             itemBuilder: (_, i) {

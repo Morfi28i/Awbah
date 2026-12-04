@@ -18,6 +18,8 @@ import 'about.dart';
 import 'features.dart';
 import 'more.dart';
 import 'settings_screen.dart';
+import '../services/haptics.dart';
+import '../services/os.dart';
 
 /// Profile: who you are, your streak and your week, and the doors to your settings.
 class ProfileScreen extends StatefulWidget {
@@ -258,7 +260,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-          if (Platform.isAndroid && UpdateChecker.isLegacyTrack) ...[
+          if (OS.android && UpdateChecker.isLegacyTrack) ...[
             const SizedBox(height: 6),
             SizedBox(
               width: double.infinity,
@@ -634,7 +636,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   // A prayer can only be ticked after its time comes in.
                                   final at = PrayerEngine.today().times[p]!;
                                   if (!done && PrayerEngine.now().isBefore(at)) {
-                                    HapticFeedback.lightImpact();
+                                    Haptics.lightImpact();
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         backgroundColor: SK.plum,
@@ -649,7 +651,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     );
                                     return;
                                   }
-                                  HapticFeedback.selectionClick();
+                                  Haptics.selectionClick();
                                   s.markPrayed(p.name, !done);
                                   setState(() {});
                                 },

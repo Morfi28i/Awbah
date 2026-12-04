@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:convert';
 import 'dart:ui';
 
@@ -132,6 +133,7 @@ class Notify {
   static void Function(String payload)? onOpen;
 
   static Future<void> init() async {
+    if (kIsWeb) return; // no OS alarms / widgets in the browser PWA
     tzdata.initializeTimeZones();
     try {
       final info = await FlutterTimezone.getLocalTimezone();
@@ -172,6 +174,7 @@ class Notify {
       >();
 
   static Future<bool> requestNotifications() async {
+    if (kIsWeb) return false;
     final ios = plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
     if (ios != null) return await ios.requestPermissions(alert: true, sound: true, badge: true) ?? false;
     return await _android?.requestNotificationsPermission() ?? false;
@@ -303,6 +306,7 @@ class Notify {
 
   /// Rebuild the next 4 days of alarms from the current settings. Called on launch and after any settings change.
   static Future<void> rescheduleAll() async {
+    if (kIsWeb) return; // no OS alarms / widgets in the browser PWA
     final s = Settings.I;
     // only the scheduled ones: an adhan that is ringing right now keeps ringing
     await plugin.cancelAllPendingNotifications();
@@ -430,6 +434,7 @@ class Notify {
 
   /// Pushes the unified snapshot consumed by all 10 Android home-screen widgets.
   static Future<void> refreshWidgets() async {
+    if (kIsWeb) return; // no OS alarms / widgets in the browser PWA
     final s = Settings.I;
     final now = PrayerEngine.now();
     final today = PrayerEngine.forDate(now).times;

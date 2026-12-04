@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import 'home.dart';
+import '../services/haptics.dart';
 
 /// «تخصيص الواجهة» — one calm place to shape AWBAH's look and feel, with a live
 /// preview that updates as you tap. Everything is stored in [Settings] (so it is
@@ -22,7 +23,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
   final s = Settings.I;
 
   void _set(VoidCallback change) {
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     setState(change);
     s.save(); // notifies → the whole app (theme, sky, dock) updates live
   }
@@ -38,6 +39,9 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
       s.dockLabels = true;
       s.reduceMotion = false;
       s.widgetTheme = 0;
+      s.digits = 'auto';
+      s.haptics = true;
+      s.todayOrder = List.of(Settings.todayCards);
     });
     NativeFiles.widgetTheme(0);
   }
@@ -68,6 +72,70 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
         Text(hint, style: SK.t(12, c: SK.text3)),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: chips),
+      ]),
+    ),
+  );
+
+
+  String _cardName(String id) => switch (id) {
+    'date' => L10n.tr('التاريخ الهجري والميلادي', 'Hijri & Gregorian date'),
+    'prayers' => L10n.tr('مواقيت الصلاة', 'Prayer times'),
+    'night' => L10n.tr('منتصف الليل والثلث الأخير', 'Midnight & last third'),
+    'context' => L10n.tr('ذكر الوقت', 'Dhikr of the moment'),
+    'features' => L10n.tr('اختصارات الميزات', 'Feature shortcuts'),
+    'ayah' => L10n.tr('آية اليوم', 'Ayah of the day'),
+    _ => id,
+  };
+
+  /// Drag to reorder the cards under the hero on Today.
+  Widget _order() => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Glass(
+      radius: 22,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Ico('today', size: 18, color: SK.lilac),
+          const SizedBox(width: 8),
+          Text(L10n.tr('ترتيب بطاقات اليوم', 'Today’s card order'), style: SK.t(15, w: FontWeight.w600)),
+        ]),
+        const SizedBox(height: 2),
+        Text(L10n.tr('اسحب البطاقة لفوق أو لتحت', 'Drag a card up or down'), style: SK.t(12, c: SK.text3)),
+        const SizedBox(height: 6),
+        ReorderableListView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          buildDefaultDragHandles: false,
+          proxyDecorator: (child, _, _) => Material(color: Colors.transparent, child: child),
+          onReorder: (from, to) => _set(() {
+            if (to > from) to--;
+            final o = List.of(s.todayOrder);
+            o.insert(to, o.removeAt(from));
+            s.todayOrder = o;
+          }),
+          children: [
+            for (final (i, id) in s.todayOrder.indexed)
+              ReorderableDragStartListener(
+                key: ValueKey(id),
+                index: i,
+                child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    color: SK.lilac.withValues(alpha: 0.10),
+                    border: Border.all(color: SK.lilac.withValues(alpha: 0.22)),
+                  ),
+                  child: Row(children: [
+                    Text('${i + 1}', style: SK.t(13, c: SK.candle, w: FontWeight.w600)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_cardName(id), style: SK.t(13.5))),
+                    Ico('grid', size: 15, color: SK.text3),
+                  ]),
+                ),
+              ),
+          ],
+        ),
       ]),
     ),
   );
@@ -179,10 +247,20 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                   NativeFiles.widgetTheme(i);
                 }),
             ]),
+            _section('type', L10n.tr('الأرقام', 'Digits'), L10n.tr('شكل الأرقام في المواقيت والعدّادات', 'How numbers look in times and counters'), [
+              _chip(L10n.tr('تلقائي', 'Auto'), s.digits == 'auto', () => s.digits = 'auto'),
+              _chip('١٢:٣٠ ${L10n.tr('عربي', 'Arabic')}', s.digits == 'arabic', () => s.digits = 'arabic'),
+              _chip('12:30 ${L10n.tr('إنجليزي', 'Latin')}', s.digits == 'latin', () => s.digits = 'latin'),
+            ]),
+            _section('bell', L10n.tr('الاهتزاز', 'Haptics'), L10n.tr('اهتزاز خفيف مع اللمس والتسبيح', 'A gentle tap feel on touches and tasbih'), [
+              _chip(L10n.tr('مفعّل', 'On'), s.haptics, () => s.haptics = true),
+              _chip(L10n.tr('مقفول', 'Off'), !s.haptics, () => s.haptics = false),
+            ]),
             _section('loop', L10n.tr('الحركة', 'Motion'), L10n.tr('تهدئة الحركة واللمعان والانتقالات', 'Calm the drift, shimmer and transitions'), [
               _chip(L10n.tr('حركة كاملة', 'Full motion'), !s.reduceMotion, () => s.reduceMotion = false),
               _chip(L10n.tr('حركة أقل', 'Reduce motion'), s.reduceMotion, () => s.reduceMotion = true),
             ]),
+            _order(),
             const SizedBox(height: 6),
             GlassButton(L10n.tr('رجوع للإعدادات الأصلية', 'Reset to AWBAH defaults'), onTap: _reset, height: 48),
           ],

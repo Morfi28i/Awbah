@@ -26,7 +26,7 @@ void main() {
     await markShowcaseSeen(s, version: '1.2.3.0');
     expect(showcaseFor(s, version: '1.2.3.0'), isNull);
     // a version without written notes shows nothing
-    expect(showcaseFor(s, version: '1.2.4.0'), isNull);
+    expect(showcaseFor(s, version: '9.9.9.9'), isNull);
   });
 
   test('older builds keep their flow', () {

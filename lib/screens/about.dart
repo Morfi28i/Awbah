@@ -12,10 +12,11 @@ import '../widgets/logo.dart';
 import '../widgets/motion.dart';
 import 'features.dart';
 import 'more.dart';
+import '../services/haptics.dart';
 
 const appVersion = String.fromEnvironment(
   'AWBAH_APP_VERSION',
-  defaultValue: '1.2.1.1',
+  defaultValue: '1.2.4.0',
 );
 
 /// Lead developer of the redesigned 1.0.0 official edition & Art Director credit.
@@ -88,7 +89,7 @@ class AboutScreen extends StatelessWidget {
     Widget row(String icon, String title, String sub, VoidCallback onTap) =>
         InkWell(
           onTap: () {
-            HapticFeedback.selectionClick();
+            Haptics.selectionClick();
             onTap();
           },
           child: SizedBox(
@@ -651,6 +652,7 @@ class AboutScreen extends StatelessWidget {
 }
 
 String arabicDigitsStr(String s) {
+  if (Settings.I.digits == 'latin') return s;
   const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   return s
       .split('')

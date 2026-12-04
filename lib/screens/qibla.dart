@@ -9,6 +9,7 @@ import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../theme.dart';
 import 'home.dart';
+import '../services/haptics.dart';
 
 class QiblaTab extends StatefulWidget {
   const QiblaTab({super.key});
@@ -46,7 +47,7 @@ class _QiblaTabState extends State<QiblaTab> {
     final h = heading ?? 0;
     final diff = ((qibla - h) % 360 + 540) % 360 - 180;
     final aligned = heading != null && diff.abs() <= 4;
-    if (aligned && !wasAligned) HapticFeedback.heavyImpact();
+    if (aligned && !wasAligned) Haptics.heavyImpact();
     wasAligned = aligned;
     final km = PrayerEngine.distanceToMakkah().round();
 

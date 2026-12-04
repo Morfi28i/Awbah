@@ -32,6 +32,19 @@
 
 ## 🔄 ١. تاسكات شغالين عليها حالياً (In Progress — مهام قيد التنفيذ الفعلي الآن)
 
+### دفعة 2026-12-04 (طلب المستخدم: «التوتوريال بعد التسجيل + حل كل المشاكل + الويب على Cloudflare + كل اللي متعملش») — الإصدار `1.2.4.0`
+- [x] **P0 — الجولة التعريفية بعد التسجيل:** [`lib/screens/splash.dart`](lib/screens/splash.dart) لا يعرض `ShowcaseScreen` قبل `onboarded`؛ [`lib/screens/onboarding.dart`](lib/screens/onboarding.dart) `_finish()` ← `showcaseFor()` ← `ShowcaseScreen(next: HomeShell)`. تم التحقق على الويب: تسجيل ← جولة ← الرئيسية.
+- [x] **P0 — باج: الإعداد يعلق على الويب:** `Notify.init/rescheduleAll/refreshWidgets/requestNotifications` بقت no-op مع `kIsWeb` ([`lib/services/notify.dart`](lib/services/notify.dart))، و`_finish` بقى بـ `timeout(6s)`؛ `dart:io Platform.is*` (بيرمي exception في المتصفح) اتبدل بـ [`lib/services/os.dart`](lib/services/os.dart) في `profile.dart` و`updates.dart`؛ صف الأذونات على الويب = الإشعارات بس.
+- [x] **P0 — باج: الإصدار الافتراضي `1.2.1.1`** في [`lib/screens/about.dart`](lib/screens/about.dart) كان بيخفي الجولة في أي بيلد من غير `--dart-define` (زي iOS CI) ← بقى `1.2.4.0`.
+- [x] **P0 — الويب على Cloudflare بدل GitHub Pages:** [`wrangler.jsonc`](wrangler.jsonc) (Workers static assets، SPA)، [`web/_headers`](web/_headers) (nosniff/DENY/HSTS/cache)، CI `deploy-web` ← `npx wrangler@4 deploy` بأسرار `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` (لو ناقصة: تحذير بس). **لايف:** https://awbah.wbah.workers.dev ✅. GitHub Pages اتقفلت (`gh api -X DELETE repos/Morfi28i/Awbah/pages`) بطلب المستخدم.
+- [x] **P1 — شكل الأرقام (تلقائي/عربي/إنجليزي):** `Settings.digits` + `digitsStyled()` في [`lib/data/l10n.dart`](lib/data/l10n.dart)، مطبّق في `fmtTime` و`arabicDigits` و`arabicDigitsStr`؛ و`ص/م` ← `AM/PM` في الإنجليزي.
+- [x] **P1 — زرار الاهتزاز العام:** `Settings.haptics` + [`lib/services/haptics.dart`](lib/services/haptics.dart) بدل `HapticFeedback` في ١٦ ملف.
+- [x] **P1 — ترتيب بطاقات «اليوم»:** `Settings.todayOrder` (date/prayers/night/context/features/ayah) + سحب وترتيب في [`lib/screens/customize.dart`](lib/screens/customize.dart)؛ [`lib/screens/today.dart`](lib/screens/today.dart) بيرسم بالترتيب.
+- [x] **P2 — كارت مشاركة الآية بخلفية «سماء أوبة»** ([`lib/widgets/quran_share.dart`](lib/widgets/quran_share.dart)).
+- [x] الإصدار `1.2.4+22`، [`docs/releases/v1.2.4.0.md`](docs/releases/v1.2.4.0.md)، «الجديد» في [`lib/screens/showcase.dart`](lib/screens/showcase.dart)، `flutter test` ✅ 86.
+- [ ] **محتاج المستخدم:** (١) أسرار Cloudflare في GitHub عشان النشر التلقائي (لحد دلوقتي النشر يدوي بـ `npx wrangler deploy` من الماك)، (٢) مفتاح توقيع release، (٣) اتجاه إعادة التصميم + GPL، (٤) التذكير العائم، (٥) Google OAuth Client ID، (٦) مصدر ترجمة مرخّص لكارت المشاركة، (٧) تجربة على موبايل حقيقي.
+- [ ] **باقي قابل للتنفيذ:** صور معاينة باقي الويدجتس + `docs/widgets.jpg`.
+
 - _انتهت جميع مهام البناء والتحقق الحي على Android 15 (`emulator-5554`) وتحديث `README.md` و`docs/releases/v1.2.1.1.md` و`docs/releases/v1.2.2.0.md` — جاهز لمراجعة المنسق النهائية وقرار الدفع إلى GitHub._
 
 - [x] **P0 — تشغيل أوبة على iOS (طلب المستخدم 2026-12-03: «ios اشتغل عندك»):** تثبيت CocoaPods `1.15.2` للمستخدم (`~/.gem/ruby/2.6.0/bin`، مع تثبيت نسخ متوافقة مع Ruby 2.6 وحذف `concurrent-ruby 1.3.8` المتعارضة)، `flutter build ios --simulator` ✅ وتشغيل على `iPhone 18 Pro Max`. **باج iOS اتصلح:** طلب إذن الإشعارات كان يحصل داخل `Notify.init()` قبل `runApp` فأول فتح يظهر شاشة فاضية لحد ما المستخدم يرد — الآن `DarwinInitializationSettings(request*Permission: false)` والطلب في خطوة الإعداد عبر `Notify.requestNotifications()` (يدعم iOS). **باج تاني:** سهم «رجوع/التالي» كان معكوس في الإنجليزي — `Ico` بيعكس `back`/`fwd` تلقائياً في LTR.

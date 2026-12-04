@@ -18,6 +18,7 @@ import 'hisn.dart';
 import 'home.dart';
 import 'more.dart';
 import 'quran_screens.dart';
+import '../services/haptics.dart';
 
 /// Small JSON store for the feature screens.
 class Store {
@@ -133,7 +134,7 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
   Future<void> _start(int days) async {
     final intent = await pickIntent(context, plan?.intent ?? '');
     if (intent == null) return;
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     await KhatmaPlan.start(days, intent: intent);
     await _load();
   }
@@ -578,7 +579,7 @@ class _DeedsScreenState extends State<DeedsScreen> {
           for (final it in items)
             InkWell(
               onTap: () {
-                HapticFeedback.selectionClick();
+                Haptics.selectionClick();
                 day.contains(it.$2) ? day.remove(it.$2) : day.add(it.$2);
                 setState(() => data[today] = day.toList());
                 Store.put('deeds', data);
@@ -718,7 +719,7 @@ class _SadaqaScreenState extends State<SadaqaScreen> {
         PearlButton('سجّل الصدقة', onTap: () {
           final a = double.tryParse(amount.text);
           if (a == null) return;
-          HapticFeedback.mediumImpact();
+          Haptics.mediumImpact();
           setState(() => log.insert(0, {'a': a, 'n': note.text, 'd': DateTime.now().toIso8601String().substring(0, 10)}));
           amount.clear();
           note.clear();
@@ -749,6 +750,6 @@ Future<void> maybeCelebrateKhatma(BuildContext context) async {
   if (p == null || p.celebrated || !context.mounted) return;
   await p.markFinished();
   if (!context.mounted) return;
-  HapticFeedback.heavyImpact();
+  Haptics.heavyImpact();
   await Navigator.push(context, MaterialPageRoute(builder: (_) => KhatmaDoneScreen(plan: p)));
 }
