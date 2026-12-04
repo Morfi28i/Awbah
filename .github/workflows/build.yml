@@ -134,7 +134,10 @@ jobs:
             [[ "$CERT_SHA1" == "$WANT" ]] || { echo "APK signing certificate mismatch: $APK" >&2; exit 1; }
             if [[ "$WANT" == "$NEW" ]]; then
               "$APK_SIGNER" lineage --in "$APK" --print-certs | grep -qi "$OLD" || { echo "Missing rotation lineage in $APK" >&2; exit 1; }
-              "$APK_SIGNER" verify -v "$APK" | grep -q "v2 scheme (APK Signature Scheme v2): true" || { echo "Missing v2 (old-key) signature for Android 8 in $APK" >&2; exit 1; }
+              # Phone keeps a v2 (old-key) block for Android 8.x; the watch has minSdk >= 28 so v3 + lineage covers every install.
+              case "$APK" in *-watch-*) ;; *)
+                "$APK_SIGNER" verify -v "$APK" | grep -q "v2 scheme (APK Signature Scheme v2): true" || { echo "Missing v2 (old-key) signature for Android 8 in $APK" >&2; exit 1; } ;;
+              esac
             fi
           done
 

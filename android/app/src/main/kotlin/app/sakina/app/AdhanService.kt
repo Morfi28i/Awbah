@@ -171,7 +171,12 @@ class AdhanReceiver : BroadcastReceiver() {
             }
             Adhan.ACTION_QUIET_START -> Adhan.enterQuiet(ctx, intent.getIntExtra("mode", 0))
             Adhan.ACTION_QUIET_END -> Adhan.exitQuiet(ctx)
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, "android.intent.action.QUICKBOOT_POWERON" -> Adhan.arm(ctx)
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, "android.intent.action.QUICKBOOT_POWERON" -> {
+                Adhan.arm(ctx)
+                // After an update the launcher still holds the old views (old resource ids) and
+                // shows «Can't load widget» until the app redraws them; redraw on every such event.
+                try { SakinaWidgets.refreshAll(ctx) } catch (_: Exception) {}
+            }
         }
     }
 

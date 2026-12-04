@@ -473,8 +473,13 @@ object SakinaWidgets {
     fun refreshAll(ctx: Context) {
         val m = AppWidgetManager.getInstance(ctx)
         fun upd(cls: Class<out AppWidgetProvider>, fn: (Context, AppWidgetManager, IntArray) -> Unit) {
-            val ids = m.getAppWidgetIds(ComponentName(ctx, cls))
-            if (ids.isNotEmpty()) fn(ctx, m, ids)
+            // one failing widget must never leave the others on a stale «Can't load widget» view
+            try {
+                val ids = m.getAppWidgetIds(ComponentName(ctx, cls))
+                if (ids.isNotEmpty()) fn(ctx, m, ids)
+            } catch (e: Exception) {
+                android.util.Log.w("AWBAH", "widget refresh failed: ${cls.simpleName}", e)
+            }
         }
         upd(SakinaWidget::class.java, SakinaWidget::render)
         upd(FivePrayersWidget::class.java, FivePrayersWidget::render)
