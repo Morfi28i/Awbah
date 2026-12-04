@@ -52,7 +52,8 @@
   - ✅ 🐞 **crash حقيقي اتصلّح:** ويدجت «صلّيت؟» كانت بتنادي `setTextColor` على `wp_fajr…` وهي `LinearLayout` ← `ActionException` والـlauncher بيعرض «Can't load widget». اتشال السطر، ومسح على كل الـ setters اتأكد إن مفيش غيره.
   - ✅ 🐞 **سطر التاريخ:** `drawText` كان بيرصّ العربي والأرقام LTR («ديسمبر٢٠٢٦» لازقة وترتيب غلط). اتعمل `SakinaWidgets.drawRtl()` (StaticLayout باتجاه RTL) + `gregAr()` (مسافة مزدوجة قبل السنة) بدل `rtlGaps`، واتطبّق في الهجري/السطر/اليوم. **اتحقق بصرياً على المحاكي.**
   - ✅ 🐞 القبلة اتترجمت (`L10n.tr` لكل الجمل + حروف الاتجاهات `N/E/S/W` في الإنجليزي) في [`qibla.dart`](lib/screens/qibla.dart)، و`dhikrList` في `notify.dart` بقت: صباح ٤–١٢، ذكر عام من `Planner.dhikrPool` ١٢–١٥، مساء ١٥–٢١، نوم ٢١–٤ (مفيش «باسمك اللهم أموت» الضهر تاني).
-  - ⏳ 🐞 **P1 — جمل عربي في الواجهة الإنجليزي (اتلقت على المحاكي 2026-12-04):** (١) شاشة «Adhan & Alerts» كلها عربي في [`settings_screen.dart`](lib/screens/settings_screen.dart) (`_label`/`_switch` بنصوص عربي ثابتة: «الهدوء»، «ساعات الهدوء»، «ورد الختمة»، «المناسبات»، «الكسوف والخسوف»…) — المطلوب لفّ كل نص بـ `L10n.tr(ar, en)`؛ (٢) ورقة «سكون» من زرار الجرس في «اليوم» (العنوان والأزرار الأربعة)؛ (٣) كروت «More»: «ابدأ ختمة»، «محفوظاتي»، «القضاء» ونصوصها الفرعية. **قبول:** لقطة بالإنجليزي لكل شاشة مفيهاش حرف عربي غير أسماء القرّاء والآيات والأذكار.
+  - ✅ **i18n (الجزء الأول، 2026-12-04):** شاشة «Adhan & Alerts» كلها ([`settings_screen.dart`](lib/screens/settings_screen.dart) ← ١٧٦ `L10n.tr`، و`NotifyPreviewScreen.groups` بقت getter) + ورقة «سكون» وكروت «اليوم» وأوضاع صوت الأذان والمناسبات ([`today.dart`](lib/screens/today.dart) ٣٢) + كروت «المزيد» والمحفوظات والقضاء والجدول الشهري ([`more.dart`](lib/screens/more.dart) ٣١). **اتحقق بلقطات إنجليزي على المحاكي** + ٩١/٩١ اختبار. **لسه (عدّ آلي للنصوص العربي غير الملفوفة — جزء منها محتوى شرعي لازم يفضل عربي):** `features.dart` ١١٥، `quran_reader.dart` ٩٠، `showcase.dart` ٤٠، `hisn.dart` ٣٨، `quran_share.dart` ٣٥، `about.dart` ٢٤، `splash.dart` ١٥، `profile.dart`/`adhan_screen.dart` ١٠، `adhan_voices.dart` ٨ — والسكربت: `scratchpad/untr.py`. ونص مشاركة المواقيت في `today.dart` (سطر ~90) لسه عربي.
+  - ✅ (اتقفل — شوف فوق) ~~ 🐞 **P1 — جمل عربي في الواجهة الإنجليزي (اتلقت على المحاكي 2026-12-04)**~~ : (١) شاشة «Adhan & Alerts» كلها عربي في [`settings_screen.dart`](lib/screens/settings_screen.dart) (`_label`/`_switch` بنصوص عربي ثابتة: «الهدوء»، «ساعات الهدوء»، «ورد الختمة»، «المناسبات»، «الكسوف والخسوف»…) — المطلوب لفّ كل نص بـ `L10n.tr(ar, en)`؛ (٢) ورقة «سكون» من زرار الجرس في «اليوم» (العنوان والأزرار الأربعة)؛ (٣) كروت «More»: «ابدأ ختمة»، «محفوظاتي»، «القضاء» ونصوصها الفرعية. **قبول:** لقطة بالإنجليزي لكل شاشة مفيهاش حرف عربي غير أسماء القرّاء والآيات والأذكار.
   - ⏳ 🐞 مفتوح للقرار: ليبلات ويدجت «الصلاة الجاية» (`Next Prayer / Time remaining`) بتتبع لغة الجهاز من `strings.xml` مش لغة التطبيق.
   - ✅ `T-04` (جزء الكود): مفيش `AnimationController.repeat`/Ticker/`Timer.periodic` خامل في `quran_reader.dart` ولا `onboarding.dart`. **السبب الحقيقي للتقطيع أثناء التلاوة:** `Recitation` كان بيعمل `notifyListeners()` مع كل `onPositionChanged` (~٥ مرات/ث) فبيعيد بناء بار المشغّل كله بالـ`BackdropFilter` (sigma 26) وكل اللي سامع. **الحل:** `Recitation.tick` (`ValueNotifier<Duration>`) و`position` بقى getter/setter عليه من غير `notifyListeners` في [`audio.dart`](lib/services/audio.dart)، وفي `_ReaderPlayerBarState` بس خط التقدّم والسلايدر والوقت جوه `onTick()` (`RepaintBoundary` + `ValueListenableBuilder`). **اتحقق:** analyze صفر errors/warnings، ٨٩/٨٩ اختبار، وعلى `emulator-5554` التلاوة اشتغلت والسلايدر والوقت بيتحركوا والآية بتتنقل (١ → ٢). **لسه:** قياس FPS على هاتف متوسط حقيقي (مفيش جهاز موصّل).
 - **ترتيب التنفيذ الذاتي:** ✅`T-07` ← ✅`T-02` ← ✅`T-03` ← ✅`T-04` (جزء الكود) ← `T-22` ← `T-01` (LICENSE) ← `T-10` ← `T-11` ← `T-20` ← `T-08/T-09` ← إصدار واحد.
@@ -73,7 +74,7 @@
   4. إضافة زر «استرجاع من Drive» جنب «استرجاع نسخة» في [`lib/screens/onboarding.dart`](lib/screens/onboarding.dart)، وترجمة عبارة الترحيب «بلا حساب» إلى «الحساب اختياري»، ثم تجربة الرفع/الاسترجاع/الفصل فعلياً على Android وiOS والويب.
 - [ ] **P2 — قرار اتجاه تقليب صفحات المصحف:** على iOS/أندرويد السحب من اليمين للشمال ينتقل للصفحة التالية (عكس المصحف الورقي العربي الذي يقلب من اليسار لليمين). ينتظر تأكيد المستخدم قبل تعديله حتى لا يتفاجأ المستخدمون المعتادون.
 
-## ⏭️ ٢. التاسكات المحددة المطلوب تنفيذها (Concrete Backlog `T-01` → `T-24` — مرتبة صارمًا `P0 → P1 → P2`)
+## ⏭️ ٢. التاسكات المحددة المطلوب تنفيذها (Concrete Backlog `T-01` → `T-25` — مرتبة صارمًا `P0 → P1 → P2`)
 
 > **قاعدة التنفيذ والنشر الإلزامية ([`AGENTS.md §٣`](AGENTS.md)):**
 > 1. التزام صارم بترتيب الأولويات (`P0` ثم `P1` ثم `P2`)، وتحديد **`Job Title`** المناسب لكل تاسك قبل البدء ([`AGENTS.md §٥`](AGENTS.md)).
@@ -82,11 +83,17 @@
 
 ---
 
-### 🔴 أولاً: `P0` — المهام الحرجة وبوابات التحقق والأمان (`T-01` → `T-09`)
+### 🔴 أولاً: `P0` — المهام الحرجة وبوابات التحقق والأمان (`T-01` → `T-09` + `T-25`)
 
 - [ ] **`T-01` (`P0`) — تجربة `amirmhmdart/Sakina` حيّاً + إعادة التصميم البريميوم البسيط لـ أَوْبَة + حسم ترخيص `GPL-3.0`**
   - **المسمى الوظيفي (`Job Title`):** `Senior Product & UI/UX Designer + Release Compliance Lead`
   - **تم حتى الآن:** استنساخ المرجع إلى `~/src-refs/Sakina` + مطابقة الخطوط بايت ببايت + إضافة `Glass(glow:)` و`GlowRing` في [`lib/theme.dart`](lib/theme.dart).
+  - **2026-12-04 — اتنفّذ (محاكي `emulator-5554` فقط):**
+    - ✅ Sakina (`c9fd84b`) اتبنى واتشغّل فعلياً (`flutter build apk --debug --flavor github`). محتاج محلياً: `google-services.json` وهمي + نقل `res/raw/NOT_INCLUDED.md` + خطّي `UthmanTN1*` — كله جوه `~/src-refs/Sakina` بس، مش في أوبة. ⚠️ Sakina بيستخدم نفس `app.sakina.app` بتاع نكهة `legacy` ← اتثبّت على المحاكي بس.
+    - ✅ لوحة مقارنة [`docs/redesign/sakina_vs_awbah_tabs.jpg`](docs/redesign/sakina_vs_awbah_tabs.jpg) (اليوم/القرآن/الأذكار/القبلة/المزيد): **أوبة نسخة من هيكل Sakina** — نفس الترتيب والكروت والأيقونات والبوصلة والنصوص حرفياً («الصلاة والقرآن والأذكار، بهدوء.»، «ابدأ ختمة…»، «لف ناحية اليمين»)، والفرق الأساسي هو الباليت. ← `GPL-3.0` **إلزامي قانونياً** (اتعمل: `LICENSE` + `NOTICE.md`)، وإعادة التصميم لازم تغيّر **الهيكل** مش الألوان.
+    - ✅ ٣ اتجاهات أصلية لشاشة «اليوم» في [`docs/redesign/directions.html`](docs/redesign/directions.html) (A قوس الأفق · B المحراب · C العمود الهادي) بخط ThmanyahSans وألوان أوبة.
+    - ⏳ **بانتظار المستخدم:** اختيار اتجاه (A/B/C أو خليط) قبل تنفيذ إعادة التصميم.
+    - ℹ️ `name: sakina` في `pubspec.yaml` فضل (اسم داخلي، تغييره بيلمس ١٢ ملف import ومش شرط لـ GPL؛ موضّح في `NOTICE.md`).
   - **المطلوب تنفيذه تحديداً:**
     1. بناء وتشغيل `~/src-refs/Sakina` فعلياً على المحاكي/الهاتف وأخذ لقطات شاشة بشاشة مقارنة بتطبيق أوبة (`Splash`, `Today`, `Quran`, `Mushaf`, `Adhkar`, `Tasbih`, `Qibla`, `Khatma`, `Profile`, `More`, `Widgets`).
     2. إجراء **عصف ذهني (`Brainstorming`)** مع المستخدم واعتماد خطة إعادة التصميم الجذرية لأي واجهة تتشابه مع Sakina وتحويلها لتجربة بريميوم أصلية لـ **أَوْبَة** تعتمد على **البساطة التامة** وتناسق الثيمات مع استلهام أفضل أفكار شاشة التخصيص.
@@ -127,6 +134,16 @@
     3. ضبط `android:allowBackup="false"` صراحةً داخل `<application>` في [`AndroidManifest.xml#L20-L26`](android/app/src/main/AndroidManifest.xml#L20-L26).
     4. تفعيل `isMinifyEnabled = true` وإعداد قواعد ProGuard/R8 المناسبة في [`android/app/build.gradle.kts#L66`](android/app/build.gradle.kts#L66).
 
+- [ ] **`T-25` (`P0`) — ألوان وشكل شمس وقمر حقيقية في السماء + تناسق ألوان شامل عبر التطبيق ([`lib/widgets/living_bg.dart`](lib/widgets/living_bg.dart#L346-L734) + [`lib/theme.dart`](lib/theme.dart)):**
+  - **المسمى الوظيفي (`Job Title`):** `Senior Mobile UI/UX & Shader/Canvas Graphics Designer`
+  - **السبب المرصود في لقطة المستخدم (`2026-12-04`) والكود (`living_bg.dart#L347-L454` و`L714-L732`):**
+    1. كل أطوار `_SkyPhase` تعتمد حالياً ألوان رمادية/سليت باهتة للجرم (`#4F6666` في `_nightLight` `L449`، و`#E8EEEE`/`#FFFFFF` مع هالة `#819595`/`#696773`)، وفي النهار يُرسم القرص كدائرة مسطحة (`canvas.drawCircle(24)` في `L714-L732`) فتظهر الشمس/القمر في الوضع الفاتح ككرة رمادية داكنة وسط سماء رمادية باهتة بدلاً من شمس مضيئة أو قمر حقيقي.
+  - **المطلوب تنفيذه تحديداً:**
+    1. **شمس حقيقية متوهجة (`Daytime Sun`):** رسم قرص شمس متعدد الطبقات بتدرج إشعاعي (`RadialGradient`: نواة بيضاء-ذهبية دافئة ← حافة ذهبية/عسلية ناعمة ← هالة إكليل/أشعة شمسية لطيفة) تتدرج ألوانها واقعياً بين الشروق الذهبي والظهيرة الساطعة والعصر الدافئ والمغرب الشفقي الموزون بدون بهتان أو لون رمادي.
+    2. **قمر حقيقي بألوان وتفاصيل سطحية (`Nighttime Moon`):** تحسين `_drawMoonPhase` و`_drawCrescent` بسطح قمري مضيء بألوان قمرية حقيقية (فضي/عاجي دافئ في الليل الحالك وأطوار الهلال والبدر مع تظليل فوهات/بحار قمرية ناعم جداً وتوهج قاتل للحواف الحادة)، وتجنب تحوّله لدائرة رمادية داكنة (`#4F6666`) على خلفية الفاتح.
+    3. **تناسق الألوان الكامل (`Color Harmony`):** موازنة تدرج السماء العلوية وتل الأفق وألوان البطاقات والـ `Liquid Glass` والخطوط والعناصر النشطة في كل من **Dark (`OLED #000000`)** و**Light** لتنسجم ألوان السماء الواقعية للشمس والقمر مع هوية أوبة بسلاسة وفخامة بدون تعارض لوني أو تقليل لمقروئية النصوص.
+    4. إعادة فحص وتوليد اللقطات الذهبية والموكابس والتأكد من الأداء (`_skyFps = 20` بدون زيادة استهلاك GPU).
+
 - [ ] **`T-08` (`P0` — بوابة ختام إلزامية قبل التحديث المجمّع الواحد — [`AGENTS.md §٤`](AGENTS.md)) — اختبار السلاسة الشامل عبر المنصات الخمس (`End-to-End Smoothness Gate`)**
   - **المسمى الوظيفي (`Job Title`):** `Cross-Platform QA Lead`
   - **المطلوب تنفيذه تحديداً:** تنفيذ اختبار شامل وحل أي مشاكل أداء أو واجهة عبر: **Android Phone (`app.awbah.app`)**، **الـ 13 ويدجت**، **Wear OS Watch (`app.awbah.app`)**، **iOS**، و**Web PWA (`awbah.pages.dev`)** قبل إصدار التحديث الواحد المجمّع.
@@ -157,6 +174,7 @@
     1. ربط قناة أصلية في [`MainActivity.kt`](android/app/src/main/kotlin/app/sakina/app/MainActivity.kt) تستدعي محرك الهزاز المادي الحقيقي (`VibratorManager` / `Vibrator` مع `VibrationEffect.createOneShot(ms, amplitude)` و`createWaveform` للنبضات المتدرجة أو fallback متوافق للنسخ الأقدم) مع استخدام قوة اهتزاز وسعة حقيقية قابلة للضبط (مثلاً من `amplitude 255` بمدة واضحة `35–55ms` إلى `amplitude 65` بمدة `15ms`).
     2. تطبيق الاهتزاز الفعلي المتدرّج في [`Haptics`](lib/services/haptics.dart) و[`hisn.dart#L167-L209`](lib/screens/hisn.dart#L167-L209) (قوي وواضح في بداية الذكر والسلسلة ثم يهدأ تدريجياً، ونبضة هزاز فعلية مزدوجة ومميزة في اليد عند إتمام الذكر والانتقال للتالي وليس `_shake` بصرياً فقط)، وفي السبحة والزوم والإتمام، مع التحقق من iOS عبر `UIImpactFeedbackGenerator` / `AudioServicesPlaySystemSound` عند توفرها واحترام مفتاح `Settings.I.haptics` بالكامل.
     3. **التحقق الفعلي:** اختبار ملموس على هاتف Android حقيقي للتأكد من قوة الاهتزاز وتدرجه الفعلي في اليد، وتأكيد استمرار تجاوز الويب بأمان (`kIsWeb`).
+  - **2026-12-04 — اتنفّذ:** ✅ [`Buzz.kt`](android/app/src/main/kotlin/app/sakina/app/Buzz.kt) (`VibratorManager`/`Vibrator` + `createWaveform` بسعة حقيقية، `USAGE_MEDIA` عشان يتحس حتى لو «لمس النظام» مقفول، حدود أمان: ٨ مقاطع و٤٠٠ms إجمالي، كل قيمة متقصوصة) + قناة `buzz` على `sakina/adhan` في `MainActivity.kt` + [`haptics.dart`](lib/services/haptics.dart) (أندرويد ← المحرك مباشرة، iOS ← `HapticFeedback` = `UIImpactFeedbackGenerator`، الويب ← لا شيء، مفتاح `Settings.I.haptics` هو المتحكم الأساسي) + `Haptics.done()` نبضة مزدوجة في [`hisn.dart`](lib/screens/hisn.dart) عند إتمام الذكر. **اتحقق على `emulator-5554` بـ `dumpsys vibrator_manager`:** قبل = `Prebaked TEXTURE_TICK` (usage TOUCH)، بعد = `usage: MEDIA` `[40ms@0.75, 70ms off, 55ms@1.00]` عند الإتمام و`48ms@1.00` أول الذكر التالي. [`test/haptics_test.dart`](test/haptics_test.dart) (حدود القيم + المفتاح مقفول = صفر اهتزاز). **لسه:** الإحساس الفعلي في اليد على هاتف حقيقي.
 
 - [ ] **`T-12` (`P1`) — تفعيل Google Drive الاختياري (`appDataFolder`) + زر الاسترجاع في `onboarding.dart`**
   - **المسمى الوظيفي (`Job Title`):** `Flutter Cloud Auth & Storage Engineer`
