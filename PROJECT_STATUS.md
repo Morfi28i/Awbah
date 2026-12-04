@@ -50,106 +50,151 @@
   4. إضافة زر «استرجاع من Drive» جنب «استرجاع نسخة» في [`lib/screens/onboarding.dart`](lib/screens/onboarding.dart)، وترجمة عبارة الترحيب «بلا حساب» إلى «الحساب اختياري»، ثم تجربة الرفع/الاسترجاع/الفصل فعلياً على Android وiOS والويب.
 - [ ] **P2 — قرار اتجاه تقليب صفحات المصحف:** على iOS/أندرويد السحب من اليمين للشمال ينتقل للصفحة التالية (عكس المصحف الورقي العربي الذي يقلب من اليسار لليمين). ينتظر تأكيد المستخدم قبل تعديله حتى لا يتفاجأ المستخدمون المعتادون.
 
-## ⏭️ ٢. تاسكات هنشتغل عليها بعد كده (Up Next / Queued — مرتبة صارمًا `P0 → P1 → P2` وبتمييز التجربة الفعلية vs غير الفعلية)
+## ⏭️ ٢. التاسكات المحددة المطلوب تنفيذها (Concrete Backlog `T-01` → `T-23` — مرتبة صارمًا `P0 → P1 → P2`)
 
-> **تذكير تنفيذي إلزامي ([`AGENTS.md §٣`](AGENTS.md)):** عندما تتضمن دفعة العمل أكثر من تاسك أو ميزة، يجب إنهاء كل التاسكات وتجربتها وإخراجها معاً في **تحديث واحد مجمّع**؛ **ممنوع إطلاق تحديث منفصل لكل ميزة**.
-
----
-
-### 🔴 أولاً: `P0` — المهام الحرجة وبوابات التحقق والأمان الإلزامية
-
-- [ ] **P0 — التحقق الفعلي على هاتف حقيقي من الأداء وسحب شريط الإشعارات والـ `Tickers` المتبقية (`lib/screens/quran_reader.dart`, `lib/screens/onboarding.dart`):**
-  - **✅ تم بالتنفيذ والقياس (`emulator-5554 --profile` 2026-12-03):** إصلاح سبب التشبع الرئيسي للـ GPU في [`LivingBackground`](lib/widgets/living_bg.dart) (`_skyFps = 20` + إيقاف عند الخلفية/التغطية/`reduceMotion`) + تقليص [`LiquidShimmer`](lib/widgets/motion.dart) + مشاركة الضبابية عبر `BackdropGroup`/`BackdropFilter.grouped` في [`lib/theme.dart`](lib/theme.dart) (تخفيض CPU للترحيب `-53%` وتكلفة الإطار `-24%`).
-  - **🧪 تجربة غير فعلية على هاتف متوسط حقيقي / ⬜ المتبقي للتسليم:**
-    1. اختبار سحب شريط الإشعارات ولقطة الشاشة + شاشة قص السكرين شوت يدوياً أثناء فتح التطبيق على **هاتف Android متوسط حقيقي** (`adb` / يدوي — المحاكي لا يمثّل سلوك SystemUI الفعلي).
-    2. مراجعة ووقف أي `Tickers` غير لازمة على [`lib/screens/quran_reader.dart`](lib/screens/quran_reader.dart) (`BackdropFilter` في `L1147`/`L1328`) و[`lib/screens/onboarding.dart#L473`](lib/screens/onboarding.dart#L473).
-
-- [ ] **P0 — اختبار نهاية لنهاية على هاتف حقيقي لاستعادة أصوات الأذان بعد النسخة الاحتياطية (`JSON Backup & Restore`):**
-  - **🧪 تم بالكود واختبار الوحدة فقط (`test/backup_voices_test.dart` 2026-12-03):** تضمين أصوات الهاتف (`my_*`) بـ `base64` (`8MB` ملف / `40MB` إجمالي) في `_collectVoices` + إعادة التوطين وتنزيل الكتالوج و`forgetVoice` و`Notify.rescheduleAll()` + whitelist المفاتيح في [`lib/services/local_backup.dart`](lib/services/local_backup.dart).
-  - **⬜ المتبقي (تجربة فعلية 100%):** تنفيذ دورة كاملة على **هاتف حقيقي**: اختيار صوت أذان مخصص + صوت من الكتالوج ← تصدير JSON ← حذف التطبيق وتثبيته نظيفاً ← استعادة JSON ← تشغيل المعاينة وتأكيد رنين منبّه الأذان الفعلي بالصوت المستعاد.
-
-- [ ] **P0 — فحص أصالة وتجربة `amirmhmdart/Sakina` حيّاً + إعادة التصميم البريميوم البسيط لـ أَوْبَة + حسم ترخيص `GPL-3.0`:**
-  - **✅ تم بالكود والفحص الثابت:** استنساخ المستودع إلى `~/src-refs/Sakina` (ترخيص `GPL-3.0`) + التحقق من تطابق خطوطه بايت ببايت مع خطوط أوبة (`IBMPlexSansArabic-*`, `NotoNaskhArabic`) + إضافة `Glass(glow:)` على بطاقة الصلاة القادمة و`GlowRing` ثابت بدون ticker في [`lib/theme.dart`](lib/theme.dart).
-  - **🧪 غير مُجرّب فعلياً حتى الآن / ⬜ المتبقي للتسليم:**
-    1. بناء وتشغيل `~/src-refs/Sakina` فعلياً على المحاكي/الهاتف وأخذ لقطات مقارنة شاشة بشاشة مع أوبة (`Splash`, `Today`, `Quran`, `Mushaf`, `Adhkar`, `Tasbih`, `Qibla`, `Khatma`, `Profile`, `More`, `Widgets`).
-    2. عقد جلسة **عصف ذهني (`Brainstorming`)** مع المستخدم لحسم اتجاه إعادة التصميم الجذرية الأصلية لـ **أَوْبَة** (جمع الفخامة الاحترافية بالبساطة الشاملة مع استلهام أفضل أفكار التخصيص وتناسق الثيمات والـ Glow).
-    3. **مراجعة قانونية/ترخيص:** `pubspec.yaml` لا يزال يحمل `name: sakina` والمشروع مشتق من `Sakina (GPL-3.0)` بدون ملف `LICENSE` في المستودع — حسم إضافة `LICENSE` ومطابقة اسم الحزمة.
-
-- [ ] **P0 — تفاعلية وفيجوالز الويدجتس غير التفاعلية + إعادة توليد المعاينات الـ ٩ القديمة بالأسود `#000000` + مطابقة الجهاز الحقيقي:**
-  - **✅ تم بالتجربة الفعلية على `emulator-5554` (2026-12-03):** تعميق الأسود في `drawLivingCard` ([`SakinaWidget.kt`](android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt))، تحويل `TodayWidget` إلى `4×3` مبسّط مع سطر ذكر يتغير كل ١٠ دقائق ولمس تفاعلي + `fitXY` ومعاينته الحية الجديدة، وتطبيق `#navSeg` في [`lib/screens/home.dart`](lib/screens/home.dart) + إصلاح ثيم الـ Dock وتحديث تباين الداكن والفاتح في [`lib/theme.dart`](lib/theme.dart).
-  - **⬜ لم يُنفّذ بعد / غير مُجرّب على هاتف فعلي:**
-    1. جعل الويدجتس غير التفاعلية حالياً تفاعلية بالكامل باللمس المباشر والفيجوالز و`ViewFlipper`/`Chronometer` (طبقة `FrameLayout` + `SakinaWidgets.signed()` لـ `FivePrayersWidget` و`SunPathWidget` و`HijriWidget` و`TransparentLineWidget` و`WirdWidget` و`SakinaWidget`، ومراجعة بقية الـ ١٣ ويدجت).
-    2. إعادة توليد **المعاينات الـ ٩ القديمة (`widget_preview_*.png`)** ولوحة [`docs/widgets.jpg`](docs/widgets.jpg) بالأسود الأعمق `#000000` (في `1.2.5.0` تم توليد معاينات `Today 4×3` و`Ayah` و`NightTimes` و`Qibla` فقط، بينما المعاينات القديمة ما زالت بالدرجة الرمادية الأفتح).
-    3. التحقق الحي من مطابقة التصميم وخط `ThmanyahSans` لكل الـ ١٣ ويدجت ومطابقة `#navSeg` والـ `Liquid Glass` على **هاتف حقيقي** (وليس المحاكي فقط).
-
-- [ ] **P0 (بوابة ختام إلزامية قبل أي تحديث مجمّع — [`AGENTS.md §٤`](AGENTS.md)) — اختبار السلاسة والأداء الشامل عبر المنصات الخمس (`End-to-End Cross-Platform Smoothness Gate`):**
-  - تُنفّذ هذه البوابة قبل إطلاق **التحديث الواحد المجمّع** بعد انتهاء جميع تاسكات الدفعة (ولا يُصدر تحديث لكل ميزة وحدها):
-    1. **Android Mobile (`app.awbah.app`):** قياس `flutter run --profile` + `gfxinfo` لـ 60fps، سحب الإشعارات وسكرين شوت النظام على هاتف فعلي، التمرير في المصحف والأذكار، التوتوريال، التخصيص والـ Glow، والوضعين الداكن والفاتح.
-    2. **Home-Screen Widgets (١٣ ويدجت × ٤ ثيمات + `Today 4×3`):** فحص حي عبر `adb` + لانشرات متعددة للتأكد من `100% Fit` وسلاسة `ViewFlipper` وتجديد الذكر كل ١٠ دقائق وقفل التسجيل قبل الوقت.
-    3. **Wear OS Watch (`app.awbah.app`):** اختبار السلاسة والمزامنة الحية مع الهاتف، المواقيت، «صلّيت؟»، السبحة، والـ Tile/Complication.
-    4. **iOS (`IPA / Simulator & Device`):** فحص الأداء والتنقل والتلاوة والمصحف والتخصيص بعد آخر تعديلات الدفعة.
-    5. **Web App (`Flutter Web / awbah.pages.dev`):** اختبار السلاسة في متصفحات الديسكتوب والموبايل، التلاوة، التخزين/المشاركة، وتجربة PWA.
-    6. **الإصلاح والاختتام:** حل كل لاج أو خلل مرصود وإعادة التحقق قبل إغلاق البوابة.
-
-- [ ] **P0 (بوابة أمان وتكامل إلزامية قبل أي تحديث مجمّع) — فحص عدم التعارض (`Zero-Regression`) + اختبار الاختراق الدفاعي الكامل (`Red-Team / Pentest Self-Audit`):**
-  - **✅ ثغرات تم سدّها بالفعل في `1.2.5.x`:** (١) Whitelist مفاتيح JSON ومنع حقن المسارات في `_applyPrefs` (`local_backup.dart` + `backup_voices_test.dart`)، (٢) توقيع `PendingIntent` بتوكن لكل تثبيت [`SakinaWidgets.signed`](android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt#L69) وإزالة exported widget action filters، (٣) تدوير مفتاح release خاص بتوقيع v3 (`821d39f9…`) لـ `app.awbah.app`، (٤) تفعيل `android:usesCleartextTraffic="false"` في [`AndroidManifest.xml#L25`](android/app/src/main/AndroidManifest.xml#L25).
-  - **⬜ لا يزال مفتوحاً ومطلوباً سده وفحصه قبل الإصدار المجمّع القادم (تم التحقق منه في الكود بتاريخ 2026-12-04):**
-    1. **حماية [`MainActivity.kt#L105-L152`](android/app/src/main/kotlin/app/sakina/app/MainActivity.kt#L105-L152) من Path Traversal والتحقق من التوقيع:** إضافة تحقق `canonicalPath` داخل مسار التطبيق لـ `soundUri` (`L133`) و`rawFile` (`L142`) لمنع `../`، والتحقق البرمجي من `signingInfo` ومعرّف الحزمة في `installApk` (`L105`).
-    2. **تقييد النسخ التلقائي وتصغير الكود:** ضبط `android:allowBackup="false"` صراحةً في [`AndroidManifest.xml#L20-L26`](android/app/src/main/AndroidManifest.xml#L20-L26)، وتفعيل `isMinifyEnabled = true` + قواعد ProGuard/R8 (حالياً `isMinifyEnabled = false` في [`android/app/build.gradle.kts#L66`](android/app/build.gradle.kts#L66)).
-    3. **فحص الثنائي والويب والشبكة:** فحص APK النهائي بـ `apktool` / `strings` لتأكيد عدم تسرب أي أسرار، اختبار `Zero-Regression` عبر المصحف/الزوم/السماء/الباك أب/الصلاة/الساعة، تدقيق `CSP` و`XSS/DOM Injection` على الويب، وأمن `SYSTEM_ALERT_WINDOW` / OAuth إذا فُعّلا.
+> **قاعدة التنفيذ والنشر الإلزامية ([`AGENTS.md §٣`](AGENTS.md)):**
+> 1. التزام صارم بترتيب الأولويات (`P0` ثم `P1` ثم `P2`)، وتحديد **`Job Title`** المناسب لكل تاسك قبل البدء ([`AGENTS.md §٥`](AGENTS.md)).
+> 2. **التحديث الواحد المجمّع:** كل التاسكات التالية (أو الدفعة المعتمدة منها) تُنفّذ وتُختبر معاً ثم تخرج في **تحديث واحد مجمّع** — ممنوع إصدار تحديث منفصل لكل ميزة.
+> 3. **الوضع الآن (`2026-12-04`):** قائمة تاسكات موثقة وجاهزة للتنفيذ بدون تعديل كود حالياً.
 
 ---
 
-### 🟠 ثانياً: `P1` — استكمال المزايا والتجربة الحية على الأجهزة
+### 🔴 أولاً: `P0` — المهام الحرجة وبوابات التحقق والأمان (`T-01` → `T-09`)
 
-- [ ] **P1 — استكمال مركز تخصيص الواجهة ([`lib/screens/customize.dart`](lib/screens/customize.dart)):**
-  - **✅ تم بالتنفيذ واختبار الوحدة (`customize_test.dart` + `1.2.4.0`):** المظهر، لون الهوية، السماء، الزجاج، حجم الخط، شاشة البداية، أسماء الشريط، الأرقام (`Settings.digits`)، ترتيب بطاقات اليوم (`Settings.todayOrder`)، الاهتزاز (`Settings.haptics`)، وتقليل الحركة.
-  - **⬜ المتبقي للتسليم:**
-    1. إضافة إمكانية **إخفاء/إظهار** كل كارت من بطاقات شاشة «اليوم» فردياً (الترتيب فقط متاح حالياً).
-    2. استبدال `onReorder` المهمل بـ `onReorderItem` في `lib/screens/customize.dart:110` (ظاهر في `flutter analyze`) والتحقق الفعلي من التخصيص كاملًا على هاتف حقيقي.
+- [ ] **`T-01` (`P0`) — تجربة `amirmhmdart/Sakina` حيّاً + إعادة التصميم البريميوم البسيط لـ أَوْبَة + حسم ترخيص `GPL-3.0`**
+  - **المسمى الوظيفي (`Job Title`):** `Senior Product & UI/UX Designer + Release Compliance Lead`
+  - **تم حتى الآن:** استنساخ المرجع إلى `~/src-refs/Sakina` + مطابقة الخطوط بايت ببايت + إضافة `Glass(glow:)` و`GlowRing` في [`lib/theme.dart`](lib/theme.dart).
+  - **المطلوب تنفيذه تحديداً:**
+    1. بناء وتشغيل `~/src-refs/Sakina` فعلياً على المحاكي/الهاتف وأخذ لقطات شاشة بشاشة مقارنة بتطبيق أوبة (`Splash`, `Today`, `Quran`, `Mushaf`, `Adhkar`, `Tasbih`, `Qibla`, `Khatma`, `Profile`, `More`, `Widgets`).
+    2. إجراء **عصف ذهني (`Brainstorming`)** مع المستخدم واعتماد خطة إعادة التصميم الجذرية لأي واجهة تتشابه مع Sakina وتحويلها لتجربة بريميوم أصلية لـ **أَوْبَة** تعتمد على **البساطة التامة** وتناسق الثيمات مع استلهام أفضل أفكار شاشة التخصيص.
+    3. حسم الجانب القانوني للترخيص: إضافة ملف `LICENSE` متوافق مع `GPL-3.0` ومراجعة تغيير `name: sakina` في [`pubspec.yaml`](pubspec.yaml).
 
-- [ ] **P1 — التحقق النهاري الفعلي من الشمس والمسار السماوي (`astro.dart` + `living_bg.dart`):**
-  - **🧪 تم بالكود واختبار الوحدة (`test/astro_test.dart`):** محرك Meeus الفلكي + جدول NASA للكسوف والخسوف 2026–2040 محلياً لكل مدينة، ربط السماء بالوقت الحقيقي لا الثيم، طور القمر على ويدجت الهجري، وتنبيه `PingKind.eclipse` قبل الحدث بـ ٢٤ ساعة.
-  - **⬜ المتبقي (تجربة فعلية):** أخذ وفحص لقطة نهارية حية للشمس ومراحلها أثناء النهار على جهاز فعلي.
+- [ ] **`T-02` (`P0`) — جعل بقية الويدجتس غير التفاعلية تفاعلية بالكامل باللمس والفيجوالز والأنيميشن (`SakinaWidget.kt`)**
+  - **المسمى الوظيفي (`Job Title`):** `Senior Android AppWidget Engineer`
+  - **تم حتى الآن:** `TodayWidget` (`4×3` + ذكر كل ١٠ دقائق + لمس الصلاة والذكر) و`DhikrWidget` و`TasbihWidget` و`PrayedWidget` تفاعلية فقط.
+  - **المطلوب تنفيذه تحديداً:** ترقية الويدجتس غير التفاعلية حالياً ([`FivePrayersWidget`](android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt#L877), `SunPathWidget`, `HijriWidget`, `TransparentLineWidget`, `WirdWidget`, `SakinaWidget`، ومراجعة لمسات `AyahWidget` و`NightTimesWidget` و`QiblaWidget`) عبر طبقة `FrameLayout` شفافة فوق الكانفس بأوزان مطابقة لكل عنصر + `SakinaWidgets.signed()` (`PendingIntent` موقّع) + تعزيز الفيجوالز وحركة `ViewFlipper` (`phase 0f ↔ 1f`) و`Chronometer` الحي.
 
-- [ ] **P1 — الأذكار (`lib/screens/hisn.dart`): حسم وتنفيذ تذكير الأذكار العائم فوق التطبيقات (`Floating Dhikr Reminder`):**
-  - **✅ تم وتأكد (`2026-12-03`):** هزة الكارت الجيبية (`_shake` 420ms) والهابتيك المتدرج التنازلي مع العداد والفصل (وتصحيح استدعاء ذاتي لا نهائي أثناء الفحص).
-  - **⬜ لم يُنفّذ بعد (بانتظار قرار المستخدم):** دراسة آلية `amirmhmdart/Sakina` وتنفيذ تذكير الأذكار العائم فوق التطبيقات (`SYSTEM_ALERT_WINDOW` مع حماية Overlay Abuse) أو بديله الخفيف كإشعار «ذكر» دوري مخصص في [`settings_screen.dart#L72`](lib/screens/settings_screen.dart#L72).
+- [ ] **`T-03` (`P0`) — إعادة توليد المعاينات الـ ٩ القديمة (`widget_preview_*.png`) ولوحة `docs/widgets.jpg` بالأسود الحاد `#000000`**
+  - **المسمى الوظيفي (`Job Title`):** `Android Widget Visual QA Engineer`
+  - **تم حتى الآن:** تحديث `drawLivingCard` للأسود `#000000` وإعادة توليد معاينات `Today 4×3` و`Ayah` و`NightTimes` و`Qibla` فقط؛ بينما الـ ٩ معاينات القديمة ما زالت بالرمادي الأفتح السابق.
+  - **المطلوب تنفيذه تحديداً:** تشغيل مولّد المعاينات الحقيقي (`--ez awbah.renderPreviews true`) لكل الـ ١٣ ويدجت، التأكد من استخدام `fitXY` في جميع ملفات `android/app/src/main/res/layout/widget_preview_*.xml` دون قص أو فراغ، وإعادة بناء لوحة [`docs/widgets.jpg`](docs/widgets.jpg) كاملة بالأسود `#000000`.
 
-- [ ] **P1 — التحقق الحي لتعدد الثيمات عبر الـ ١٣ ويدجت × ٤ ثيمات على لانشرات حقيقية (`WidgetThemeActivity.kt` + `SakinaWidget.kt`):**
-  - **✅ تم بالكود والمعاينات (`2026-12-03 / 1.2.5.0`):** محرك الـ ٤ ثيمات لكل `appWidgetId` (`OLED` / `Crystal Light` / شفاف / سماء ليلية) + [`WidgetThemeActivity.kt`](android/app/src/main/kotlin/app/sakina/app/WidgetThemeActivity.kt) + ويدجتس `AyahWidget` و`NightTimesWidget` و`QiblaWidget` و`WirdWidget` ومعايناتها.
-  - **⬜ المتبقي (تجربة فعلية):** تجربة وضع كل من الـ ١٣ ويدجت بكل الثيمات الأربعة وإعادة تهيئتها على هاتف حقيقي عبر عدة لانشرات (Pixel / OneUI / MIUI / AOSP).
+- [ ] **`T-04` (`P0`) — التحقق الفعلي على هاتف Android متوسط حقيقي من السلاسة وسحب الإشعارات وسكرين شوت + إيقاف أي `Tickers` متبقية**
+  - **المسمى الوظيفي (`Job Title`):** `Mobile Performance & GPU Rendering Engineer`
+  - **تم حتى الآن:** قياس `--profile` على محاكي `emulator-5554` وإصلاح `LivingBackground` (`_skyFps = 20`) و`LiquidShimmer` و`BackdropGroup` (`-53% CPU`).
+  - **المطلوب تنفيذه تحديداً:**
+    1. تجربة التطبيق على **هاتف Android متوسط حقيقي** وقياس `flutter run --profile` + `adb shell dumpsys gfxinfo app.awbah.app framestats` والتحقق يدوياً من سلاسة سحب شريط الإشعارات وسلاسة أخذ لقطة الشاشة + شاشة القص أثناء فتح التطبيق.
+    2. فحص ووقف أي `Tickers` أو `BackdropFilter` غير معزولة في [`lib/screens/quran_reader.dart#L1147`](lib/screens/quran_reader.dart#L1147) (`L1147` و`L1328`) و[`lib/screens/onboarding.dart#L473`](lib/screens/onboarding.dart#L473).
 
-- [ ] **P1 — مشاركة الآيات (`lib/widgets/quran_share.dart`): إضافة التفسير/الترجمة المختصرة بمصدر مرخّص + تجربة مشاركة فعلية:**
-  - **✅ تم بالتنفيذ (`2026-12-03` + `1.2.4.0`):** اختيار خط المصحف، الحجم ٧٠–١٦٠٪، المحاذاة، المقاسات (`1:1`, `4:5`, `9:16`, تلقائي)، الزخارف وعلامة أوبة، وخلفية «سماء أوبة».
-  - **⬜ المتبقي:** إضافة خيار عرض تفسير أو ترجمة مختصرة فور حسم مصدر موثوق ومرخّص من المستخدم، وتجربة تصدير ومشاركة الصورة فعلياً على Android وiOS.
+- [ ] **`T-05` (`P0`) — مطابقة التصميم والخط والتباين (`#navSeg` و`Liquid Glass` و١٣ ويدجت) على هاتف حقيقي**
+  - **المسمى الوظيفي (`Job Title`):** `Mobile UI Visual Verification Engineer`
+  - **تم حتى الآن:** فحص اللقطات على محاكي `emulator-5554` فقط.
+  - **المطلوب تنفيذه تحديداً:** فحص حي على **هاتف حقيقي** لتطابق ألوان `#navSeg` وحافة العدسة البيضاء والانيميشن وخط `ThmanyahSans` في [`lib/screens/home.dart`](lib/screens/home.dart) و[`lib/theme.dart`](lib/theme.dart) (بالداكن والفاتح)، ومطابقة الـ ١٣ ويدجت الفعلية على الشاشة الرئيسية مع المعاينات المولّدة.
 
-- [ ] **P1 — ساعة Wear OS (`app.awbah.app`): اختبار الاقتران والمزامنة الحية ساعة↔موبايل:**
-  - **🧪 تم بالكود وCI فقط (`2026-12-03`):** فصل نكهتي `legacy` و`awbah` في [`android/wear/build.gradle.kts`](android/wear/build.gradle.kts) وتأكيد `aapt` (`app.awbah.app` مطابقة لشهادة الموبايل وإصداره) وإرفاق `AWBAH-${TAG}-awbah-watch-wearos.apk` في [`build.yml`](.github/workflows/build.yml).
-  - **⬜ المتبقي (تجربة فعلية):** اختبار اقتران فعلي بالبلوتوث بين ساعة Wear OS حقيقية وهاتف مثبّت عليه `app.awbah.app` لمزامنة المواقيت والمدينة وعلامات «صلّيت؟» ([`WearSync.kt`](android/app/src/main/kotlin/app/sakina/app/WearSync.kt) ↔ [`PhoneLink.kt`](android/wear/src/main/kotlin/app/sakina/app/PhoneLink.kt)).
+- [ ] **`T-06` (`P0`) — اختبار نهاية لنهاية على هاتف حقيقي لاستعادة أصوات الأذان من النسخة الاحتياطية (`JSON Backup`)**
+  - **المسمى الوظيفي (`Job Title`):** `QA Automation & Android Storage Engineer`
+  - **تم حتى الآن:** اختبار آلي للوحدة فقط ([`test/backup_voices_test.dart`](test/backup_voices_test.dart)).
+  - **المطلوب تنفيذه تحديداً:** دورة حية كاملة على هاتف فعلي: اختيار صوت أذان مخصص من الهاتف + صوت من الكتالوج ← تصدير JSON ← حذف التطبيق وتثبيته نظيفاً ← استعادة JSON ← تشغيل الصوت في المعاينة والتحقق من رنين منبّه الأذان الفعلي بالصوت المستعاد.
 
-- [ ] **P1 — تجهيز بوابة `Play Protect` + تجربة `SAF DocumentsUI` الحية + لوحة `SWARM` (`4788`):**
-  - **✅ تم التوقيع (`v1.2.5.0`):** تدوير مفتاح release (`821d39f9…`) بتوقيع v3 lineage في `~/AWBAH-signing/`.
-  - **⬜ المتبقي:** معالجة أثر `isMinifyEnabled = false` و`REQUEST_INSTALL_PACKAGES`، إعداد خطوات الاستئناف وفحص Play Protect الفعلي على هاتف، أتمتة/تجربة Save As وRestore التفاعلية على Android `DocumentsUI`، وربط حالة المراحل الحقيقية بلوحة `SWARM` على `http://127.0.0.1:4788` وقت تشغيل `/swarm`.
+- [ ] **`T-07` (`P0`) — سد الثغرات الأمنية المفتوحة في `MainActivity.kt` و`AndroidManifest.xml` و`build.gradle.kts`**
+  - **المسمى الوظيفي (`Job Title`):** `Mobile Application Security Engineer (AppSec)`
+  - **تم فحصه وتأكيده في الكود اليوم (`2026-12-04`):** تم سابقاً سد `_applyPrefs` وتوقيع broadcast الويدجتس وتدوير المفتاح، لكن الثغرات الأربع التالية ما زالت مفتوحة في الكود:
+    1. إضافة تحقق `canonicalPath` داخل مسار التطبيق فقط في `soundUri` و`rawFile` ([`MainActivity.kt#L133-L152`](android/app/src/main/kotlin/app/sakina/app/MainActivity.kt#L133-L152)) لمنع **Path Traversal (`../`)**.
+    2. إضافة تحقق برمجي من شهادة التوقيع (`signingInfo`) ومعرّف الحزمة (`app.awbah.app` / `app.sakina.app`) قبل تشغيل المثبّت في `installApk` ([`MainActivity.kt#L105-L131`](android/app/src/main/kotlin/app/sakina/app/MainActivity.kt#L105-L131)).
+    3. ضبط `android:allowBackup="false"` صراحةً داخل `<application>` في [`AndroidManifest.xml#L20-L26`](android/app/src/main/AndroidManifest.xml#L20-L26).
+    4. تفعيل `isMinifyEnabled = true` وإعداد قواعد ProGuard/R8 المناسبة في [`android/app/build.gradle.kts#L66`](android/app/build.gradle.kts#L66).
+
+- [ ] **`T-08` (`P0` — بوابة ختام إلزامية قبل التحديث المجمّع الواحد — [`AGENTS.md §٤`](AGENTS.md)) — اختبار السلاسة الشامل عبر المنصات الخمس (`End-to-End Smoothness Gate`)**
+  - **المسمى الوظيفي (`Job Title`):** `Cross-Platform QA Lead`
+  - **المطلوب تنفيذه تحديداً:** تنفيذ اختبار شامل وحل أي مشاكل أداء أو واجهة عبر: **Android Phone (`app.awbah.app`)**، **الـ 13 ويدجت**، **Wear OS Watch (`app.awbah.app`)**، **iOS**، و**Web PWA (`awbah.pages.dev`)** قبل إصدار التحديث الواحد المجمّع.
+
+- [ ] **`T-09` (`P0` — بوابة أمان وتكامل إلزامية قبل التحديث المجمّع الواحد) — فحص `Zero-Regression` + اختبار الاختراق الدفاعي (`Red-Team / Pentest Self-Audit`)**
+  - **المسمى الوظيفي (`Job Title`):** `Red-Team Penetration Tester & AppSec Lead`
+  - **المطلوب تنفيذه تحديداً:**
+    1. التحقق من مصفوفة عدم التعارض (`Zero-Regression`): المصحف (`_FitPage` + الشاشة الكاملة) ↔ الزوم بإصبعين، السماء المتغيرة ↔ الأداء والويدجتس، النسخ المحلي ↔ Drive، «صلّيت؟» ↔ التطبيق والويدجتس والساعة.
+    2. اختبار اختراق عملي ضد APK النهائي ونسخة الويب: فحص الثنائي بـ `apktool` / `strings` لغياب أي أسرار، اختبار حقن Intent/Deep Links/JSON، تدقيق ترويسات `CSP` و**XSS/DOM Injection** على الويب، وتأمين `SYSTEM_ALERT_WINDOW` / OAuth إذا فُعّلا، مع توثيق كل محاولة هجوم وسدها باختبار آلي.
 
 ---
 
-### 🔵 ثالثاً: `P2` — الويب المتكامل وحزمة الإطلاق التسويقية الموحدة
+### 🟠 ثانياً: `P1` — استكمال المزايا والتجربة الحية على الأجهزة (`T-10` → `T-19`)
 
-- [ ] **P2 — استكمال النواقص المتبقية في تطبيق الويب (`PWA / https://awbah.pages.dev`):**
-  - **✅ تم والتجربة الحية (`1.2.4.0`–`1.2.5.1` على Chrome Desktop/Mobile وSafari iPhone):** النشر على Cloudflare Pages، الروابط المباشرة لكل شاشة ([`web_routes.dart`](lib/services/web_routes.dart))، بث التلاوات والأذانات (`/sounds/*.mp3`)، عمود 520px والـ safe areas.
-  - **⬜ المتبقي (مكشوف وغير منفذ/مختبر بعد على الويب):**
-    1. **الأذان والتنبيهات على الويب:** حالياً `Notify` يطبّق no-op على `kIsWeb` ([`lib/services/notify.dart`](lib/services/notify.dart)) — المطلوب دعم Web Notifications وتنبيه داخل التبويب المفتوح.
-    2. **النسخ الاحتياطي JSON على الويب:** `_collectPayload`/`_collectVoices` ما زالت تعتمد على `dart:io File` ولم تُختبر/تُبدَّل بتنزيل ورفع المتصفح.
-    3. **مشاركة صورة الآية على الويب:** تعتمد حالياً على `path_provider` + `dart:io File` ولم تُبدَّل بتنزيل Blob/Share API للمتصفح.
-    4. **صفحة/عرض تفاعلي للويدجتس داخل الويب** + تفعيل النشر التلقائي من CI فور إضافة أسرار Cloudflare (`CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`).
+- [ ] **`T-10` (`P1`) — استكمال [`lib/screens/customize.dart`](file:///Users/morphine/Desktop/أَوْبَة%20·%20Awbah/lib/screens/customize.dart): إخفاء/إظهار بطاقات «اليوم» فردياً + تحديث `onReorderItem`**
+  - **المسمى الوظيفي (`Job Title`):** `Senior Flutter UI Engineer`
+  - **المطلوب تنفيذه تحديداً:** إضافة مفاتيح إظهار وإخفاء كل كارت من بطاقات شاشة «اليوم» فردياً في `Settings` + `customize.dart` + `today.dart` + `local_backup.dart` (الترتيب موجود فقط حالياً)، واستبدال `onReorder` المهمل بـ `onReorderItem` في [`lib/screens/customize.dart#L110`](lib/screens/customize.dart#L110) لإزالة التنبيه من `flutter analyze`.
 
-- [ ] **P2 (بوابة نشر موحّدة للتحديث المجمّع الواحد — بصيغة «إصدار أولي للتطبيق» للدفعة القادمة فقط، ثم «تحديث» لما بعدها) — التغذية البصرية + موشن جرافيك `After Effects 2027` + صور `Figma & Canva` + إعلان نصي:**
-  - تُنتج الحزمة التسويقية الكاملة **مرة واحدة لكل تحديث مجمّع** (لا لكل ميزة منفردة) مع إبراز قيمة التفرد («ليه يختار أَوْبَة عن غيرها»، [`AGENTS.md §٢`](AGENTS.md)):
-    1. **التغذية البصرية أولاً من متصفح الجهاز الأساسي:** **Pinterest** و**Instagram** (مع Behance/Dribbble عند الحاجة) لدراسة أحدث أساليب موشن جرافيك التطبيقات والموكابس الفاخرة.
-    2. **فيديو موشن جرافيك موكاب احترافي وبريميوم على `Adobe After Effects 2027` و`Adobe Media Encoder 2027`:** حفظ `.aep` وتصدير `MP4` يستعرض موكابس أوبة الفعلية والـ Liquid Glass وسماء أوبة وخط `ThmanyahSans`.
-    3. **صور وسلايدات إعلانية عبر `Figma` و`Canva` في متصفح المستخدم الأساسي:** مقاسات `1:1`، `4:5`، `9:16`، `16:9` جاهزة للنشر.
-    4. **الإعلان النصي المتكامل (عربي + إنجليزي، رسمي وودود):** متناسق مع الصور والفيديو وبصيغة **إصدار أولي** للدفعة المجمّعة القادمة.
+- [ ] **`T-11` (`P1`) — حسم وتنفيذ تذكير الأذكار العائم فوق التطبيقات (`Floating Dhikr Reminder`) أو البديل الدوري**
+  - **المسمى الوظيفي (`Job Title`):** `Android System UI / Overlay Engineer`
+  - **تم حتى الآن:** هزة الكارت والهابتيك التنازلي المتدرج في [`lib/screens/hisn.dart`](lib/screens/hisn.dart) تم تنفيذهما واختبارهما.
+  - **المطلوب تنفيذه تحديداً:** دراسة آلية تذكير الشاشة في `~/src-refs/Sakina`، ثم تنفيذ التذكير الاختياري بكبسولة `Liquid Glass` + خط ثمانية كل مدة محددة مع احترام ساعات الهدوء والموضع والمدة (`SYSTEM_ALERT_WINDOW` محمي من Overlay Abuse) أو تنفيذ إشعار «ذكر» دوري مخصص في [`settings_screen.dart#L72`](lib/screens/settings_screen.dart#L72) بناءً على قرار المستخدم.
+
+- [ ] **`T-12` (`P1`) — تفعيل Google Drive الاختياري (`appDataFolder`) + زر الاسترجاع في `onboarding.dart`**
+  - **المسمى الوظيفي (`Job Title`):** `Flutter Cloud Auth & Storage Engineer`
+  - **تم حتى الآن:** [`lib/services/drive_backup.dart`](lib/services/drive_backup.dart) جاهز ومخفي ومجرّب بـ Client ID تجريبي على المحاكي فقط.
+  - **المطلوب تنفيذه تحديداً:**
+    1. استلام `Client IDs` (Web + Android للشهادتين الجديدة `82:1D:39:F9...` والقديمة + iOS `app.sakina.sakina`) وتعيين متغيرات GitHub (`AWBAH_GOOGLE_WEB_CLIENT_ID`, `AWBAH_GOOGLE_IOS_CLIENT_ID`).
+    2. إضافة زر «استرجاع من Drive» جنب «استرجاع نسخة» في [`lib/screens/onboarding.dart`](lib/screens/onboarding.dart) وتحديث عبارة الترحيب «بلا حساب» إلى «الحساب اختياري».
+    3. تجربة الرفع والاسترجاع وفصل الحساب فعلياً على Android وiOS والويب.
+
+- [ ] **`T-13` (`P1`) — ساعة Wear OS (`app.awbah.app`): اختبار الاقتران والمزامنة الحية بالبلوتوث ساعة↔هاتف**
+  - **المسمى الوظيفي (`Job Title`):** `Wear OS Connectivity Engineer`
+  - **تم حتى الآن:** نكهتا `legacy` و`awbah` وتطابق الشهادة والإصدار تم التحقق منهما بـ `CI` و`aapt` فقط.
+  - **المطلوب تنفيذه تحديداً:** اختبار اقتران فعلي بالبلوتوث بين ساعة Wear OS حقيقية وهاتف عليه `app.awbah.app` للتحقق من مزامنة المواقيت والمدينة وعلامات «صلّيت؟» ([`WearSync.kt`](android/app/src/main/kotlin/app/sakina/app/WearSync.kt) ↔ `PhoneLink.kt`).
+
+- [ ] **`T-14` (`P1`) — اختبار متعدد اللانشرات لنظام ثيمات الويدجتس (`13 ويدجت × 4 ثيمات`) + `WidgetThemeActivity`**
+  - **المسمى الوظيفي (`Job Title`):** `Android Launcher Compatibility Engineer`
+  - **تم حتى الآن:** محرك الثيمات الأربعة و`WidgetThemeActivity` وويدجتس `Ayah`/`NightTimes`/`Qibla`/`Wird` جاهزة بالكود وبالمعاينات.
+  - **المطلوب تنفيذه تحديداً:** اختبار وضع الـ ١٣ ويدجت بكل الثيمات الأربعة وإعادة التهيئة (`reconfigurable`) على هاتف حقيقي عبر عدة لانشرات (Pixel / OneUI / MIUI / AOSP).
+
+- [ ] **`T-15` (`P1`) — التحقق النهاري الفعلي للشمس والمسار السماوي (`astro.dart` + `living_bg.dart`)**
+  - **المسمى الوظيفي (`Job Title`):** `Mobile Graphics QA Engineer`
+  - **تم حتى الآن:** محرك Meeus + NASA والكسوف والتنبيه قبلها بـ ٢٤ ساعة مختبرون في [`test/astro_test.dart`](test/astro_test.dart) فقط.
+  - **المطلوب تنفيذه تحديداً:** أخذ وفحص لقطة نهارية حية (الشروق/الضحى/الظهر/العصر/الغروب) في التطبيق والويدجت على جهاز فعلي بالوضعين الداكن والفاتح.
+
+- [ ] **`T-16` (`P1`) — مشاركة الآيات (`lib/widgets/quran_share.dart`): إضافة التفسير/الترجمة المختصرة + تجربة المشاركة الحية**
+  - **المسمى الوظيفي (`Job Title`):** `Flutter Media & Sharing Engineer`
+  - **تم حتى الآن:** الخطوط، الحجم ٧٠–١٦٠٪، المحاذاة، المقاسات، الزخارف، وخلفية «سماء أوبة».
+  - **المطلوب تنفيذه تحديداً:** إضافة خيار عرض/إخفاء تفسير أو ترجمة مختصرة فور تحديد مصدر موثوق ومرخّص من المستخدم، وتجربة تصدير ومشاركة صورة `3x PNG` فعلياً على Android وiOS.
+
+- [ ] **`T-17` (`P1`) — بوابة `Play Protect` + تجربة `SAF DocumentsUI` الحية + فحص iOS على جهاز فعلي**
+  - **المسمى الوظيفي (`Job Title`):** `Mobile Release & Device QA Engineer`
+  - **المطلوب تنفيذه تحديداً:** فحص حزمة Release على هاتف فعلي أمام Play Protect وإعداد خطوات الاستئناف بـ SHA-256 بعد التدوير وتفعيل `isMinifyEnabled`، تنفيذ تجربة تفاعلية كاملة لـ `Save As / Restore` عبر Android `DocumentsUI`، واختبار نسخة iOS على iPhone حقيقي (حالياً مُختبرة على Simulator فقط).
+
+- [ ] **`T-18` (`P1`) — تشغيل وتحديث لوحة `SWARM` المحلية (`http://127.0.0.1:4788`) مع تنفيذ الدفعة**
+  - **المسمى الوظيفي (`Job Title`):** `Swarm Coordinator`
+  - **المطلوب تنفيذه تحديداً:** ربط تحديثات التقدم الحية على `http://127.0.0.1:4788` دون أي نسب وهمية أثناء تنفيذ مهام الدفعة عبر `/swarm`.
+
+- [ ] **`T-19` (`P1`) — شحن بطاقة «ما الجديد لـ `1.2.5.1`» مع التحديث المجمّع القادم (`lib/screens/showcase.dart`)**
+  - **المسمى الوظيفي (`Job Title`):** `Release Packaging Engineer`
+  - **المطلوب تنفيذه تحديداً:** التعديل مضاف في [`showcase.dart`](lib/screens/showcase.dart) منذ `dd53aa3` ولم يُبنَ له إصدار منفرد التزاماً بقاعدة التحديث المجمّع؛ التأكد من ظهوره للمحدّثين ضمن البيلد المجمّع الواحد القادم.
+
+---
+
+### 🔵 ثالثاً: `P2` — الويب المتكامل وحزمة الإطلاق التسويقية الموحدة (`T-20` → `T-23`)
+
+- [ ] **`T-20` (`P2`) — استكمال نواقص تطبيق الويب المتكامل (`PWA / https://awbah.pages.dev`)**
+  - **المسمى الوظيفي (`Job Title`):** `Senior Flutter Web & PWA Engineer`
+  - **تم حتى الآن:** النشر، المسارات المباشرة (`web_routes.dart`)، وبث الأصوات والمصحف على Chrome وSafari.
+  - **المطلوب تنفيذه تحديداً (الأربع نواقص المكشوفة فعلياً):**
+    1. **تنبيهات وأذان الويب:** استبدال no-op الحالي في [`lib/services/notify.dart`](lib/services/notify.dart) بدعم `Web Notifications API` وتنبيه الأذان والمواقيت داخل المتصفح.
+    2. **النسخ الاحتياطي JSON على الويب:** فك اعتماد `_collectPayload`/`_collectVoices` على `dart:io File` إلى تنزيل ورفع ملف JSON عبر المتصفح (`web_backup`).
+    3. **مشاركة صورة الآية على الويب:** فك اعتماد [`quran_share.dart`](lib/widgets/quran_share.dart) على `path_provider` + `dart:io File` إلى تصدير/تحميل `PNG Blob` وWeb Share API.
+    4. **صفحة/عرض تفاعلي للويدجتس داخل الويب** واختبار الدائرة الكاملة على Chrome Desktop/Mobile وSafari iPhone.
+
+- [ ] **`T-21` (`P2`) — أتمتة نشر Cloudflare Pages من CI ([`.github/workflows/build.yml`](.github/workflows/build.yml))**
+  - **المسمى الوظيفي (`Job Title`):** `CI/CD DevOps Engineer`
+  - **المطلوب تنفيذه تحديداً:** فور توفير المستخدم لأسرار `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID` في GitHub، التحقق الفعلي من تشغيل ونجاح job `deploy-web` التلقائي دون نشر يدوي.
+
+- [ ] **`T-22` (`P2`) — قرار اتجاه تقليب صفحات المصحف + مصير `docs/AWBAH_Architecture_Repo_and_Stack.{html,pdf}`**
+  - **المسمى الوظيفي (`Job Title`):** `Product Owner & Repo Maintainer`
+  - **المطلوب تنفيذه تحديداً:** أخذ تأكيد المستخدم على إبقاء اتجاه تقليب المصحف الحالي (يمين ← يسار) أم عكسه ليشابه المصحف الورقي، وحسم ضم أو حذف الملفين غير المتتبعين من المستودع.
+
+- [ ] **`T-23` (`P2` — بوابة الإطلاق الموحدة للدفعة الواحدة) — التغذية البصرية + فيديو موشن جرافيك `After Effects 2027` + صور `Figma & Canva` + إعلان نصي (`بصيغة إصدار أولي`)**
+  - **المسمى الوظيفي (`Job Title`):** `Senior Motion Designer & Creative Brand Lead`
+  - **المطلوب تنفيذه تحديداً (تُنتج مرة واحدة لكل تحديث مجمّع مع إبراز «ليه يختار أَوْبَة عن غيرها»):**
+    1. **التغذية البصرية أولاً عبر متصفح الجهاز الأساسي:** تصفح **Pinterest** و**Instagram** (وBehance/Dribbble عند الحاجة) لدراسة أحدث أساليب الموشن جرافيك والموكابس الفاخرة البسيطة.
+    2. **فيديو موشن جرافيك موكاب على `/Applications/Adobe After Effects 2027` + `Adobe Media Encoder 2027`:** إنتاج الفيديو بهوية أوبة (OLED + Liquid Glass + سماء أوبة + `ThmanyahSans`) وحفظ ملف `.aep` وتصدير `MP4` بصيغة **إصدار أولي للتطبيق** لهذه الدفعة المجمّعة.
+    3. **صور وبوسترات إعلانية عبر `Figma` و`Canva` من متصفح المستخدم الأساسي:** تصدير باقة `1:1` و`4:5` و`9:16` و`16:9` جاهزة للنشر.
+    4. **الإعلان النصي المتكامل:** الصيغتان الرسمية والودودة المختصرة بالعربية والإنجليزية، بصيغة **إصدار أولي للتطبيق** في هذه الدفعة المجمّعة ثم تحديثات فيما بعدها.
 
 ---
 
