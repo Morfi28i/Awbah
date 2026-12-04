@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'dart:io';
 
@@ -302,6 +303,17 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       if (mounted) setState(() => playing = null);
       return;
     }
+    if (kIsWeb) {
+      // Browser: listen by streaming; downloads to device storage are app-only.
+      setState(() => playing = a.id);
+      try {
+        await player.stop();
+        await player.play(audio_players.UrlSource(a.url));
+      } catch (_) {
+        if (mounted) setState(() => playing = null);
+      }
+      return;
+    }
     final local = await localFile(a.id);
     if (await local.exists() && await local.length() > 256) {
       if (!s.customVoices.any((v) => v.id == a.id)) {
@@ -595,8 +607,10 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     ].where((e) => e.isNotEmpty).join(' · '),
     trailing: _playBtn(
       v.id,
-      () async =>
-          (await NativeFiles.rawFile(v.id))
+      () async => kIsWeb
+          // Web has no bundled raw sounds: stream the same recording from the catalog.
+          ? audio_players.UrlSource(webSoundUrl(v.id))
+          : (await NativeFiles.rawFile(v.id))
               .let(audio_players.DeviceFileSource.new),
     ),
   );

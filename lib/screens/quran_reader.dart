@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/gestures.dart';
@@ -21,6 +23,7 @@ import '../widgets/motion.dart';
 import '../widgets/quran_share.dart';
 import 'features.dart';
 import '../services/haptics.dart';
+import '../services/web_routes.dart';
 
 // ---------- shared ayah actions ----------
 
@@ -2999,8 +3002,15 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
         }
         flush();
         final firstAyah = ayat.first;
-        final padTop = MediaQuery.paddingOf(context).top + 92;
-        final padBottom = _showPlayer ? 210.0 : 24 + MediaQuery.paddingOf(context).bottom;
+        // Reading mode (bars hidden): the page takes the whole screen edge to
+        // edge, like a printed Mushaf; with the bars shown it clears them.
+        final full = !chrome;
+        final padTop = MediaQuery.paddingOf(context).top + (full ? 14 : 92);
+        final side = full ? 12.0 : 14.0;
+        final padBottom = _showPlayer
+            ? 210.0
+            : (full ? 14 : 24) + MediaQuery.paddingOf(context).bottom;
+        final pad = EdgeInsets.fromLTRB(side, padTop, side, padBottom);
         final frame = RoyalMushafPageFrame(
             rightHeader:
                 'الجزء ${arabicDigits(QuranMeta.juzOf(firstAyah.$1, firstAyah.$2))} · الحزب ${arabicDigits(QuranMeta.hizbOf(firstAyah.$1, firstAyah.$2))}',
@@ -3011,24 +3021,23 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
               children: blocks,
             ),
           );
-        // At the smallest size the whole page fits one screen: scale the frame
-        // down to the viewport instead of scrolling. Larger sizes scroll as usual.
-        if (size <= 20) {
-          return LayoutBuilder(
-            builder: (context, box) => Padding(
-              padding: EdgeInsets.fromLTRB(14, padTop, 14, padBottom),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.topCenter,
-                child: SizedBox(width: box.maxWidth - 28, child: frame),
+        // Fit the page to the screen with a calm margin (never edge to edge):
+        // up to the default size the text reflows a little smaller until the
+        // whole page fits; zoomed-in sizes keep their size and scroll.
+        return LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            physics: _pinching ? const NeverScrollableScrollPhysics() : null,
+            child: AnimatedPadding(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              padding: pad,
+              child: _FitPage(
+                maxHeight: math.max(0, box.maxHeight - pad.vertical),
+                minScale: size <= 28 ? 0.72 : 1.0,
+                child: frame,
               ),
             ),
-          );
-        }
-        return SingleChildScrollView(
-          physics: _pinching ? const NeverScrollableScrollPhysics() : null,
-          padding: EdgeInsets.fromLTRB(14, padTop, 14, padBottom),
-          child: frame,
+          ),
         );
       },
     );
@@ -3073,6 +3082,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                               page = p + 1;
                               selected = null;
                             });
+                            WebRoutes.mushafPage(p + 1);
                             SharedPreferences.getInstance().then(
                               (sp) => sp.setInt('mushaf.last', p + 1),
                             );
@@ -3341,3 +3351,80 @@ Future<void> showSleepSheet(BuildContext context) => showModalBottomSheet(
     );
   },
 );
+
+/// Lays the Mushaf page out a little wider and scales it back down so the
+/// text *reflows* into fewer lines: the page keeps the full screen width (no
+/// narrow pillar) and fits the height whenever [minScale] allows it.
+class _FitPage extends SingleChildRenderObjectWidget {
+  const _FitPage({required this.maxHeight, required this.minScale, required super.child});
+  final double maxHeight;
+  final double minScale;
+
+  @override
+  _RenderFitPage createRenderObject(BuildContext context) => _RenderFitPage(maxHeight, minScale);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFitPage r) => r
+    ..maxH = maxHeight
+    ..minScale = minScale;
+}
+
+class _RenderFitPage extends RenderProxyBox {
+  _RenderFitPage(this._maxH, this._minScale);
+  double _maxH, _minScale, _s = 1;
+  set maxH(double v) {
+    if (v == _maxH) return;
+    _maxH = v;
+    markNeedsLayout();
+  }
+
+  set minScale(double v) {
+    if (v == _minScale) return;
+    _minScale = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final c = child;
+    final w = constraints.maxWidth;
+    if (c == null) {
+      size = constraints.smallest;
+      return;
+    }
+    var s = 1.0;
+    while (true) {
+      c.layout(BoxConstraints.tightFor(width: w / s), parentUsesSize: true);
+      if (c.size.height * s <= _maxH || s <= _minScale) break;
+      s = math.max(_minScale, s - 0.03);
+    }
+    _s = s;
+    size = constraints.constrain(Size(w, c.size.height * s));
+  }
+
+  Matrix4 get _m => Matrix4.diagonal3Values(_s, _s, 1);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final c = child;
+    if (c == null) return;
+    if (_s == 1) return context.paintChild(c, offset);
+    layer = context.pushTransform(needsCompositing, offset, _m, (ctx, o) => ctx.paintChild(c, o),
+        oldLayer: layer is TransformLayer ? layer as TransformLayer : null);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final c = child;
+    if (c == null) return false;
+    return result.addWithPaintTransform(
+      transform: _m,
+      position: position,
+      hitTest: (r, p) => c.hitTest(r, position: p),
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) => transform.scale(_s, _s, 1);
+}
+

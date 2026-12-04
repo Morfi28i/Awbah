@@ -228,6 +228,13 @@ String fmtTime(DateTime t) {
   return digitsStyled('$h:$m ${t.hour < 12 ? L10n.tr('ص', 'AM') : L10n.tr('م', 'PM')}');
 }
 
+/// Arabic ص/م with plain digits — for widgets, the watch and the Arabic
+/// notification texts, which format digits on their own side.
+String fmtTimeAr(DateTime t) {
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  return '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'ص' : 'م'}';
+}
+
 String two(int n) => n.toString().padLeft(2, '0');
 
 const _gMonths = [

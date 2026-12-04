@@ -40,6 +40,17 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.5.0': [
+    ('book', 'صفحة المصحف على قد الشاشة', 'The Mushaf page fits your screen',
+        'الصفحة كلها قدامك بعرض الشاشة ومن غير تمرير، والحروف بحجم مريح.',
+        'The whole page in view at full width, no scrolling, at a comfortable size.'),
+    ('grid', 'معاينة لكل الويدجتس', 'A preview for every widget',
+        'ويدجت آية اليوم وأوقات الليل والقبلة بقى ليها معاينة حقيقية قبل ما تضيفها.',
+        'Ayah of the Day, Night Times and Qibla now show a real preview before you add them.'),
+    ('sound', 'الأصوات على الويب', 'Sound on the web',
+        'الأذان والتلاوة بيشتغلوا في نسخة الويب، وكل صفحة ليها رابطها.',
+        'Adhan and recitation play on the web, and every page has its own link.'),
+  ],
   '1.2.4.0': [
     ('today', 'رتّب يومك على مزاجك', 'Arrange Today your way',
         'اسحب بطاقات الرئيسية ورتّبها زي ما تحب من «تخصيص الواجهة».',

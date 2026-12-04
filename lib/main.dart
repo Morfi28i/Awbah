@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/adhkar.dart';
@@ -18,6 +20,7 @@ import 'services/notify.dart';
 import 'services/updates.dart';
 import 'services/wear.dart';
 import 'theme.dart';
+import 'services/web_routes.dart';
 
 final navKey = GlobalKey<NavigatorState>();
 Timer? _resumeScheduleTimer;
@@ -32,6 +35,7 @@ Future<void> main() async {
       statusBarIconBrightness: Brightness.light,
     ),
   );
+  usePathUrlStrategy(); // web: real paths (/quran, /mushaf/25) instead of /#/
   await Settings.I.load();
   L10n.sync(
     L10n.resolve(Settings.I.appLocale, PlatformDispatcher.instance.locale),
@@ -169,6 +173,16 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
         L10n.sync(effectiveLocale);
         return MaterialApp(
           navigatorKey: navKey,
+          navigatorObservers: [WebRoutes.observer],
+          // The web address is read by WebRoutes (deep links); the Navigator
+          // itself always starts at the splash, whatever path the PWA opened on.
+          onGenerateInitialRoutes: (_) => [
+            MaterialPageRoute(builder: (_) => SplashScreen(launchPayload: Notify.launchPayload)),
+          ],
+          // Any unknown named route (e.g. a browser path) falls back to the splash.
+          onGenerateRoute: (_) => MaterialPageRoute(
+            builder: (_) => SplashScreen(launchPayload: Notify.launchPayload),
+          ),
           title: L10n.tr('أوبة', 'AWBAH'),
           debugShowCheckedModeBanner: false,
           theme: SK.theme(Brightness.light),
@@ -191,8 +205,12 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
             );
             // Customization hub: overall text size and the calm-motion switch.
             final mq = MediaQuery.of(context);
-            return MediaQuery(
+            // Web on tablets/desktops: AWBAH keeps its phone-shaped layout in a
+            // centred column on OLED black instead of stretching edge to edge.
+            final wide = kIsWeb && mq.size.width > _webMaxWidth + 40;
+            final app = MediaQuery(
               data: mq.copyWith(
+                size: wide ? Size(_webMaxWidth, mq.size.height) : mq.size,
                 textScaler: TextScaler.linear(mq.textScaler.scale(1) * Settings.I.uiScale),
                 disableAnimations: mq.disableAnimations || Settings.I.reduceMotion,
               ),
@@ -203,10 +221,28 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
                 child: child!,
               ),
             );
+            if (!wide) return app;
+            return ColoredBox(
+              color: const Color(0xFF000000),
+              child: Center(
+                child: SizedBox(
+                  width: _webMaxWidth,
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: const BoxDecoration(
+                      border: Border.symmetric(vertical: BorderSide(color: Color(0x33696773))),
+                    ),
+                    child: ClipRect(child: app),
+                  ),
+                ),
+              ),
+            );
           },
-          home: SplashScreen(launchPayload: Notify.launchPayload),
         );
       },
     );
   }
 }
+
+/// Width of AWBAH's column on wide browser windows.
+const double _webMaxWidth = 520;

@@ -118,6 +118,10 @@ const adhanCatalog = [
   ..._plCatalog,
 ];
 
+/// On the web, the adhans bundled in the app (Android res/raw) are served from
+/// `/sounds/<id>.mp3` next to the PWA (copied there at build time).
+String webSoundUrl(String id) => Uri.base.resolve('sounds/$id.mp3').toString();
+
 RemoteAdhan? remoteAdhanById(String id) {
   for (final a in adhanCatalog) {
     if (a.id == id) return a;
@@ -961,6 +965,11 @@ class Listen {
     }
     now.value = key;
     try {
+      if (kIsWeb) {
+        // The browser has no app storage: stream straight from the source.
+        await player.play(UrlSource(url));
+        return;
+      }
       final local = await localFile(key);
       if (await local.exists() && await local.length() > 256) {
         await player.play(DeviceFileSource(local.path));
@@ -1141,8 +1150,20 @@ class Recitation extends ChangeNotifier {
     duration = Duration.zero;
     final r = reciterById(reciterId);
     final key = _reciteKey(r, c.$1, c.$2);
-    final fileFuture = localFile(key);
     final stream = r.hasEveryAyah ? ayahUrl(r, c.$1, c.$2) : surahUrl(r, c.$1);
+    if (kIsWeb) {
+      // Browser PWA: stream every ayah directly (no device storage to cache into).
+      try {
+        await _p.stop();
+        await _p.play(UrlSource(stream));
+        unawaited(_readTrackDuration(generation));
+        if (speed != 1.0) await _p.setPlaybackRate(speed);
+      } catch (_) {
+        await stop();
+      }
+      return;
+    }
+    final fileFuture = localFile(key);
     try {
       await _p.stop();
       final f = await fileFuture;
@@ -1364,6 +1385,7 @@ class NativeFiles {
       nativeResult = await _ch.invokeMethod<String>('chime');
     } catch (_) {}
     if (nativeResult == 'played' || nativeResult == 'silent') return;
+    if (kIsWeb) return; // browsers block sound before the first tap; no intro chime on the web
 
     // The historical raw asset was absent from some builds. Cache Minshawi's first ayah once;
     // it is the basmala, and later app openings can play it without a network connection.

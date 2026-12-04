@@ -6,7 +6,10 @@
     "background_color": "#000000",
     "theme_color": "#000000",
     "description": "Prayer, Qur'an & Adhkar, in peace — no ads, no tracking.",
-    "orientation": "portrait-primary",
+    "orientation": "any",
+    "id": "/",
+    "scope": "/",
+    "categories": ["lifestyle", "education", "books"],
     "prefer_related_applications": false,
     "icons": [
         {
@@ -17,6 +20,11 @@
         {
             "src": "icons/Icon-512.png",
             "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/apple-touch-icon.png",
+            "sizes": "180x180",
             "type": "image/png"
         },
         {

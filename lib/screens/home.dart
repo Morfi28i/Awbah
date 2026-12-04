@@ -15,6 +15,7 @@ import 'qibla.dart';
 import 'quran_screens.dart';
 import 'today.dart';
 import '../services/haptics.dart';
+import '../services/web_routes.dart';
 
 /// Five tabs under a floating liquid-glass bar with a sliding lens.
 class HomeShell extends StatefulWidget {
@@ -25,7 +26,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  late int tab = widget.initial ?? Settings.I.startTab;
+  late int tab = widget.initial ?? WebRoutes.initialTab ?? Settings.I.startTab;
   double? _dockDrag;
   bool _dockDragging = false;
   final _scrollOffset = ValueNotifier<double>(0.0);
@@ -47,6 +48,14 @@ class _HomeShellState extends State<HomeShell> {
     Haptics.selectionClick();
     _scrollOffset.value = 0.0;
     setState(() => tab = i);
+    WebRoutes.tab(i);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WebRoutes.tab(tab);
+    WebRoutes.openInitialDeepLink(context);
   }
 
   @override

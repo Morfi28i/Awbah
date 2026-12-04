@@ -1,10 +1,8 @@
 {
-  // AWBAH Web PWA on Cloudflare (Workers static assets). Build first:
-  //   flutter build web --release --base-href "/"
+  // AWBAH Web PWA on Cloudflare Pages → https://awbah.pages.dev
+  // Build first:  flutter build web --release --base-href "/"
+  // Deploy:       npx wrangler pages deploy --branch=main
   "name": "awbah",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./build/web",
-    "not_found_handling": "single-page-application"
-  }
+  "pages_build_output_dir": "./build/web"
 }

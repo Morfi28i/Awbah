@@ -338,7 +338,7 @@ class Notify {
               when,
               p.name,
               'حان الآن موعد أذان $name',
-              fmtTime(when),
+              fmtTimeAr(when),
               voice,
             ),
           );
@@ -348,7 +348,7 @@ class Notify {
             id++,
             when,
             'حان الآن موعد $name',
-            fmtTime(when),
+            fmtTimeAr(when),
             _tone,
             'prayer:${p.name}',
             alarm: true,
@@ -361,7 +361,7 @@ class Notify {
             id++,
             when.subtract(Duration(minutes: a.preMinutes)),
             '$name بعد ${a.preMinutes} دقيقة',
-            'الأذان ${fmtTime(when)}',
+            'الأذان ${fmtTimeAr(when)}',
             _soft,
             'pre:${p.name}',
           );
@@ -527,7 +527,7 @@ class Notify {
             'k': e.$1.name,
             'n': prayerLabel(e.$1, e.$2),
             't': e.$2.millisecondsSinceEpoch,
-            's': fmtTime(e.$2),
+            's': fmtTimeAr(e.$2),
           },
       ],
       'today': [
@@ -536,7 +536,7 @@ class Notify {
             'k': p.name,
             'n': prayerLabel(p, now),
             't': today[p]!.millisecondsSinceEpoch,
-            's': fmtTime(today[p]!),
+            's': fmtTimeAr(today[p]!),
           },
       ],
       'city': s.city,
@@ -544,10 +544,10 @@ class Notify {
           ? prayerLabel(upcomingList[1].$1, upcomingList[1].$2)
           : '',
       'nextAfterTime':
-          upcomingList.length > 1 ? fmtTime(upcomingList[1].$2) : '',
-      'imsak': fmtTime(imsakDt),
-      'duha': fmtTime(duhaDt),
-      'lastThird': fmtTime(lastThirdDt),
+          upcomingList.length > 1 ? fmtTimeAr(upcomingList[1].$2) : '',
+      'imsak': fmtTimeAr(imsakDt),
+      'duha': fmtTimeAr(duhaDt),
+      'lastThird': fmtTimeAr(lastThirdDt),
       'streak': s.streak,
       'hijriDay': '${h.hDay}',
       'hijriMonth': hMonths[(h.hMonth - 1).clamp(0, 11)],
@@ -603,7 +603,7 @@ class Notify {
     await plugin.show(
       id: 60,
       title: 'الصلاة القادمة: ${prayerLabel(list[0].$1, list[0].$2)}',
-      body: 'الأذان ${fmtTime(list[0].$2)}',
+      body: 'الأذان ${fmtTimeAr(list[0].$2)}',
       notificationDetails: NotificationDetails(
         android: d(list[0].$2, list[0].$2.difference(now)),
       ),
@@ -614,7 +614,7 @@ class Notify {
         61 + i,
         list[i].$2.add(const Duration(seconds: 2)),
         'الصلاة القادمة: ${prayerLabel(p, at)}',
-        'الأذان ${fmtTime(at)}',
+        'الأذان ${fmtTimeAr(at)}',
         d(at, at.difference(list[i].$2)),
         'next',
       );
@@ -672,7 +672,7 @@ class Notify {
         return show(
           30,
           'حان الآن موعد المغرب',
-          fmtTime(now),
+          fmtTimeAr(now),
           _tone,
           'prayer:maghrib',
         );
@@ -680,7 +680,7 @@ class Notify {
         return show(
           31,
           'المغرب بعد 10 دقيقة',
-          'الأذان ${fmtTime(now.add(const Duration(minutes: 10)))}',
+          'الأذان ${fmtTimeAr(now.add(const Duration(minutes: 10)))}',
           _soft,
           'pre:maghrib',
         );
@@ -816,6 +816,12 @@ class AdhanNative {
 
   /// 20 seconds of [voice] at [volume], through the same player and stream as the real adhan.
   static Future<void> preview(String voice, double volume) async {
+    if (kIsWeb) {
+      // Browser: play the chosen adhan through the shared player.
+      final url = remoteAdhanById(voice)?.url ?? webSoundUrl(voice);
+      await Listen.player.setVolume(volume.clamp(0.0, 1.0));
+      return Listen.toggle('adhan-preview:$voice', url);
+    }
     try {
       await _ch.invokeMethod('preview', {
         'json': jsonEncode({

@@ -238,6 +238,7 @@ object SakinaWidgets {
         defaultW: Int,
         defaultH: Int,
     ): Pair<Int, Int> {
+        previewSize?.let { theme = THEME_OBSIDIAN; return it }
         theme = themeFor(ctx, id)
         val dm = ctx.resources.displayMetrics
         val maxDualFramePixels = min(740_000.0, (dm.widthPixels.toDouble() * dm.heightPixels.toDouble()) * 0.42)
@@ -266,6 +267,10 @@ object SakinaWidgets {
         return w to h
     }
 
+    /** Debug-only picker-preview capture (MainActivity `awbah.renderPreviews`). */
+    @Volatile var previewSize: Pair<Int, Int>? = null
+    @Volatile var previewSink: ((Bitmap) -> Unit)? = null
+
     fun bindFlipperFrames(
         ctx: Context,
         layoutId: Int,
@@ -275,6 +280,7 @@ object SakinaWidgets {
     ): RemoteViews {
         val bmpA = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         drawFrame(Canvas(bmpA), 0f)
+        previewSink?.invoke(bmpA)
         val bmpB = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         drawFrame(Canvas(bmpB), 1f)
         return RemoteViews(ctx.packageName, layoutId).apply {

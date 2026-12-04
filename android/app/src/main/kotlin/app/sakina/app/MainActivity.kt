@@ -28,6 +28,29 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         pendingRoute = intent?.getStringExtra(Adhan.EXTRA_ROUTE)?.takeIf { it.isNotEmpty() }
         super.onCreate(savedInstanceState)
+        // Debug builds only: render widget-picker previews from the real widget drawing code
+        // (adb shell am start -n <pkg>/app.sakina.app.MainActivity --ez awbah.renderPreviews true).
+        val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (debuggable && intent?.getBooleanExtra("awbah.renderPreviews", false) == true) renderPreviews()
+    }
+
+    private fun renderPreviews() {
+        val out = File(filesDir, "previews").apply { mkdirs() }
+        val mgr = android.appwidget.AppWidgetManager.getInstance(this)
+        val jobs = listOf<Triple<String, Pair<Int, Int>, () -> Unit>>(
+            Triple("ayah", 1080 to 500) { AyahWidget.render(this, mgr, intArrayOf(Int.MAX_VALUE - 1)) },
+            Triple("night", 1080 to 500) { NightTimesWidget.render(this, mgr, intArrayOf(Int.MAX_VALUE - 2)) },
+            Triple("qibla", 560 to 560) { QiblaWidget.render(this, mgr, intArrayOf(Int.MAX_VALUE - 3)) },
+        )
+        for ((name, size, run) in jobs) {
+            SakinaWidgets.previewSize = size
+            SakinaWidgets.previewSink = { bmp ->
+                File(out, "widget_preview_$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            runCatching { run() }
+        }
+        SakinaWidgets.previewSize = null
+        SakinaWidgets.previewSink = null
     }
 
     override fun onNewIntent(intent: Intent) {

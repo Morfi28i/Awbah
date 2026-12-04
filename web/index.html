@@ -30,13 +30,17 @@
     screen, and it is up to the app to keep its own content out of the way,
     which is what `SafeArea` is for.
   -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="AWBAH">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="application-name" content="AWBAH">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="color-scheme" content="dark light">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
@@ -44,7 +48,14 @@
   <title>أَوْبَة · AWBAH</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#000000">
-  <style>html,body{background:#000}</style>
+  <style>
+    html,body{margin:0;height:100%;background:#000;overscroll-behavior:none}
+    #loader{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+      color:#AEC0C0;font:600 15px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;letter-spacing:.35em}
+    #loader img{width:76px;height:76px;border-radius:22px;opacity:.92;animation:breathe 2.4s ease-in-out infinite}
+    @keyframes breathe{50%{transform:scale(1.06);opacity:1}}
+    @media (prefers-reduced-motion:reduce){#loader img{animation:none}}
+  </style>
 </head>
 <body>
   <!--
@@ -55,6 +66,8 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <div id="loader" aria-label="AWBAH"><img src="icons/Icon-192.png" alt=""><span>AWBAH</span></div>
+  <noscript><p style="color:#F2F5F5;text-align:center;font-family:system-ui;padding:40px">أوبة محتاجة JavaScript يكون شغال · AWBAH needs JavaScript enabled.</p></noscript>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
