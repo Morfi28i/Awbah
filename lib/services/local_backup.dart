@@ -241,16 +241,40 @@ class LocalBackup extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The full backup (settings, profile photo, the user's own adhan recordings)
+  /// — the same JSON for the device file and for the optional Google Drive copy.
+  Future<Map<String, dynamic>> buildBackup() async {
+    await savePrivateSnapshot();
+    final payload = await _collectPayload();
+    final voices = await _collectVoices();
+    if (voices.isNotEmpty) payload['voices'] = voices;
+    return payload;
+  }
+
+  /// Applies a backup produced by [buildBackup]. Throws [FormatException] on a
+  /// payload that is not an AWBAH backup.
+  Future<void> restoreBackup(Map<String, dynamic> decoded) async {
+    final rawPrefs = decoded['prefs'];
+    final prefs = rawPrefs is String
+        ? jsonDecode(rawPrefs) as Map<String, dynamic>
+        : Map<String, dynamic>.from(rawPrefs as Map? ?? const {});
+    if (prefs.isEmpty) throw const FormatException('Backup has no app data');
+    await _applyPrefs(prefs);
+    await _restoreProfilePhoto(decoded['profilePhoto']);
+    voicesMissingAfterRestore = await restoreVoices(decoded['voices']);
+    try {
+      await Notify.rescheduleAll();
+    } catch (_) {}
+    await savePrivateSnapshot();
+  }
+
   /// Opens Android's Save As sheet so users can keep a portable copy in Downloads or Files.
   Future<bool> exportToDevice() async {
     busy = true;
     error = null;
     notifyListeners();
     try {
-      await savePrivateSnapshot();
-      final payload = await _collectPayload();
-      final voices = await _collectVoices();
-      if (voices.isNotEmpty) payload['voices'] = voices;
+      final payload = await buildBackup();
       final stamp = DateTime.now().toIso8601String().split('T').first;
       final uri = await FilePicker.saveFile(
         fileName: 'AWBAH-Backup-$stamp.json',
@@ -284,19 +308,9 @@ class LocalBackup extends ChangeNotifier {
       );
       if (result.isEmpty) return false;
       final bytes = await result.first.readAsBytes();
-      final decoded = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-      final rawPrefs = decoded['prefs'];
-      final prefs = rawPrefs is String
-          ? jsonDecode(rawPrefs) as Map<String, dynamic>
-          : Map<String, dynamic>.from(rawPrefs as Map? ?? const {});
-      if (prefs.isEmpty) throw const FormatException('Backup has no app data');
-      await _applyPrefs(prefs);
-      await _restoreProfilePhoto(decoded['profilePhoto']);
-      voicesMissingAfterRestore = await restoreVoices(decoded['voices']);
-      try {
-        await Notify.rescheduleAll();
-      } catch (_) {}
-      await savePrivateSnapshot();
+      await restoreBackup(
+        jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>,
+      );
       return error == null;
     } catch (_) {
       error = 'ملف النسخة غير صالح أو تعذر استرجاعه.';

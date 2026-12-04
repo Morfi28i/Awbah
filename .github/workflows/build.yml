@@ -11,6 +11,12 @@ on:
 permissions:
   contents: write
 
+# Google OAuth client IDs for the optional Drive backup. They are public
+# identifiers (not secrets), kept as repository *variables*; empty = feature hidden.
+env:
+  GOOGLE_DEFINES: --dart-define=AWBAH_GOOGLE_WEB_CLIENT_ID=${{ vars.AWBAH_GOOGLE_WEB_CLIENT_ID }} --dart-define=AWBAH_GOOGLE_IOS_CLIENT_ID=${{ vars.AWBAH_GOOGLE_IOS_CLIENT_ID }}
+  AWBAH_GOOGLE_IOS_CLIENT_ID: ${{ vars.AWBAH_GOOGLE_IOS_CLIENT_ID }}
+
 jobs:
   build-android-and-watch:
     name: Android Mobile APK & Wear OS Watch APK
@@ -80,7 +86,7 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+){2,3}$ ]] || { echo "Canonical release tags must be stable vX.Y.Z or vX.Y.Z.W values" >&2; exit 1; }
           VERSION="${TAG#v}"
           BUILD_NUMBER=$((20 + GITHUB_RUN_NUMBER))
-          flutter build apk --release --flavor awbah --build-name="$VERSION" --build-number="$BUILD_NUMBER" --dart-define=AWBAH_LEGACY_TRACK=false --dart-define="AWBAH_APP_VERSION=$VERSION"
+          flutter build apk --release --flavor awbah --build-name="$VERSION" --build-number="$BUILD_NUMBER" --dart-define=AWBAH_LEGACY_TRACK=false --dart-define="AWBAH_APP_VERSION=$VERSION" $GOOGLE_DEFINES
           cp build/app/outputs/flutter-apk/app-awbah-release.apk "dist/AWBAH-${TAG}-awbah-mobile-universal.apk"
 
       - name: Build Wear OS Watch Release APKs (one per phone track)
@@ -176,7 +182,12 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.1"; fi
           flutter pub get
-          flutter build ios --release --no-codesign
+          if [[ -n "$AWBAH_GOOGLE_IOS_CLIENT_ID" ]]; then
+            # Google Sign-In on iOS returns through the reversed client ID URL scheme.
+            REVERSED=$(echo "$AWBAH_GOOGLE_IOS_CLIENT_ID" | awk -F. '{for(i=NF;i>0;i--) printf "%s%s", $i, (i>1?".":"")}')
+            /usr/libexec/PlistBuddy -c "Set :GIDClientID $AWBAH_GOOGLE_IOS_CLIENT_ID" -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 $REVERSED" ios/Runner/Info.plist
+          fi
+          flutter build ios --release --no-codesign $GOOGLE_DEFINES
           mkdir -p Payload dist
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry "dist/AWBAH-${TAG}-ios-unsigned.ipa" Payload
@@ -203,7 +214,7 @@ jobs:
           flutter pub get
           TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.0"; fi
-          flutter build web --release --base-href "/" --dart-define=AWBAH_APP_VERSION="${TAG#v}"
+          flutter build web --release --base-href "/" --dart-define=AWBAH_APP_VERSION="${TAG#v}" $GOOGLE_DEFINES
           mkdir -p build/web/sounds && cp android/app/src/main/res/raw/*.mp3 build/web/sounds/
           mkdir -p dist && (cd build/web && zip -qr "../../dist/AWBAH-${TAG}-web-pwa.zip" .)
       - name: Upload web bundle

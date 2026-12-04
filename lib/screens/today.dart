@@ -317,12 +317,15 @@ class _TodayTabState extends State<TodayTab> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'الأذان ممكن يتأخر على موبايلك',
+                        L10n.tr(
+                          'الأذان ممكن يتأخر على موبايلك',
+                          'The adhan may be late on your phone',
+                        ),
                         style: SK.t(13.5, c: SK.pearl),
                       ),
                     ),
                     Text(
-                      'ظبّطها',
+                      L10n.tr('ظبّطها', 'Fix it'),
                       style: SK.t(13, w: FontWeight.w600, c: SK.candle),
                     ),
                   ],

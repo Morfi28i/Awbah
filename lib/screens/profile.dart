@@ -12,6 +12,7 @@ import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import 'adhan_voices.dart';
 import '../data/quran.dart';
+import '../services/drive_backup.dart';
 import '../services/local_backup.dart';
 import '../services/updates.dart';
 import 'about.dart';
@@ -36,6 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     LocalBackup.I.addListener(_refresh);
+    if (DriveBackup.available) DriveBackup.I.init();
     KhatmaPlan.load().then(
       (p) => mounted ? setState(() => khatmas = p?.completed ?? 0) : null,
     );
@@ -173,6 +175,126 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     await showUpdateSheet(context, migration, migration: true);
   }
+
+  Future<void> _drive(bool restore) async {
+    Haptics.selectionClick();
+    final d = DriveBackup.I;
+    final ok = restore ? await d.restore() : await d.backup();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: SK.plum,
+        content: Text(
+          ok
+              ? (restore
+                    ? L10n.tr(
+                            'اترجّعت نسختك من Drive ✓',
+                            'Restored from Drive ✓',
+                          ) +
+                          LocalBackup.I.voicesNote
+                    : L10n.tr(
+                        'اتحفظت نسخة على Drive ✓',
+                        'Backed up to Drive ✓',
+                      ))
+              : (d.error ?? L10n.tr('ماحصلش حاجة.', 'Nothing changed.')),
+          style: SK.t(13),
+        ),
+      ),
+    );
+  }
+
+  /// Optional: the same backup in AWBAH's private Drive folder (drive.appdata only).
+  Widget _driveCard() => ListenableBuilder(
+    listenable: DriveBackup.I,
+    builder: (context, _) {
+      final d = DriveBackup.I;
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          color: SK.isDark ? SK.pearl.withValues(alpha: 0.03) : SK.glassTint,
+          border: Border.all(color: SK.lilac.withValues(alpha: 0.3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Ico('cloud', size: 22, color: SK.lilacSoft),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    L10n.tr(
+                      'نسخة على Google Drive (اختياري)',
+                      'Google Drive copy (optional)',
+                    ),
+                    style: SK.t(16),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(
+              L10n.tr(
+                'أوبة بتشوف فولدر خاص بيها بس ومخفي جوه Drive، ومش بتقدر تشوف أي ملف تاني عندك. مفيش سيرفر وسيط.',
+                'AWBAH only sees its own hidden folder in your Drive — never your other files. No server in between.',
+              ),
+              style: SK.t(12.5, c: SK.text2, h: 1.6),
+            ),
+            if (d.lastSync != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                L10n.tr(
+                  'آخر مزامنة: ${_formatBackupDate(d.lastSync!)}',
+                  'Last sync: ${_formatBackupDate(d.lastSync!)}',
+                ),
+                style: SK.t(11.5, c: SK.text3),
+              ),
+            ],
+            if (d.error != null) ...[
+              const SizedBox(height: 5),
+              Text(d.error!, style: SK.t(11.5, c: SK.danger)),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: PearlButton(
+                    d.busy
+                        ? L10n.tr('لحظة…', 'Please wait…')
+                        : L10n.tr('احفظ على Drive', 'Back up to Drive'),
+                    onTap: d.busy ? null : () => _drive(false),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextButton(
+                    onPressed: d.busy ? null : () => _drive(true),
+                    child: Text(
+                      L10n.tr('استرجع من Drive', 'Restore from Drive'),
+                      textAlign: TextAlign.center,
+                      style: SK.t(12.5, c: SK.lilacSoft),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (d.linked)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: d.busy ? null : d.unlink,
+                  child: Text(
+                    L10n.tr('افصل حساب Google', 'Unlink Google account'),
+                    style: SK.t(12, c: SK.text3),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    },
+  );
 
   Widget _localBackupCard() => ListenableBuilder(
     listenable: LocalBackup.I,
@@ -635,7 +757,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   final done = s.prayedToday[p.name] ?? false;
                                   // A prayer can only be ticked after its time comes in.
                                   final at = PrayerEngine.today().times[p]!;
-                                  if (!done && PrayerEngine.now().isBefore(at)) {
+                                  if (!done &&
+                                      PrayerEngine.now().isBefore(at)) {
                                     Haptics.lightImpact();
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
@@ -724,6 +847,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       _localBackupCard(),
+                      if (DriveBackup.available) ...[
+                        const SizedBox(height: 10),
+                        _driveCard(),
+                      ],
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
                         child: Text('إعداداتك', style: SK.t(12, c: SK.text3)),

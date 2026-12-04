@@ -1,6 +1,6 @@
 # دليل الاختصارات السريعة لكل ميزة ومكوّن في أَوْبَة · AWBAH Quick-Jump Feature Map
 
-> **آخر تحديث:** 2026-12-02 · **المسار النشط:** [`/Users/morphine/Desktop/أَوْبَة · Awbah`](file:///Users/morphine/Desktop/%D8%A7%D9%8E%D9%94%D9%88%D9%92%D8%A8%D9%8E%D8%A9%20%C2%B7%20Awbah/PROJECT_STATUS.md) (الرابط السريع: `/tmp/awbah_build`) · **البث المباشر:** <http://127.0.0.1:8094/shortcuts>
+> **آخر تحديث:** 2026-12-04 · **المسار النشط:** [`/Users/morphine/Desktop/أَوْبَة · Awbah`](file:///Users/morphine/Desktop/%D8%A7%D9%8E%D9%94%D9%88%D9%92%D8%A8%D9%8E%D8%A9%20%C2%B7%20Awbah/PROJECT_STATUS.md) (الرابط السريع: `/tmp/awbah_build`) · **البث المباشر:** <http://127.0.0.1:8094/shortcuts>
 >
 > **قاعدة إلزامية لأي مطوّر أو Agent:** بدل البحث العشوائي في الملفات، ادخل مباشرة من هذا الدليل على الملف ورقم السطر المحدد. وعند إضافة أو نقل أي ميزة أو تعديل أرقام الأسطر، حدّث هذا الدليل فوراً.
 
@@ -163,3 +163,19 @@
 | نص «ما الجديد» للمستخدم | [lib/services/release_notes.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/services/release_notes.dart) | `userNotes(body, ar:)` بوسوم `<!-- LANG:AR/EN -->` و`<!-- DEV -->` | ملاحظات GitHub Release لازم تتكتب بالوسوم دي. |
 | ثيم الويدجت (اختيار عند الإضافة) | [android/app/src/main/kotlin/app/sakina/app/WidgetThemeActivity.kt](file:///Users/morphine/Desktop/أَوْبَة · Awbah/android/app/src/main/kotlin/app/sakina/app/WidgetThemeActivity.kt) | `WidgetThemeActivity` + `SakinaWidgets.theme/themeFor/setTheme/themeBase` | لإضافة ثيم ويدجت خامس. |
 | ويدجتس آية اليوم وأوقات الليل | [android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt](file:///Users/morphine/Desktop/أَوْبَة · Awbah/android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt) | `AyahWidget`, `NightTimesWidget` (آخر الملف)، `widget_ayah_info.xml`, `widget_night_info.xml` | الآيات من مراجع في `notify.dart` والنص من المصحف المدمج. |
+
+## دفعة 1.2.5 — الويب، النسخ على Drive، المصحف fit، الويدجتس
+
+| اسم الميزة | الملف (رابط مباشر) | الكلاس / الدالة الأساسية ورقم السطر | ملخص سريع لو عايز تعدلها |
+| :--- | :--- | :--- | :--- |
+| روابط الويب لكل صفحة + الفتح المباشر | [lib/services/web_routes.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/services/web_routes.dart#L23) | `WebRoutes` (`L23`), `openInitialDeepLink` (`L48`), `pathFor` (`L88`), `_WebRouteObserver` (`L158`)؛ `usePathUrlStrategy` في [main.dart#L38](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/main.dart#L38) | لإضافة مسار جديد: ضيفه في `pathFor` و`openInitialDeepLink`. |
+| عمود الويب في الشاشات العريضة | [lib/main.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/main.dart#L249) | `_webMaxWidth` (`L249`) | عرض العمود (520px). |
+| أصوات الويب | [lib/services/audio.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/services/audio.dart#L123) | `webSoundUrl` (`L123`) — الملفات في `/sounds` (CI بينسخها من `res/raw`) | أي صوت جديد لازم يتنسخ في `build/web/sounds`. |
+| كشف المنصة بدون `dart:io` | [lib/services/os.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/services/os.dart#L4) | `OS.web/android/ios` (`L4`) | استخدمه بدل `Platform` عشان الويب. |
+| الاهتزاز حسب الإعداد | [lib/services/haptics.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/services/haptics.dart#L7) | `Haptics` (`L7`) | بيحترم `Settings.haptics`. |
+| ترتيب كروت «اليوم» | [lib/screens/customize.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/screens/customize.dart#L91) | `_order` (`L91`)، `Settings.todayOrder` | |
+| صفحة المصحف fit | [lib/screens/quran_reader.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/screens/quran_reader.dart#L3358) | `_FitPage` (`L3358`), `_RenderFitPage` (`L3372`) | `minScale` و الخطوة 0.03. |
+| وقت الويدجتس/الإشعارات بالعربي دايماً | [lib/data/prayer.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/data/prayer.dart#L233) | `fmtTimeAr` (`L233`) | |
+| نسخة Google Drive (اختيارية، `drive.appdata`) | [lib/services/drive_backup.dart](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/services/drive_backup.dart#L21) | `DriveBackup` (`L21`), `backup` (`L96`), `restore` (`L135`), `unlink` (`L157`)؛ الكارت [profile.dart#L207](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/screens/profile.dart#L207)؛ JSON مشترك `buildBackup`/`restoreBackup` [local_backup.dart#L246](file:///Users/morphine/Desktop/أَوْبَة · Awbah/lib/services/local_backup.dart#L246) | بتظهر بس لما `AWBAH_GOOGLE_WEB_CLIENT_ID` (+ `AWBAH_GOOGLE_IOS_CLIENT_ID` على iOS) يتبنوا (GitHub *variables*). |
+| إعادة رسم الويدجتس بعد التحديث/الريستارت/تغيير الوقت | [AdhanService.kt](file:///Users/morphine/Desktop/أَوْبَة · Awbah/android/app/src/main/kotlin/app/sakina/app/AdhanService.kt#L174) | `AdhanReceiver` (`L174`) ← `SakinaWidgets.refreshAll` ([SakinaWidget.kt#L473](file:///Users/morphine/Desktop/أَوْبَة · Awbah/android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt#L473)) | يمنع «Can't load widget». |
+| توليد معاينات الويدجتس (debug) | [MainActivity.kt](file:///Users/morphine/Desktop/أَوْبَة · Awbah/android/app/src/main/kotlin/app/sakina/app/MainActivity.kt#L37) | `renderPreviews` — `adb shell am start -n app.awbah.app/app.sakina.app.MainActivity --ez awbah.renderPreviews true` | الناتج في `files/previews/`. |
