@@ -702,12 +702,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'ابدأ سجلّك النهارده',
+                                      L10n.tr(
+                                        'ابدأ سجلّك النهارده',
+                                        'Start your record today',
+                                      ),
                                       style: SK.t(17),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'علّم على كل صلاة تصلّيها من تحت، وأوبة هتعدّلك الأيام المتتالية من غير ما تفكّر.',
+                                      L10n.tr(
+                                        'علّم على كل صلاة تصلّيها من تحت، وأوبة هتعدّلك الأيام المتتالية من غير ما تفكّر.',
+                                        'Tick each prayer you pray below, and AWBAH counts your streak for you.',
+                                      ),
                                       style: SK.t(12.5, c: SK.text2, h: 1.6),
                                     ),
                                   ],
@@ -721,15 +727,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           children: [
                             stat(
                               '${s.streak}',
-                              'يوم متتالي\nبالخمس صلوات',
+                              L10n.tr(
+                                'يوم متتالي\nبالخمس صلوات',
+                                'day streak\nall five prayers',
+                              ),
                               'flame',
                             ),
                             const SizedBox(width: 8),
-                            stat('$prayedNow/5', 'صلوات\nالنهارده', 'check'),
+                            stat(
+                              '$prayedNow/5',
+                              L10n.tr('صلوات\nالنهارده', 'prayers\ntoday'),
+                              'check',
+                            ),
                             const SizedBox(width: 8),
                             stat(
                               '${s.totalPrayed}',
-                              'صلاة سجّلتها\nمن البداية',
+                              L10n.tr(
+                                'صلاة سجّلتها\nمن البداية',
+                                'prayers logged\nsince the start',
+                              ),
                               'star',
                             ),
                           ],
@@ -766,7 +782,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         content: Text(
                                           L10n.tr(
                                             'لسه وقت ${prayerNames[p]} ما دخلش',
-                                            "It isn't time for ${p.name} yet",
+                                            "It isn't time for ${L10n.prayer(p)} yet",
                                           ),
                                           style: SK.t(13),
                                         ),
@@ -812,7 +828,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     const SizedBox(height: 6),
                                     Text(
-                                      prayerNames[p]!,
+                                      L10n.prayer(p),
                                       style: SK.t(11.5, c: SK.text2),
                                     ),
                                   ],
@@ -824,17 +840,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          stat(arabicDigits(khatmas), 'ختمة\nخلّصتها', 'quran'),
+                          stat(
+                            arabicDigits(khatmas),
+                            L10n.tr('ختمة\nخلّصتها', 'Khatmas\ncompleted'),
+                            'quran',
+                          ),
                           const SizedBox(width: 8),
                           stat(
                             arabicDigits(s.ayahBookmarks.length),
-                            'آية\nمحفوظة',
+                            L10n.tr('آية\nمحفوظة', 'saved\nverses'),
                             'bookmark',
                           ),
                           const SizedBox(width: 8),
                           stat(
                             arabicDigits(s.tasbihTotal),
-                            'تسبيحة\nفي السبحة',
+                            L10n.tr('تسبيحة\nفي السبحة', 'tasbih\ncount'),
                             'beads',
                           ),
                         ],
@@ -853,62 +873,86 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ],
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-                        child: Text('إعداداتك', style: SK.t(12, c: SK.text3)),
+                        child: Text(
+                          L10n.tr('إعداداتك', 'Your settings'),
+                          style: SK.t(12, c: SK.text3),
+                        ),
                       ),
                       group([
                         row(
                           'sound',
-                          'صوت الأذان',
+                          L10n.tr('صوت الأذان', 'Adhan voice'),
                           s.voicesSummary,
                           () => push(const AdhanVoicesScreen()),
                         ),
                         row(
                           'bell',
-                          'الأذان والإقامة والتنبيهات',
+                          L10n.tr(
+                            'الأذان والإقامة والتنبيهات',
+                            'Adhan, iqama & reminders',
+                          ),
                           '',
                           () => push(const AlertsSettings()),
                         ),
                         row(
                           'sliders',
-                          'طريقة الحساب ودقة المواقيت',
+                          L10n.tr(
+                            'طريقة الحساب ودقة المواقيت',
+                            'Calculation method & accuracy',
+                          ),
                           methods[s.method] ?? '',
                           () => push(const CalcSettings()),
                         ),
                         row(
                           'pin',
-                          'الموقع',
+                          L10n.tr('الموقع', 'Location'),
                           s.city,
                           () => push(const LocationSettings()),
                         ),
                       ]),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-                        child: Text('أكتر', style: SK.t(12, c: SK.text3)),
+                        child: Text(
+                          L10n.tr('أكتر', 'More'),
+                          style: SK.t(12, c: SK.text3),
+                        ),
                       ),
                       group([
                         row(
                           'loop',
-                          'قضاء الصلوات',
-                          'فاضل ${s.qada.fold(0, (a, b) => a + b)}',
+                          L10n.tr('قضاء الصلوات', 'Missed prayers (qada)'),
+                          L10n.tr(
+                            'فاضل ${s.qada.fold(0, (a, b) => a + b)}',
+                            '${s.qada.fold(0, (a, b) => a + b)} left',
+                          ),
                           () => push(const QadaScreen()),
                         ),
                         row(
                           'share',
-                          'شارك أوبة',
-                          'الدال على الخير كفاعله',
+                          L10n.tr('شارك أوبة', 'Share AWBAH'),
+                          L10n.tr(
+                            'الدال على الخير كفاعله',
+                            'Guiding to good is like doing it',
+                          ),
                           shareApp,
                         ),
                         row(
                           'info',
-                          'عن أوبة',
-                          'المطوّر، والتواصل، والمصادر',
+                          L10n.tr('عن أوبة', 'About AWBAH'),
+                          L10n.tr(
+                            'المطوّر، والتواصل، والمصادر',
+                            'Developer, contact & sources',
+                          ),
                           () => push(const AboutScreen()),
                         ),
                       ]),
                       const SizedBox(height: 16),
                       Center(
                         child: Text(
-                          'أوبة ${arabicDigitsStr(appVersion)} · من غير إعلانات، ومن غير تتبّع',
+                          L10n.tr(
+                            'أوبة ${arabicDigitsStr(appVersion)} · من غير إعلانات، ومن غير تتبّع',
+                            'AWBAH $appVersion · no ads, no tracking',
+                          ),
                           style: SK.t(11, c: SK.text3),
                         ),
                       ),
