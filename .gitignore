@@ -62,3 +62,10 @@ palite.png
 test/failures/
 ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
 ios/Runner.xcworkspace/xcshareddata/swiftpm/
+
+# local Claude preview config
+.claude/
+
+# Dedicated rolling beta APK folder (MUST remain tracked locally and on GitHub)
+!beta/
+!beta/**
