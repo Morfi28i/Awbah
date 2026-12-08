@@ -483,13 +483,13 @@ class _Tri extends CustomPainter {
 Widget _adhan() => Column(
   mainAxisAlignment: MainAxisAlignment.center,
   children: [
-    Text('حان الآن موعد', style: SK.t(15, c: SK.candle)),
+    Text('نداء', style: SK.t(15, c: SK.candle)),
     Text('أذان العشاء', style: SK.t(28, w: FontWeight.w300, h: 1.3)),
     Text('6:17 م', style: SK.t(15, c: SK.text2)),
     const SizedBox(height: 10),
-    _pill('صلّيت', on: true),
+    _pill('صلّيتها', on: true),
     const SizedBox(height: 6),
-    _pill('إيقاف'),
+    _pill('سكّت النداء'),
     const SizedBox(height: 20),
   ],
 );

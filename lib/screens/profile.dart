@@ -1,13 +1,15 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../theme.dart';
+import '../widgets/header_veil.dart';
+import '../widgets/logo.dart';
+import '../widgets/mihrab_frame.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import 'adhan_voices.dart';
@@ -69,7 +71,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     } else if (LocalBackup.I.error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LocalBackup.I.error!, style: SK.t(13))),
+        SnackBar(
+          backgroundColor: SK.plum,
+          content: Text(LocalBackup.I.error!, style: SK.t(13)),
+        ),
       );
     }
   }
@@ -98,43 +103,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _moveToAwbah() async {
     final saveFirst = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: SK.plum,
-        title: Text(
-          L10n.tr('الانتقال إلى أوبة', 'Move to AWBAH'),
-          style: SK.t(19),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+        child: Glass(
+          radius: 26,
+          tint: SK.plum.withValues(alpha: 0.94),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  LilacGlass(
+                    radius: 12,
+                    padding: const EdgeInsets.all(8),
+                    child: Ico('download', size: 18, color: SK.candle),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      L10n.tr('الانتقال إلى أوبة', 'Move to AWBAH'),
+                      style: SK.t(18.5, w: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                L10n.tr(
+                  'ننصح بحفظ نسخة محلية قبل الانتقال: التحديث داخل التطبيق القديم يحتفظ ببياناته تلقائيًا، لكن تطبيق أوبة الجديد له معرّف مختلف ولن ينقل Android بياناته الخاصة. احفظ ملف JSON في Downloads أو مجلد تختاره، ثم اختر «استرجاع نسخة» في أوبة. يمكنك متابعة الانتقال بدون نسخة.',
+                  'We recommend saving a local backup before moving: updates to this same legacy app keep its data, but the new AWBAH app has a different package ID and Android will not transfer private data. Save the JSON file in Downloads or another folder, then choose Restore Backup in AWBAH. You can continue without a backup.',
+                ),
+                style: SK.t(13.5, c: SK.text2, h: 1.6),
+              ),
+              const SizedBox(height: 16),
+              PearlButton(
+                L10n.tr('احفظ نسخة أولًا', 'Save backup first'),
+                onTap: () => Navigator.pop(dialogContext, true),
+                height: 44,
+              ),
+              const SizedBox(height: 8),
+              GlassButton(
+                L10n.tr('تابع دون نسخة', 'Continue without backup'),
+                onTap: () => Navigator.pop(dialogContext, false),
+                height: 42,
+              ),
+              const SizedBox(height: 2),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, null),
+                child: Text(
+                  L10n.tr('إلغاء', 'Cancel'),
+                  style: SK.t(13, c: SK.text3),
+                ),
+              ),
+            ],
+          ),
         ),
-        content: Text(
-          L10n.tr(
-            'ننصح بحفظ نسخة محلية قبل الانتقال: التحديث داخل التطبيق القديم يحتفظ ببياناته تلقائيًا، لكن تطبيق أوبة الجديد له معرّف مختلف ولن ينقل Android بياناته الخاصة. احفظ ملف JSON في Downloads أو مجلد تختاره، ثم اختر «استرجاع نسخة» في أوبة. يمكنك متابعة الانتقال بدون نسخة.',
-            'We recommend saving a local backup before moving: updates to this same legacy app keep its data, but the new AWBAH app has a different package ID and Android will not transfer private data. Save the JSON file in Downloads or another folder, then choose Restore Backup in AWBAH. You can continue without a backup.',
-          ),
-          style: SK.t(13.5, c: SK.text2, h: 1.6),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, null),
-            child: Text(
-              L10n.tr('إلغاء', 'Cancel'),
-              style: SK.t(13, c: SK.text3),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              L10n.tr('تابع دون نسخة', 'Continue without backup'),
-              style: SK.t(12.5, c: SK.text2),
-            ),
-          ),
-          TextButton.icon(
-            icon: Ico('download', size: 15, color: SK.candle),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            label: Text(
-              L10n.tr('احفظ نسخة أولًا', 'Save backup first'),
-              style: SK.t(13, c: SK.candle),
-            ),
-          ),
-        ],
       ),
     );
     if (!mounted || saveFirst == null) return;
@@ -144,6 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!saved) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            backgroundColor: SK.plum,
             content: Text(
               LocalBackup.I.error ??
                   L10n.tr(
@@ -162,6 +189,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (migration == null || !migration.hasDirectDownload) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          backgroundColor: SK.plum,
           content: Text(
             L10n.tr(
               'نسخة أوبة الجديدة غير متاحة للتنزيل الآن.',
@@ -241,6 +269,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               style: SK.t(12.5, c: SK.text2, h: 1.6),
             ),
+            if (d.linked && d.displayAccount.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                L10n.tr(
+                  'الحساب المرتبط: ${d.displayAccount}${d.accountEmail != null && d.accountEmail != d.displayAccount ? ' (${d.accountEmail})' : ''}',
+                  'Signed in as ${d.displayAccount}${d.accountEmail != null && d.accountEmail != d.displayAccount ? ' (${d.accountEmail})' : ''}',
+                ),
+                style: SK.t(12, w: FontWeight.w500, c: SK.candle),
+              ),
+            ],
             if (d.lastSync != null) ...[
               const SizedBox(height: 6),
               Text(
@@ -413,24 +451,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final c = TextEditingController(text: Settings.I.name);
     final v = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: SK.plum,
-        title: Text('اسمك', style: SK.t(18)),
-        content: TextField(
-          controller: c,
-          autofocus: true,
-          style: SK.t(16),
-          decoration: InputDecoration(
-            hintText: 'هنناديك بيه',
-            hintStyle: SK.t(14, c: SK.text3),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: Glass(
+          radius: 26,
+          tint: SK.plum.withValues(alpha: 0.94),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                L10n.tr('اسمك', 'Your name'),
+                style: SK.t(18.5, w: FontWeight.w500),
+              ),
+              const SizedBox(height: 12),
+              Glass(
+                radius: 14,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: TextField(
+                  controller: c,
+                  autofocus: true,
+                  style: SK.t(16),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: L10n.tr('هنناديك بيه', 'We\'ll call you by it'),
+                    hintStyle: SK.t(14, c: SK.text3),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: GlassButton(
+                      L10n.tr('إلغاء', 'Cancel'),
+                      onTap: () => Navigator.pop(ctx),
+                      height: 42,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: PearlButton(
+                      L10n.tr('حفظ', 'Save'),
+                      onTap: () => Navigator.pop(ctx, c.text.trim()),
+                      height: 42,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: Text('حفظ', style: SK.t(15, c: SK.lilac)),
-          ),
-        ],
       ),
     );
     if (v != null) {
@@ -445,10 +518,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (picked == null) return;
     final bytes = await picked.readAsBytes();
     if (bytes.isEmpty) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('ماقدرناش نقرأ الصورة', style: SK.t(13))),
+          SnackBar(
+            backgroundColor: SK.plum,
+            content: Text(
+              L10n.tr('ماقدرناش نقرأ الصورة', 'Couldn\'t read the picture'),
+              style: SK.t(13),
+            ),
+          ),
         );
+      }
       return;
     }
     final ext = picked.extension ?? 'jpg';
@@ -465,26 +545,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
       MaterialPageRoute(builder: (_) => w),
     ).then((_) => setState(() {}));
     final hour = DateTime.now().hour;
+    // T-37: AWBAH's own welcome (أَوْبَة = returning), not a clock greeting
     final greet = hour < 12
-        ? 'صباح الخير'
-        : (hour < 18 ? 'نهارك سعيد' : 'مساء النور');
+        ? L10n.tr('أهلاً برجوعك · صباحك نور', 'Welcome back · bright morning')
+        : L10n.tr('أهلاً برجوعك', 'Welcome back');
 
-    Widget stat(String value, String label, String icon) => Expanded(
-      child: Glass(
-        radius: 22,
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        child: Column(
-          children: [
-            Ico(icon, size: 20, color: SK.candle),
-            const SizedBox(height: 6),
-            Text(value, style: SK.t(24, w: FontWeight.w300)),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: SK.t(11, c: SK.text3),
+    Widget ledger(
+      String icon,
+      String label,
+      String value, {
+      bool last = false,
+    }) => Container(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: SK.sep)),
+      ),
+      child: Row(
+        children: [
+          Ico(icon, size: 15, color: SK.candle),
+          const SizedBox(width: 10),
+          Text(label, style: SK.t(13.5, c: SK.text2)),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: CustomPaint(
+                size: const Size(double.infinity, 2),
+                painter: _Leader(),
+              ),
             ),
-          ],
-        ),
+          ),
+          Text(
+            value == uiDigits(0) ? L10n.tr('لسه', 'Not yet') : value,
+            style: value == uiDigits(0)
+                ? SK.t(12.5, c: SK.text3)
+                : SK.t(17, w: FontWeight.w300),
+          ),
+        ],
       ),
     );
 
@@ -549,6 +645,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               image: 'assets/bg/profile.jpg',
               scroll: sc,
               orbAt: top + 70,
+              orbX: 0.8, // keep the Sun / Moon clear of the centred photo
             ),
           ),
           if (!SK.isDark)
@@ -578,69 +675,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SliverToBoxAdapter(
                 child: Column(
                   children: [
-                    // avatar: the mark inside a glowing lens
+                    // T-37: the photo / mark sits in a mihrab niche, not a lens
                     GestureDetector(
                       onTap: _pickProfilePhoto,
-                      child: Container(
-                        width: 104,
-                        height: 104,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: SK.lilac.withValues(alpha: 0.45),
-                            width: 1.2,
-                          ),
-                          gradient: RadialGradient(
-                            colors: [
-                              SK.lilac.withValues(alpha: 0.32),
-                              SK.bg.withValues(alpha: 0.14),
-                            ],
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: SK.candle.withValues(alpha: 0.18),
-                              blurRadius: 40,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        alignment: Alignment.center,
-                        child: LocalBackup.I.profilePhoto != null
-                            ? ClipOval(
-                                child:
-                                    LocalBackup.I.profilePhoto!.startsWith('/')
-                                    ? Image.file(
-                                        File(LocalBackup.I.profilePhoto!),
-                                        width: 100,
-                                        height: 100,
-                                        fit: BoxFit.cover,
-                                      )
-                                    : Image.asset(
-                                        'assets/brand/logo.png',
-                                        width: 74,
-                                      ),
-                              )
-                            : s.name.isEmpty
-                            ? ShaderMask(
-                                blendMode: BlendMode.srcIn,
-                                shaderCallback: (r) => LinearGradient(
+                      child: SizedBox(
+                        width: 96,
+                        height: 118,
+                        child: CustomPaint(
+                          foregroundPainter: _NicheRim(),
+                          child: ClipPath(
+                            clipper: _NicheClip(),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
-                                  colors: [SK.pearl, SK.lilac],
-                                ).createShader(r),
-                                child: Image.asset(
-                                  'assets/brand/logo.png',
-                                  width: 74,
+                                  colors: [
+                                    SK.lilac.withValues(alpha: 0.30),
+                                    SK.bg.withValues(alpha: 0.2),
+                                  ],
                                 ),
-                              )
-                            : Text(
-                                s.name.characters.first,
-                                style: SK.t(42, w: FontWeight.w200),
                               ),
+                              child: Center(
+                                child:
+                                    LocalBackup.I.profilePhoto != null &&
+                                        LocalBackup.I.profilePhoto!.startsWith(
+                                          '/',
+                                        )
+                                    ? Image.file(
+                                        File(LocalBackup.I.profilePhoto!),
+                                        width: 96,
+                                        height: 118,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : s.name.isEmpty ||
+                                          LocalBackup.I.profilePhoto != null
+                                    ? const Padding(
+                                        padding: EdgeInsets.only(top: 14),
+                                        child: AwbahMark(size: 56, glow: 0.6),
+                                      )
+                                    : Padding(
+                                        padding: const EdgeInsets.only(top: 14),
+                                        child: Text(
+                                          s.name.characters.first,
+                                          style: SK.t(40, w: FontWeight.w200),
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
+                    const SizedBox(height: 4),
                     Text(
-                      'اضغط على الصورة لتغييرها',
+                      L10n.tr(
+                        'لمسة على الصورة تغيّرها',
+                        'Touch the picture to change it',
+                      ),
                       style: SK.t(10.5, c: SK.text3),
                     ),
                     const SizedBox(height: 12),
@@ -648,19 +740,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     GestureDetector(
                       onTap: _rename,
                       child: Text(
-                        s.name.isEmpty ? 'اكتب اسمك' : s.name,
+                        s.name.isEmpty
+                            ? L10n.tr('اسمك إيه؟', 'What’s your name?')
+                            : s.name,
                         style: SK.t(28, w: FontWeight.w200),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
+                      // T-37: the Hijri day between two small diamonds (not
+                      // a pin + city line) under the name
                       children: [
-                        Ico('pin', size: 14, color: SK.text3),
-                        const SizedBox(width: 4),
+                        Transform.rotate(
+                          angle: 0.785398,
+                          child: Container(
+                            width: 4,
+                            height: 4,
+                            color: SK.candle.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Text(
-                          '${s.city} · البيانات محفوظة على الجهاز',
-                          style: SK.t(12, c: SK.text3),
+                          uiHijriLabel(DateTime.now(), adjust: s.hijriAdjust),
+                          style: SK.t(12, c: SK.text3, ls: 0.3),
+                        ),
+                        const SizedBox(width: 8),
+                        Transform.rotate(
+                          angle: 0.785398,
+                          child: Container(
+                            width: 4,
+                            height: 4,
+                            color: SK.candle.withValues(alpha: 0.7),
+                          ),
                         ),
                       ],
                     ),
@@ -723,141 +835,154 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         )
                       else
-                        Row(
-                          children: [
-                            stat(
-                              '${s.streak}',
-                              L10n.tr(
-                                'يوم متتالي\nبالخمس صلوات',
-                                'day streak\nall five prayers',
-                              ),
-                              'flame',
-                            ),
-                            const SizedBox(width: 8),
-                            stat(
-                              '$prayedNow/5',
-                              L10n.tr('صلوات\nالنهارده', 'prayers\ntoday'),
-                              'check',
-                            ),
-                            const SizedBox(width: 8),
-                            stat(
-                              '${s.totalPrayed}',
-                              L10n.tr(
-                                'صلاة سجّلتها\nمن البداية',
-                                'prayers logged\nsince the start',
-                              ),
-                              'star',
-                            ),
-                          ],
-                        ),
-                      const SizedBox(height: 12),
-                      // today's five, as a calm row of lights
-                      Glass(
-                        radius: 22,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                          horizontal: 10,
-                        ),
+                        const SizedBox.shrink(),
+                      const SizedBox(height: 14),
+                      // T-37 «سجلّك»: today's five as arches (fill = prayed)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            for (final p in [
-                              Prayer.fajr,
-                              Prayer.dhuhr,
-                              Prayer.asr,
-                              Prayer.maghrib,
-                              Prayer.isha,
-                            ])
-                              GestureDetector(
-                                onTap: () {
-                                  final done = s.prayedToday[p.name] ?? false;
-                                  // A prayer can only be ticked after its time comes in.
-                                  final at = PrayerEngine.today().times[p]!;
-                                  if (!done &&
-                                      PrayerEngine.now().isBefore(at)) {
-                                    Haptics.lightImpact();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        backgroundColor: SK.plum,
-                                        content: Text(
-                                          L10n.tr(
-                                            'لسه وقت ${prayerNames[p]} ما دخلش',
-                                            "It isn't time for ${L10n.prayer(p)} yet",
-                                          ),
-                                          style: SK.t(13),
-                                        ),
-                                      ),
-                                    );
-                                    return;
-                                  }
-                                  Haptics.selectionClick();
-                                  s.markPrayed(p.name, !done);
-                                  setState(() {});
-                                },
-                                child: Column(
-                                  children: [
-                                    AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 220,
-                                      ),
-                                      width: 34,
-                                      height: 34,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: (s.prayedToday[p.name] ?? false)
-                                            ? SK.candle.withValues(alpha: 0.9)
-                                            : SK.surfaceSoft,
-                                        border: Border.all(
-                                          color:
-                                              (s.prayedToday[p.name] ?? false)
-                                              ? SK.candle
-                                              : SK.subtleBorder,
-                                        ),
-                                        boxShadow:
-                                            (s.prayedToday[p.name] ?? false)
-                                            ? [
-                                                BoxShadow(
-                                                  color: SK.candle.withValues(
-                                                    alpha: 0.5,
-                                                  ),
-                                                  blurRadius: 14,
-                                                ),
-                                              ]
-                                            : null,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      L10n.prayer(p),
-                                      style: SK.t(11.5, c: SK.text2),
-                                    ),
-                                  ],
-                                ),
+                            Text(
+                              L10n.tr('صلوات النهارده', 'Today’s prayers'),
+                              style: SK.t(13, w: FontWeight.w600),
+                            ),
+                            const Spacer(),
+                            Text(
+                              L10n.tr(
+                                '${uiDigits(prayedNow)} من ${uiDigits(5)}',
+                                '$prayedNow of 5',
                               ),
+                              style: SK.t(12.5, c: SK.candle),
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
-                          stat(
-                            arabicDigits(khatmas),
-                            L10n.tr('ختمة\nخلّصتها', 'Khatmas\ncompleted'),
-                            'quran',
-                          ),
-                          const SizedBox(width: 8),
-                          stat(
-                            arabicDigits(s.ayahBookmarks.length),
-                            L10n.tr('آية\nمحفوظة', 'saved\nverses'),
-                            'bookmark',
-                          ),
-                          const SizedBox(width: 8),
-                          stat(
-                            arabicDigits(s.tasbihTotal),
-                            L10n.tr('تسبيحة\nفي السبحة', 'tasbih\ncount'),
-                            'beads',
-                          ),
+                          for (final p in [
+                            Prayer.fajr,
+                            Prayer.dhuhr,
+                            Prayer.asr,
+                            Prayer.maghrib,
+                            Prayer.isha,
+                          ])
+                            Expanded(
+                              child: Semantics(
+                                button: true,
+                                checked: s.prayedToday[p.name] ?? false,
+                                label: L10n.prayer(p),
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    final done = s.prayedToday[p.name] ?? false;
+                                    // A prayer can only be ticked after its time comes in.
+                                    final at = PrayerEngine.today().times[p]!;
+                                    if (!done &&
+                                        PrayerEngine.now().isBefore(at)) {
+                                      Haptics.lightImpact();
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          backgroundColor: SK.plum,
+                                          content: Text(
+                                            L10n.tr(
+                                              'لسه وقت ${prayerNames[p]} ما دخلش',
+                                              "It isn't time for ${L10n.prayer(p)} yet",
+                                            ),
+                                            style: SK.t(13),
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    Haptics.selectionClick();
+                                    s.markPrayed(p.name, !done);
+                                    setState(() {});
+                                  },
+                                  child: Column(
+                                    children: [
+                                      SizedBox(
+                                        width: 46,
+                                        height: 64,
+                                        child: CustomPaint(
+                                          painter: NicheMark(
+                                            (s.prayedToday[p.name] ?? false)
+                                                ? 1
+                                                : 0,
+                                          ),
+                                          child:
+                                              (s.prayedToday[p.name] ?? false)
+                                              ? Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        top: 22,
+                                                      ),
+                                                  child: Center(
+                                                    child: Ico(
+                                                      'check',
+                                                      size: 16,
+                                                      color: SK.ink,
+                                                    ),
+                                                  ),
+                                                )
+                                              : null,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        L10n.prayer(p),
+                                        style: SK.t(11.5, c: SK.text2),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
+                      ),
+                      const SizedBox(height: 16),
+                      // the ledger: dotted leaders instead of a stats grid
+                      Glass(
+                        radius: 20,
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                        child: Column(
+                          children: [
+                            ledger(
+                              'flame',
+                              L10n.tr(
+                                'أيام ورا بعض بالخمس',
+                                'Days in a row, all five',
+                              ),
+                              uiDigits(s.streak),
+                            ),
+                            ledger(
+                              'star',
+                              L10n.tr(
+                                'صلوات اتسجّلت من أول يوم',
+                                'Prayers logged since day one',
+                              ),
+                              uiDigits(s.totalPrayed),
+                            ),
+                            ledger(
+                              'quran',
+                              L10n.tr('ختمات كمّلتها', 'Khatmas completed'),
+                              uiDigits(khatmas),
+                            ),
+                            ledger(
+                              'bookmark',
+                              L10n.tr('آيات شايلها', 'Verses kept'),
+                              uiDigits(s.ayahBookmarks.length),
+                            ),
+                            ledger(
+                              'beads',
+                              L10n.tr('حبّات المِسْبَحة', 'Beads counted'),
+                              uiDigits(s.tasbihTotal),
+                              last: true,
+                            ),
+                          ],
+                        ),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
@@ -881,32 +1006,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       group([
                         row(
                           'sound',
-                          L10n.tr('صوت الأذان', 'Adhan voice'),
+                          L10n.tr('صوت النداء', 'The call’s voice'),
                           s.voicesSummary,
                           () => push(const AdhanVoicesScreen()),
                         ),
                         row(
                           'bell',
+                          L10n.tr('تنبيهات الصلاة', 'Prayer alerts'),
                           L10n.tr(
-                            'الأذان والإقامة والتنبيهات',
-                            'Adhan, iqama & reminders',
+                            'قبل الأذان · الإقامة · الشروق',
+                            'Before adhan · iqama · sunrise',
                           ),
-                          '',
                           () => push(const AlertsSettings()),
                         ),
                         row(
                           'sliders',
-                          L10n.tr(
-                            'طريقة الحساب ودقة المواقيت',
-                            'Calculation method & accuracy',
-                          ),
+                          L10n.tr('ضبط المواقيت', 'Tune the times'),
                           methods[s.method] ?? '',
                           () => push(const CalcSettings()),
                         ),
                         row(
                           'pin',
-                          L10n.tr('الموقع', 'Location'),
-                          s.city,
+                          L10n.tr('مكانك', 'Your place'),
+                          L10n.city(s.city),
                           () => push(const LocationSettings()),
                         ),
                       ]),
@@ -938,7 +1060,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         row(
                           'info',
-                          L10n.tr('عن أوبة', 'About AWBAH'),
+                          L10n.tr('حكاية أوبة', 'AWBAH’s story'),
                           L10n.tr(
                             'المطوّر، والتواصل، والمصادر',
                             'Developer, contact & sources',
@@ -950,7 +1072,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Center(
                         child: Text(
                           L10n.tr(
-                            'أوبة ${arabicDigitsStr(appVersion)} · من غير إعلانات، ومن غير تتبّع',
+                            'أوبة ${arabicDigitsStr(appVersion)}، من غير إعلانات، ومن غير تتبّع',
                             'AWBAH $appVersion · no ads, no tracking',
                           ),
                           style: SK.t(11, c: SK.text3),
@@ -962,6 +1084,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
+          HeaderVeil(scroll: sc),
           Positioned(
             top: top + 10,
             right: 16,
@@ -979,4 +1102,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+}
+
+/// T-37: the profile niche — a pointed mihrab outline for the photo.
+Path _nichePath(Size s) {
+  final w = s.width, h = s.height;
+  return Path()
+    ..moveTo(0, h)
+    ..lineTo(0, h * 0.40)
+    ..cubicTo(0, h * 0.14, w * 0.34, h * 0.05, w / 2, 0)
+    ..cubicTo(w * 0.66, h * 0.05, w, h * 0.14, w, h * 0.40)
+    ..lineTo(w, h)
+    ..close();
+}
+
+class _NicheClip extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) => _nichePath(size);
+  @override
+  bool shouldReclip(_NicheClip old) => false;
+}
+
+class _NicheRim extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    canvas.drawPath(
+      _nichePath(s),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..color = SK.candle.withValues(alpha: 0.7),
+    );
+    canvas.drawLine(
+      Offset(-10, s.height),
+      Offset(s.width + 10, s.height),
+      Paint()
+        ..strokeWidth = 1
+        ..color = SK.lilac.withValues(alpha: 0.45),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NicheRim old) => false;
+}
+
+/// Dotted leader between a ledger label and its number.
+class _Leader extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()..color = SK.lilac.withValues(alpha: 0.35);
+    for (var x = 0.0; x < s.width; x += 6) {
+      canvas.drawCircle(Offset(x, s.height / 2), 0.9, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Leader old) => false;
 }

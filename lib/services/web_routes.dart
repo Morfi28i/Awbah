@@ -36,7 +36,8 @@ abstract final class WebRoutes {
 
   /// Start tab from the address (null when it names no tab).
   static int? get initialTab {
-    final first = '/${initialPath.split('/').where((e) => e.isNotEmpty).firstOrNull ?? ''}';
+    final first =
+        '/${initialPath.split('/').where((e) => e.isNotEmpty).firstOrNull ?? ''}';
     if (first == '/mushaf') return 1;
     final i = tabPaths.indexOf(first == '/' ? '/' : first);
     return i < 0 ? null : i;
@@ -112,7 +113,10 @@ abstract final class WebRoutes {
 
   static void _show(String path) {
     if (!kIsWeb) return;
-    SystemNavigator.routeInformationUpdated(uri: Uri.parse(path), replace: true);
+    SystemNavigator.routeInformationUpdated(
+      uri: Uri.parse(path),
+      replace: true,
+    );
   }
 
   /// The dock tab changed.
@@ -144,7 +148,13 @@ abstract final class WebRoutes {
     }
     if (route is PageRouteBuilder && ctx != null) {
       try {
-        return pathFor(route.pageBuilder(ctx, kAlwaysCompleteAnimation, kAlwaysCompleteAnimation));
+        return pathFor(
+          route.pageBuilder(
+            ctx,
+            kAlwaysCompleteAnimation,
+            kAlwaysCompleteAnimation,
+          ),
+        );
       } catch (_) {}
     }
     return null;
@@ -163,7 +173,9 @@ class _WebRouteObserver extends NavigatorObserver {
     if (!kIsWeb || route is! PageRoute) return;
     final path = WebRoutes._routePath(route, navigator?.context);
     if (path == null) return;
-    if (route.isFirst || path == WebRoutes.tabPaths[WebRoutes._tab] && route.settings.name == '/') {
+    if (route.isFirst ||
+        path == WebRoutes.tabPaths[WebRoutes._tab] &&
+            route.settings.name == '/') {
       WebRoutes._stack
         ..clear()
         ..add(path);
@@ -194,10 +206,12 @@ class _WebRouteObserver extends NavigatorObserver {
   }
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _drop(route);
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _drop(route);
 
   @override
-  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _drop(route);
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _drop(route);
 
   void _drop(Route<dynamic> route) {
     if (!kIsWeb) return;

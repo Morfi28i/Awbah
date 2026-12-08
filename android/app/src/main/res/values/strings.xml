@@ -3,6 +3,9 @@
     <string name="app_name">AWBAH</string>
     <string name="widget_next_label">Next Prayer</string>
     <string name="widget_next_hint">Time remaining</string>
+    <!-- On the widget face itself: the faces are Arabic (prayer names, dates), so these stay Arabic in every device language -->
+    <string name="widget_face_next" translatable="false">الصلاة القادمة</string>
+    <string name="widget_face_hint" translatable="false">الوقت المتبقي</string>
     <string name="widget_next_description">Next prayer and a quiet countdown.</string>
     <string name="widget_five_label">Prayer Times</string>
     <string name="widget_five_description">Today’s five prayer times at a glance.</string>
@@ -19,13 +22,13 @@
     <string name="widget_tasbih_label">Tasbih</string>
     <string name="widget_tasbih_description">Tap to count your tasbih.</string>
     <string name="widget_wird_label">My Wird</string>
-    <string name="widget_wird_description">Continue your Qur’an reading from the home screen.</string>
+    <string name="widget_wird_description">Continue your Qur’an reading and check Juz and page progress.</string>
     <string name="widget_prayed_label">Prayer Check-in</string>
     <string name="widget_prayed_description">Mark the prayers you have completed.</string>
     <string name="widget_ayah_label">Ayah of the Day</string>
-    <string name="widget_ayah_description">A calm verse every day from the Uthmani Mushaf; tap to open it.</string>
+    <string name="widget_ayah_description">Daily verses from the Uthmani Mushaf; cycle verses or tap to open in the reader.</string>
     <string name="widget_night_label">Night Times</string>
-    <string name="widget_night_description">Imsak, sunrise, Duha, midnight and the last third of the night.</string>
+    <string name="widget_night_description">Imsak, sunrise, Duha, midnight, last third, and live Qiyam countdown.</string>
     <string name="widget_qibla_label">Qibla &amp; Adhan</string>
     <string name="widget_qibla_description">The Qibla direction for your city and the muezzin of the next prayer.</string>
 </resources>

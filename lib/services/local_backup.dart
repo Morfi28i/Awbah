@@ -31,6 +31,8 @@ class LocalBackup extends ChangeNotifier {
   /// Embedded adhan recordings are capped so a backup stays a sane size.
   static const _maxVoiceBytes = 8 * 1024 * 1024;
   static const _maxVoicesBytes = 40 * 1024 * 1024;
+  // Embedded voices are base64 (+33%), plus settings and photo.
+  static const _maxImportBytes = 64 * 1024 * 1024;
 
   /// How many chosen adhan voices could not be brought back by the last restore
   /// (no copy in the backup and the catalog download failed). They fall back to
@@ -118,7 +120,8 @@ class LocalBackup extends ChangeNotifier {
       'prefs': prefs,
     };
     final photo = profilePhoto;
-    if (photo != null && photo.startsWith('/')) {
+    // T-20: the browser has no file system — the web backup carries settings only.
+    if (!kIsWeb && photo != null && photo.startsWith('/')) {
       final file = File(photo);
       if (await file.exists() && await file.length() <= 2 * 1024 * 1024) {
         final ext = file.uri.pathSegments.last.split('.').last;
@@ -135,6 +138,7 @@ class LocalBackup extends ChangeNotifier {
   /// they travel inside the export. Catalog voices are re-downloaded on restore.
   Future<List<Map<String, dynamic>>> _collectVoices() async {
     final out = <Map<String, dynamic>>[];
+    if (kIsWeb) return out;
     var total = 0;
     for (final v in Settings.I.customVoices) {
       if (_catalogUrl(v.id) != null) continue;
@@ -187,15 +191,7 @@ class LocalBackup extends ChangeNotifier {
         } catch (_) {}
       }
       if (!ok) {
-        final old = File(v.path);
-        try {
-          if (v.path != dest.path &&
-              await old.exists() &&
-              await old.length() >= 256) {
-            await old.copy(dest.path);
-            ok = true;
-          }
-        } catch (_) {}
+        ok = await _copyOwnedLegacyVoice(v.path, dest);
       }
       final url = _catalogUrl(v.id);
       if (!ok && url != null) {
@@ -220,6 +216,43 @@ class LocalBackup extends ChangeNotifier {
     return missing;
   }
 
+  static final _voiceExt = RegExp(
+    r'\.(mp3|m4a|aac|ogg|wav|opus)$',
+    caseSensitive: false,
+  );
+  static final _dotDotSegment = RegExp(r'(^|[\\/])\.\.([\\/]|$)');
+
+  /// Copies a legacy voice file only if it is a real, non-symlink audio file
+  /// inside this app's own support directory (blocking `..` traversal,
+  /// symlink escapes, and cross-package `/data/data/<other>` reads).
+  static Future<bool> _copyOwnedLegacyVoice(String rawPath, File dest) async {
+    if (rawPath.isEmpty ||
+        rawPath == dest.path ||
+        _dotDotSegment.hasMatch(rawPath)) {
+      return false;
+    }
+    try {
+      if (FileSystemEntity.typeSync(rawPath, followLinks: false) !=
+          FileSystemEntityType.file) {
+        return false;
+      }
+      final resolved = await File(rawPath).resolveSymbolicLinks();
+      final supportRoot =
+          '${await dest.parent.parent.resolveSymbolicLinks()}${Platform.pathSeparator}';
+      if (!resolved.startsWith(supportRoot) ||
+          !_voiceExt.hasMatch(resolved) ||
+          _dotDotSegment.hasMatch(resolved)) {
+        return false;
+      }
+      final len = await File(resolved).length();
+      if (len < 256 || len > _maxVoiceBytes) return false;
+      await File(resolved).copy(dest.path);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<File?> _fetch(String id, String url) =>
       AudioCache.ensureCached(id, url);
 
@@ -236,7 +269,10 @@ class LocalBackup extends ChangeNotifier {
       );
       error = null;
     } catch (_) {
-      error = 'تعذر حفظ النسخة المحلية على هذا الجهاز.';
+      error = L10n.tr(
+        'تعذر حفظ النسخة المحلية على هذا الجهاز.',
+        'Could not save the local backup on this device.',
+      );
     }
     notifyListeners();
   }
@@ -260,8 +296,10 @@ class LocalBackup extends ChangeNotifier {
         : Map<String, dynamic>.from(rawPrefs as Map? ?? const {});
     if (prefs.isEmpty) throw const FormatException('Backup has no app data');
     await _applyPrefs(prefs);
-    await _restoreProfilePhoto(decoded['profilePhoto']);
-    voicesMissingAfterRestore = await restoreVoices(decoded['voices']);
+    if (!kIsWeb) {
+      await _restoreProfilePhoto(decoded['profilePhoto']);
+      voicesMissingAfterRestore = await restoreVoices(decoded['voices']);
+    }
     try {
       await Notify.rescheduleAll();
     } catch (_) {}
@@ -289,7 +327,10 @@ class LocalBackup extends ChangeNotifier {
       error = null;
       return true;
     } catch (_) {
-      error = 'تعذر حفظ ملف النسخة. اختر مجلدًا متاحًا وحاول مرة أخرى.';
+      error = L10n.tr(
+        'تعذر حفظ ملف النسخة. اختر مجلدًا متاحًا وحاول مرة أخرى.',
+        'Could not save the backup file. Choose an available folder and try again.',
+      );
       return false;
     } finally {
       busy = false;
@@ -307,13 +348,24 @@ class LocalBackup extends ChangeNotifier {
         allowedExtensions: const ['json'],
       );
       if (result.isEmpty) return false;
+      // T-09: refuse oversized files before reading them into memory.
+      final size = await result.first.length();
+      if (size != null && size > _maxImportBytes) {
+        throw const FormatException('Backup file too large');
+      }
       final bytes = await result.first.readAsBytes();
+      if (bytes.length > _maxImportBytes) {
+        throw const FormatException('Backup file too large');
+      }
       await restoreBackup(
         jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>,
       );
       return error == null;
     } catch (_) {
-      error = 'ملف النسخة غير صالح أو تعذر استرجاعه.';
+      error = L10n.tr(
+        'ملف النسخة غير صالح أو تعذر استرجاعه.',
+        'The backup file is invalid or could not be restored.',
+      );
       return false;
     } finally {
       busy = false;
@@ -324,7 +376,8 @@ class LocalBackup extends ChangeNotifier {
   Future<void> _restoreProfilePhoto(dynamic value) async {
     if (value is! Map || value['base64'] is! String) return;
     final rawExtension = (value['extension'] as String? ?? 'jpg').toLowerCase();
-    final extension = rawExtension.replaceAll(RegExp(r'[^a-z0-9]'), '');
+    var extension = rawExtension.replaceAll(RegExp(r'[^a-z0-9]'), '');
+    if (extension.length > 5) extension = 'jpg';
     final bytes = base64Decode(value['base64'] as String);
     if (bytes.isEmpty || bytes.length > 2 * 1024 * 1024) return;
     final dir = await getApplicationSupportDirectory();

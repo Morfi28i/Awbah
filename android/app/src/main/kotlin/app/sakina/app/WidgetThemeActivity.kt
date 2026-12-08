@@ -52,18 +52,18 @@ class WidgetThemeActivity : Activity() {
             setTextColor(0xFFE8EEEE.toInt())
         }
         val themes = listOf(
-            Triple(SakinaWidgets.THEME_OBSIDIAN, "أسود OLED", intArrayOf(0xFF000000.toInt(), 0xFF1A1C24.toInt())),
-            Triple(SakinaWidgets.THEME_CRYSTAL, "زجاج نهاري فاتح", intArrayOf(0xFFF7F9F9.toInt(), 0xFFE2EAEA.toInt())),
-            Triple(SakinaWidgets.THEME_CLEAR, "شفاف على الخلفية", intArrayOf(0x55FFFFFF, 0x22FFFFFF)),
-            Triple(SakinaWidgets.THEME_SKY, "سماء أوبة الليلية", intArrayOf(0xFF050816.toInt(), 0xFF2C4656.toInt())),
+            Triple(AwbahWidgets.THEME_OBSIDIAN, "أسود OLED", intArrayOf(0xFF000000.toInt(), 0xFF1A1C24.toInt())),
+            Triple(AwbahWidgets.THEME_CRYSTAL, "زجاج نهاري فاتح", intArrayOf(0xFFF7F9F9.toInt(), 0xFFE2EAEA.toInt())),
+            Triple(AwbahWidgets.THEME_CLEAR, "شفاف على الخلفية", intArrayOf(0x55FFFFFF, 0x22FFFFFF)),
+            Triple(AwbahWidgets.THEME_SKY, "سماء أوبة الليلية", intArrayOf(0xFF050816.toInt(), 0xFF2C4656.toInt())),
         )
-        val current = SakinaWidgets.themeFor(this, widgetId)
+        val current = AwbahWidgets.themeFor(this, widgetId)
         for ((t, label, colors) in themes) {
             root.addView(TextView(this).apply {
                 text = if (t == current) "✓  $label" else label
                 textSize = 17f
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                setTextColor(if (t == SakinaWidgets.THEME_CRYSTAL) 0xFF101218.toInt() else 0xFFF2F5F5.toInt())
+                setTextColor(if (t == AwbahWidgets.THEME_CRYSTAL) 0xFF101218.toInt() else 0xFFF2F5F5.toInt())
                 setPadding((18 * dp).toInt(), 0, (18 * dp).toInt(), 0)
                 minHeight = (64 * dp).toInt()
                 background = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
@@ -73,13 +73,13 @@ class WidgetThemeActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                     .apply { bottomMargin = (12 * dp).toInt() }
                 setOnClickListener {
-                    SakinaWidgets.setTheme(this@WidgetThemeActivity, if (all.isChecked) null else widgetId, t)
+                    AwbahWidgets.setTheme(this@WidgetThemeActivity, if (all.isChecked) null else widgetId, t)
                     if (all.isChecked) {
                         // clear per-widget overrides so every widget follows the default
-                        val p = getSharedPreferences(SakinaWidgets.PREFS, MODE_PRIVATE)
+                        val p = getSharedPreferences(AwbahWidgets.PREFS, MODE_PRIVATE)
                         p.edit().apply { p.all.keys.filter { it.startsWith("theme_") && it != "theme_default" }.forEach { remove(it) } }.apply()
                     }
-                    SakinaWidgets.refreshAll(this@WidgetThemeActivity)
+                    AwbahWidgets.refreshAll(this@WidgetThemeActivity)
                     finish()
                 }
             })

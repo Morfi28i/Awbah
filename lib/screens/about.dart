@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -71,7 +70,10 @@ Future<void> openLink(BuildContext context, Uri uri) async {
 Uri mailTo(String subject, {bool details = false}) {
   final s = Settings.I;
   final body = details
-      ? '\n\n\n— تفاصيل تساعدنا (سيبها زي ما هي) —\nأوبة $appVersion\nالمدينة: ${s.city}\nطريقة الحساب: ${s.method}\nالقارئ: ${reciterById(s.reciter).name}'
+      ? L10n.tr(
+          '\n\n\n— تفاصيل تساعدنا (سيبها زي ما هي) —\nأوبة $appVersion\nالمدينة: ${s.city}\nطريقة الحساب: ${s.method}\nالقارئ: ${reciterById(s.reciter).name}',
+          '\n\n\n— Helpful details (keep as-is) —\nAWBAH $appVersion\nCity: ${L10n.city(s.city)}\nMethod: ${s.method}\nReciter: ${reciterById(s.reciter).name}',
+        )
       : '\n\n';
   return Uri(
     scheme: 'mailto',
@@ -142,7 +144,7 @@ class AboutScreen extends StatelessWidget {
     );
 
     return FeaturePage(
-      title: L10n.tr('عن أوبة', 'About AWBAH'),
+      title: L10n.tr('حكاية أوبة', 'AWBAH’s story'),
       image: 'assets/bg/isha.jpg',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,8 +162,8 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   L10n.tr(
-                    'مواقيت وقرآن وأذكار، بهدوء',
-                    'Prayer times, Qur’an & Adhkar, calmly',
+                    'أَوْبَة يعني رجوع — رجعة هادية لربنا كل يوم',
+                    'Awbah means returning — a quiet way back, every day',
                   ),
                   style: SK.t(14, c: SK.text2),
                 ),
@@ -389,7 +391,7 @@ class AboutScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   social('facebook', 'Facebook', Uri.parse(Dev.facebook)),
                   const SizedBox(width: 8),
-                  social('mail', 'Email', mailTo('أوبة · رسالة')),
+                  social('mail', 'Email', mailTo(L10n.tr('أوبة · رسالة', 'AWBAH · Message'))),
                 ],
               ),
             ),
@@ -501,6 +503,99 @@ class AboutScreen extends StatelessWidget {
                 ),
                 () => openLink(context, Uri.parse(Dev.leadPortfolio)),
               ),
+              if (!UpdateChecker.isLegacyTrack)
+                ListenableBuilder(
+                  listenable: Settings.I,
+                  builder: (ctx, _) {
+                    final isBeta = Settings.I.updateChannel == 'beta';
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          LilacGlass(
+                            radius: 12,
+                            padding: const EdgeInsets.all(8),
+                            child: Ico('loop', size: 17, color: SK.lilacSoft),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  L10n.tr('قناة التحديثات', 'Update channel'),
+                                  style: SK.t(15),
+                                ),
+                                Text(
+                                  isBeta
+                                      ? L10n.tr(
+                                          'بيتا — تجربة المزايا الجديدة أولاً بأول',
+                                          'Beta — early access to new builds',
+                                        )
+                                      : L10n.tr(
+                                          'مستقرة — الإصدارات النهائية فقط',
+                                          'Stable — official releases only',
+                                        ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SK.t(11.5, c: SK.text3),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 122,
+                            child: LiquidGlassSegment(
+                              labels: [
+                                L10n.tr('مستقرة', 'Stable'),
+                                L10n.tr('بيتا', 'Beta'),
+                              ],
+                              selected: isBeta ? 1 : 0,
+                              height: 34,
+                              fontSize: 11.5,
+                              onChanged: (idx) async {
+                                Haptics.selectionClick();
+                                final next = idx == 1 ? 'beta' : 'stable';
+                                if (Settings.I.updateChannel == next) return;
+                                Settings.I.updateChannel = next;
+                                UpdateChecker.resetCache();
+                                await Settings.I.save();
+                                final u = await UpdateChecker.check(
+                                  force: true,
+                                  notifyUser: false,
+                                );
+                                if (!ctx.mounted) return;
+                                if (u != null) {
+                                  showUpdateSheet(ctx, u);
+                                } else {
+                                  ScaffoldMessenger.of(ctx).showSnackBar(
+                                    SnackBar(
+                                      backgroundColor: SK.plum,
+                                      content: Text(
+                                        next == 'beta'
+                                            ? L10n.tr(
+                                                'تم التحويل إلى قناة بيتا ✓',
+                                                'Switched to Beta channel ✓',
+                                              )
+                                            : L10n.tr(
+                                                'تم التحويل إلى النسخة المستقرة ✓',
+                                                'Switched to Stable channel ✓',
+                                              ),
+                                        style: SK.t(13),
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               row(
                 'download',
                 L10n.tr('تحقق من التحديثات', 'Check for updates'),
@@ -565,7 +660,10 @@ class AboutScreen extends StatelessWidget {
               row(
                 'shield',
                 L10n.tr('الأذكار', 'Adhkar'),
-                'حصن المسلم · hisnmuslim.com',
+                L10n.tr(
+                  'حصن المسلم · hisnmuslim.com',
+                  'Hisn al-Muslim · hisnmuslim.com',
+                ),
                 () =>
                     openLink(context, Uri.parse('https://www.hisnmuslim.com')),
               ),
@@ -574,6 +672,12 @@ class AboutScreen extends StatelessWidget {
                 L10n.tr('أصوات الأذان', 'Adhan Voices'),
                 'praytimes.org · aladhan.com · prayertime.live',
                 () => openLink(context, Uri.parse('https://aladhan.com')),
+              ),
+              row(
+                'pin',
+                L10n.tr('أماكن العالم', 'World Places'),
+                'GeoNames · geonames.org (CC BY 4.0)',
+                () => openLink(context, Uri.parse('https://www.geonames.org')),
               ),
               row(
                 'info',
@@ -587,7 +691,7 @@ class AboutScreen extends StatelessWidget {
           Center(
             child: Text(
               L10n.tr(
-                'أوبة ${arabicDigitsStr(appVersion)} · من غير إعلانات، ومن غير تتبّع',
+                'أوبة ${arabicDigitsStr(appVersion)}، من غير إعلانات، ومن غير تتبّع',
                 'AWBAH $appVersion · No ads, no tracking',
               ),
               style: SK.t(11, c: SK.text3),
@@ -618,25 +722,52 @@ class AboutScreen extends StatelessWidget {
                   style: SK.t(22, w: FontWeight.w300),
                 ),
                 const SizedBox(height: 12),
-                for (final (h, b) in [
-                  (
-                    'بياناتك على جهازك',
-                    'الموقع، والمواقيت، وسجل الصلوات، والختمة، والمحفوظات، والإعدادات محفوظة محليًا على جهازك. لا يوجد تسجيل دخول أو نسخ سحابي.',
-                  ),
-                  (
-                    'نقل بياناتك لجهاز أو تطبيق جديد',
-                    'من البروفايل احفظ ملف JSON في مجلد تختاره، ثم افتح النسخة الجديدة واختر «استرجاع نسخة». تحديث التطبيق بنفس معرّف الحزمة يحتفظ ببياناته تلقائيًا؛ تثبيت التطبيق الجديد بمعرّف مختلف لا ينقل بيانات Android الخاصة تلقائيًا.',
-                  ),
-                  (
-                    'الموقع',
-                    'بنستخدمه عشان نحسب المواقيت والقبلة على الموبايل نفسه. مش بنبعته لأي حد.',
-                  ),
-                  (
-                    'الصوت والإنترنت',
-                    'التلاوات والتفسير وأصوات الأذان بتتحمّل من مصادرها المذكورة. مفيش إعلانات ولا أدوات تتبّع.',
-                  ),
-                  ('تواصل', 'Portfolio · morfi28i.github.io/portfolio'),
-                ]) ...[
+                for (final (h, b)
+                    in L10n.isEn
+                        ? const [
+                            (
+                              'Your data stays on your device',
+                              'Location, prayer times, prayer log, khatma, bookmarks and settings are stored locally on your device. There is no login; a Google Drive copy is optional and only if you turn it on.',
+                            ),
+                            (
+                              'Moving to a new device or app',
+                              'From the profile, save a JSON file to a folder you choose, then open the new copy and pick “Restore backup”. Updating the app with the same package id keeps its data automatically; installing an app with a different id does not move Android’s private data by itself.',
+                            ),
+                            (
+                              'Location',
+                              'Used to work out prayer times and the Qibla on the phone itself. It is never sent to anyone.',
+                            ),
+                            (
+                              'Audio and the internet',
+                              'Recitations, tafsir and adhan voices are downloaded from their credited sources. No ads and no trackers.',
+                            ),
+                            (
+                              'Contact',
+                              'Portfolio · morfi28i.github.io/portfolio',
+                            ),
+                          ]
+                        : const [
+                            (
+                              'بياناتك على جهازك',
+                              'الموقع، والمواقيت، وسجل الصلوات، والختمة، والمحفوظات، والإعدادات محفوظة محليًا على جهازك. مفيش تسجيل دخول، ونسخة Google Drive اختيارية لو فعّلتها بنفسك.',
+                            ),
+                            (
+                              'نقل بياناتك لجهاز أو تطبيق جديد',
+                              'من البروفايل احفظ ملف JSON في مجلد تختاره، ثم افتح النسخة الجديدة واختر «استرجاع نسخة». تحديث التطبيق بنفس معرّف الحزمة يحتفظ ببياناته تلقائيًا؛ تثبيت التطبيق الجديد بمعرّف مختلف لا ينقل بيانات Android الخاصة تلقائيًا.',
+                            ),
+                            (
+                              'الموقع',
+                              'بنستخدمه عشان نحسب المواقيت والقبلة على الموبايل نفسه. مش بنبعته لأي حد.',
+                            ),
+                            (
+                              'الصوت والإنترنت',
+                              'التلاوات والتفسير وأصوات الأذان بتتحمّل من مصادرها المذكورة. مفيش إعلانات ولا أدوات تتبّع.',
+                            ),
+                            (
+                              'تواصل',
+                              'Portfolio · morfi28i.github.io/portfolio',
+                            ),
+                          ]) ...[
                   Text(h, style: SK.t(15, c: SK.candle)),
                   const SizedBox(height: 4),
                   Text(b, style: SK.t(13.5, c: SK.text2, h: 1.7)),

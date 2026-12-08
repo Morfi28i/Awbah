@@ -31,9 +31,9 @@ class RemoteAdhan {
     this.fajr = false,
     this.group = AdhanGroup.more,
     this.duration = '',
-    String? muezzin,
+    this._muezzin,
     this.youtubeUrl,
-  }) : _muezzin = muezzin;
+  });
   final String id;
   final String title;
   final String origin;
@@ -62,7 +62,7 @@ const adhanCatalog = [
   ),
   RemoteAdhan(
     'dl_alafasy_2',
-    'مشاري راشد العفاسي · ٤',
+    'مشاري راشد العفاسي (٤)',
     'الكويت',
     '${_al}a7.mp3',
     group: AdhanGroup.famous,
@@ -77,7 +77,7 @@ const adhanCatalog = [
   ),
   RemoteAdhan(
     'dl_naghshbandi',
-    'سيد النقشبندي · ٣',
+    'سيد النقشبندي (٣)',
     'مصر',
     '${_pt}Naghshbandi.mp3',
     group: AdhanGroup.famous,
@@ -152,8 +152,15 @@ class Reciter {
   files; // per-surah file names when a source doesn't follow <001>.mp3
 
   bool get hasEveryAyah => everyAyah.isNotEmpty;
-  int resolveSurah(int s) =>
-      surahs.isEmpty || surahs.contains(s) ? s : surahs.first;
+
+  /// Whether this reciter actually recorded surah [s] (verified against the source).
+  bool has(int s) => surahs.isEmpty || surahs.contains(s);
+
+  /// How many surahs this reciter recorded.
+  int get surahCount => surahs.isEmpty ? 114 : surahs.length;
+
+  /// T-36: never substitute another surah for one the reciter didn't record.
+  int resolveSurah(int s) => s;
 }
 
 const _islamSobhiSurahs = [
@@ -198,6 +205,7 @@ const _islamSobhiSurahs = [
   42,
   43,
   44,
+  45,
   46,
   47,
   48,
@@ -217,6 +225,7 @@ const _islamSobhiSurahs = [
   62,
   63,
   64,
+  65,
   66,
   67,
   68,
@@ -334,6 +343,7 @@ const _hazzaBalushiSurahs = [
   21,
   22,
   25,
+  27,
   29,
   30,
   31,
@@ -439,6 +449,7 @@ const _baselMoanesSurahs = [
   42,
   43,
   44,
+  45,
   46,
   47,
   50,
@@ -484,11 +495,20 @@ const _baselMoanesSurahs = [
   114,
 ];
 
-/// Hossam Mohammad Al-Agawy (Egypt): the 18 surahs published on archive.org.
-const _agawySurahs = [21, 23, 30, 31, 50, 51, 52, 53, 54, 55, 56, 57, 67, 69, 75, 80, 82, 97];
-const _agawyFiles = {23: '023_.mp3', 31: '031_.mp3', 75: '075_.mp3', 97: '097_.mp3'};
-
 /// 55 renowned & beloved reciters (default ordered by popularity) — every audio endpoint verified HTTP 200/206.
+/// T-38: complete surahs found on a second source (archive.org), verified 200
+/// audio/mpeg and full-length for the reciter's own pace.
+const _islamSobhiExtra = {
+  45: 'https://archive.org/download/islam-sobhi_202405/045%20Al-Jathiya%20%D8%A7%D9%84%D8%AC%D8%A7%D8%AB%D9%8A%D8%A9.mp3',
+  65: 'https://archive.org/download/islam-sobhi_202405/065%20At-Talaq%20%D8%A7%D9%84%D8%B7%D9%84%D8%A7%D9%82.mp3',
+};
+const _hazzaBalushiExtra = {
+  27: 'https://archive.org/download/An-Naml-Hazza-Al_Balushi/027.mp3',
+};
+const _baselMoanesExtra = {
+  45: 'https://archive.org/download/basil-muannis-recitations/045%20-%20%D8%B3%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AC%D8%A7%D8%AB%D9%8A%D8%A9.mp3',
+};
+
 const reciters = [
   Reciter(
     'mishary-alafasy/r1',
@@ -498,12 +518,28 @@ const reciters = [
     origin: 'الكويت',
   ),
   Reciter(
+    'ahmad-deeban/r1',
+    'أحمد ديبان',
+    'https://cdn.mp3quran.net/audio/ahmad-deeban/r1/',
+    '',
+    origin: 'مصر',
+  ),
+  Reciter(
+    'hossam-agawy/r1',
+    'حسام الأجاوي',
+    // T-38: the complete 114-surah collection (archive.org/details/hossam-al-ajawi)
+    'https://archive.org/download/hossam-al-ajawi/',
+    '',
+    origin: 'مصر',
+  ),
+  Reciter(
     'islam-sobhi/r1',
     'إسلام صبحي',
     'https://cdn.mp3quran.net/audio/islam-sobhi/r1/',
     '',
     origin: 'مصر',
     surahs: _islamSobhiSurahs,
+    files: _islamSobhiExtra,
   ),
   Reciter(
     'ahmed-neana/r1',
@@ -555,6 +591,7 @@ const reciters = [
     '',
     origin: 'عُمان',
     surahs: _hazzaBalushiSurahs,
+    files: _hazzaBalushiExtra,
   ),
   Reciter(
     'basel-moanes/r1',
@@ -563,6 +600,7 @@ const reciters = [
     '',
     origin: 'مصر',
     surahs: _baselMoanesSurahs,
+    files: _baselMoanesExtra,
   ),
   Reciter(
     'haitham-dukhain/r1',
@@ -841,7 +879,7 @@ const reciters = [
   Reciter(
     'ayman-suwaid/r1',
     'أيمن رشدي سويد',
-    'https://server6.mp3quran.net/ayman/',
+    'https://server15.mp3quran.net/a-rushdi/Almusshaf-Al-Mo-lim/',
     'Ayman_Sowaid_64kbps',
     origin: 'سوريا',
   ),
@@ -866,22 +904,6 @@ const reciters = [
     'Sahl_Yassin_128kbps',
     origin: 'السعودية',
   ),
-  Reciter(
-    'ahmad-deeban/r1',
-    'أحمد ديبان',
-    'https://cdn.mp3quran.net/audio/ahmad-deeban/r1/',
-    '',
-    origin: 'مصر',
-  ),
-  Reciter(
-    'hossam-agawy/r1',
-    'حسام الأجاوي',
-    'https://archive.org/download/rabieaaa2016_yahoo_021568/',
-    '',
-    origin: 'مصر',
-    surahs: _agawySurahs,
-    files: _agawyFiles,
-  ),
 ];
 
 Reciter reciterById(String id) =>
@@ -890,8 +912,12 @@ String _p3(int n) => n.toString().padLeft(3, '0');
 String surahUrl(Reciter r, int n) {
   if (r.server.endsWith('.mp3')) return r.server;
   final s = r.resolveSurah(n);
-  return '${r.server}${r.files[s] ?? '${_p3(s)}.mp3'}';
+  final f = r.files[s];
+  // T-38: a surah may come from a second verified source (absolute URL)
+  if (f != null && f.startsWith('https://')) return f;
+  return '${r.server}${f ?? '${_p3(s)}.mp3'}';
 }
+
 String ayahUrl(Reciter r, int s, int a) => r.everyAyah.isEmpty
     ? surahUrl(r, s)
     : 'https://everyayah.com/data/${r.everyAyah}/${_p3(s)}${_p3(a)}.mp3';
@@ -995,10 +1021,9 @@ class Recitation extends ChangeNotifier {
   static final I = Recitation._();
   Recitation._() {
     _p.onPlayerComplete.listen((_) => _next());
-    _p.onPositionChanged.listen((value) {
-      position = value;
-      notifyListeners();
-    });
+    // Position ticks ~5×/s while reciting. They go to [tick] only, so just the progress line
+    // and time labels repaint, not the whole blurred player bar and everything listening here.
+    _p.onPositionChanged.listen((value) => position = value);
     _p.onDurationChanged.listen((value) {
       duration = value;
       notifyListeners();
@@ -1008,7 +1033,11 @@ class Recitation extends ChangeNotifier {
     unawaited(_p.setReleaseMode(ReleaseMode.stop).catchError((Object _) {}));
   }
   final _p = AudioPlayer();
-  Duration position = Duration.zero;
+
+  /// Playback position; listen to this (not the whole [Recitation]) for progress UI.
+  final tick = ValueNotifier<Duration>(Duration.zero);
+  Duration get position => tick.value;
+  set position(Duration v) => tick.value = v;
   Duration duration = Duration.zero;
   int _trackGeneration = 0;
   List<(int, int)> queue = [];
@@ -1129,11 +1158,27 @@ class Recitation extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// T-36: set when a play request hits a surah the reciter never recorded
+  /// (reciter name, surah number); the app shows a warning and plays nothing.
+  final gap = ValueNotifier<(String, int)?>(null);
+
+  /// The surah on screen in a reader (for the reciter picker's warnings).
+  int? viewingSurah;
+
   Future<void> start(
     List<(int, int)> ayat,
     String reciter, {
     int from = 0,
   }) async {
+    final rec = reciterById(reciter);
+    if (ayat.isNotEmpty) {
+      final first = ayat[from.clamp(0, ayat.length - 1)].$1;
+      if (!rec.has(first)) {
+        gap.value = (rec.name, first);
+        if (playing) await stop();
+        return;
+      }
+    }
     await Listen.stop();
     queue = ayat;
     reciterId = reciter;
@@ -1149,6 +1194,12 @@ class Recitation extends ChangeNotifier {
     position = Duration.zero;
     duration = Duration.zero;
     final r = reciterById(reciterId);
+    if (!r.has(c.$1)) {
+      // a page / queue crossed into a surah this reciter didn't record
+      gap.value = (r.name, c.$1);
+      await stop();
+      return;
+    }
     final key = _reciteKey(r, c.$1, c.$2);
     final stream = r.hasEveryAyah ? ayahUrl(r, c.$1, c.$2) : surahUrl(r, c.$1);
     if (kIsWeb) {
@@ -1268,11 +1319,13 @@ class Recitation extends ChangeNotifier {
     void Function(double) progress,
   ) async {
     final r = reciterById(reciter);
+    if (!r.has(surah)) return false;
     if (!r.hasEveryAyah) {
       final key = _reciteKey(r, surah, 1);
       if (!await (await localFile(key)).exists()) {
-        if (await download(key, surahUrl(r, surah), progress: progress) == null)
+        if (await download(key, surahUrl(r, surah), progress: progress) == null) {
           return false;
+        }
       }
       progress(1.0);
       return true;
@@ -1346,7 +1399,7 @@ Future<File?> download(
 
 /// Native helpers (MainActivity): a content:// URI the system can play as a notification sound.
 class NativeFiles {
-  static const _ch = MethodChannel('sakina/files');
+  static const _ch = MethodChannel('awbah/files');
   static Future<String?> soundUri(String path) async {
     try {
       return await _ch.invokeMethod<String>('soundUri', {'path': path});

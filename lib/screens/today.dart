@@ -1,14 +1,16 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
+import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/adhkar.dart';
+import '../data/short_adhkar.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
+import '../data/quran.dart' show sepAr;
 import '../data/settings.dart';
 import '../services/os.dart';
 import '../services/notify.dart';
@@ -16,6 +18,7 @@ import '../services/updates.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/motion.dart';
+import '../widgets/mihrab_frame.dart';
 import 'about.dart';
 import 'features.dart';
 import 'hisn.dart';
@@ -82,12 +85,14 @@ class _TodayTabState extends State<TodayTab> {
     final s = Settings.I;
     final lines = [
       for (final p in Prayer.values)
-        '${prayerLabel(p, day.date)}: ${fmtTime(day.times[p]!)}',
+        '${uiPrayerLabel(p, day.date)}: ${fmtTime(day.times[p]!)}',
     ];
     SharePlus.instance.share(
       ShareParams(
-        text:
-            'مواقيت الصلاة · ${s.city}\n${weekday(day.date)} ${gregorianFull(day.date)} · ${hijriLabel(day.date, adjust: s.hijriAdjust)}\n\n${lines.join('\n')}\n\nمن تطبيق أوبة',
+        text: L10n.tr(
+          'مواقيت الصلاة · ${s.city}\n${weekday(day.date)} ${gregorianFull(day.date)} · ${hijriLabel(day.date, adjust: s.hijriAdjust)}\n\n${lines.join('\n')}\n\nمن تطبيق أوبة',
+          'Prayer times · ${L10n.city(s.city)}\n${uiWeekday(day.date)}, ${uiGregorianFull(day.date)} · ${uiHijriLabel(day.date, adjust: s.hijriAdjust)}\n\n${lines.join('\n')}\n\nfrom the AWBAH app',
+        ),
       ),
     );
   }
@@ -109,20 +114,10 @@ class _TodayTabState extends State<TodayTab> {
       image: 'assets/bg/${next.name}.jpg',
       nearness: nearness,
       sheetTop: 190,
+      // T-26: city first, then ONE grouped glass capsule holding the quick
+      // actions (not three separate round buttons around a chip).
       header: Row(
         children: [
-          PressScale(
-            onTap: () => _push(const ProfileScreen()),
-            child: Glass(
-              radius: 999,
-              blur: 16,
-              tint: SK.chipTint,
-              border: SK.glassBorder,
-              padding: const EdgeInsets.all(8),
-              child: Ico('user', size: 18, color: SK.lilacSoft),
-            ),
-          ),
-          const SizedBox(width: 8),
           Expanded(
             child: Align(
               alignment: AlignmentDirectional.centerStart,
@@ -135,7 +130,7 @@ class _TodayTabState extends State<TodayTab> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        s.city,
+                        L10n.city(s.city),
                         overflow: TextOverflow.ellipsis,
                         style: SK.t(13, w: FontWeight.w500),
                       ),
@@ -145,34 +140,34 @@ class _TodayTabState extends State<TodayTab> {
               ),
             ),
           ),
-          PressScale(
-            onTap: () => _push(const CustomizeScreen()),
-            child: Glass(
-              radius: 999,
-              blur: 16,
-              tint: SK.chipTint,
-              border: SK.glassBorder,
-              padding: const EdgeInsets.all(8),
-              child: Semantics(
-                label: L10n.tr('تخصيص الواجهة', 'Customize'),
-                child: Ico('sliders', size: 18, color: SK.lilacSoft),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          PressScale(
-            onTap: () => showMuteSheet(context).then((_) => setState(() {})),
-            child: Glass(
-              radius: 999,
-              blur: 16,
-              tint: s.muted ? SK.lilac.withValues(alpha: 0.25) : SK.chipTint,
-              border: SK.glassBorder,
-              padding: const EdgeInsets.all(8),
-              child: Ico(
-                s.muted ? 'bellOff' : 'bell',
-                size: 18,
-                color: s.muted ? SK.candle : SK.lilacSoft,
-              ),
+          Glass(
+            radius: 16,
+            blur: 16,
+            tint: SK.chipTint,
+            border: SK.glassBorder,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _capBtn(
+                  s.muted ? 'bellOff' : 'bell',
+                  L10n.tr('كتم الأذان', 'Mute adhan'),
+                  () => showMuteSheet(context).then((_) => setState(() {})),
+                  hot: s.muted,
+                ),
+                _capSep(),
+                _capBtn(
+                  'sliders',
+                  L10n.tr('تخصيص الواجهة', 'Customize'),
+                  () => _push(const CustomizeScreen()),
+                ),
+                _capSep(),
+                _capBtn(
+                  'user',
+                  L10n.tr('حسابك', 'Profile'),
+                  () => _push(const ProfileScreen()),
+                ),
+              ],
             ),
           ),
         ],
@@ -193,8 +188,7 @@ class _TodayTabState extends State<TodayTab> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          L10n.tr('نسخة جديدة من أوبة', 'New AWBAH version') +
-                              ' (${arabicDigitsStr(update!.version)})',
+                          '${L10n.tr('نسخة جديدة من أوبة', 'New AWBAH version')} (${arabicDigitsStr(update!.version)})',
                           style: SK.t(13.5, w: FontWeight.w500),
                         ),
                       ),
@@ -238,64 +232,28 @@ class _TodayTabState extends State<TodayTab> {
             ),
             const SizedBox(height: 10),
           ],
+          // T-01 direction B «المحراب»: the countdown lives inside a mihrab
+          // arch with an 8-point star, plus a quiet rotating dhikr line.
           MotionReveal(
             index: 0,
-            child: LiquidShimmer(
-              radius: 26,
-              child: Glass(
-                radius: 26,
-                blur: 14,
-                glow: SK.candle,
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                next == Prayer.dhuhr && isFriday(at)
-                                    ? L10n.tr('صلاة الجمعة بعد', 'Jumu’ah in')
-                                    : L10n.tr('الصلاة القادمة', 'Next Prayer'),
-                                style: SK.t(12.5, c: SK.text3),
-                              ),
-                              Text(
-                                L10n.isEn
-                                    ? L10n.prayer(next)
-                                    : prayerLabel(next, at),
-                                style: SK.t(26, w: FontWeight.w300, h: 1.3),
-                              ),
-                            ],
-                          ),
-                        ),
-                        LilacGlass(
-                          radius: 999,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          child: Text(
-                            '${L10n.tr('الأذان', 'Adhan')} ${fmtTime(at)}',
-                            style: SK.t(12.5, c: SK.lilacSoft),
-                          ),
-                        ),
-                      ],
-                    ),
-                    _Countdown(at: at),
-                  ],
-                ),
-              ),
+            child: _MihrabHero(
+              label: next == Prayer.dhuhr && isFriday(at)
+                  ? L10n.tr('صلاة الجمعة بعد', 'Jumu’ah in')
+                  : L10n.tr('الصلاة القادمة', 'Next Prayer'),
+              prayer: uiPrayerLabel(next, at),
+              sub:
+                  '${L10n.tr('الأذان', 'Adhan')} ${fmtTime(at)} · ${L10n.city(s.city)}',
+              countdown: _Countdown(at: at, center: true),
             ),
           ),
           if (s.muted)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'الأذان صامت لحد ${gregorianLabel(s.muteUntilTime!)} ${fmtTime(s.muteUntilTime!)}',
+                L10n.tr(
+                  'الأذان صامت لحد ${gregorianLabel(s.muteUntilTime!)} ${fmtTime(s.muteUntilTime!)}',
+                  'Adhan muted until ${uiGregorianLabel(s.muteUntilTime!)} ${fmtTime(s.muteUntilTime!)}',
+                ),
                 style: SK.t(12, c: SK.candle),
               ),
             ),
@@ -336,48 +294,82 @@ class _TodayTabState extends State<TodayTab> {
             ),
           ],
           // Today's cards, in the order chosen in Customize (Settings.todayOrder).
-          for (final id in s.todayOrder)
+          for (final id in s.todayOrder.where(
+            (c) => !s.todayHidden.contains(c),
+          ))
             ...switch (id) {
               'date' => [
                 const SizedBox(height: 12),
                 // date strip with day navigation (Gregorian + Hijri)
                 MotionReveal(
                   index: 0,
+                  // T-26: Hijri date leads (a crescent mark beside it), the
+                  // Gregorian sits under it, and the day arrows are grouped
+                  // together on the far side — not «‹ date ›».
                   child: Glass(
                     radius: 18,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
                     child: Row(
                       children: [
-                        IconButton(
-                          onPressed: () => setState(() => dayOffset--),
-                          icon: Ico('back', size: 16, color: SK.text2),
-                        ),
+                        Ico('moon', size: 17, color: SK.candle),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: () => setState(() => dayOffset = 0),
                             child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${weekday(viewDay)} · ${gregorianFull(viewDay)}',
-                                  style: SK.t(13, w: FontWeight.w500),
+                                  uiHijriLabel(viewDay, adjust: s.hijriAdjust),
+                                  style: SK.t(14.5, w: FontWeight.w600),
                                 ),
                                 Text(
-                                  hijriLabel(viewDay, adjust: s.hijriAdjust),
-                                  style: SK.t(
-                                    11.5,
-                                    c: dayOffset == 0 ? SK.lilac : SK.candle,
+                                  sepAr(
+                                    '${uiWeekday(viewDay)} · ${uiGregorianFull(viewDay)}',
                                   ),
+                                  style: SK.t(11.5, c: SK.text2),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        IconButton(
-                          onPressed: () => setState(() => dayOffset++),
-                          icon: Ico('fwd', size: 16, color: SK.text2),
+                        if (dayOffset != 0)
+                          PressScale(
+                            onTap: () => setState(() => dayOffset = 0),
+                            child: Container(
+                              margin: const EdgeInsetsDirectional.only(end: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                color: SK.candle.withValues(alpha: 0.16),
+                              ),
+                              child: Text(
+                                L10n.tr('النهارده', 'Today'),
+                                style: SK.t(
+                                  11.5,
+                                  w: FontWeight.w600,
+                                  c: SK.candle,
+                                ),
+                              ),
+                            ),
+                          ),
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: SK.sep),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _dayBtn('back', -1),
+                              Container(width: 1, height: 18, color: SK.sep),
+                              _dayBtn('fwd', 1),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -389,8 +381,8 @@ class _TodayTabState extends State<TodayTab> {
                 MotionReveal(
                   index: 1,
                   child: Glass(
-                    radius: 26,
-                    padding: const EdgeInsets.all(6),
+                    radius: 22,
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
                     child: Column(
                       children: [
                         for (final p in Prayer.values) _row(p, day, next, at),
@@ -441,7 +433,7 @@ class _TodayTabState extends State<TodayTab> {
               ],
               'features' => [
                 const SizedBox(height: 14),
-                // AlMosaly-style feature grid, in Sakina's glass
+                // AlMosaly-style feature grid, in AWBAH's glass
                 MotionReveal(
                   index: 4,
                   child: Glass(
@@ -475,7 +467,7 @@ class _TodayTabState extends State<TodayTab> {
                         ),
                         _feat(
                           'hands',
-                          L10n.tr('الدعاء', 'Du’a'),
+                          L10n.tr('أدعية', 'Du’as'),
                           () => _push(const DuaScreen()),
                         ),
                         _feat(
@@ -485,7 +477,7 @@ class _TodayTabState extends State<TodayTab> {
                         ),
                         _feat(
                           'check',
-                          L10n.tr('طاعاتك', 'Deeds'),
+                          L10n.tr('الطاعات', 'Deeds'),
                           () => _push(const DeedsScreen()),
                         ),
                         _feat(
@@ -539,6 +531,39 @@ class _TodayTabState extends State<TodayTab> {
       ),
     );
   }
+
+  Widget _capBtn(
+    String ico,
+    String label,
+    VoidCallback onTap, {
+    bool hot = false,
+  }) => Semantics(
+    button: true,
+    label: label,
+    child: PressScale(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        child: Ico(ico, size: 18, color: hot ? SK.candle : SK.lilacSoft),
+      ),
+    ),
+  );
+
+  Widget _dayBtn(String ico, int d) => Semantics(
+    button: true,
+    label: d < 0
+        ? L10n.tr('اليوم اللي فات', 'Previous day')
+        : L10n.tr('اليوم اللي جاي', 'Next day'),
+    child: PressScale(
+      onTap: () => setState(() => dayOffset += d),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Ico(ico, size: 14, color: SK.text2),
+      ),
+    ),
+  );
+
+  Widget _capSep() => Container(width: 1, height: 16, color: SK.sep);
 
   Widget _nightChip(String label, DateTime t) => Glass(
     radius: 999,
@@ -597,7 +622,12 @@ class _TodayTabState extends State<TodayTab> {
     Widget? sound;
     if (!isSunrise && alert != null) {
       const icons = ['bellOff', 'bell', 'sound', 'sound'];
-      const tips = ['صامت', 'تنبيه بس', 'أذان قصير', 'أذان كامل'];
+      final tips = [
+        L10n.tr('صامت', 'Silent'),
+        L10n.tr('تنبيه بس', 'Alert only'),
+        L10n.tr('أذان قصير', 'Short adhan'),
+        L10n.tr('أذان كامل', 'Full adhan'),
+      ];
       sound = GestureDetector(
         onTap: () {
           Haptics.selectionClick();
@@ -611,7 +641,7 @@ class _TodayTabState extends State<TodayTab> {
               duration: const Duration(milliseconds: 1400),
               backgroundColor: SK.plum,
               content: Text(
-                '${prayerLabel(p, day.date)}: ${tips[alert.mode]}',
+                '${uiPrayerLabel(p, day.date)}: ${tips[alert.mode]}',
                 style: SK.t(13),
               ),
             ),
@@ -631,96 +661,131 @@ class _TodayTabState extends State<TodayTab> {
       );
     }
 
-    // "I prayed" check, always visible like WeMuslim; enabled once the time has come (today only).
-    Widget? action;
-    if (!isSunrise) {
-      final can = today && passed;
-      action = IconButton(
-        tooltip: !can
-            ? 'لسه وقتها مجاش'
-            : (prayed ? 'إلغاء: صلّيت' : 'سجّل إنك صلّيت'),
-        onPressed: can
-            ? () {
-                Haptics.lightImpact();
-                s.markPrayed(p.name, !prayed);
-                setState(() {});
-              }
-            : null,
-        icon: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: prayed ? SK.lilac : Colors.transparent,
-            border: Border.all(
-              color: prayed
-                  ? SK.lilac
-                  : (can ? SK.text2 : SK.text3.withValues(alpha: 0.35)),
-              width: 1.6,
+    // T-26: AWBAH «rail» — a vertical sage thread with one node per prayer
+    // (not a list of icon rows with a trailing check). The node itself is the
+    // "I prayed" toggle: filled = prayed, glowing 8-point star = next,
+    // ring = passed, faint dot = still to come.
+    final can = !isSunrise && today && passed;
+    final first = p == Prayer.values.first, last = p == Prayer.values.last;
+    final nodeColor = isNext
+        ? SK.candle
+        : prayed
+        ? SK.lilac
+        : (passed ? SK.text2 : SK.text3.withValues(alpha: 0.55));
+    Widget node = isNext
+        ? CustomPaint(size: const Size(16, 16), painter: _RailStar(SK.candle))
+        : AnimatedContainer(
+            duration: const Duration(milliseconds: 240),
+            width: isSunrise ? 7 : (prayed ? 16 : 11),
+            height: isSunrise ? 7 : (prayed ? 16 : 11),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: prayed || isSunrise ? nodeColor : SK.bg,
+              border: Border.all(color: nodeColor, width: 1.6),
             ),
-          ),
-          child: prayed
-              ? Center(child: Ico('check', size: 13, color: SK.ink))
+            child: prayed
+                ? Center(child: Ico('check', size: 10, color: SK.ink))
+                : null,
+          );
+    if (!isSunrise) {
+      node = Tooltip(
+        message: !can
+            ? (isNext || !passed
+                  ? L10n.tr('لسه وقتها مجاش', 'Not time yet')
+                  : uiPrayerLabel(p, day.date))
+            : (prayed
+                  ? L10n.tr('إلغاء: صلّيت', 'Undo: prayed')
+                  : L10n.tr('سجّل إنك صلّيت', 'Mark as prayed')),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: can
+              ? () {
+                  Haptics.lightImpact();
+                  s.markPrayed(p.name, !prayed);
+                  setState(() {});
+                }
               : null,
+          child: SizedBox(width: 44, height: 46, child: Center(child: node)),
         ),
       );
+    } else {
+      node = SizedBox(width: 44, height: 34, child: Center(child: node));
     }
+    final thread = SK.lilac.withValues(alpha: 0.28);
 
     final content = SizedBox(
-      height: isSunrise ? 38 : 46,
-      child: Row(
+      height: isSunrise ? 34 : 46,
+      child: Stack(
         children: [
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 26,
-            child: Ico(
-              _icon(p),
-              size: 18,
-              color: isNext ? SK.candle : SK.text3,
-            ),
+          // the thread, broken only at the ends of the day
+          PositionedDirectional(
+            start: 21.25,
+            top: first ? 23 : 0,
+            bottom: last ? 23 : 0,
+            child: Container(width: 1.5, color: thread),
           ),
-          const SizedBox(width: 6),
-          Text(
-            L10n.isEn ? L10n.prayer(p) : prayerLabel(p, day.date),
-            style: SK.t(
-              isSunrise ? 13.5 : 15,
-              w: isNext ? FontWeight.w500 : FontWeight.w400,
-              c: isSunrise ? SK.text3 : (passed ? SK.text2 : SK.pearl),
-            ),
+          Row(
+            children: [
+              node,
+              Text(
+                uiPrayerLabel(p, day.date),
+                style: SK.t(
+                  isSunrise ? 12.5 : 15.5,
+                  w: isNext ? FontWeight.w700 : FontWeight.w400,
+                  c: isNext
+                      ? SK.pearl
+                      : isSunrise
+                      ? SK.text3
+                      : (passed ? SK.text2 : SK.pearl),
+                ),
+              ),
+              ?sound,
+              const SizedBox(width: 10),
+              // dotted leader to the time, like an old timetable
+              Expanded(
+                child: CustomPaint(
+                  size: const Size(double.infinity, 2),
+                  painter: _Leader(
+                    (isNext ? SK.candle : SK.text3).withValues(
+                      alpha: isNext ? 0.55 : 0.25,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                fmtTime(t),
+                style: SK.t(
+                  isSunrise ? 12.5 : 15.5,
+                  w: isNext ? FontWeight.w700 : FontWeight.w400,
+                  c: isNext
+                      ? SK.candle
+                      : (isSunrise ? SK.text3 : (passed ? SK.text2 : SK.pearl)),
+                ),
+              ),
+              const SizedBox(width: 14),
+            ],
           ),
-          ?sound,
-          const Spacer(),
-          Text(
-            fmtTime(t),
-            style: SK.t(
-              isSunrise ? 13.5 : 15,
-              w: isNext ? FontWeight.w500 : FontWeight.w400,
-              c: isNext
-                  ? SK.candle
-                  : (isSunrise ? SK.text3 : (passed ? SK.text2 : SK.pearl)),
-            ),
-          ),
-          SizedBox(width: 44, child: action),
         ],
       ),
     );
-    return isNext && today
-        ? LiquidShimmer(
-            radius: 20,
-            child: LilacGlass(radius: 20, child: content),
-          )
-        : content;
+    if (!(isNext && today)) return content;
+    // next prayer: a sage wash that fades from the rail outward (no pill)
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: [
+            SK.candle.withValues(alpha: 0.18),
+            SK.candle.withValues(alpha: 0.04),
+          ],
+        ),
+      ),
+      child: content,
+    );
   }
-
-  String _icon(Prayer p) => switch (p) {
-    Prayer.fajr => 'dawn',
-    Prayer.sunrise => 'sunrise',
-    Prayer.dhuhr => 'sun',
-    Prayer.asr => 'cloudSun',
-    Prayer.maghrib => 'sunset',
-    Prayer.isha => 'moon',
-  };
 
   Widget _context(BuildContext context, Prayer next) {
     final friday = isFriday(now);
@@ -732,26 +797,26 @@ class _TodayTabState extends State<TodayTab> {
     ) = switch (next) {
       Prayer.fajr => (
         'moon',
-        'أذكار المساء',
-        'قبل ما تنام',
+        L10n.tr('أذكار المساء', 'Evening adhkar'),
+        L10n.tr('قبل ما تنام', 'Before you sleep'),
         () => openChapter(context, chapters[1]),
       ),
       Prayer.dhuhr || Prayer.asr when friday => (
         'quran',
-        'سورة الكهف',
-        'الجمعة · 110 آيات',
+        L10n.tr('سورة الكهف', 'Surat Al-Kahf'),
+        L10n.tr('الجمعة · 110 آيات', 'Friday · 110 ayat'),
         () => openSurah(context, 18),
       ),
       Prayer.dhuhr || Prayer.asr => (
         'sun',
-        'أذكار الصباح',
-        'لو لسه ما قريتهاش',
+        L10n.tr('أذكار الصباح', 'Morning adhkar'),
+        L10n.tr('لو لسه ما قريتهاش', 'If you haven\'t read them yet'),
         () => openChapter(context, chapters[0]),
       ),
       _ => (
         'moon',
-        'أذكار المساء',
-        'وقتها دلوقتي',
+        L10n.tr('أذكار المساء', 'Evening adhkar'),
+        L10n.tr('وقتها دلوقتي', 'It\'s time now'),
         () => openChapter(context, chapters[1]),
       ),
     };
@@ -773,7 +838,10 @@ class _TodayTabState extends State<TodayTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'عمل اليوم والليلة · $title',
+                    L10n.tr(
+                      'عمل اليوم والليلة · $title',
+                      'Day & night deeds · $title',
+                    ),
                     style: SK.t(15, w: FontWeight.w500),
                   ),
                   Text(sub, style: SK.t(12.5, c: SK.text3)),
@@ -790,8 +858,9 @@ class _TodayTabState extends State<TodayTab> {
 
 /// The ticking countdown, isolated so only these digits rebuild every second.
 class _Countdown extends StatefulWidget {
-  const _Countdown({required this.at});
+  const _Countdown({required this.at, this.center = false});
   final DateTime at;
+  final bool center;
   @override
   State<_Countdown> createState() => _CountdownState();
 }
@@ -821,7 +890,9 @@ class _CountdownState extends State<_Countdown> {
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+          mainAxisAlignment: widget.center
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
@@ -896,23 +967,44 @@ Future<void> showMuteSheet(BuildContext context) {
             Center(child: Ico('bellOff', size: 30, color: SK.lilac)),
             const SizedBox(height: 8),
             Text(
-              'سكون',
+              L10n.tr('سكون', 'Silence'),
               textAlign: TextAlign.center,
               style: SK.t(24, w: FontWeight.w300),
             ),
             Text(
-              'اكتم صوت الأذان للمدة اللي تختارها. هيوصلك تنبيه هادي بدل الأذان.',
+              L10n.tr(
+                'اكتم صوت الأذان للمدة اللي تختارها. هيوصلك تنبيه هادي بدل الأذان.',
+                'Mute the adhan for as long as you choose. A quiet alert reaches you instead.',
+              ),
               textAlign: TextAlign.center,
               style: SK.t(13, c: SK.text2, h: 1.6),
             ),
             const SizedBox(height: 16),
-            opt('الصلاة القادمة فقط', nextAt.add(const Duration(minutes: 1))),
-            opt('كل التنبيهات لنهاية اليوم', endOfDay),
-            opt('كل التنبيهات لثلاثة أيام', now.add(const Duration(days: 3))),
-            opt('كل التنبيهات لخمسة أيام', now.add(const Duration(days: 5))),
+            opt(
+              L10n.tr('الصلاة القادمة فقط', 'Next prayer only'),
+              nextAt.add(const Duration(minutes: 1)),
+            ),
+            opt(
+              L10n.tr(
+                'كل التنبيهات لنهاية اليوم',
+                'All alerts until the end of today',
+              ),
+              endOfDay,
+            ),
+            opt(
+              L10n.tr('كل التنبيهات لثلاثة أيام', 'All alerts for three days'),
+              now.add(const Duration(days: 3)),
+            ),
+            opt(
+              L10n.tr('كل التنبيهات لخمسة أيام', 'All alerts for five days'),
+              now.add(const Duration(days: 5)),
+            ),
             if (s.muted) ...[
               const SizedBox(height: 4),
-              PearlButton('رجّع الأذان دلوقتي', onTap: () => pick(null)),
+              PearlButton(
+                L10n.tr('رجّع الأذان دلوقتي', 'Bring the adhan back now'),
+                onTap: () => pick(null),
+              ),
             ],
           ],
         ),
@@ -927,11 +1019,11 @@ Future<void> showMuteSheet(BuildContext context) {
   for (var d = 0; d <= 120; d++) {
     final h = HijriCalendar.fromDate(today.add(Duration(days: d + adjust)));
     final name = switch ((h.hMonth, h.hDay)) {
-      (9, 1) => 'رمضان',
-      (10, 1) => 'عيد الفطر',
-      (12, 9) => 'يوم عرفة',
-      (12, 10) => 'عيد الأضحى',
-      (1, 10) => 'عاشوراء',
+      (9, 1) => L10n.tr('رمضان', 'Ramadan'),
+      (10, 1) => L10n.tr('عيد الفطر', 'Eid al-Fitr'),
+      (12, 9) => L10n.tr('يوم عرفة', 'Day of Arafah'),
+      (12, 10) => L10n.tr('عيد الأضحى', 'Eid al-Adha'),
+      (1, 10) => L10n.tr('عاشوراء', 'Ashura'),
       _ => null,
     };
     if (name != null) return (name, d);
@@ -946,8 +1038,10 @@ class OccasionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (name, days) = o;
     final label = days == 0
-        ? 'النهارده $name'
-        : (days == 1 ? 'بكره $name' : 'يوم على $name');
+        ? L10n.tr('النهارده $name', '$name today')
+        : (days == 1
+              ? L10n.tr('بكره $name', '$name tomorrow')
+              : L10n.tr('يوم على $name', 'days to $name'));
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
       decoration: BoxDecoration(
@@ -993,4 +1087,226 @@ class OccasionChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Direction B «المحراب»: a pointed mihrab arch (double outline, specular rim,
+/// 8-point star at the apex) holding the next prayer, the countdown and one
+/// short authentic dhikr that changes every 15 minutes, on every app open, or on tap.
+class _MihrabHero extends StatefulWidget {
+  const _MihrabHero({
+    required this.label,
+    required this.prayer,
+    required this.sub,
+    required this.countdown,
+  });
+  final String label;
+  final String prayer;
+  final String sub;
+  final Widget countdown;
+
+  @override
+  State<_MihrabHero> createState() => _MihrabHeroState();
+}
+
+class _MihrabHeroState extends State<_MihrabHero> {
+  static List<ShortDhikr> get _adhkar => shortAdhkar;
+
+  int _shift = 0;
+
+  // A new dhikr on every app open (persisted counter, once per process) and
+  // every 15 minutes (Today rebuilds each minute, so the slot change shows).
+  static int? _openSeed;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_openSeed == null) {
+      _openSeed = 0;
+      SharedPreferences.getInstance().then((p) {
+        final v = (p.getInt('today.dhikrOpen') ?? 0) + 1;
+        p.setInt('today.dhikrOpen', v);
+        _openSeed = v;
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  int get _index {
+    final slot = DateTime.now().millisecondsSinceEpoch ~/ (15 * 60 * 1000);
+    return (slot + (_openSeed ?? 0) + _shift) % _adhkar.length;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _adhkar[_index];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        final rise = (w * 0.30).clamp(80.0, 130.0);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(painter: MihrabPainter(rise: rise)),
+              ),
+            ),
+            Positioned(
+              top: rise * 0.30,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: IslamicFiligree(
+                  size: rise * 0.62,
+                  color: SK.lilacSoft,
+                  opacity: 0.16,
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(26, rise * 0.92, 26, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    widget.label,
+                    textAlign: TextAlign.center,
+                    style: SK.t(12.5, c: SK.text3, ls: 0.4),
+                  ),
+                  Text(
+                    widget.prayer,
+                    textAlign: TextAlign.center,
+                    style: SK.t(30, w: FontWeight.w600, h: 1.25),
+                  ),
+                  widget.countdown,
+                  const SizedBox(height: 4),
+                  Text(
+                    widget.sub,
+                    textAlign: TextAlign.center,
+                    style: SK.t(12.5, c: SK.lilacSoft),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(horizontal: 30),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          SK.lilac.withValues(alpha: 0),
+                          SK.lilac.withValues(alpha: 0.45),
+                          SK.lilac.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Semantics(
+                    button: true,
+                    label: L10n.tr('ذكر تاني', 'Next dhikr'),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        Haptics.selectionClick();
+                        setState(() => _shift++);
+                      },
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 380),
+                        transitionBuilder: (c, a) => FadeTransition(
+                          opacity: a,
+                          child: SlideTransition(
+                            position: Tween(
+                              begin: const Offset(0, 0.12),
+                              end: Offset.zero,
+                            ).animate(a),
+                            child: c,
+                          ),
+                        ),
+                        child: Column(
+                          key: ValueKey(d.ar),
+                          children: [
+                            Text(
+                              d.ar,
+                              textAlign: TextAlign.center,
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                fontFamily: SK.dhikr,
+                                fontFamilyFallback: [SK.naskh],
+                                fontSize: d.ar.length > 40 ? 16.5 : 19,
+                                height: 1.8,
+                                color: SK.pearl,
+                              ),
+                            ),
+                            if (L10n.isEn)
+                              Text(
+                                d.en,
+                                textAlign: TextAlign.center,
+                                style: SK.t(12, c: SK.text2, h: 1.4),
+                              ),
+                            const SizedBox(height: 2),
+                            Text(
+                              L10n.tr(d.src, d.srcEn),
+                              textAlign: TextAlign.center,
+                              style: SK.t(10.5, c: SK.text3),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// T-26: 8-point star node for the next prayer on the Today rail.
+class _RailStar extends CustomPainter {
+  _RailStar(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final s = size.width * 0.36;
+    canvas.drawCircle(
+      c,
+      size.width * 0.62,
+      Paint()
+        ..color = color.withValues(alpha: 0.28)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    final paint = Paint()..color = color;
+    for (final a in [0.0, math.pi / 4]) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(a);
+      canvas.drawRect(
+        Rect.fromCenter(center: Offset.zero, width: s * 2, height: s * 2),
+        paint,
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RailStar old) => old.color != color;
+}
+
+/// Dotted leader between a prayer's name and its time.
+class _Leader extends CustomPainter {
+  _Leader(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color;
+    final y = size.height / 2;
+    for (double x = 0; x < size.width; x += 6) {
+      canvas.drawCircle(Offset(x + 1, y), 0.9, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Leader old) => old.color != color;
 }

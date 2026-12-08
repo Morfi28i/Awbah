@@ -14,7 +14,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Sakina">
+        android:theme="@style/Awbah">
 
         <uses-library android:name="com.google.android.wearable" android:required="false" />
         <!-- works with the phone app (it brings location and settings); not a standalone app -->

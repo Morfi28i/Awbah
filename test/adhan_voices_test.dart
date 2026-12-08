@@ -33,10 +33,10 @@ void main() {
       expect(remoteAdhanById('pl_198')?.youtubeUrl, isNull);
       expect(remoteAdhanById('pl_199')?.youtubeUrl, isNull);
       expect(remoteAdhanById('pl_152'), isNull);
-      expect(remoteAdhanById('pl_153')?.title, 'منصور الزهراني · ١');
+      expect(remoteAdhanById('pl_153')?.title, 'منصور الزهراني (١)');
       expect(remoteAdhanById('pl_156'), isNull);
       final alafasy3 = remoteAdhanById('alafasy_adhan_3_hq');
-      expect(alafasy3?.title, 'مشاري راشد العفاسي · ٣');
+      expect(alafasy3?.title, 'مشاري راشد العفاسي (٣)');
       expect(alafasy3?.url, 'https://cdn.aladhan.com/audio/adhans/a9.mp3');
       expect(alafasy3?.duration, contains('128 kbps'));
     },
@@ -64,7 +64,10 @@ void main() {
       await s.reload();
 
       expect(s.customVoices.map((v) => v.id), ['pl_153', 'pl_198', 'pl_199']);
-      expect(s.customVoices.first.title, 'منصور الزهراني · ١');
+      expect(s.customVoices.first.title, 'منصور الزهراني (١)');
+      // titles saved by older builds get the new «(N)» form
+      expect(s.customVoices[1].title, 'ناصر القطامي (٢)');
+      expect(s.customVoices[2].title, 'ناصر القطامي (٣)');
       expect(s.adhanVoice, 'pl_198');
       expect(s.fajrVoice, 'fajr_jazi');
       expect(s.alerts[Prayer.isha.name]!.voice, 'pl_199');
@@ -177,12 +180,60 @@ void main() {
     },
   );
 
-  test('UpdateChecker.isNewer compares semantic versions accurately', () {
+  test('UpdateChecker.isNewer and channels handle stable vs beta releases', () {
     expect(UpdateChecker.isNewer('0.9.5', '0.9.4'), isTrue);
     expect(UpdateChecker.isNewer('1.0.0', '0.9.4'), isTrue);
     expect(UpdateChecker.isNewer('v0.10.0', '0.9.4'), isTrue);
     expect(UpdateChecker.isNewer('0.9.4', '0.9.4'), isFalse);
     expect(UpdateChecker.isNewer('0.9.3', '0.9.4'), isFalse);
+    expect(UpdateChecker.isNewer('1.2.5.92-beta.3', '1.2.5.1'), isTrue);
+    expect(UpdateChecker.isNewer('1.2.5.92', '1.2.5.92-beta.3'), isTrue);
+    expect(UpdateChecker.isNewer('1.2.6.0', '1.2.5.92-beta.3'), isTrue);
+    expect(UpdateChecker.isNewer('1.2.5.92-beta.4', '1.2.5.92-beta.3'), isTrue);
+    expect(UpdateChecker.isNewer('1.2.5.92-beta.2', '1.2.5.92-beta.3'), isFalse);
+
+    final mockReleases = [
+      {
+        'tag_name': 'v1.2.5.92-beta.3',
+        'draft': false,
+        'prerelease': true,
+        'assets': [
+          {
+            'name': 'AWBAH-v1.2.5.92-beta.3-awbah-mobile-universal.apk',
+            'browser_download_url':
+                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.92-beta.3/AWBAH-v1.2.5.92-beta.3-awbah-mobile-universal.apk',
+          },
+        ],
+      },
+      {
+        'tag_name': 'v1.2.5.1',
+        'draft': false,
+        'prerelease': false,
+        'assets': [
+          {
+            'name': 'AWBAH-v1.2.5.1-awbah-mobile-universal.apk',
+            'browser_download_url':
+                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.1/AWBAH-v1.2.5.1-awbah-mobile-universal.apk',
+          },
+        ],
+      },
+    ];
+    expect(
+      UpdateChecker.pickBestRelease(
+        mockReleases,
+        localVersion: '1.2.5.1',
+        channel: 'stable',
+      ),
+      isNull,
+    );
+    expect(
+      UpdateChecker.pickBestRelease(
+        mockReleases,
+        localVersion: '1.2.5.1',
+        channel: 'beta',
+      )?['tag_name'],
+      'v1.2.5.92-beta.3',
+    );
   });
 
   test('adhanCatalog has unique IDs/URLs and rich muezzin coverage', () {
@@ -252,14 +303,37 @@ void main() {
   test('Deeban and Al-Agawy reciters resolve to verified files', () {
     final deeban = reciterById('ahmad-deeban/r1');
     expect(deeban.name, 'أحمد ديبان');
-    expect(surahUrl(deeban, 1), 'https://cdn.mp3quran.net/audio/ahmad-deeban/r1/001.mp3');
+    expect(
+      surahUrl(deeban, 1),
+      'https://cdn.mp3quran.net/audio/ahmad-deeban/r1/001.mp3',
+    );
     final agawy = reciterById('hossam-agawy/r1');
     expect(agawy.name, 'حسام الأجاوي');
-    expect(agawy.surahs, hasLength(18));
-    expect(surahUrl(agawy, 21), endsWith('/021.mp3'));
-    expect(surahUrl(agawy, 23), endsWith('/023_.mp3'));
-    // a surah he didn't record falls back to his first available one
-    expect(surahUrl(agawy, 2), endsWith('/021.mp3'));
+    // T-38: the complete 114-surah collection on archive.org
+    expect(agawy.surahs, isEmpty);
+    expect(surahUrl(agawy, 2), endsWith('/hossam-al-ajawi/002.mp3'));
+    expect(agawy.has(2), isTrue);
+    expect(agawy.surahCount, 114);
+    // second-source surahs resolve to their own absolute URL
+    final sobhi = reciterById('islam-sobhi/r1');
+    expect(sobhi.has(45), isTrue);
+    expect(surahUrl(sobhi, 45), contains('islam-sobhi_202405'));
+    expect(surahUrl(sobhi, 1), isNot(contains('archive.org')));
+    expect(deeban.has(37), isTrue);
+    // Dibyan and Al-Agawy sit right after the default reciter
+    expect(reciters.take(3).map((r) => r.id).toList(), [
+      'mishary-alafasy/r1',
+      'ahmad-deeban/r1',
+      'hossam-agawy/r1',
+    ]);
     expect(reciters.map((r) => r.id).toSet(), hasLength(reciters.length));
+  });
+
+  test('Recitation never plays a surah the reciter did not record', () async {
+    final sobhi = reciterById('islam-sobhi/r1');
+    expect(sobhi.has(37), isFalse);
+    // (playback blocking in Recitation.start is verified on the emulator:
+    // it needs the native audio plugin)
+    expect(await Recitation.downloadSurah(sobhi.id, 37, 182, (_) {}), isFalse);
   });
 }

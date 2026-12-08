@@ -37,20 +37,59 @@ class MainActivity : FlutterActivity() {
     private fun renderPreviews() {
         val out = File(filesDir, "previews").apply { mkdirs() }
         val mgr = android.appwidget.AppWidgetManager.getInstance(this)
+        val fake = intArrayOf(Int.MAX_VALUE - 1)
+        // previews always show each widget's first face
+        getSharedPreferences(AwbahWidgets.PREFS, MODE_PRIVATE).edit()
+            .remove("face_hijri")
+            .remove("face_line")
+            .remove("face_ayah")
+            .remove("face_wird")
+            .remove("face_night")
+            .apply()
+        // T-03: every one of the 13 widgets, at the size of its picker preview, from the real drawing code.
         val jobs = listOf<Triple<String, Pair<Int, Int>, () -> Unit>>(
-            Triple("ayah", 1080 to 500) { AyahWidget.render(this, mgr, intArrayOf(Int.MAX_VALUE - 1)) },
-            Triple("night", 1080 to 500) { NightTimesWidget.render(this, mgr, intArrayOf(Int.MAX_VALUE - 2)) },
-            Triple("qibla", 560 to 560) { QiblaWidget.render(this, mgr, intArrayOf(Int.MAX_VALUE - 3)) },
+            Triple("five", 1080 to 290) { FivePrayersWidget.render(this, mgr, fake) },
+            Triple("prayed", 1080 to 290) { PrayedWidget.render(this, mgr, fake) },
+            Triple("sun", 1080 to 560) { SunPathWidget.render(this, mgr, fake) },
+            Triple("today", 1200 to 1396) { TodayWidget.render(this, mgr, fake) },
+            Triple("hijri", 560 to 560) { HijriWidget.render(this, mgr, fake) },
+            Triple("line", 1080 to 270) { TransparentLineWidget.render(this, mgr, fake) },
+            Triple("dhikr", 1080 to 500) { DhikrWidget.render(this, mgr, fake) },
+            Triple("tasbih", 560 to 560) { TasbihWidget.render(this, mgr, fake) },
+            Triple("wird", 1080 to 500) { WirdWidget.render(this, mgr, fake) },
+            Triple("ayah", 1080 to 500) { AyahWidget.render(this, mgr, fake) },
+            Triple("night", 1080 to 500) { NightTimesWidget.render(this, mgr, fake) },
+            Triple("qibla", 560 to 560) { QiblaWidget.render(this, mgr, fake) },
         )
         for ((name, size, run) in jobs) {
-            SakinaWidgets.previewSize = size
-            SakinaWidgets.previewSink = { bmp ->
+            AwbahWidgets.previewSize = size
+            var first = true
+            AwbahWidgets.previewSink = { bmp ->
+                if (first) {
+                    first = false
+                    File(out, "widget_preview_$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            }
+            runCatching { run() }.onFailure { android.util.Log.w("AWBAH", "preview $name", it) }
+        }
+        // "next" overlays a live Chronometer over the Canvas card: inflate RemoteViews and draw the whole view.
+        fun remoteShot(name: String, w: Int, h: Int, run: () -> Unit) {
+            AwbahWidgets.previewSize = w to h
+            AwbahWidgets.previewSink = null
+            AwbahWidgets.previewRemote = { rv ->
+                val view = rv.apply(this, android.widget.FrameLayout(this))
+                view.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+                view.layout(0, 0, w, h)
+                val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                view.draw(android.graphics.Canvas(bmp))
                 File(out, "widget_preview_$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
             }
-            runCatching { run() }
+            runCatching { run() }.onFailure { android.util.Log.w("AWBAH", "preview $name", it) }
         }
-        SakinaWidgets.previewSize = null
-        SakinaWidgets.previewSink = null
+        remoteShot("next", 900, 560) { SakinaWidget.render(this, mgr, fake) }
+        AwbahWidgets.previewRemote = null
+        AwbahWidgets.previewSize = null
+        AwbahWidgets.previewSink = null
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -67,7 +106,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        wear = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sakina/wear").also { ch ->
+        wear = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "awbah/wear").also { ch ->
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "sync" -> { WearSync.send(this, call.argument<String>("json") ?: "{}"); result.success(true) }
@@ -75,7 +114,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-        adhanCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sakina/adhan").also { ch ->
+        adhanCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "awbah/adhan").also { ch ->
             ch.setMethodCallHandler { call, result ->
                 try {
                     when (call.method) {
@@ -96,6 +135,16 @@ class MainActivity : FlutterActivity() {
                             result.success(true)
                         }
                         "launchRoute" -> { result.success(pendingRoute); pendingRoute = null }
+                        // T-11: floating dhikr pill (opt-in, see SideDhikr.kt)
+                        "sideDhikr" -> { SideDhikr.configure(this, call.argument<String>("json") ?: "{}"); result.success(true) }
+                        "sideDhikrPreview" -> { SideDhikr.show(this, force = true); result.success(null) }
+                        "overlayGranted" -> result.success(SideDhikr.canDraw(this))
+                        // T-24: real motor pulses (clamped in Buzz)
+                        "buzz" -> result.success(Buzz.play(this, call.argument<List<Int>>("t"), call.argument<List<Int>>("a")))
+                        "overlayAccess" -> {
+                            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            result.success(true)
+                        }
                         "dndGranted" -> result.success(getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted)
                         "dndAccess" -> {
                             startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -108,14 +157,18 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sakina/files").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "awbah/files").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
                     // Install an APK downloaded inside Awbah. Android still asks the user to confirm installation.
                     "installApk" -> {
-                        val apk = File(call.argument<String>("path") ?: "")
-                        if (!apk.isFile || !apk.name.endsWith(".apk", ignoreCase = true)) {
+                        val apk = ownedFile(call.argument<String>("path"))
+                        if (apk == null || !apk.isFile || !apk.name.endsWith(".apk", ignoreCase = true)) {
                             result.error("INVALID_APK", "Downloaded update APK was not found.", null)
+                        } else if (!sameAppAndSigner(apk)) {
+                            // T-07: refuse to hand Android anything that is not this app signed by this app's key (or its rotated lineage).
+                            try { apk.delete() } catch (_: Exception) {}
+                            result.error("UNTRUSTED_APK", "The update is not signed by AWBAH.", null)
                         } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
                             !packageManager.canRequestPackageInstalls()) {
                             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
@@ -131,7 +184,11 @@ class MainActivity : FlutterActivity() {
                     }
                     // content:// URI for a sound file in app storage, readable by the system's notification player
                     "soundUri" -> {
-                        val f = File(call.argument<String>("path")!!)
+                        val f = ownedFile(call.argument<String>("path"))
+                        if (f == null || !f.isFile) {
+                            result.error("INVALID_PATH", "Sound file is outside app storage.", null)
+                            return@setMethodCallHandler
+                        }
                         val uri = FileProvider.getUriForFile(this, "$packageName.sounds", f)
                         for (pkg in listOf("com.android.systemui", "android", "com.samsung.android.app.aodservice")) {
                             grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -140,8 +197,9 @@ class MainActivity : FlutterActivity() {
                     }
                     // copy a bundled raw sound to a cache file so the in-app player can preview it
                     "rawFile" -> {
-                        val name = call.argument<String>("name")!!
-                        val id = resources.getIdentifier(name, "raw", packageName)
+                        val name = call.argument<String>("name") ?: ""
+                        // T-07: a raw resource name is [a-z0-9_] only, so it can never walk out of cacheDir.
+                        val id = if (RAW_NAME.matches(name)) resources.getIdentifier(name, "raw", packageName) else 0
                         if (id == 0) {
                             result.success(null)
                         } else {
@@ -178,10 +236,10 @@ class MainActivity : FlutterActivity() {
                     // theme for every AWBAH widget (clears per-widget overrides)
                     "widgetTheme" -> {
                         val t = (call.argument<Int>("t") ?: 0).coerceIn(0, 3)
-                        SakinaWidgets.setTheme(this, null, t)
-                        val p = getSharedPreferences(SakinaWidgets.PREFS, MODE_PRIVATE)
+                        AwbahWidgets.setTheme(this, null, t)
+                        val p = getSharedPreferences(AwbahWidgets.PREFS, MODE_PRIVATE)
                         p.edit().apply { p.all.keys.filter { it.startsWith("theme_") && it != "theme_default" }.forEach { remove(it) } }.apply()
-                        SakinaWidgets.refreshAll(this)
+                        AwbahWidgets.refreshAll(this)
                         result.success(true)
                     }
                     // vendor auto-start screens (Xiaomi, Oppo, Vivo, Huawei); falls back to app settings
@@ -208,4 +266,41 @@ class MainActivity : FlutterActivity() {
             }
         }
     }
+
+    // ── T-07 hardening ──────────────────────────────────────────────────────
+    /** The file only if its canonical path sits inside this app's own files/ or cache/ (blocks `../` traversal and symlinks out). */
+    private fun ownedFile(path: String?): File? {
+        if (path.isNullOrBlank()) return null
+        return try {
+            val f = File(path).canonicalFile
+            val roots = listOf(filesDir, cacheDir).map { it.canonicalPath + File.separator }
+            if (roots.any { f.path.startsWith(it) }) f else null
+        } catch (_: Exception) { null }
+    }
+
+    /** True when the APK is this package and shares a signing certificate (current or rotated lineage) with the installed app. */
+    @Suppress("DEPRECATION")
+    private fun sameAppAndSigner(apk: File): Boolean = try {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            val flag = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            val info = packageManager.getPackageArchiveInfo(apk.path, flag)
+            val mine = packageManager.getPackageInfo(packageName, flag).signingInfo
+            val theirs = info?.signingInfo
+            if (info?.packageName != packageName || mine == null || theirs == null) false
+            else {
+                fun certs(s: android.content.pm.SigningInfo) =
+                    (if (s.hasMultipleSigners()) s.apkContentsSigners else s.signingCertificateHistory).map { it.toCharsString() }.toSet()
+                certs(mine).intersect(certs(theirs)).isNotEmpty()
+            }
+        } else {
+            val flag = android.content.pm.PackageManager.GET_SIGNATURES
+            val info = packageManager.getPackageArchiveInfo(apk.path, flag)
+            val mine = packageManager.getPackageInfo(packageName, flag).signatures?.map { it.toCharsString() }?.toSet() ?: emptySet()
+            val theirs = info?.signatures?.map { it.toCharsString() }?.toSet() ?: emptySet()
+            info?.packageName == packageName && mine.isNotEmpty() && mine == theirs
+        }
+    } catch (_: Exception) { false }
+
+    private val RAW_NAME = Regex("^[a-z0-9_]{1,64}$")
+
 }

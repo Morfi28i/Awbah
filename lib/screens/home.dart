@@ -1,14 +1,13 @@
 import '../data/settings.dart';
-import 'dart:ui';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
 import '../theme.dart';
-import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
+import '../widgets/mihrab_dock.dart';
+import '../widgets/awbah_transitions.dart';
 import 'hisn.dart';
 import 'more.dart';
 import 'qibla.dart';
@@ -21,27 +20,42 @@ import '../services/web_routes.dart';
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, this.initial});
   final int? initial;
+
+  /// T-02: a widget / notification asks for a tab (e.g. the Qibla widget → 3).
+  static final tabRequest = ValueNotifier<int?>(null);
+
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
 class _HomeShellState extends State<HomeShell> {
   late int tab = widget.initial ?? WebRoutes.initialTab ?? Settings.I.startTab;
-  double? _dockDrag;
-  bool _dockDragging = false;
   final _scrollOffset = ValueNotifier<double>(0.0);
+
+  /// T-08 P1: the shared sky publishes itself so the tabs' sheets draw it
+  /// blurred instead of capturing the screen (see [SkyFrostSource]).
+  final _frost = SkyFrostSource();
   static List<(String, String)> get tabs => [
-        ('today', L10n.tr('اليوم', 'Today')),
-        ('quran', L10n.tr('القرآن', 'Qur’an')),
-        ('shield', L10n.tr('الأذكار', 'Adhkar')),
-        ('qibla', L10n.tr('القبلة', 'Qibla')),
-        ('grid', L10n.tr('المزيد', 'More')),
-      ];
+    ('today', L10n.tr('اليوم', 'Today')),
+    ('quran', L10n.tr('القرآن', 'Qur’an')),
+    ('shield', L10n.tr('الأذكار', 'Adhkar')),
+    ('qibla', L10n.tr('القبلة', 'Qibla')),
+    ('grid', L10n.tr('المزيد', 'More')),
+  ];
 
   @override
   void dispose() {
+    HomeShell.tabRequest.removeListener(_onTabRequest);
     _scrollOffset.dispose();
+    _frost.dispose();
     super.dispose();
+  }
+
+  void _onTabRequest() {
+    final i = HomeShell.tabRequest.value;
+    if (i == null || !mounted) return;
+    HomeShell.tabRequest.value = null;
+    if (i >= 0 && i < tabs.length && i != tab) go(i);
   }
 
   void go(int i) {
@@ -54,6 +68,8 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    HomeShell.tabRequest.addListener(_onTabRequest);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onTabRequest());
     WebRoutes.tab(tab);
     WebRoutes.openInitialDeepLink(context);
   }
@@ -63,302 +79,118 @@ class _HomeShellState extends State<HomeShell> {
     // SK.isDark is a static mirror of the theme: read the Theme here so the dock
     // (and the whole shell) rebuilds when the user / system flips dark ↔ light.
     Theme.of(context);
-    final pages = [TodayTab(onGo: go), const QuranTab(), const HisnTab(), const QiblaTab(), const MoreTab()];
+    final pages = [
+      TodayTab(onGo: go),
+      const QuranTab(),
+      const HisnTab(),
+      const QiblaTab(),
+      const MoreTab(),
+    ];
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       extendBody: true,
-      body: Stack(children: [
-        // One living sky shared pixel-for-pixel by every tab
-        Positioned.fill(
-          child: LivingBackground(
-            image: 'assets/bg/isha.jpg',
-            scrollOffset: _scrollOffset,
-            orbAt: top + 124,
-          ),
-        ),
-        Positioned.fill(
-          child: _SharedSkyScope(
-            scrollOffset: _scrollOffset,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              switchInCurve: Curves.easeOutCubic,
-              transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
-              child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]),
+      body: Stack(
+        children: [
+          // One living sky shared pixel-for-pixel by every tab
+          Positioned.fill(
+            child: LivingBackground(
+              image: 'assets/bg/isha.jpg',
+              scrollOffset: _scrollOffset,
+              orbAt: top + 124,
+              frost: _frost,
             ),
           ),
-        ),
-        // soft scroll-edge fade under the floating bar (kept translucent so sky/content refracts through dock)
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 98 + bottom,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    SK.bg.withValues(alpha: 0),
-                    SK.bg.withValues(alpha: SK.isDark ? 0.36 : 0.28),
-                  ],
-                  stops: const [0, 0.85],
+          Positioned.fill(
+            child: _SharedSkyScope(
+              scrollOffset: _scrollOffset,
+              child: AnimatedSwitcher(
+                // T-26: tabs open through a mihrab arch rising from the dock
+                duration: const Duration(milliseconds: 460),
+                reverseDuration: const Duration(milliseconds: 220),
+                // while a tab is coming in / going out the old page is under
+                // the new sheet, so its frost must be the live capture again
+                transitionBuilder: (child, a) => _FrostGate(
+                  animation: a,
+                  source: _frost,
+                  child: mihrabTabTransition(child, a),
                 ),
+                child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]),
               ),
             ),
           ),
-        ),
-        Positioned(
-          left: 14,
-          right: 14,
-          bottom: 14 + bottom,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: SK.isDark ? 0.38 : 0.11),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: const Color(0xFF819595).withValues(alpha: SK.isDark ? 0.12 : 0.08),
-                  blurRadius: 18,
-                  offset: const Offset(0, 2),
-                ),
-                if (!SK.isDark)
-                  BoxShadow(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    blurRadius: 4,
-                    offset: const Offset(0, -1),
-                  ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: BackdropFilter(
-                enabled: SK.blurScale > 0,
-                filter: ImageFilter.blur(sigmaX: 28 * SK.blurScale, sigmaY: 28 * SK.blurScale),
-                child: CustomPaint(
-                  foregroundPainter: LiquidRimPainter(radius: 999, dark: SK.isDark, accent: true),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 280),
-                    height: 58,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        // #navSeg --dock: pearl sheen → slate → near-black (dark) / white → mist (light)
-                        colors: SK.isDark
-                            ? [
-                                const Color(0xFFF2F5F5).withValues(alpha: 0.20),
-                                const Color(0xFF485262).withValues(alpha: 0.44),
-                                const Color(0xFF0E1018).withValues(alpha: 0.58),
-                              ]
-                            : [
-                                Colors.white.withValues(alpha: 0.72),
-                                const Color(0xFFF0F6F6).withValues(alpha: 0.64),
-                                const Color(0xFFE8F2F2).withValues(alpha: 0.56),
-                              ],
-                        stops: const [0.0, 0.48, 1.0],
-                      ),
-                    ),
-                    child: LayoutBuilder(builder: (context, cons) {
-                      final w = cons.maxWidth / tabs.length;
-                      final maxStart = (cons.maxWidth - w).clamp(0.0, cons.maxWidth);
-                      final isRtl = Directionality.of(context) == TextDirection.rtl;
-                      final pos = _dockDrag ?? (w * tab);
-                      final previewTab = (pos / w).round().clamp(0, tabs.length - 1);
-
-                      void finishDockDrag() {
-                        if (!_dockDragging) return;
-                        final target = ((_dockDrag ?? w * tab) / w).round().clamp(0, tabs.length - 1);
-                        setState(() {
-                          _dockDragging = false;
-                          _dockDrag = null;
-                        });
-                        if (target != tab) go(target);
-                      }
-
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onHorizontalDragStart: (d) {
-                          final raw = isRtl ? cons.maxWidth - d.localPosition.dx : d.localPosition.dx;
-                          setState(() {
-                            _dockDragging = true;
-                            _dockDrag = (raw - w / 2).clamp(0.0, maxStart);
-                          });
-                        },
-                        onHorizontalDragUpdate: (d) {
-                          final delta = isRtl ? -d.delta.dx : d.delta.dx;
-                          setState(() {
-                            _dockDrag = ((_dockDrag ?? w * tab) + delta).clamp(0.0, maxStart);
-                          });
-                        },
-                        onHorizontalDragEnd: (_) => finishDockDrag(),
-                        onHorizontalDragCancel: finishDockDrag,
-                        child: Stack(children: [
-                          AnimatedPositionedDirectional(
-                            duration: _dockDragging ? Duration.zero : const Duration(milliseconds: 360),
-                            curve: _navSegSpring,
-                            start: pos + 2,
-                            top: 5,
-                            width: w - 4,
-                            height: 48,
-                            child: AnimatedScale(
-                              scale: _dockDragging ? 1.06 : 1.0,
-                              duration: const Duration(milliseconds: 140),
-                              child: LiquidShimmer(radius: 999, child: _DockLens(dragging: _dockDragging)),
-                            ),
-                          ),
-                          Row(children: [
-                            for (var i = 0; i < tabs.length; i++)
-                              Expanded(
-                                child: Semantics(
-                                  selected: i == tab,
-                                  button: true,
-                                  label: tabs[i].$2,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(999),
-                                    onTap: () => go(i),
-                                    child: SizedBox(
-                                      height: 58,
-                                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                        AnimatedScale(
-                                          scale: i == previewTab ? 1.14 : 1.0,
-                                          duration: const Duration(milliseconds: 240),
-                                          curve: Curves.easeOutBack,
-                                          child: Ico(tabs[i].$1, size: 20, color: i == previewTab ? (SK.isDark ? SK.candle : SK.lilac) : SK.text3),
-                                        ),
-                                        if (Settings.I.dockLabels) const SizedBox(height: 2),
-                                        if (Settings.I.dockLabels) AnimatedDefaultTextStyle(
-                                          duration: const Duration(milliseconds: 200),
-                                          style: SK.t(
-                                            11,
-                                            w: i == previewTab ? FontWeight.w600 : FontWeight.w400,
-                                            c: i == previewTab
-                                                ? (SK.isDark ? const Color(0xFFF2F5F5) : const Color(0xFF1E2430))
-                                                : SK.text3,
-                                          ),
-                                          child: Text(tabs[i].$2),
-                                        ),
-                                      ]),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ]),
-                        ]),
-                      );
-                    }),
+          // soft scroll-edge fade under the floating bar (kept translucent so sky/content refracts through dock)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 98 + bottom,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      SK.bg.withValues(alpha: 0),
+                      SK.bg.withValues(alpha: SK.isDark ? 0.36 : 0.28),
+                    ],
+                    stops: const [0, 0.85],
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ]),
-    );
-  }
-}
-
-/// The #navSeg lens spring: `cubic-bezier(.22, 1.28, .36, 1)` (a soft overshoot).
-const _navSegSpring = Cubic(0.22, 1.28, 0.36, 1);
-
-/// Active dock lens, matching the #navSeg `.lg-lens` reference: translucent
-/// white → Sage `#92B8B8` → lavender-slate `#A494DC`, a crisp 1.2px white frame,
-/// a luminous top lip, and a soft Sage glow that brightens while dragging.
-class _DockLens extends StatelessWidget {
-  const _DockLens({required this.dragging});
-  final bool dragging;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = SK.isDark;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dragging ? 0.48 : (dark ? 0.34 : 0.14)),
-            blurRadius: dragging ? 28 : 20,
-            offset: Offset(0, dragging ? 10 : 6),
-          ),
-          BoxShadow(
-            color: const Color(0xFF9ACCCC).withValues(alpha: dragging ? 0.42 : 0.24),
-            blurRadius: dragging ? 22 : 14,
+          // T-26: AWBAH's own Mihrab Dock (Today rises in the centre arch — user's choice).
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 10 + bottom,
+            child: MihrabDock(
+              tabs: tabs,
+              current: tab,
+              centre: 0,
+              labels: Settings.I.dockLabels,
+              onTap: (i) {
+                if (i != tab) go(i);
+              },
+            ),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(999),
-        child: BackdropFilter(
-          enabled: SK.blurScale > 0,
-          filter: ImageFilter.blur(sigmaX: 22 * SK.blurScale, sigmaY: 22 * SK.blurScale),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                width: 1.2,
-                color: Colors.white.withValues(alpha: dragging ? 0.96 : 0.72),
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: dark
-                    ? [
-                        Colors.white.withValues(alpha: dragging ? 0.44 : 0.34),
-                        const Color(0xFF92B8B8).withValues(alpha: dragging ? 0.42 : 0.34),
-                        const Color(0xFFA494DC).withValues(alpha: 0.26),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.82),
-                        const Color(0xFF94BABA).withValues(alpha: 0.38),
-                        const Color(0xFFA496DA).withValues(alpha: 0.26),
-                      ],
-                stops: dark ? const [0.0, 0.55, 1.0] : const [0.0, 0.60, 1.0],
-              ),
-            ),
-            // luminous top lip (inset 0 2px 0 white)
-            foregroundDecoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: const Alignment(0, -0.55),
-                colors: [
-                  Colors.white.withValues(alpha: dragging ? 0.72 : 0.55),
-                  Colors.white.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
 
-/// Small frosted Liquid Glass chip used in screen headers.
 class HeaderChip extends StatelessWidget {
   const HeaderChip({super.key, required this.child, this.onTap});
   final Widget child;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => PressScale(
-        onTap: onTap,
-        child: Glass(radius: 999, blur: 20, tint: SK.chipTint, border: SK.glassBorder, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), child: child),
-      );
+    onTap: onTap,
+    child: Glass(
+      radius: 999,
+      blur: 20,
+      tint: SK.chipTint,
+      border: SK.glassBorder,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      child: child,
+    ),
+  );
 }
 
 /// A tab page: living background + sticky header chips + sheet that scrolls up over the art.
 class TabPage extends StatefulWidget {
-  const TabPage({super.key, required this.image, required this.sheet, this.header, this.sheetTop = 200, this.nearness = 0.25, this.pulse = 0});
+  const TabPage({
+    super.key,
+    required this.image,
+    required this.sheet,
+    this.header,
+    this.sheetTop = 200,
+    this.nearness = 0.25,
+    this.pulse = 0,
+  });
   final String image;
   final Widget sheet;
   final Widget? header;
@@ -369,34 +201,112 @@ class TabPage extends StatefulWidget {
   State<TabPage> createState() => _TabPageState();
 }
 
+/// Hands the sky's [SkyFrostSource] to a tab only while it is fully settled.
+class _FrostGate extends StatefulWidget {
+  const _FrostGate({
+    required this.animation,
+    required this.source,
+    required this.child,
+  });
+  final Animation<double> animation;
+  final SkyFrostSource source;
+  final Widget child;
+
+  @override
+  State<_FrostGate> createState() => _FrostGateState();
+}
+
+class _FrostGateState extends State<_FrostGate> {
+  @override
+  void initState() {
+    super.initState();
+    widget.animation.addStatusListener(_onStatus);
+  }
+
+  @override
+  void didUpdateWidget(_FrostGate old) {
+    super.didUpdateWidget(old);
+    if (old.animation != widget.animation) {
+      old.animation.removeStatusListener(_onStatus);
+      widget.animation.addStatusListener(_onStatus);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.animation.removeStatusListener(_onStatus);
+    super.dispose();
+  }
+
+  void _onStatus(AnimationStatus _) => setState(() {});
+
+  @override
+  Widget build(BuildContext context) => SkyFrostScope(
+    source: widget.animation.isCompleted ? widget.source : null,
+    child: widget.child,
+  );
+}
+
 class _SharedSkyScope extends InheritedWidget {
   const _SharedSkyScope({required this.scrollOffset, required super.child});
   final ValueNotifier<double> scrollOffset;
 
-  static ValueNotifier<double>? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_SharedSkyScope>()?.scrollOffset;
+  static ValueNotifier<double>? of(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_SharedSkyScope>()
+      ?.scrollOffset;
 
   @override
-  bool updateShouldNotify(covariant _SharedSkyScope oldWidget) => scrollOffset != oldWidget.scrollOffset;
+  bool updateShouldNotify(covariant _SharedSkyScope oldWidget) =>
+      scrollOffset != oldWidget.scrollOffset;
 }
 
 class _TabPageState extends State<TabPage> {
   final sc = ScrollController();
   ValueNotifier<double>? _shared;
 
+  // T-08: while the sheet is far below the header, everything under the
+  // header pills is sky only — exactly what the sheet's frost captures a
+  // moment earlier. So the pills reuse that capture (one full-screen copy
+  // less per frame on the GPU). Once the sheet nears them they take their
+  // own capture again, so the sheet still refracts through them.
+  final _sheetKey = BackdropKey(), _ownKey = BackdropKey();
+
+  /// Used only when this page paints its own sky (not inside HomeShell).
+  final _ownFrost = SkyFrostSource();
+  late final _shareCapture = ValueNotifier(_farBelow(0));
+  final _headerBox = GlobalKey();
+
+  /// Sheet top (on screen) clears the header's bottom by more than the pills'
+  /// blur reach (3 × sigma 22 = 66 px) plus a margin.
+  bool _farBelow(double offset) {
+    final headerH = _headerBox.currentContext?.size?.height ?? 64;
+    return widget.sheetTop - offset > 10 + headerH + 66 + 8;
+  }
+
   @override
   void initState() {
     super.initState();
     sc.addListener(_sync);
+    // re-check once the header has its real height
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _shareCapture.value = _farBelow(sc.hasClients ? sc.offset : 0);
+      }
+    });
   }
 
   void _sync() {
-    if (_shared != null && sc.hasClients) _shared!.value = sc.offset.clamp(0.0, 500.0);
+    if (!sc.hasClients) return;
+    if (_shared != null) _shared!.value = sc.offset.clamp(0.0, 500.0);
+    _shareCapture.value = _farBelow(sc.offset);
   }
 
   @override
   void dispose() {
     sc.removeListener(_sync);
     sc.dispose();
+    _shareCapture.dispose();
+    _ownFrost.dispose();
     super.dispose();
   }
 
@@ -404,15 +314,62 @@ class _TabPageState extends State<TabPage> {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     _shared = _SharedSkyScope.of(context);
-    return Stack(children: [
-      if (_shared == null)
-        Positioned.fill(child: LivingBackground(image: widget.image, scroll: sc, nearness: widget.nearness, pulse: widget.pulse, orbAt: top + widget.sheetTop * 0.62)),
-      CustomScrollView(controller: sc, physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), cacheExtent: 800, slivers: [
-        SliverToBoxAdapter(child: SizedBox(height: top + widget.sheetTop)),
-        SliverToBoxAdapter(child: Sheet(child: widget.sheet)),
-        SliverFillRemaining(hasScrollBody: false, child: Container(color: SK.sheetFill)),
-      ]),
-      if (widget.header != null) Positioned(top: top + 10, left: 16, right: 16, child: widget.header!),
-    ]);
+    return Stack(
+      children: [
+        if (_shared == null)
+          Positioned.fill(
+            child: LivingBackground(
+              image: widget.image,
+              scroll: sc,
+              nearness: widget.nearness,
+              pulse: widget.pulse,
+              orbAt: top + widget.sheetTop * 0.62,
+              frost: _ownFrost,
+            ),
+          ),
+        CustomScrollView(
+          controller: sc,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+          slivers: [
+            SliverToBoxAdapter(child: SizedBox(height: top + widget.sheetTop)),
+            SliverToBoxAdapter(
+              child: _shared == null
+                  ? SkyFrostScope(
+                      source: _ownFrost,
+                      child: Sheet(backdropKey: _sheetKey, child: widget.sheet),
+                    )
+                  : Sheet(backdropKey: _sheetKey, child: widget.sheet),
+            ),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Container(color: SK.sheetFill),
+            ),
+          ],
+        ),
+        if (widget.header != null)
+          Positioned(
+            top: top + 10,
+            left: 16,
+            right: 16,
+            // T-08: the header's glass pills sit side by side (no overlap, and
+            // nothing is painted under one between them), so they can share
+            // ONE screen capture instead of each snapshotting the screen —
+            // pixel-identical, one full-screen copy less per frame.
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _shareCapture,
+              builder: (_, share, header) => BackdropGroup(
+                backdropKey: share && !SK.debugNoCaptureShare
+                    ? _sheetKey
+                    : _ownKey,
+                child: header!,
+              ),
+              child: KeyedSubtree(key: _headerBox, child: widget.header!),
+            ),
+          ),
+      ],
+    );
   }
 }

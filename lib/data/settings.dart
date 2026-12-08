@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n.dart';
+
 /// The five obligatory prayers, plus sunrise for display only.
 enum Prayer { fajr, sunrise, dhuhr, asr, maghrib, isha }
 
@@ -49,6 +51,12 @@ class PrayerAlert {
 }
 
 /// A voice the user added: downloaded from the catalog or picked from the phone's files.
+/// Recording number after a voice name: «العفاسي · ٣» read as «٣٠» (the
+/// middle dot looks like the Arabic zero), so it is written «العفاسي (٣)».
+/// Also renames titles saved by older builds.
+String voiceTake(String title) =>
+    title.replaceAllMapped(RegExp(r' · ([٠-٩0-9]+)$'), (m) => ' (${m[1]})');
+
 class CustomVoice {
   CustomVoice(this.id, this.title, this.path, {this.fajr = false});
   final String id;
@@ -113,7 +121,10 @@ class Settings extends ChangeNotifier {
   String adhanVoice = 'adhan_jazi';
   String fajrVoice = 'fajr_jazi';
   bool vibrate = true;
-  double adhanVolume = 0.8; // Sakina's own adhan volume (0..1); -1 = follow the phone's alarm volume
+  // T-27.3: the short alerts (before the adhan, iqama, «tone» mode):
+  // 'system' = the phone's own sound, 'bell' = AWBAH's bell, 'chime' = dawn chime
+  String alertTone = 'system';
+  double adhanVolume = 0.8; // AWBAH's own adhan volume (0..1); -1 = follow the phone's alarm volume
   bool adhanLoud =
       true; // the adhan sounds even in silent mode and Do Not Disturb
   int adhanStream =
@@ -123,8 +134,21 @@ class Settings extends ChangeNotifier {
   bool kahfReminder = true;
   bool wirdReminder = true; // the khatma's daily wird, if a plan is running
   bool occasionReminder = true; // Arafah, Ashura, Ramadan, the white days…
-  bool eclipseReminder = true; // a day before a solar / lunar eclipse visible from this city
+  bool eclipseReminder =
+      true; // a day before a solar / lunar eclipse visible from this city
   bool fridayHour = true; // the last hour of Friday, before maghrib
+  int dhikrEvery = 30; // T-11: minutes between short dhikr reminders (0 = off) — on by default (T-28)
+  bool dhikrFloat = true; // T-11/T-28 (Android): side-screen «نسمة ذكر» capsule instead of a notification — default on, user can turn it off
+  // T-39: «نسمة ذكر» look — defaults reproduce the original capsule exactly
+  int sideEvery = 0; // minutes between capsules; 0 = same as dhikrEvery
+  int sideSecs = 0; // 0 = auto (reading pace), else fixed seconds 3–30
+  String sideFont = 'ThmanyahSans';
+  double sideSize = 14.5; // sp, 12–22
+  bool sideLeft = false; // which screen edge (default right)
+  double sidePos =
+      0.30; // vertical position as a fraction of the screen, 0.08–0.80
+  double sideOpacity = 0.95; // capsule opacity 0.6–1
+  int sideLines = 2; // max lines 1–4
   int quietFrom =
       23 *
       60; // minutes after midnight; nothing but the adhan from here until Fajr
@@ -135,6 +159,7 @@ class Settings extends ChangeNotifier {
   int quietPrayerAfter = 5; // minutes after adhan to enter quiet mode
   int quietPrayerDuration = 20; // minutes to stay quiet before restoring
   bool checkUpdates = true; // ask GitHub releases at most twice a day
+  String updateChannel = 'stable'; // stable | beta
   int lastUpdateCheck = 0; // epoch ms
   String dismissedVersion = '';
   bool openChime = true; // a soft chime when the app opens
@@ -152,22 +177,37 @@ class Settings extends ChangeNotifier {
   // ── Customization hub ──
   String accent = 'sage'; // sage | emerald | sky | sand | mono
   String skyStyle = 'living'; // living | calm | oled
-  int glassLevel = 2; // 2 full Liquid Glass · 1 balanced · 0 battery saver (no live blur)
+  int glassLevel =
+      2; // 2 full Liquid Glass · 1 balanced · 0 battery saver (no live blur)
   double uiScale = 1.0; // 0.9 .. 1.25 on top of the phone's own text size
   int startTab = 0; // tab the app opens on (0 Today … 4 More)
   bool dockLabels = true; // labels under the dock icons
-  int widgetTheme = 0; // home-screen widgets: 0 OLED · 1 Crystal · 2 Clear · 3 Sky
-  bool reduceMotion = false; // calmer UI: no sky drift / shimmer / big transitions
+  int widgetTheme =
+      0; // home-screen widgets: 0 OLED · 1 Crystal · 2 Clear · 3 Sky
+  bool reduceMotion =
+      false; // calmer UI: no sky drift / shimmer / big transitions
   String digits = 'auto'; // auto | arabic (٠١٢) | latin (012)
   bool haptics = true; // gentle vibration on taps and counters
-  static const todayCards = ['date', 'prayers', 'night', 'context', 'features', 'ayah'];
-  List<String> todayOrder = List.of(todayCards); // order of the cards under the hero on Today
+  static const todayCards = [
+    'date',
+    'prayers',
+    'night',
+    'context',
+    'features',
+    'ayah',
+  ];
+  List<String> todayOrder = List.of(
+    todayCards,
+  ); // order of the cards under the hero on Today
+  Set<String> todayHidden =
+      {}; // T-10: Today cards the user switched off in Customize
   String showcaseSeen = ''; // app version whose full feature tour was seen
   String lastSeenVersion = ''; // last app version opened (drives «what's new»)
   String appLocale = 'system'; // system | ar | en
   String muezzinSort = 'famous'; // famous | alpha
   String reciterSort = 'famous'; // famous | alpha
   double dhikrSize = 24;
+  String dhikrFont = 'ThmanyahSans'; // adhkar reading font (user choice)
 
   // worship tracking
   Map<String, bool> prayedToday = {};
@@ -279,6 +319,9 @@ class Settings extends ChangeNotifier {
       adhanVoice = j['voice2'] ?? adhanVoice;
       fajrVoice = j['fajrVoice2'] ?? fajrVoice;
       vibrate = j['vibrate'] ?? true;
+      alertTone = const {'system', 'bell', 'chime'}.contains(j['atone'])
+          ? j['atone'] as String
+          : 'system';
       adhanStream = j['stream'] ?? 0;
       adhanVolume = (j['adhanVol'] ?? 0.8).toDouble();
       adhanLoud = j['adhanLoud'] ?? true;
@@ -288,24 +331,50 @@ class Settings extends ChangeNotifier {
       wirdReminder = j['wird'] ?? true;
       occasionReminder = j['occasions'] ?? true;
       eclipseReminder = j['eclipse'] ?? true;
-      accent = const {'sage', 'emerald', 'sky', 'sand', 'mono'}.contains(j['accent']) ? j['accent'] : 'sage';
-      skyStyle = const {'living', 'calm', 'oled'}.contains(j['sky']) ? j['sky'] : 'living';
+      accent =
+          const {'sage', 'emerald', 'sky', 'sand', 'mono'}.contains(j['accent'])
+          ? j['accent']
+          : 'sage';
+      skyStyle = const {'living', 'calm', 'oled'}.contains(j['sky'])
+          ? j['sky']
+          : 'living';
       glassLevel = ((j['glass'] ?? 2) as num).toInt().clamp(0, 2);
       uiScale = ((j['uiScale'] ?? 1.0) as num).toDouble().clamp(0.9, 1.25);
       startTab = ((j['startTab'] ?? 0) as num).toInt().clamp(0, 4);
       dockLabels = j['dockLabels'] ?? true;
       widgetTheme = ((j['widgetTheme'] ?? 0) as num).toInt().clamp(0, 3);
       reduceMotion = j['reduceMotion'] ?? false;
-      digits = const ['auto', 'arabic', 'latin'].contains(j['digits']) ? j['digits'] as String : 'auto';
+      digits = const ['auto', 'arabic', 'latin'].contains(j['digits'])
+          ? j['digits'] as String
+          : 'auto';
       haptics = j['haptics'] is bool ? j['haptics'] as bool : true;
-      final order = (j['todayOrder'] is List ? (j['todayOrder'] as List).whereType<String>() : const <String>[])
-          .where(todayCards.contains)
-          .toSet()
-          .toList();
+      final order =
+          (j['todayOrder'] is List
+                  ? (j['todayOrder'] as List).whereType<String>()
+                  : const <String>[])
+              .where(todayCards.contains)
+              .toSet()
+              .toList();
       todayOrder = [...order, ...todayCards.where((c) => !order.contains(c))];
+      todayHidden =
+          (j['todayHidden'] is List
+                  ? (j['todayHidden'] as List).whereType<String>()
+                  : const <String>[])
+              .where(todayCards.contains)
+              .toSet();
       showcaseSeen = j['showcaseSeen'] ?? '';
       lastSeenVersion = j['lastSeenVersion'] ?? '';
       fridayHour = j['fridayHour'] ?? true;
+      dhikrEvery = const [0, 5, 15, 30, 60, 120, 180].contains(j['dhikrEvery'])
+          ? j['dhikrEvery'] as int
+          : 30;
+      // T-28: the side dhikr became a default — switch it on once for people
+      // who saved settings before it existed; after that their choice stands.
+      if (j['sideDhikrDefaultV1'] != true) {
+        if (dhikrEvery == 0) dhikrEvery = 30;
+        j['dhikrFloat'] = true;
+      }
+      dhikrFloat = j['dhikrFloat'] != false;
       quietFrom = j['quietFrom'] ?? quietFrom;
       dailyCap = j['dailyCap'] ?? dailyCap;
       quietDuringPrayer = j['quietPrayer'] ?? false;
@@ -313,6 +382,7 @@ class Settings extends ChangeNotifier {
       quietPrayerAfter = j['quietPrayerAfter'] ?? 5;
       quietPrayerDuration = j['quietPrayerDur'] ?? 20;
       checkUpdates = j['checkUpdates'] ?? true;
+      updateChannel = j['updateChannel'] == 'beta' ? 'beta' : 'stable';
       lastUpdateCheck = j['lastUpdateCheck'] ?? 0;
       dismissedVersion = j['dismissedVer'] ?? '';
       openChime = j['chime'] ?? true;
@@ -329,7 +399,7 @@ class Settings extends ChangeNotifier {
           if (!const {'pl_152', 'pl_156'}.contains(v.id))
             CustomVoice(
               v.id,
-              v.id == 'pl_153' ? 'منصور الزهراني · ١' : v.title,
+              v.id == 'pl_153' ? 'منصور الزهراني (١)' : voiceTake(v.title),
               v.path,
               fajr: v.fajr,
             ),
@@ -350,7 +420,23 @@ class Settings extends ChangeNotifier {
       appLocale = j['appLocale'] ?? appLocale;
       muezzinSort = j['muezzinSort'] ?? muezzinSort;
       reciterSort = j['reciterSort'] ?? reciterSort;
-      dhikrSize = (j['dhikrSize'] ?? 24).toDouble();
+      dhikrSize = ((j['dhikrSize'] ?? 24) as num).toDouble().clamp(16, 40);
+      final df = j['dhikrFont'];
+      if (df is String && SKFontsGuard.dhikr.contains(df)) dhikrFont = df;
+      sideEvery = ((j['sideEvery'] ?? 0) as num).toInt();
+      if (sideEvery != 0) sideEvery = sideEvery.clamp(1, 24 * 60);
+      sideSecs = ((j['sideSecs'] ?? 0) as num).toInt();
+      if (sideSecs != 0) sideSecs = sideSecs.clamp(3, 30);
+      final sf = j['sideFont'];
+      if (sf is String && SKFontsGuard.side.contains(sf)) sideFont = sf;
+      sideSize = ((j['sideSize'] ?? 14.5) as num).toDouble().clamp(12, 22);
+      sideLeft = j['sideLeft'] == true;
+      sidePos = ((j['sidePos'] ?? 0.30) as num).toDouble().clamp(0.08, 0.80);
+      sideOpacity = ((j['sideOpacity'] ?? 0.95) as num).toDouble().clamp(
+        0.6,
+        1,
+      );
+      sideLines = ((j['sideLines'] ?? 2) as num).toInt().clamp(1, 4);
       prayedToday = Map<String, bool>.from(j['prayed'] ?? {});
       prayedDay = j['prayedDay'] ?? '';
       qada = List<int>.from(j['qada'] ?? qada);
@@ -435,6 +521,7 @@ class Settings extends ChangeNotifier {
         'voice2': adhanVoice,
         'fajrVoice2': fajrVoice,
         'vibrate': vibrate,
+        'atone': alertTone,
         'stream': adhanStream,
         'adhanVol': adhanVolume,
         'adhanLoud': adhanLoud,
@@ -455,9 +542,13 @@ class Settings extends ChangeNotifier {
         'digits': digits,
         'haptics': haptics,
         'todayOrder': todayOrder,
+        'todayHidden': todayHidden.toList(),
         'showcaseSeen': showcaseSeen,
         'lastSeenVersion': lastSeenVersion,
         'fridayHour': fridayHour,
+        'dhikrEvery': dhikrEvery,
+        'dhikrFloat': dhikrFloat,
+        'sideDhikrDefaultV1': true,
         'quietFrom': quietFrom,
         'dailyCap': dailyCap,
         'quietPrayer': quietDuringPrayer,
@@ -465,6 +556,7 @@ class Settings extends ChangeNotifier {
         'quietPrayerAfter': quietPrayerAfter,
         'quietPrayerDur': quietPrayerDuration,
         'checkUpdates': checkUpdates,
+        'updateChannel': updateChannel,
         'lastUpdateCheck': lastUpdateCheck,
         'dismissedVer': dismissedVersion,
         'chime': openChime,
@@ -479,6 +571,15 @@ class Settings extends ChangeNotifier {
         'muezzinSort': muezzinSort,
         'reciterSort': reciterSort,
         'dhikrSize': dhikrSize,
+        'dhikrFont': dhikrFont,
+        'sideEvery': sideEvery,
+        'sideSecs': sideSecs,
+        'sideFont': sideFont,
+        'sideSize': sideSize,
+        'sideLeft': sideLeft,
+        'sidePos': sidePos,
+        'sideOpacity': sideOpacity,
+        'sideLines': sideLines,
         'prayed': prayedToday,
         'prayedDay': prayedDay,
         'qada': qada,
@@ -506,26 +607,45 @@ class Settings extends ChangeNotifier {
 
 /// Adhan recordings bundled with the app (Android raw resources, so they work as alarm sounds).
 class Voice {
-  const Voice(this.id, this.title, this.origin, {this.fajr = false});
+  const Voice(
+    this.id,
+    this._title,
+    this.origin, {
+    this.fajr = false,
+    this._titleEn,
+  });
   final String id;
-  final String title;
+  final String _title;
+  final String? _titleEn;
+  String get title => L10n.isEn ? (_titleEn ?? _title) : _title;
   final String origin;
   final bool fajr;
 }
 
 const voices = [
-  Voice('adhan_jazi', 'محمد جازي عبدالله · الأذان الشهير', 'الأردن'),
-  Voice('fajr_jazi', 'أذان الفجر · محمد جازي عبدالله', 'الأردن', fajr: true),
+  Voice(
+    'adhan_jazi',
+    'محمد جازي عبدالله · الأذان الشهير',
+    'الأردن',
+    titleEn: 'Mohammad Jazi Abdullah · the well-known adhan',
+  ),
+  Voice(
+    'fajr_jazi',
+    'أذان الفجر · محمد جازي عبدالله',
+    'الأردن',
+    fajr: true,
+    titleEn: 'Fajr adhan · Mohammad Jazi Abdullah',
+  ),
 ];
 
-String voiceTitle(String id) {
+String voiceTitle(String id, {bool ar = false}) {
   for (final v in voices) {
-    if (v.id == id) return v.title;
+    if (v.id == id) return ar ? v._title : v.title;
   }
   for (final v in Settings.I.customVoices) {
     if (v.id == id) return v.title;
   }
-  return 'الأذان';
+  return L10n.tr('الأذان', 'Adhan');
 }
 
 const methods = {
@@ -630,4 +750,20 @@ String methodFor(double lat, double lng) {
   if (box(-11, 7.5, 95, 141)) return 'singapore';
   if (box(14, 72, -170, -50)) return 'north_america';
   return 'muslim_world_league';
+}
+
+/// Allow-list for the adhkar font (a crafted backup can't inject an unknown family).
+class SKFontsGuard {
+  static const dhikr = {
+    'ThmanyahSans',
+    'Naskh',
+    'AmiriQuran',
+    'UthmanTN',
+    'Kitab',
+    'Qalam',
+    'Hafs',
+  };
+
+  /// T-39: fonts the Android overlay may load (from flutter_assets) — allow-list only.
+  static const side = {'ThmanyahSans', 'Naskh', 'AmiriQuran', 'Kitab', 'Qalam'};
 }

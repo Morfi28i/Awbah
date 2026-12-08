@@ -47,7 +47,7 @@ import kotlin.math.sqrt
  * - Misty Sage-Teal & Ice accents: `#819595` / `#AEC0C0` / `#5C7070`
  * - Celestial Orb & Crisp Pearl foreground: `#E8EEEE` / `#F2F5F5`
  */
-object SakinaWidgets {
+object AwbahWidgets {
     const val PREFS = "sakina_widget"
     private const val EXTRA_KEY = "awbah.k"
 
@@ -77,6 +77,63 @@ object SakinaWidgets {
     const val ACTION_DHIKR_NEXT = "app.sakina.app.WIDGET_DHIKR_NEXT"
     const val ACTION_DHIKR_TICK = "app.sakina.app.WIDGET_DHIKR_TICK"
     const val ACTION_PRAYED_TOGGLE = "app.sakina.app.WIDGET_PRAYED_TOGGLE"
+    // T-02: a tap flips a widget to its next face (Hijri ↔ Gregorian ↔ Ramadan, …)
+    const val ACTION_CYCLE = "app.sakina.app.WIDGET_CYCLE"
+
+    /** The face a cycling widget shows now (0 .. faces-1). Previews always show Face 0. */
+    fun face(ctx: Context, key: String, faces: Int): Int =
+        if (previewSize != null) 0
+        else ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("face_$key", 0).mod(faces)
+
+    /** Signed tap that advances [key]'s face on the provider [cls]. */
+    fun cyclePi(ctx: Context, cls: Class<*>, key: String, req: Int): PendingIntent = PendingIntent.getBroadcast(
+        ctx, req,
+        signed(ctx, Intent(ctx, cls).setAction(ACTION_CYCLE).putExtra("face", key)),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** Handles [ACTION_CYCLE] for a provider; true when it consumed the intent. */
+    fun handleCycle(ctx: Context, intent: Intent, rerender: () -> Unit): Boolean {
+        if (intent.action != ACTION_CYCLE || !trusted(ctx, intent)) return false
+        val key = intent.getStringExtra("face")?.takeIf { it.matches(Regex("^[a-z_]{1,24}$")) } ?: return true
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putInt("face_$key", prefs.getInt("face_$key", 0) + 1).apply()
+        try { rerender() } catch (_: Exception) {}
+        return true
+    }
+
+    /** Small page dots that tell the user the card turns on tap. */
+    fun drawFaceDots(c: Canvas, cx: Float, cy: Float, faces: Int, current: Int, r: Float) {
+        val gap = r * 3.6f
+        val x0 = cx - gap * (faces - 1) / 2f
+        for (i in 0 until faces) {
+            c.drawCircle(x0 + gap * i, cy, if (i == current) r * 1.25f else r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (i == current) COL_ORB else ac(0x66AEC0C0)
+            })
+        }
+    }
+
+    /** The prayer whose time most recently passed today (not sunrise), if any. */
+    fun lastPassed(snap: Snapshot, now: Long): PrayerEntry? =
+        todayFive(snap, now).filter { it.millis in 1..now }.maxByOrNull { it.millis }
+
+    /** Today's 5 obligatory prayers; falls back to matching today's date in [Snapshot.upcoming] across midnight. */
+    fun todayFive(snap: Snapshot, now: Long): List<PrayerEntry> {
+        val nowCal = Calendar.getInstance().apply { timeInMillis = now }
+        fun sameLocalDay(ms: Long): Boolean {
+            if (ms <= 0L) return false
+            val c = Calendar.getInstance().apply { timeInMillis = ms }
+            return c.get(Calendar.YEAR) == nowCal.get(Calendar.YEAR) &&
+                c.get(Calendar.DAY_OF_YEAR) == nowCal.get(Calendar.DAY_OF_YEAR)
+        }
+        val fromToday = snap.today.filter { it.key != "sunrise" }
+        if (fromToday.isNotEmpty() && fromToday.any { sameLocalDay(it.millis) }) return fromToday
+        val fromUpcoming = snap.upcoming.filter { it.key != "sunrise" && sameLocalDay(it.millis) }.take(5)
+        if (fromUpcoming.size == 5) return fromUpcoming
+        if (fromToday.isNotEmpty()) return fromToday
+        return listOf("fajr" to "الفجر", "dhuhr" to "الظهر", "asr" to "العصر", "maghrib" to "المغرب", "isha" to "العشاء")
+            .map { PrayerEntry(it.first, it.second, 0L, "--:--") }
+    }
     /** Dhikr line in the Today / Dhikr widgets changes every 10 minutes. */
     const val DHIKR_PERIOD_MS = 600_000L
 
@@ -107,9 +164,28 @@ object SakinaWidgets {
     }
 
     private val light get() = theme == THEME_CRYSTAL
-    val COL_SAGE get() = if (light) 0xFF435B5B.toInt() else 0xFF819595.toInt()
-    val COL_SAGE_SOFT get() = if (light) 0xFF3E5656.toInt() else 0xFFAEC0C0.toInt()
-    val COL_SAGE_DEEP get() = if (light) 0xFF2E4242.toInt() else 0xFF5C7070.toInt()
+
+    // ── Accent (the app's «لون الهوية», sent in the widget data) ──────────────
+    // AWBAH Sage stays the default identity and is returned untouched; the other
+    // presets swap each Sage tone for the same role in that palette (same values
+    // as `SK._accents` in lib/theme.dart), keeping every alpha as drawn.
+    @Volatile var accent = "sage"
+    private val SAGE_TONES = intArrayOf(0x819595, 0xAEC0C0, 0x5C7070, 0x435B5B, 0x3E5656, 0x2E4242)
+    private val ACCENT_TONES = mapOf(
+        "emerald" to intArrayOf(0x5FA88A, 0x9CCFB8, 0x3E7A62, 0x2F6B54, 0x3D7D64, 0x1F4E3C),
+        "sky" to intArrayOf(0x7FA6C9, 0xB3CCE3, 0x51779A, 0x3A5F80, 0x4A7093, 0x27445F),
+        "sand" to intArrayOf(0xC2A27A, 0xDCC6A6, 0x8E7450, 0x7A5F3E, 0x8C704B, 0x5A452B),
+        "mono" to intArrayOf(0xB8BCC4, 0xDADCE1, 0x7E828B, 0x3F424A, 0x52555E, 0x2A2C32),
+    )
+    fun ac(c: Int): Int {
+        val tones = ACCENT_TONES[accent] ?: return c
+        val i = SAGE_TONES.indexOf(c and 0xFFFFFF)
+        return if (i < 0) c else (c and 0xFF000000.toInt()) or tones[i]
+    }
+    fun ac(c: Long): Int = ac(c.toInt())
+    val COL_SAGE get() = if (light) ac(0xFF435B5B) else ac(0xFF819595)
+    val COL_SAGE_SOFT get() = if (light) ac(0xFF3E5656) else ac(0xFFAEC0C0)
+    val COL_SAGE_DEEP get() = if (light) ac(0xFF2E4242) else ac(0xFF5C7070)
     val COL_ORB get() = if (light) 0xFF1E2430.toInt() else 0xFFE8EEEE.toInt()
     val COL_PEARL get() = if (light) 0xFF101218.toInt() else 0xFFF2F5F5.toInt()
     val COL_TEXT2 get() = if (light) 0xD6181A20.toInt() else 0xD6E8EEEE.toInt()
@@ -128,6 +204,7 @@ object SakinaWidgets {
 
     @Volatile private var widgetRegular: Typeface? = null
     @Volatile private var widgetMedium: Typeface? = null
+    @Volatile private var widgetBold: Typeface? = null
 
     private data class StarMote(val fx: Float, val fy: Float, val r: Float, val parity: Int)
 
@@ -165,6 +242,8 @@ object SakinaWidgets {
         val tasbih: Int,
         val wirdTitle: String,
         val wirdSub: String,
+        /** No reading mark yet (the widget says «first step», not «continue»). */
+        val wirdFresh: Boolean = false,
         val wirdRoute: String,
         val dhikrIndex: Int,
         val dhikrCat: String,
@@ -223,7 +302,72 @@ object SakinaWidgets {
     }
 
     fun arDigits(n: Int): String = arDigits(n.toString())
+
+    /**
+     * At widget sizes the middle dot «·» is the same shape as the Arabic zero
+     * «٠», so «الآية ١ · صفحة ١» reads «الآية ١٠ صفحة ١٠». Next to a number
+     * the separator becomes the Arabic comma «،» + two spaces (a final letter
+     * such as ـه swallows one space at this size). Between words it stays.
+     */
+    fun sepAr(text: String): String = text
+        .replace(Regex("(?<=[٠-٩0-9])\\s*·\\s*"), "،  ")
+        .replace(Regex("\\s*·\\s*(?=[٠-٩0-9])"), "،  ")
+    /** "4 ديسمبر 2026" → "٤ ديسمبر  ٢٠٢٦": the final ر's tail swallows a single space before the year. */
+    fun gregAr(greg: String): String = arDigits(greg).replace(Regex(" (?=[٠-٩]{4})"), "  ")
+    /**
+     * Draws one line with a forced RTL paragraph. Canvas.drawText lays mixed lines such as
+     * "١٤٤٨ هـ · ٤ ديسمبر ٢٠٢٦" out left-to-right (wrong order, year glued to the month);
+     * StaticLayout with [TextDirectionHeuristics.RTL] runs the full bidi algorithm.
+     * [y] is the baseline and [p]'s textAlign is honoured, exactly like drawText.
+     */
+    fun drawRtl(c: Canvas, text: CharSequence, x: Float, y: Float, p: Paint) {
+        if (text.isEmpty()) return
+        val tp = TextPaint(p).apply { textAlign = Paint.Align.LEFT }
+        val w = kotlin.math.ceil(Layout.getDesiredWidth(text, tp)).toInt() + 2
+        val sl = StaticLayout.Builder.obtain(text, 0, text.length, tp, w)
+            .setTextDirection(TextDirectionHeuristics.RTL)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setIncludePad(false)
+            .setMaxLines(1)
+            .build()
+        val left = when (p.textAlign) {
+            Paint.Align.RIGHT -> x - w
+            Paint.Align.CENTER -> x - w / 2f
+            else -> x
+        }
+        val save = c.save()
+        c.translate(left, y - sl.getLineBaseline(0))
+        sl.draw(c)
+        c.restoreToCount(save)
+    }
     fun arDigits(n: Long): String = arDigits(n.toString())
+
+    /** Parses an integer written with either Arabic-Indic (٠-٩) or ASCII (0-9) digits. */
+    fun parseArInt(text: String): Int? = buildString(text.length) {
+        for (ch in text) {
+            when (ch) {
+                in '0'..'9' -> append(ch)
+                in '٠'..'٩' -> append(('0'.code + (ch - '٠')).toChar())
+            }
+        }
+    }.toIntOrNull()
+
+    /** Arabic lunar phase label matching `MoonPhase.nameAr` in `lib/data/astro.dart`. */
+    fun moonPhaseNameAr(k: Double, waxing: Boolean): String = when {
+        k < 0.0 -> "القمر الليلة"
+        k < 0.03 -> "محاق"
+        k > 0.97 -> "بدر"
+        abs(k - 0.5) < 0.06 -> if (waxing) "تربيع أول" else "تربيع ثانٍ"
+        k < 0.5 -> if (waxing) "هلال متزايد" else "هلال متناقص"
+        else -> if (waxing) "أحدب متزايد" else "أحدب متناقص"
+    }
+
+    fun drawCrescent(c: Canvas, cx: Float, cy: Float, r: Float, color: Int) {
+        val moon = Path().apply { addCircle(cx, cy, r, Path.Direction.CW) }
+        val cut = Path().apply { addCircle(cx + r * 0.44f, cy - r * 0.22f, r * 0.84f, Path.Direction.CW) }
+        moon.op(cut, Path.Op.DIFFERENCE)
+        c.drawPath(moon, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+    }
 
     /**
      * Computes exact pixel dimensions matching the launcher's allocated cell aspect ratio
@@ -270,6 +414,8 @@ object SakinaWidgets {
     /** Debug-only picker-preview capture (MainActivity `awbah.renderPreviews`). */
     @Volatile var previewSize: Pair<Int, Int>? = null
     @Volatile var previewSink: ((Bitmap) -> Unit)? = null
+    /** Debug-only: widgets that put live TextViews over the bitmap hand over the whole RemoteViews. */
+    @Volatile var previewRemote: ((RemoteViews) -> Unit)? = null
 
     fun bindFlipperFrames(
         ctx: Context,
@@ -286,6 +432,9 @@ object SakinaWidgets {
         return RemoteViews(ctx.packageName, layoutId).apply {
             setImageViewBitmap(R.id.w_img_a, bmpA)
             setImageViewBitmap(R.id.w_img_b, bmpB)
+            if (layoutId == R.layout.sakina_widget_img) {
+                setViewVisibility(R.id.w_split_overlay, android.view.View.GONE)
+            }
         }
     }
 
@@ -298,6 +447,7 @@ object SakinaWidgets {
         } catch (_: Exception) {
             JSONObject()
         }
+        accent = obj.optString("accent", "sage")
         val upcoming = parseEntries(obj.optJSONArray("upcoming"))
         val today = parseEntries(obj.optJSONArray("today"))
         val fajrMillis = today.firstOrNull { it.key == "fajr" }?.millis ?: 0L
@@ -355,7 +505,8 @@ object SakinaWidgets {
             prayed = prayedMap,
             tasbih = max(0, tasbihBase + tasbihDelta),
             wirdTitle = obj.optString("wirdTitle", "ابدأ من الفاتحة"),
-            wirdSub = obj.optString("wirdSub", "المس لفتح المصحف"),
+            wirdSub = obj.optString("wirdSub", "الآية ١ · صفحة ١ · الجزء ١"),
+            wirdFresh = obj.optBoolean("wirdFresh", !obj.has("wirdSub")),
             wirdRoute = obj.optString("wirdRoute", "quran:1:1"),
             dhikrIndex = idx,
             dhikrCat = curD.first,
@@ -436,7 +587,7 @@ object SakinaWidgets {
     }
 
     private fun loadWidgetFonts(ctx: Context) {
-        if (widgetRegular != null && widgetMedium != null) return
+        if (widgetRegular != null && widgetMedium != null && widgetBold != null) return
         synchronized(this) {
             if (widgetRegular == null) {
                 widgetRegular = runCatching {
@@ -446,6 +597,12 @@ object SakinaWidgets {
             if (widgetMedium == null) {
                 widgetMedium = runCatching {
                     Typeface.createFromAsset(ctx.assets, "fonts/ThmanyahSans-Medium.otf")
+                }.getOrNull()
+            }
+            // titles / big numbers: the app's own ThmanyahSans Bold (was Medium)
+            if (widgetBold == null) {
+                widgetBold = runCatching {
+                    Typeface.createFromAsset(ctx.assets, "fonts/ThmanyahSans-Bold.otf")
                 }.getOrNull()
             }
         }
@@ -552,11 +709,12 @@ object SakinaWidgets {
     }
 
     /** Draws the slowly rotating 16-vertex celestial star mandala from `living_bg.dart`. */
-    fun drawCelestialMandala(c: Canvas, cx: Float, cy: Float, r: Float, phase: Float, alphaColor: Int = 0x24AEC0C0) {
+    fun drawCelestialMandala(c: Canvas, cx: Float, cy: Float, r: Float, phase: Float, alphaColor: Int = ac(0x24AEC0C0)) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = max(1f, r * 0.016f)
-            color = alphaColor
+            // T-31: half as loud — an ornament behind text, never competing with it
+            color = (((alphaColor ushr 24) / 2) shl 24) or (alphaColor and 0x00FFFFFF)
         }
         val save = c.save()
         c.translate(cx, cy)
@@ -575,6 +733,7 @@ object SakinaWidgets {
     fun drawTwinklingStars(c: Canvas, w: Float, h: Float, phase: Float, minYFrac: Float = 0.0f, maxYFrac: Float = 0.78f) {
         val s = min(w, h) / 380f
         for ((idx, st) in skyStars.withIndex()) {
+            if (idx % 3 != 0) continue // T-31: a calmer, more premium sky
             if (st.fy < minYFrac || st.fy > maxYFrac) continue
             val active = (st.parity == 0 && phase < 0.5f) || (st.parity == 1 && phase >= 0.5f)
             val alpha = if (active) 0xBE else 0x38
@@ -586,7 +745,7 @@ object SakinaWidgets {
             if (active && idx % 6 == 0) {
                 val arm = rad * 2.8f
                 val glint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = 0x77AEC0C0
+                    color = ac(0x77AEC0C0)
                     strokeWidth = max(0.9f, rad * 0.45f)
                 }
                 c.drawLine(sx - arm, sy, sx + arm, sy, glint)
@@ -621,7 +780,7 @@ object SakinaWidgets {
         c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
                 cx, cy, max(8f, r),
-                intArrayOf((a0 shl 24) or 0xAEC0C0, (a1 shl 24) or 0x819595, 0x00819595),
+                intArrayOf(ac((a0 shl 24) or 0xAEC0C0), ac((a1 shl 24) or 0x819595), ac(0x00819595)),
                 floatArrayOf(0f, 0.52f, 1f),
                 Shader.TileMode.CLAMP,
             )
@@ -631,7 +790,7 @@ object SakinaWidgets {
     fun drawCornerRosettes(c: Canvas, w: Float, h: Float, inset: Float, radius: Float, phase: Float = 0f) {
         if (min(w, h) < 120f) return
         val sw = max(1.2f, radius * 0.13f)
-        val col = if (phase < 0.5f) 0x96AEC0C0.toInt() else 0xBBE8EEEE.toInt()
+        val col = if (phase < 0.5f) ac(0x96AEC0C0) else 0xBBE8EEEE.toInt()
         drawRosette(c, inset, inset, radius, col, sw)
         drawRosette(c, w - inset, inset, radius, col, sw)
         drawRosette(c, inset, h - inset, radius, col, sw)
@@ -687,9 +846,9 @@ object SakinaWidgets {
             shader = RadialGradient(
                 haloX, haloY, glowR,
                 intArrayOf(
-                    if (phase < 0.5f) 0x4C819595 else 0x66AEC0C0,
-                    0x1E819595,
-                    0x00819595,
+                    if (phase < 0.5f) ac(0x4C819595) else ac(0x66AEC0C0),
+                    ac(0x1E819595),
+                    ac(0x00819595),
                 ),
                 floatArrayOf(0f, 0.48f, 1f),
                 Shader.TileMode.CLAMP,
@@ -728,7 +887,7 @@ object SakinaWidgets {
         h: Float,
         radius: Float,
         phase: Float = 0f,
-        rosettes: Boolean = true,
+        rosettes: Boolean = false, // T-31: corner rosettes read as gears → a single mihrab crest
     ) {
         val rect = RectF(1.5f, 1.5f, w - 1.5f, h - 1.5f)
         val innerInset = max(6f, min(w, h) * 0.014f)
@@ -739,7 +898,7 @@ object SakinaWidgets {
             strokeWidth = 1.15f
             shader = LinearGradient(
                 0f, 0f, w, h,
-                intArrayOf(0x5CE8EEEE, 0x26AEC0C0, 0x14696773, 0x38819595),
+                intArrayOf(0x5CE8EEEE, ac(0x26AEC0C0), 0x26696773, ac(0x38819595)),
                 floatArrayOf(0f, 0.35f, 0.72f, 1f),
                 Shader.TileMode.CLAMP,
             )
@@ -754,19 +913,51 @@ object SakinaWidgets {
                 h,
                 intArrayOf(
                     if (phase < 0.5f) 0xCCFFFFFF.toInt() else 0xE0F2F5F5.toInt(),
-                    0xCCAEC0C0.toInt(),
-                    0x88696773.toInt(),
-                    0xBB819595.toInt(),
+                    ac(0xCCAEC0C0),
+                    0xA6696773.toInt(),
+                    ac(0xBB819595),
                 ),
                 floatArrayOf(0f, 0.34f, 0.68f, 1f),
                 Shader.TileMode.CLAMP,
             )
         })
+        drawMihrabCrest(c, w, radius)
         if (rosettes) {
             val rosR = (min(w, h) * 0.026f).coerceIn(7f, 15f)
             val rosInset = (radius * 0.54f).coerceAtLeast(rosR + 9f)
             drawCornerRosettes(c, w, h, rosInset, rosR, phase)
         }
+    }
+
+    /** T-31: filled 8-point star (two squares, one turned 45°) — AWBAH's mark. */
+    fun drawOctStar(c: Canvas, cx: Float, cy: Float, r: Float, color: Int) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        val d = r * 0.70710677f
+        val save = c.save()
+        c.drawRect(cx - d, cy - d, cx + d, cy + d, p)
+        c.rotate(45f, cx, cy)
+        c.drawRect(cx - d, cy - d, cx + d, cy + d, p)
+        c.restoreToCount(save)
+    }
+
+    /** T-31: the card's signature — a small pointed-arch notch with a star on the top rim. */
+    fun drawMihrabCrest(c: Canvas, w: Float, radius: Float) {
+        if (w < 160f) return
+        val k = (w / 1000f).coerceIn(0.35f, 1.4f)
+        val cx = w / 2f
+        val half = 46f * k
+        val rise = 15f * k
+        val arch = Path().apply {
+            moveTo(cx - half, 1.5f)
+            cubicTo(cx - half * 0.45f, 1.5f, cx - half * 0.18f, 1.5f + rise * 0.35f, cx, 1.5f + rise)
+            cubicTo(cx + half * 0.18f, 1.5f + rise * 0.35f, cx + half * 0.45f, 1.5f, cx + half, 1.5f)
+        }
+        c.drawPath(arch, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = max(1.2f, 2f * k)
+            color = ac(0xCCAEC0C0)
+        })
+        drawOctStar(c, cx, 1.5f + rise + 9f * k, 5.5f * k, ac(0xE6AEC0C0))
     }
 
     /** Draws an inner frosted iOS 26 Liquid Glass pill/capsule matching `Glass` in `lib/theme.dart`. */
@@ -775,7 +966,7 @@ object SakinaWidgets {
             shader = LinearGradient(
                 rect.left, rect.top, rect.right, rect.bottom,
                 if (active) {
-                    if (phase < 0.5f) 0x6E5C7070 else 0x84819595.toInt()
+                    if (phase < 0.5f) ac(0x6E5C7070) else ac(0x84819595)
                 } else {
                     0x52363946
                 },
@@ -788,8 +979,8 @@ object SakinaWidgets {
             strokeWidth = if (active) 1.9f else 1.4f
             shader = LinearGradient(
                 rect.left, rect.top, rect.right, rect.bottom,
-                if (active) 0xDDE8EEEE.toInt() else 0x99AEC0C0.toInt(),
-                if (active) 0xAA819595.toInt() else 0x55696773,
+                if (active) 0xDDE8EEEE.toInt() else ac(0x99AEC0C0),
+                if (active) ac(0xAA819595) else 0x55696773,
                 Shader.TileMode.CLAMP,
             )
         })
@@ -801,7 +992,7 @@ object SakinaWidgets {
             this.color = color
             textAlign = align
             typeface = if (bold) {
-                widgetMedium ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                widgetBold ?: widgetMedium ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
             } else {
                 widgetRegular ?: Typeface.create("sans-serif", Typeface.NORMAL)
             }
@@ -820,53 +1011,104 @@ class SakinaWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == SakinaWidgets.ACTION_REFRESH && SakinaWidgets.trusted(context, intent)) SakinaWidgets.refreshAll(context)
+        if (intent.action == AwbahWidgets.ACTION_REFRESH && AwbahWidgets.trusted(context, intent)) AwbahWidgets.refreshAll(context)
     }
 
     companion object {
-        const val ACTION_REFRESH = SakinaWidgets.ACTION_REFRESH
-        fun save(context: Context, json: String) = SakinaWidgets.save(context, json)
-        fun refreshAll(context: Context) = SakinaWidgets.refreshAll(context)
+        const val ACTION_REFRESH = AwbahWidgets.ACTION_REFRESH
+        fun save(context: Context, json: String) = AwbahWidgets.save(context, json)
+        fun refreshAll(context: Context) = AwbahWidgets.refreshAll(context)
 
         fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(context)
+            val snap = AwbahWidgets.load(context)
             val now = System.currentTimeMillis()
             val next = snap.next(now)
             val nextAfter = snap.nextAfter(now)
             val name = next?.name ?: "أوبة"
-            val time = if (next != null) "الأذان ${SakinaWidgets.arDigits(next.timeStr)}" else "افتح التطبيق لضبط المواقيت"
+            val time = if (next != null) "الأذان ${AwbahWidgets.arDigits(next.timeStr)}" else "افتح التطبيق لضبط المواقيت"
             val afterLine = if (nextAfter != null && nextAfter.first.isNotBlank()) {
-                "الصلاة التالية: ${nextAfter.first}  ·  ${SakinaWidgets.arDigits(nextAfter.second)}"
+                AwbahWidgets.sepAr("الصلاة التالية: ${nextAfter.first}  ·  ${AwbahWidgets.arDigits(nextAfter.second)}")
             } else {
-                "${SakinaWidgets.arDigits(snap.hijriDay)} ${snap.hijriMonth}".trim()
+                "${AwbahWidgets.arDigits(snap.hijriDay)} ${snap.hijriMonth}".trim()
             }
             val target = next?.millis ?: 0L
-            val open = SakinaWidgets.openIntent(context, reqCode = 10)
+            val open = AwbahWidgets.openIntent(context, reqCode = 10)
+            // T-02: if the prayer that just passed isn't ticked yet, the card asks — one tap marks it prayed.
+            val due = AwbahWidgets.lastPassed(snap, now)?.takeIf { snap.prayed[it.key] != true }
+            val tap = if (due != null) PendingIntent.getBroadcast(
+                context, 70,
+                AwbahWidgets.signed(context, Intent(context, PrayedWidget::class.java)
+                    .setAction(AwbahWidgets.ACTION_PRAYED_TOGGLE).putExtra("prayer", due.key)),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ) else open
+            val afterShown = if (due != null) "صلّيت ${due.name}؟ المس للتأكيد ✓" else afterLine
 
+            val isFriday = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(context, manager, id, 560, 350)
-                val s = min(w / 560f, h / 350f)
-                val v = SakinaWidgets.bindFlipperFrames(context, R.layout.sakina_widget, w, h) { c, phase ->
+                val (w, h) = AwbahWidgets.cellPixels(context, manager, id, 560, 350)
+                val sx = w / 560f; val sy = h / 350f; val s = min(sx, sy)
+                val v = AwbahWidgets.bindFlipperFrames(context, R.layout.sakina_widget, w, h) { c, phase ->
                     val wf = w.toFloat(); val hf = h.toFloat()
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, wf * 0.78f, hf * 0.44f, showHills = true)
-                    SakinaWidgets.drawCelestialMandala(c, wf * 0.78f, hf * 0.46f, 88f * s, phase, 0x22AEC0C0)
-                    SakinaWidgets.drawBreathingHalo(c, wf * 0.78f, hf * 0.46f, 96f * s, phase, 0.85f)
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, wf * 0.78f, hf * 0.44f, showHills = true)
+                    AwbahWidgets.drawCelestialMandala(c, wf * 0.78f, hf * 0.46f, 88f * s, phase, ac(0x22AEC0C0))
+                    AwbahWidgets.drawBreathingHalo(c, wf * 0.78f, hf * 0.46f, 96f * s, phase, 0.85f)
+
+                    // Top row: right «الصلاة القادمة» pill, hairline, left city pill — drawn in ThmanyahSans
+                    val pillH = 34f * sy
+                    val pillY = 20f * sy
+                    val rightLabel = "الصلاة القادمة"
+                    val rp = AwbahWidgets.tp(17.5f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, bold = true)
+                    val rpW = rp.measureText(rightLabel) + 34f * sx
+                    val rRect = RectF(wf - 24f * sx - rpW, pillY, wf - 24f * sx, pillY + pillH)
+                    AwbahWidgets.drawGlassPill(c, rRect, pillH / 2f, active = true, phase = phase)
+                    c.drawText(rightLabel, rRect.centerX(), rRect.centerY() + 6f * sy, rp)
+
+                    val cityLabel = snap.city.ifBlank { "القاهرة" }
+                    val lp = AwbahWidgets.tp(16.5f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, bold = false)
+                    val lpW = min(wf * 0.34f, lp.measureText(cityLabel) + 30f * sx)
+                    val lRect = RectF(24f * sx, pillY, 24f * sx + lpW, pillY + pillH)
+                    AwbahWidgets.drawGlassPill(c, lRect, pillH / 2f, active = false, phase = phase)
+                    val shownCity = TextUtils.ellipsize(cityLabel, lp, lpW - 18f * sx, TextUtils.TruncateAt.END).toString()
+                    c.drawText(shownCity, lRect.centerX(), lRect.centerY() + 6f * sy, lp)
+
+                    if (rRect.left - lRect.right > 24f * sx) {
+                        c.drawLine(lRect.right + 12f * sx, pillY + pillH / 2f, rRect.left - 12f * sx, pillY + pillH / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = ac(0x44819595); strokeWidth = max(1f, 1.4f * s)
+                        })
+                    }
+
+                    // Middle right column: prayer name + adhan time (ThmanyahSans)
+                    val shownName = if (next?.key == "dhuhr" && isFriday) "الجمعة" else name
+                    c.drawText(shownName, wf - 26f * sx, 168f * sy, AwbahWidgets.tp(42f * s, AwbahWidgets.COL_PEARL, Paint.Align.RIGHT, bold = true))
+                    AwbahWidgets.drawRtl(c, time, wf - 26f * sx, 208f * sy, AwbahWidgets.tp(19.5f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT, bold = false))
+
+                    // Middle left label under live Chronometer
+                    c.drawText("الوقت المتبقي", 26f * sx, 208f * sy, AwbahWidgets.tp(16.5f * s, AwbahWidgets.COL_TEXT3, Paint.Align.LEFT, bold = false))
+
+                    // Bottom divider + next-after / pray-confirm prompt (ThmanyahSans RTL)
+                    c.drawLine(24f * sx, hf - 64f * sy, wf - 24f * sx, hf - 64f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = 0x44696773; strokeWidth = max(1f, 1.4f * s)
+                    })
+                    val footCol = if (due != null) AwbahWidgets.COL_ORB else AwbahWidgets.COL_SAGE_SOFT
+                    val footPaint = AwbahWidgets.tp(17.5f * s, footCol, Paint.Align.RIGHT, bold = due != null)
+                    val footTxt = TextUtils.ellipsize(afterShown, footPaint, wf - 52f * sx, TextUtils.TruncateAt.END).toString()
+                    AwbahWidgets.drawRtl(c, footTxt, wf - 26f * sx, hf - 26f * sy, footPaint)
                 }
-                for ((tv, col) in listOf(R.id.w_city to SakinaWidgets.COL_SAGE_SOFT, R.id.w_name to SakinaWidgets.COL_PEARL, R.id.w_time to SakinaWidgets.COL_ORB, R.id.w_after to SakinaWidgets.COL_TEXT2, R.id.w_count to SakinaWidgets.COL_PEARL)) v.setTextColor(tv, col)
-                v.setTextViewText(R.id.w_city, snap.city)
-                v.setTextViewText(R.id.w_name, name)
-                v.setTextViewText(R.id.w_time, time)
-                v.setTextViewText(R.id.w_after, afterLine)
+                v.setTextColor(R.id.w_count, AwbahWidgets.COL_PEARL)
                 if (target > 0) {
                     v.setChronometer(R.id.w_count, SystemClock.elapsedRealtime() + (target - now), null, true)
                     v.setChronometerCountDown(R.id.w_count, true)
+                } else {
+                    v.setChronometer(R.id.w_count, SystemClock.elapsedRealtime(), "--:--", false)
                 }
-                v.setOnClickPendingIntent(R.id.w_root, open)
+                v.setOnClickPendingIntent(R.id.w_root, tap)
+                val preview = AwbahWidgets.previewRemote
+                if (preview != null) { preview(v); continue }
                 manager.updateAppWidget(id, v)
             }
             if (target > 0) {
                 val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                val pi = PendingIntent.getBroadcast(context, 7, SakinaWidgets.signed(context, Intent(context, SakinaWidget::class.java).setAction(ACTION_REFRESH)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                val pi = PendingIntent.getBroadcast(context, 7, AwbahWidgets.signed(context, Intent(context, SakinaWidget::class.java).setAction(ACTION_REFRESH)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 am.set(AlarmManager.RTC, target + 1500, pi)
             }
         }
@@ -883,35 +1125,41 @@ class FivePrayersWidget : AppWidgetProvider() {
         newOptions: Bundle,
     ) = render(context, appWidgetManager, intArrayOf(appWidgetId))
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == AwbahWidgets.ACTION_REFRESH && AwbahWidgets.trusted(context, intent)) {
+            val m = AppWidgetManager.getInstance(context)
+            val ids = m.getAppWidgetIds(ComponentName(context, FivePrayersWidget::class.java))
+            if (ids.isNotEmpty()) render(context, m, ids)
+        }
+    }
+
     companion object {
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
+            val snap = AwbahWidgets.load(ctx)
             val now = System.currentTimeMillis()
             val next = snap.next(now)
-            val five = snap.today.filter { it.key != "sunrise" }.ifEmpty {
-                listOf("fajr" to "الفجر", "dhuhr" to "الظهر", "asr" to "العصر", "maghrib" to "المغرب", "isha" to "العشاء")
-                    .map { SakinaWidgets.PrayerEntry(it.first, it.second, 0L, "--:--") }
-            }
-            val open = SakinaWidgets.openIntent(ctx, reqCode = 11)
+            val five = AwbahWidgets.todayFive(snap, now)
+            val open = AwbahWidgets.openIntent(ctx, reqCode = 11)
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 780, 210)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 210)
                 val sx = w / 780f; val sy = h / 210f; val s = min(sx, sy)
-                val nextIdx = five.indexOfFirst { next != null && (it.key == next.key || it.name == next.name) }.coerceAtLeast(1)
+                val nextIdx = five.indexOfFirst { next != null && (it.key == next.key || it.name == next.name) }.coerceAtLeast(0)
                 val padX = 20f * sx
                 val colW = (w - padX * 2f) / 5f
                 val activeCx = w - padX - colW * (nextIdx + 0.5f)
 
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.widget_five_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, w.toFloat(), h.toFloat(), 44f * s, phase, activeCx, h * 0.52f)
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.widget_five_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, w.toFloat(), h.toFloat(), 44f * s, phase, activeCx, h * 0.52f)
                     for (i in 0 until min(5, five.size)) {
                         val p = five[i]
                         val cx = w - padX - colW * (i + 0.5f)
                         val isNext = next != null && (p.key == next.key || p.name == next.name)
                         val isDone = snap.prayed[p.key] == true
                         if (isNext) {
-                            SakinaWidgets.drawBreathingHalo(c, cx, h * 0.52f, colW * 0.56f, phase, 0.95f)
+                            AwbahWidgets.drawBreathingHalo(c, cx, h * 0.52f, colW * 0.56f, phase, 0.95f)
                             val hl = RectF(cx - colW * 0.46f, 16f * sy, cx + colW * 0.46f, h - 16f * sy)
-                            SakinaWidgets.drawGlassPill(c, hl, 28f * s, active = true, phase = phase)
+                            AwbahWidgets.drawGlassPill(c, hl, 28f * s, active = true, phase = phase)
                         } else if (i > 0) {
                             val divX = cx + colW * 0.5f
                             c.drawLine(divX, 34f * sy, divX, h - 34f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -922,44 +1170,55 @@ class FivePrayersWidget : AppWidgetProvider() {
                             p.name,
                             cx,
                             68f * sy,
-                            SakinaWidgets.tp(24f * s, if (isNext) SakinaWidgets.COL_ORB else SakinaWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, isNext),
+                            AwbahWidgets.tp(24f * s, if (isNext) AwbahWidgets.COL_ORB else AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, isNext),
                         )
-                        val cleanTime = SakinaWidgets.arDigits(p.timeStr.replace(" ص", "").replace(" م", ""))
+                        val cleanTime = AwbahWidgets.arDigits(p.timeStr.replace(" ص", "").replace(" م", ""))
                         c.drawText(
                             cleanTime,
                             cx,
                             126f * sy,
-                            SakinaWidgets.tp(36f * s, SakinaWidgets.COL_PEARL, Paint.Align.CENTER, isNext),
+                            AwbahWidgets.tp(36f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, isNext),
                         )
                         when {
                             isNext && next != null -> {
                                 c.drawText(
-                                    "بعد ${SakinaWidgets.formatLeft(next.millis - now)}",
+                                    "بعد ${AwbahWidgets.formatLeft(next.millis - now)}",
                                     cx,
                                     168f * sy,
-                                    SakinaWidgets.tp(19f * s, SakinaWidgets.COL_ORB, Paint.Align.CENTER, true),
+                                    AwbahWidgets.tp(19f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true),
                                 )
                             }
                             isDone -> {
-                                c.drawText("✓ تمّت", cx, 168f * sy, SakinaWidgets.tp(18f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.CENTER))
+                                c.drawText("✓ تمّت", cx, 168f * sy, AwbahWidgets.tp(18f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER))
                             }
                         }
                     }
                 }
-                v.setOnClickPendingIntent(R.id.w_root, open)
+                v.setOnClickPendingIntent(R.id.wf_gl, open)
+                v.setOnClickPendingIntent(R.id.wf_gr, open)
                 // Tap a prayer whose time has come to tick it; upcoming ones open the app.
                 val cells = intArrayOf(R.id.wf_c0, R.id.wf_c1, R.id.wf_c2, R.id.wf_c3, R.id.wf_c4)
                 for ((i, cid) in cells.withIndex()) {
                     val p = five.getOrNull(i)
                     val pi = if (p != null && p.millis in 1..now) PendingIntent.getBroadcast(
                         ctx, 50 + i,
-                        SakinaWidgets.signed(ctx, Intent(ctx, PrayedWidget::class.java)
-                            .setAction(SakinaWidgets.ACTION_PRAYED_TOGGLE).putExtra("prayer", p.key)),
+                        AwbahWidgets.signed(ctx, Intent(ctx, PrayedWidget::class.java)
+                            .setAction(AwbahWidgets.ACTION_PRAYED_TOGGLE).putExtra("prayer", p.key)),
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                     ) else open
                     v.setOnClickPendingIntent(cid, pi)
                 }
                 manager.updateAppWidget(id, v)
+            }
+            if (AwbahWidgets.previewSize == null && next != null) {
+                val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                val tickAt = min(next.millis + 1500L, now + 300_000L)
+                val pi = PendingIntent.getBroadcast(
+                    ctx, 8,
+                    AwbahWidgets.signed(ctx, Intent(ctx, FivePrayersWidget::class.java).setAction(AwbahWidgets.ACTION_REFRESH)),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                am.set(AlarmManager.RTC, tickAt, pi)
             }
         }
     }
@@ -977,34 +1236,40 @@ class SunPathWidget : AppWidgetProvider() {
 
     companion object {
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
+            val snap = AwbahWidgets.load(ctx)
             val now = System.currentTimeMillis()
             val next = snap.next(now)
-            val open = SakinaWidgets.openIntent(ctx, reqCode = 12)
-            val pts = listOf("الفجر" to 0.06f, "الظهر" to 0.44f, "العصر" to 0.64f, "المغرب" to 0.82f, "العشاء" to 0.94f)
+            val open = AwbahWidgets.openIntent(ctx, route = "tab:0", reqCode = 12)
+            val pts = listOf(
+                Triple("fajr", "الفجر", 0.06f),
+                Triple("dhuhr", "الظهر", 0.44f),
+                Triple("asr", "العصر", 0.64f),
+                Triple("maghrib", "المغرب", 0.82f),
+                Triple("isha", "العشاء", 0.94f),
+            )
 
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 780, 380)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 380)
                 val sx = w / 780f; val sy = h / 380f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
                 val marginX = 86f * sx
                 val horY = hf * 0.66f
-                val activeFrac = pts.firstOrNull { next != null && it.first == next.name }?.second ?: 0.44f
+                val activeFrac = pts.firstOrNull { next != null && (it.first == next.key || it.second == next.name) }?.third ?: 0.44f
                 val orbX = wf - marginX - activeFrac * (wf - marginX * 2f)
                 val orbY = horY + 26f * sy - sin(activeFrac * Math.PI).toFloat() * 168f * sy
 
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, orbX, orbY, showHills = true)
-                    SakinaWidgets.drawCelestialMandala(c, orbX, orbY, 64f * s, phase, 0x2CAEC0C0)
-                    SakinaWidgets.drawBreathingHalo(c, orbX, orbY, 68f * s, phase, 1.0f)
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, orbX, orbY, showHills = true)
+                    AwbahWidgets.drawCelestialMandala(c, orbX, orbY, 64f * s, phase, ac(0x2CAEC0C0))
+                    AwbahWidgets.drawBreathingHalo(c, orbX, orbY, 68f * s, phase, 1.0f)
 
                     // Header eyebrow
-                    c.drawText("رحلة السماء", wf - 38f * sx, 50f * sy, SakinaWidgets.tp(24f * s, SakinaWidgets.COL_ORB, Paint.Align.RIGHT, true))
-                    c.drawText(snap.city, 38f * sx, 50f * sy, SakinaWidgets.tp(20f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
+                    c.drawText("رحلة السماء", wf - 38f * sx, 50f * sy, AwbahWidgets.tp(24f * s, AwbahWidgets.COL_ORB, Paint.Align.RIGHT, true))
+                    c.drawText(snap.city, 38f * sx, 50f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
 
                     // Horizon line
                     c.drawLine(34f * sx, horY, wf - 34f * sx, horY, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = 0x55819595; strokeWidth = 1.6f * s
+                        color = ac(0x55819595); strokeWidth = 1.6f * s
                     })
 
                     // Celestial arc dots
@@ -1014,40 +1279,47 @@ class SunPathWidget : AppWidgetProvider() {
                         val y = horY + 26f * sy - sin(frac * Math.PI).toFloat() * 168f * sy
                         val passed = frac <= activeFrac
                         c.drawCircle(x, y, (if (passed) 3.2f else 2.3f) * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            color = if (passed) 0xCCAEC0C0.toInt() else 0x55696773
+                            color = if (passed) ac(0xCCAEC0C0) else 0x55696773
                         })
                     }
 
-                    for ((label, frac) in pts) {
+                    for ((key, defaultLabel, frac) in pts) {
+                        val label = snap.today.firstOrNull { it.key == key }?.name?.takeIf { it.isNotBlank() } ?: defaultLabel
                         val x = wf - marginX - frac * (wf - marginX * 2f)
                         val y = horY + 26f * sy - sin(frac * Math.PI).toFloat() * 168f * sy
-                        val isNext = next != null && next.name == label
+                        val isNext = next != null && (next.key == key || next.name == label)
                         if (isNext) {
                             val rOuter = (if (phase < 0.5f) 17f else 22f) * s
-                            c.drawCircle(x, y, rOuter, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x48AEC0C0 })
-                            c.drawCircle(x, y, 10.5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SakinaWidgets.COL_PEARL })
+                            c.drawCircle(x, y, rOuter, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ac(0x48AEC0C0) })
+                            c.drawCircle(x, y, 10.5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AwbahWidgets.COL_PEARL })
                         } else {
-                            c.drawCircle(x, y, 5.5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCAEC0C0.toInt() })
+                            c.drawCircle(x, y, 5.5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ac(0xCCAEC0C0) })
                         }
                         c.drawText(
                             label,
                             x,
                             y - 18f * sy,
-                            SakinaWidgets.tp(21f * s, if (isNext) SakinaWidgets.COL_PEARL else SakinaWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, isNext),
+                            AwbahWidgets.tp(21f * s, if (isNext) AwbahWidgets.COL_PEARL else AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, isNext),
                         )
                     }
 
                     // Bottom Liquid Glass info bar
-                    val title = if (next != null) SakinaWidgets.formatLeftWords(next.millis - now) else "أوبة · مواقيت مدينتك"
-                    c.drawText(title, wf - 38f * sx, hf - 34f * sy, SakinaWidgets.tp(26f * s, SakinaWidgets.COL_PEARL, Paint.Align.RIGHT, true))
+                    val title = if (next != null) AwbahWidgets.formatLeftWords(next.millis - now) else "أوبة · مواقيت مدينتك"
+                    var pillEnd = 36f * sx
                     if (next != null) {
-                        val pillTxt = "${next.name}  ·  ${SakinaWidgets.arDigits(next.timeStr)}"
-                        val pPaint = SakinaWidgets.tp(22f * s, SakinaWidgets.COL_ORB, Paint.Align.CENTER, true)
+                        val pillTxt = AwbahWidgets.sepAr("${next.name}  ·  ${AwbahWidgets.arDigits(next.timeStr)}")
+                        val pPaint = AwbahWidgets.tp(22f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true)
                         val pw = pPaint.measureText(pillTxt) + 42f * sx
                         val pill = RectF(36f * sx, hf - 70f * sy, 36f * sx + pw, hf - 22f * sy)
-                        SakinaWidgets.drawGlassPill(c, pill, 24f * s, active = true, phase = phase)
+                        pillEnd = pill.right
+                        AwbahWidgets.drawGlassPill(c, pill, 24f * s, active = true, phase = phase)
                         c.drawText(pillTxt, pill.centerX(), pill.centerY() + 8f * sy, pPaint)
                     }
+                    val titleMaxW = (wf - 38f * sx - pillEnd - 18f * sx).coerceAtLeast(120f * sx)
+                    val tPaint = AwbahWidgets.tp(26f * s, AwbahWidgets.COL_PEARL, Paint.Align.RIGHT, true)
+                    while (tPaint.measureText(title) > titleMaxW && tPaint.textSize > 16f * s) tPaint.textSize -= 1f * s
+                    val shownTitle = TextUtils.ellipsize(title, tPaint, titleMaxW, TextUtils.TruncateAt.END).toString()
+                    c.drawText(shownTitle, wf - 38f * sx, hf - 34f * sy, tPaint)
                 }
                 v.setOnClickPendingIntent(R.id.w_root, open)
                 manager.updateAppWidget(id, v)
@@ -1091,7 +1363,7 @@ class TodayWidget : AppWidgetProvider() {
         }
 
         private fun drawCheckBadge(c: Canvas, cx: Float, cy: Float, r: Float, color: Int) {
-            c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0x445C7070 })
+            c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = ac(0x445C7070) })
             c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = max(1.5f, r * 0.16f)
@@ -1127,29 +1399,29 @@ class TodayWidget : AppWidgetProvider() {
          *   660..900 one-line dhikr strip, auto-rotating every 10 minutes (tap = next)
          */
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
+            val snap = AwbahWidgets.load(ctx)
             val now = System.currentTimeMillis()
             val next = snap.next(now)
             val nextAfter = snap.nextAfter(now)
-            val open = SakinaWidgets.openIntent(ctx, reqCode = 13)
+            val open = AwbahWidgets.openIntent(ctx, reqCode = 13)
             val dhikrNext = PendingIntent.getBroadcast(
                 ctx, 16,
-                SakinaWidgets.signed(ctx, Intent(ctx, DhikrWidget::class.java).setAction(SakinaWidgets.ACTION_DHIKR_NEXT)),
+                AwbahWidgets.signed(ctx, Intent(ctx, DhikrWidget::class.java).setAction(AwbahWidgets.ACTION_DHIKR_NEXT)),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val defaultSix = listOf(
-                SakinaWidgets.PrayerEntry("fajr", "الفجر", 0L, "--:--"),
-                SakinaWidgets.PrayerEntry("sunrise", "الشروق", 0L, "--:--"),
-                SakinaWidgets.PrayerEntry("dhuhr", "الظهر", 0L, "--:--"),
-                SakinaWidgets.PrayerEntry("asr", "العصر", 0L, "--:--"),
-                SakinaWidgets.PrayerEntry("maghrib", "المغرب", 0L, "--:--"),
-                SakinaWidgets.PrayerEntry("isha", "العشاء", 0L, "--:--"),
+                AwbahWidgets.PrayerEntry("fajr", "الفجر", 0L, "--:--"),
+                AwbahWidgets.PrayerEntry("sunrise", "الشروق", 0L, "--:--"),
+                AwbahWidgets.PrayerEntry("dhuhr", "الظهر", 0L, "--:--"),
+                AwbahWidgets.PrayerEntry("asr", "العصر", 0L, "--:--"),
+                AwbahWidgets.PrayerEntry("maghrib", "المغرب", 0L, "--:--"),
+                AwbahWidgets.PrayerEntry("isha", "العشاء", 0L, "--:--"),
             )
             val rows = snap.today.ifEmpty { defaultSix }.take(6)
             val cellIds = intArrayOf(R.id.wt_c0, R.id.wt_c1, R.id.wt_c2, R.id.wt_c3, R.id.wt_c4, R.id.wt_c5)
 
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 1200, 900)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 1200, 900)
                 val sx = w / 1200f
                 val sy = h / 900f
                 val s = min(sx, sy)
@@ -1157,164 +1429,131 @@ class TodayWidget : AppWidgetProvider() {
                 val hf = h.toFloat()
                 val radius = 58f * s
 
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.widget_today_img, w, h) { c, phase ->
+                // T-31: «اليوم» redesigned — simpler & premium. Three calm bands that keep
+                // the touch zones of widget_today_img.xml (0..390 / 390..660 / 660..900):
+                //   1. a mihrab niche holding the next prayer + its live countdown,
+                //   2. the day as AWBAH's rail (thread + one node per prayer, tap = prayed),
+                //   3. one quiet dhikr line.
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.widget_today_img, w, h) { c, phase ->
                     val cardRect = RectF(1.5f, 1.5f, wf - 1.5f, hf - 1.5f)
                     val rootSave = c.save()
                     c.clipPath(Path().apply { addRoundRect(cardRect, radius, radius, Path.Direction.CW) })
-
-                    // OLED #000000 living sky with only a breath of Charcoal Slate
                     c.drawRect(cardRect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        shader = LinearGradient(
-                            0f, 0f, 0f, hf,
-                            SakinaWidgets.themeBase(),
-                            floatArrayOf(0f, 0.30f, 0.62f, 1f),
-                            Shader.TileMode.CLAMP,
-                        )
+                        shader = LinearGradient(0f, 0f, 0f, hf, AwbahWidgets.themeBase(), floatArrayOf(0f, 0.30f, 0.62f, 1f), Shader.TileMode.CLAMP)
                     })
-                    SakinaWidgets.drawTwinklingStars(c, wf, hf, phase, minYFrac = 0.04f, maxYFrac = 0.40f)
+                    AwbahWidgets.drawTwinklingStars(c, wf, hf, phase, minYFrac = 0.04f, maxYFrac = 0.36f)
+                    // one soft light pool behind the niche (breathes with the flipper)
+                    AwbahWidgets.drawBreathingHalo(c, wf * 0.70f, 190f * sy, 260f * s, phase, 0.55f)
 
-                    val hairline = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55819595; strokeWidth = max(1.2f, 1.5f * s) }
-                    val softHairline = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x3A696773; strokeWidth = max(1.0f, 1.2f * s) }
-
-                    // ── Band 1: header (0..120) ──
-                    val yHead = 120f * sy
-                    c.drawRect(RectF(0f, 0f, wf, yHead), Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        shader = LinearGradient(0f, 0f, 0f, yHead, 0x1CFFFFFF, 0x00000000, Shader.TileMode.CLAMP)
-                    })
-                    val titleX = wf - 52f * sx
-                    c.drawText("اليوم", titleX, 60f * sy, SakinaWidgets.tp(44f * s, SakinaWidgets.COL_PEARL, Paint.Align.RIGHT, true))
-                    val hijri = listOf(
-                        SakinaWidgets.arDigits(snap.hijriDay),
-                        snap.hijriMonth,
-                        if (snap.hijriYear.isNotBlank()) "${SakinaWidgets.arDigits(snap.hijriYear)} هـ" else "",
-                    ).filter { it.isNotBlank() }.joinToString(" ")
-                    val greg = listOf(snap.weekday, SakinaWidgets.arDigits(snap.greg)).filter { it.isNotBlank() }.joinToString(" ")
-                    val dateLine = listOf(hijri, greg).filter { it.isNotBlank() }.joinToString("  ·  ")
-                    if (dateLine.isNotEmpty()) {
-                        val dp = SakinaWidgets.tp(24f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT)
-                        c.drawText(TextUtils.ellipsize(dateLine, dp, wf * 0.62f, TextUtils.TruncateAt.END).toString(), titleX, 100f * sy, dp)
+                    // ── 1. mihrab niche (0..390) ──
+                    val nL = wf * 0.42f
+                    val nR = wf - 44f * sx
+                    val nT = 54f * sy
+                    val nB = 366f * sy
+                    val nRise = 92f * sy
+                    val ncx = (nL + nR) / 2f
+                    val niche = Path().apply {
+                        moveTo(nL, nB)
+                        lineTo(nL, nT + nRise)
+                        cubicTo(nL, nT + nRise * 0.4f, ncx - (ncx - nL) * 0.42f, nT + nRise * 0.1f, ncx, nT)
+                        cubicTo(ncx + (nR - ncx) * 0.42f, nT + nRise * 0.1f, nR, nT + nRise * 0.4f, nR, nT + nRise)
+                        lineTo(nR, nB)
+                        close()
                     }
-                    val cityLabel = snap.city.ifBlank { "القاهرة" }
-                    val cityPaint = SakinaWidgets.tp(24f * s, SakinaWidgets.COL_ORB, Paint.Align.CENTER, true)
-                    val cityRect = RectF(48f * sx, 30f * sy, 48f * sx + cityPaint.measureText(cityLabel) + 64f * sx, 86f * sy)
-                    SakinaWidgets.drawGlassPill(c, cityRect, 28f * s, active = false, phase = phase)
-                    c.drawCircle(cityRect.left + 24f * sx, cityRect.centerY(), 5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SakinaWidgets.COL_SAGE_SOFT })
-                    c.drawText(cityLabel, cityRect.centerX() + 10f * sx, cityRect.centerY() + 8.5f * sy, cityPaint)
-                    c.drawLine(0f, yHead, wf, yHead, hairline)
-
-                    // ── Band 2: hero (120..390) ──
-                    val yHero = 390f * sy
-                    val splitX = wf * 0.5f
-                    c.drawRect(RectF(0f, yHead, wf, yHero), Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        shader = LinearGradient(0f, yHead, wf, yHero, intArrayOf(0x40363946, 0x3A2A3A3B, 0x585C7070), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+                    c.drawPath(niche, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        shader = LinearGradient(0f, nT, 0f, nB, ac(0x2EAEC0C0), 0x0A363946, Shader.TileMode.CLAMP)
                     })
-                    SakinaWidgets.drawCelestialMandala(c, wf * 0.86f, yHead + 120f * sy, 96f * s, phase, 0x1EAEC0C0)
-                    SakinaWidgets.drawBreathingHalo(c, wf * 0.86f, yHead + 120f * sy, 130f * s, phase, 0.9f)
-                    val sheenShift = if (phase < 0.5f) 0f else wf * 0.16f
-                    c.drawRect(RectF(0f, yHead, wf, yHero), Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        shader = LinearGradient(sheenShift, yHead, sheenShift + wf * 0.55f, yHead + 120f * sy, 0x22FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+                    c.drawPath(niche, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        style = Paint.Style.STROKE; strokeWidth = max(1.4f, 2f * s)
+                        shader = LinearGradient(nL, nT, nR, nB, 0xCCE8EEEE.toInt(), ac(0x44819595), Shader.TileMode.CLAMP)
                     })
-
-                    // right: the next prayer
-                    val rX = wf - 52f * sx
-                    c.drawText("الصلاة القادمة", rX, yHead + 52f * sy, SakinaWidgets.tp(25f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT, true))
-                    c.drawText(next?.name ?: "أوبة", rX, yHead + 150f * sy, SakinaWidgets.tp(86f * s, SakinaWidgets.COL_PEARL, Paint.Align.RIGHT, true))
-                    val adhanStr = if (next != null) "الأذان ${SakinaWidgets.arDigits(next.timeStr)}" else "افتح التطبيق"
-                    val adhanPaint = SakinaWidgets.tp(26f * s, SakinaWidgets.COL_PEARL, Paint.Align.CENTER, true)
-                    val adhanW = adhanPaint.measureText(adhanStr) + 52f * sx
-                    val adhanRect = RectF(rX - adhanW, yHead + 186f * sy, rX, yHead + 244f * sy)
-                    SakinaWidgets.drawGlassPill(c, adhanRect, 29f * s, active = true, phase = phase)
-                    c.drawText(adhanStr, adhanRect.centerX(), adhanRect.centerY() + 9f * sy, adhanPaint)
-
-                    // left: live countdown + the prayer after
-                    val lX = splitX - 44f * sx
-                    c.drawText("المتبقي على الأذان", lX, yHead + 52f * sy, SakinaWidgets.tp(24f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                    AwbahWidgets.drawOctStar(c, ncx, nT + 44f * sy, 11f * s, if (phase < 0.5f) ac(0xCCAEC0C0) else 0xFFE8EEEE.toInt())
+                    c.drawText(next?.name ?: "أوبة", ncx, nT + 158f * sy, AwbahWidgets.tp(84f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, true))
                     if (next != null) {
                         val leftMs = max(0L, next.millis - now)
-                        c.drawText(SakinaWidgets.formatLeftClockAr(leftMs), lX, yHead + 140f * sy, SakinaWidgets.tp(66f * s, SakinaWidgets.COL_PEARL, Paint.Align.RIGHT, true))
-                        c.drawText(SakinaWidgets.formatLeftWords(leftMs), lX, yHead + 184f * sy, SakinaWidgets.tp(24f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                        c.drawText(AwbahWidgets.formatLeftClockAr(leftMs), ncx, nT + 240f * sy, AwbahWidgets.tp(58f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, false))
+                        c.drawText("الأذان ${AwbahWidgets.arDigits(next.timeStr)}", ncx, nT + 288f * sy, AwbahWidgets.tp(24f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
                     } else {
-                        c.drawText("افتح أوبة لضبط المواقيت", lX, yHead + 140f * sy, SakinaWidgets.tp(30f * s, SakinaWidgets.COL_PEARL, Paint.Align.RIGHT, true))
+                        c.drawText("افتح أوبة", ncx, nT + 240f * sy, AwbahWidgets.tp(34f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true))
                     }
+                    // left column: the date & place, small and quiet
+                    val lX = 60f * sx
+                    val hijri = listOf(AwbahWidgets.arDigits(snap.hijriDay), snap.hijriMonth).filter { it.isNotBlank() }.joinToString(" ")
+                    c.drawText(hijri.ifBlank { "اليوم" }, lX, 150f * sy, AwbahWidgets.tp(40f * s, AwbahWidgets.COL_PEARL, Paint.Align.LEFT, true))
+                    if (snap.weekday.isNotBlank()) c.drawText(snap.weekday, lX, 200f * sy, AwbahWidgets.tp(26f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
+                    c.drawText(snap.city.ifBlank { "القاهرة" }, lX, 244f * sy, AwbahWidgets.tp(24f * s, AwbahWidgets.COL_TEXT3, Paint.Align.LEFT))
                     if (nextAfter != null) {
-                        val after = "بعدها ${nextAfter.first}  ·  ${SakinaWidgets.arDigits(nextAfter.second)}"
-                        c.drawText(after, lX, yHead + 236f * sy, SakinaWidgets.tp(25f * s, SakinaWidgets.COL_ORB, Paint.Align.RIGHT, true))
+                        c.drawText("ثم ${nextAfter.first} ${AwbahWidgets.arDigits(nextAfter.second)}", lX, 330f * sy, AwbahWidgets.tp(23f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
                     }
-                    c.drawLine(splitX, yHead + 24f * sy, splitX, yHero - 24f * sy, softHairline)
-                    c.drawLine(0f, yHero, wf, yHero, hairline)
 
-                    // ── Band 3: six contiguous prayer cells (390..660) ──
-                    val yGrid = 660f * sy
-                    val cellW = wf / 6f
+                    // ── 2. the rail (390..660) ──
+                    val yHero = 390f * sy
+                    val cellW = (wf - 60f * sx) / 6f
+                    val railY = yHero + 200f * sy
+                    val firstX = wf - 30f * sx - cellW / 2f
+                    val lastX = firstX - 5 * cellW
+                    c.drawLine(lastX, railY, firstX, railY, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        strokeWidth = max(1.4f, 2f * s); color = ac(0x55AEC0C0)
+                    })
                     for ((index, p) in rows.withIndex()) {
                         val isSunrise = p.key == "sunrise"
                         val isNext = !isSunrise && next != null && p.key == next.key
                         val isPrayed = !isSunrise && snap.prayed[p.key] == true
                         val passed = p.millis in 1..now
-                        val right = wf - index * cellW
-                        val cell = RectF(right - cellW, yHero, right, yGrid)
-                        if (isNext) {
-                            c.drawRect(cell, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                shader = LinearGradient(cell.left, cell.top, cell.right, cell.bottom,
-                                    if (phase < 0.5f) 0x70435B5B else 0x845C7070.toInt(), 0x90819595.toInt(), Shader.TileMode.CLAMP)
-                            })
-                            SakinaWidgets.drawBreathingHalo(c, cell.centerX(), cell.centerY(), cellW * 0.48f, phase, 0.5f)
-                            c.drawRect(RectF(cell.left + 1.5f, cell.top + 1.5f, cell.right - 1.5f, cell.bottom - 1.5f), Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                style = Paint.Style.STROKE; strokeWidth = 2.2f * s; color = 0xCCE8EEEE.toInt()
-                            })
-                        } else {
-                            c.drawRect(cell, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                color = when {
-                                    isPrayed -> 0x3A334849
-                                    isSunrise -> 0x18FFFFFF
-                                    else -> if (index % 2 == 0) 0x14FFFFFF else 0x0AFFFFFF
-                                }
-                            })
+                        val x = firstX - index * cellW
+                        val nameCol = when {
+                            isNext -> AwbahWidgets.COL_PEARL
+                            isSunrise -> AwbahWidgets.COL_TEXT3
+                            passed && !isPrayed -> AwbahWidgets.COL_TEXT3
+                            else -> AwbahWidgets.COL_ORB
                         }
-                        val nameCol = if (isNext) SakinaWidgets.COL_PEARL else if (passed && !isPrayed) SakinaWidgets.COL_TEXT3 else SakinaWidgets.COL_ORB
-                        c.drawText(p.name, cell.centerX(), yHero + 74f * sy, SakinaWidgets.tp(31f * s, nameCol, Paint.Align.CENTER, true))
-                        c.drawText(SakinaWidgets.arDigits(p.timeStr), cell.centerX(), yHero + 144f * sy,
-                            SakinaWidgets.tp((if (isNext) 36f else 32f) * s, if (isNext) SakinaWidgets.COL_PEARL else SakinaWidgets.COL_ORB, Paint.Align.CENTER, isNext))
-                        val iy = yHero + 214f * sy
+                        c.drawText(p.name, x, yHero + 70f * sy, AwbahWidgets.tp((if (isSunrise) 25f else 30f) * s, nameCol, Paint.Align.CENTER, isNext))
+                        c.drawText(AwbahWidgets.arDigits(p.timeStr), x, yHero + 128f * sy,
+                            AwbahWidgets.tp((if (isNext) 34f else if (isSunrise) 25f else 30f) * s, if (isNext) AwbahWidgets.COL_PEARL else nameCol, Paint.Align.CENTER, isNext))
                         when {
-                            isSunrise -> drawSunIcon(c, cell.centerX(), iy, 13f * s, SakinaWidgets.COL_SAGE_SOFT)
-                            isPrayed -> drawCheckBadge(c, cell.centerX(), iy, 16f * s, SakinaWidgets.COL_ORB)
                             isNext -> {
-                                c.drawCircle(cell.centerX(), iy, (if (phase < 0.5f) 12f else 15f) * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55E8EEEE })
-                                c.drawCircle(cell.centerX(), iy, 6.5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SakinaWidgets.COL_PEARL })
+                                AwbahWidgets.drawBreathingHalo(c, x, railY, 34f * s, phase, 0.9f)
+                                AwbahWidgets.drawOctStar(c, x, railY, (if (phase < 0.5f) 13f else 15f) * s, AwbahWidgets.COL_PEARL)
                             }
-                            passed -> c.drawCircle(cell.centerX(), iy, 14f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                style = Paint.Style.STROKE; strokeWidth = 2f * s; color = 0xAA819595.toInt()
-                            })
-                            else -> c.drawCircle(cell.centerX(), iy, 5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88696773.toInt() })
+                            isPrayed -> {
+                                c.drawCircle(x, railY, 15f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AwbahWidgets.COL_ORB })
+                                drawCheckBadge(c, x, railY, 9f * s, 0xFF0E1018.toInt())
+                            }
+                            isSunrise -> c.drawCircle(x, railY, 5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ac(0x88AEC0C0) })
+                            passed -> {
+                                c.drawCircle(x, railY, 11f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() })
+                                c.drawCircle(x, railY, 11f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                    style = Paint.Style.STROKE; strokeWidth = 2.2f * s; color = ac(0xCCAEC0C0)
+                                })
+                            }
+                            else -> {
+                                c.drawCircle(x, railY, 8f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() })
+                                c.drawCircle(x, railY, 8f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                    style = Paint.Style.STROKE; strokeWidth = 1.6f * s; color = 0x77696773
+                                })
+                            }
                         }
-                        if (index > 0) c.drawLine(right, yHero, right, yGrid, softHairline)
                     }
-                    c.drawLine(0f, yGrid, wf, yGrid, hairline)
 
-                    // ── Band 4: one-line dhikr strip (660..900), rotates every 10 minutes ──
-                    c.drawRect(RectF(0f, yGrid, wf, hf), Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        shader = LinearGradient(0f, yGrid, wf, hf, 0x36334749, 0x101D252B, Shader.TileMode.CLAMP)
+                    // ── 3. one quiet dhikr line (660..900) ──
+                    val yGrid = 660f * sy
+                    c.drawLine(wf * 0.30f, yGrid + 10f * sy, wf * 0.70f, yGrid + 10f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        strokeWidth = max(1f, 1.2f * s)
+                        shader = LinearGradient(wf * 0.30f, 0f, wf * 0.70f, 0f, intArrayOf(0x00AEC0C0, ac(0x66AEC0C0), ac(0x00AEC0C0)), null, Shader.TileMode.CLAMP)
                     })
-                    c.drawText(snap.dhikrCat.ifBlank { "ذكر" }, wf - 52f * sx, yGrid + 50f * sy, SakinaWidgets.tp(23f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT, true))
-                    c.drawText("يتجدد كل ١٠ دقائق · المس للتالي", 52f * sx, yGrid + 50f * sy, SakinaWidgets.tp(20f * s, SakinaWidgets.COL_TEXT3, Paint.Align.LEFT))
-                    SakinaWidgets.drawRosette(c, wf - 52f * sx - SakinaWidgets.tp(23f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT, true).measureText(snap.dhikrCat.ifBlank { "ذكر" }) - 24f * sx,
-                        yGrid + 42f * sy, 10f * s, SakinaWidgets.COL_ORB, 1.4f * s, rotDeg = phase * 22.5f)
-                    // Short adhkar: one clear line, shrunk to fit the width (never clipped).
-                    // Long ones (e.g. Ayat al-Kursi): the largest size whose wrapped lines
-                    // still fit the strip's height, centred, so nothing is cut or tiny.
+                    AwbahWidgets.drawOctStar(c, wf / 2f, yGrid + 10f * sy, 6f * s, ac(0xCCAEC0C0))
                     val text = snap.dhikrText
-                    val maxW = wf - 104f * sx
-                    val areaTop = yGrid + 72f * sy
-                    val areaH = hf - 24f * sy - areaTop
-                    val one = SakinaWidgets.tp(40f * s, SakinaWidgets.COL_PEARL, Paint.Align.CENTER, true)
-                    while (one.textSize > 28f * s && one.measureText(text) > maxW) one.textSize -= 1f * s
+                    val maxW = wf - 120f * sx
+                    val areaTop = yGrid + 34f * sy
+                    val areaH = hf - 30f * sy - areaTop
+                    val one = AwbahWidgets.tp(38f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, false)
+                    while (one.textSize > 26f * s && one.measureText(text) > maxW) one.textSize -= 1f * s
                     if (one.measureText(text) <= maxW) {
                         c.drawText(text, wf / 2f, areaTop + areaH / 2f + one.textSize * 0.36f, one)
                     } else {
-                        var size = 34f * s
+                        var size = 32f * s
                         fun build(sz: Float, lines: Int) = StaticLayout.Builder
-                            .obtain(text, 0, text.length, SakinaWidgets.tp(sz, SakinaWidgets.COL_PEARL, Paint.Align.LEFT, true), maxW.toInt())
+                            .obtain(text, 0, text.length, AwbahWidgets.tp(sz, AwbahWidgets.COL_PEARL, Paint.Align.LEFT, false), maxW.toInt())
                             .setAlignment(Layout.Alignment.ALIGN_CENTER)
                             .setTextDirection(TextDirectionHeuristics.RTL)
                             .setLineSpacing(0f, 1.05f)
@@ -1332,13 +1571,13 @@ class TodayWidget : AppWidgetProvider() {
                             sl = build(size, fitLines)
                         }
                         val save = c.save()
-                        c.translate(52f * sx, areaTop + (areaH - sl.height) / 2f)
+                        c.translate(60f * sx, areaTop + (areaH - sl.height) / 2f)
                         sl.draw(c)
                         c.restoreToCount(save)
                     }
 
                     c.restoreToCount(rootSave)
-                    SakinaWidgets.drawLiquidRimAndRosettes(c, wf, hf, radius, phase)
+                    AwbahWidgets.drawLiquidRimAndRosettes(c, wf, hf, radius, phase)
                 }
 
                 v.setOnClickPendingIntent(R.id.wt_open, open)
@@ -1349,8 +1588,8 @@ class TodayWidget : AppWidgetProvider() {
                     val pi = if (tickable) {
                         PendingIntent.getBroadcast(
                             ctx, 40 + index,
-                            SakinaWidgets.signed(ctx, Intent(ctx, PrayedWidget::class.java)
-                                .setAction(SakinaWidgets.ACTION_PRAYED_TOGGLE).putExtra("prayer", p!!.key)),
+                            AwbahWidgets.signed(ctx, Intent(ctx, PrayedWidget::class.java)
+                                .setAction(AwbahWidgets.ACTION_PRAYED_TOGGLE).putExtra("prayer", p!!.key)),
                             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                         )
                     } else open
@@ -1358,7 +1597,7 @@ class TodayWidget : AppWidgetProvider() {
                 }
                 manager.updateAppWidget(id, v)
             }
-            SakinaWidgets.scheduleDhikrTick(ctx)
+            AwbahWidgets.scheduleDhikrTick(ctx)
         }
     }
 }
@@ -1373,6 +1612,14 @@ class HijriWidget : AppWidgetProvider() {
         newOptions: Bundle,
     ) = render(context, appWidgetManager, intArrayOf(appWidgetId))
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        AwbahWidgets.handleCycle(context, intent) {
+            val m = AppWidgetManager.getInstance(context)
+            render(context, m, m.getAppWidgetIds(ComponentName(context, HijriWidget::class.java)))
+        }
+    }
+
     companion object {
         private fun drawCrescent(c: Canvas, cx: Float, cy: Float, r: Float, color: Int) {
             val moon = Path().apply { addCircle(cx, cy, r, Path.Direction.CW) }
@@ -1382,57 +1629,77 @@ class HijriWidget : AppWidgetProvider() {
         }
 
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
-            val open = SakinaWidgets.openIntent(ctx, reqCode = 14)
+            val snap = AwbahWidgets.load(ctx)
+            val tap = AwbahWidgets.cyclePi(ctx, HijriWidget::class.java, "hijri", 71)
+            val faces = if (snap.ramadanDays >= 0) 3 else 2
+            val face = AwbahWidgets.face(ctx, "hijri", faces)
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 420, 420)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 420, 420)
                 val sx = w / 420f; val sy = h / 420f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
 
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 56f * s, phase, wf * 0.50f, hf * 0.40f, showHills = true)
-                    SakinaWidgets.drawCelestialMandala(c, wf * 0.50f, 168f * sy, 86f * s, phase, 0x26AEC0C0)
-                    SakinaWidgets.drawBreathingHalo(c, wf * 0.50f, 168f * sy, 92f * s, phase, 0.9f)
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 56f * s, phase, wf * 0.50f, hf * 0.40f, showHills = true)
+                    AwbahWidgets.drawCelestialMandala(c, wf * 0.50f, 168f * sy, 86f * s, phase, ac(0x26AEC0C0))
+                    AwbahWidgets.drawBreathingHalo(c, wf * 0.50f, 168f * sy, 92f * s, phase, 0.9f)
 
                     // Luminous Pearl Crescent on upper-left
-                    SakinaWidgets.drawBreathingHalo(c, 84f * sx, 92f * sy, 36f * s, phase, 0.85f)
-                    if (snap.moonK >= 0) SakinaWidgets.drawMoonPhase(c, 84f * sx, 92f * sy, 22f * s, SakinaWidgets.COL_ORB, snap.moonK, snap.moonWax)
-                    else drawCrescent(c, 84f * sx, 92f * sy, 22f * s, SakinaWidgets.COL_ORB)
+                    AwbahWidgets.drawBreathingHalo(c, 84f * sx, 92f * sy, 36f * s, phase, 0.85f)
+                    if (snap.moonK >= 0) AwbahWidgets.drawMoonPhase(c, 84f * sx, 92f * sy, 22f * s, AwbahWidgets.COL_ORB, snap.moonK, snap.moonWax)
+                    else drawCrescent(c, 84f * sx, 92f * sy, 22f * s, AwbahWidgets.COL_ORB)
 
                     // Weekday Liquid Glass pill on upper-right
                     val wd = snap.weekday.ifEmpty { "اليوم" }
-                    val wdPaint = SakinaWidgets.tp(21f * s, SakinaWidgets.COL_ORB, Paint.Align.CENTER, true)
+                    val wdPaint = AwbahWidgets.tp(21f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true)
                     val wdW = wdPaint.measureText(wd) + 46f * sx
                     val wdRect = RectF(wf - 36f * sx - wdW, 30f * sy, wf - 36f * sx, 76f * sy)
-                    SakinaWidgets.drawGlassPill(c, wdRect, 23f * s, active = false, phase = phase)
+                    AwbahWidgets.drawGlassPill(c, wdRect, 23f * s, active = false, phase = phase)
                     c.drawText(wd, wdRect.centerX(), wdRect.centerY() + 8f * sy, wdPaint)
 
-                    val hDay = if (snap.hijriDay.isEmpty()) "--" else SakinaWidgets.arDigits(snap.hijriDay)
-                    c.drawText(hDay, wf * 0.5f, 196f * sy, SakinaWidgets.tp(102f * s, SakinaWidgets.COL_PEARL, Paint.Align.CENTER, true))
-                    c.drawText(snap.hijriMonth.ifEmpty { "التقويم الهجري" }, wf * 0.5f, 254f * sy, SakinaWidgets.tp(31f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
+                    // T-02: face 0 Hijri · 1 Gregorian · 2 Ramadan countdown (tap to turn)
+                    val hDay = if (snap.hijriDay.isEmpty()) "--" else AwbahWidgets.arDigits(snap.hijriDay)
+                    when (face) {
+                        1 -> {
+                            val g = AwbahWidgets.gregAr(snap.greg).ifBlank { "--" }
+                            val gp = AwbahWidgets.tp(44f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, true)
+                            while (gp.measureText(g) > wf - 60f * sx && gp.textSize > 18f * s) gp.textSize -= 1f * s
+                            AwbahWidgets.drawRtl(c, g, wf * 0.5f, 186f * sy, gp)
+                            c.drawText("بالتقويم الميلادي", wf * 0.5f, 254f * sy, AwbahWidgets.tp(28f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
+                        }
+                        2 -> {
+                            val big = if (snap.ramadanDays == 0) "☾" else AwbahWidgets.arDigits(snap.ramadanDays)
+                            c.drawText(big, wf * 0.5f, 196f * sy, AwbahWidgets.tp(102f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true))
+                            c.drawText(if (snap.ramadanDays == 0) "رمضان مبارك" else "يوماً على رمضان", wf * 0.5f, 254f * sy, AwbahWidgets.tp(31f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
+                        }
+                        else -> {
+                            c.drawText(hDay, wf * 0.5f, 196f * sy, AwbahWidgets.tp(102f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, true))
+                            c.drawText(snap.hijriMonth.ifEmpty { "التقويم الهجري" }, wf * 0.5f, 254f * sy, AwbahWidgets.tp(31f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
+                        }
+                    }
+                    AwbahWidgets.drawFaceDots(c, wf * 0.5f, 318f * sy, faces, face, 4f * s)
 
                     val sub = listOf(
-                        if (snap.hijriYear.isNotBlank()) "${SakinaWidgets.arDigits(snap.hijriYear)} هـ" else "",
-                        SakinaWidgets.arDigits(snap.greg),
-                    ).filter { it.isNotEmpty() }.joinToString("  ·  ")
+                        if (snap.hijriYear.isNotBlank()) "${AwbahWidgets.arDigits(snap.hijriYear)} هـ" else "",
+                        AwbahWidgets.gregAr(snap.greg),
+                    ).filter { it.isNotEmpty() }.joinToString("  ·  ").let(AwbahWidgets::sepAr)
                     if (sub.isNotEmpty()) {
-                        c.drawText(sub, wf * 0.5f, 294f * sy, SakinaWidgets.tp(20f * s, SakinaWidgets.COL_TEXT3, Paint.Align.CENTER))
+                        AwbahWidgets.drawRtl(c, sub, wf * 0.5f, 294f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_TEXT3, Paint.Align.CENTER))
                     }
 
-                    if (snap.ramadanDays >= 0) {
-                        val rTxt = if (snap.ramadanDays == 0) "رمضان مبارك" else "${SakinaWidgets.arDigits(snap.ramadanDays)} يوماً على رمضان"
-                        c.drawText("رمضان", wf - 42f * sx, 348f * sy, SakinaWidgets.tp(20f * s, SakinaWidgets.COL_ORB, Paint.Align.RIGHT, true))
-                        c.drawText(rTxt, 42f * sx, 348f * sy, SakinaWidgets.tp(19f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
+                    if (snap.ramadanDays >= 0 && face != 2) {
+                        val rTxt = if (snap.ramadanDays == 0) "رمضان مبارك" else "${AwbahWidgets.arDigits(snap.ramadanDays)} يوماً على رمضان"
+                        c.drawText("رمضان", wf - 42f * sx, 348f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_ORB, Paint.Align.RIGHT, true))
+                        c.drawText(rTxt, 42f * sx, 348f * sy, AwbahWidgets.tp(19f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
                         val bar = RectF(42f * sx, 364f * sy, wf - 42f * sx, 378f * sy)
                         c.drawRoundRect(bar, 7f * s, 7f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55363946 })
                         val prog = (1f - (snap.ramadanDays.coerceIn(0, 355) / 355f)).coerceIn(0.14f, 1f)
                         val fill = RectF(bar.right - bar.width() * prog, bar.top, bar.right, bar.bottom)
                         c.drawRoundRect(fill, 7f * s, 7f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            shader = LinearGradient(fill.left, 0f, fill.right, 0f, SakinaWidgets.COL_SAGE, SakinaWidgets.COL_ORB, Shader.TileMode.CLAMP)
+                            shader = LinearGradient(fill.left, 0f, fill.right, 0f, AwbahWidgets.COL_SAGE, AwbahWidgets.COL_ORB, Shader.TileMode.CLAMP)
                         })
                     }
                 }
-                v.setOnClickPendingIntent(R.id.w_root, open)
+                v.setOnClickPendingIntent(R.id.w_root, tap)
                 manager.updateAppWidget(id, v)
             }
         }
@@ -1449,47 +1716,67 @@ class TransparentLineWidget : AppWidgetProvider() {
         newOptions: Bundle,
     ) = render(context, appWidgetManager, intArrayOf(appWidgetId))
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        AwbahWidgets.handleCycle(context, intent) {
+            val m = AppWidgetManager.getInstance(context)
+            render(context, m, m.getAppWidgetIds(ComponentName(context, TransparentLineWidget::class.java)))
+        }
+    }
+
     companion object {
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
+            val snap = AwbahWidgets.load(ctx)
             val now = System.currentTimeMillis()
             val next = snap.next(now)
-            val open = SakinaWidgets.openIntent(ctx, reqCode = 15)
+            val tap = AwbahWidgets.cyclePi(ctx, TransparentLineWidget::class.java, "line", 72)
+            val face = AwbahWidgets.face(ctx, "line", 3)
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 780, 175)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 175)
                 val sx = w / 780f; val sy = h / 175f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
 
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 42f * s, phase, wf * 0.84f, hf * 0.50f, translucentAlpha = 0xC8)
-                    SakinaWidgets.drawBreathingHalo(c, wf - 32f * sx, hf * 0.50f, 54f * s, phase, 0.8f)
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 42f * s, phase, wf * 0.84f, hf * 0.50f, translucentAlpha = 0xC8)
+                    AwbahWidgets.drawBreathingHalo(c, wf - 32f * sx, hf * 0.50f, 54f * s, phase, 0.8f)
 
                     c.drawRoundRect(
                         RectF(wf - 12f * sx, 26f * sy, wf - 6f * sx, hf - 26f * sy),
                         3f * s, 3f * s,
-                        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (phase < 0.5f) SakinaWidgets.COL_SAGE_SOFT else SakinaWidgets.COL_ORB },
+                        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (phase < 0.5f) AwbahWidgets.COL_SAGE_SOFT else AwbahWidgets.COL_ORB },
                     )
-                    val title = if (next != null) "${next.name} بعد ${SakinaWidgets.formatLeft(next.millis - now)}" else "أوبة"
-                    c.drawText(title, wf - 36f * sx, 78f * sy, SakinaWidgets.tp(34f * s, SakinaWidgets.COL_PEARL, Paint.Align.RIGHT, true))
+                    // T-02: tap turns the line: 0 next prayer · 1 the date · 2 a short dhikr
+                    val title = when (face) {
+                        1 -> listOf(snap.weekday, AwbahWidgets.gregAr(snap.greg)).filter { it.isNotBlank() }.joinToString(" ").ifEmpty { "أوبة" }
+                        2 -> snap.dhikrText.ifBlank { "سبحان الله وبحمده" }
+                        else -> if (next != null) "${next.name} بعد ${AwbahWidgets.formatLeft(next.millis - now)}" else "أوبة"
+                    }
+                    val tpaint = AwbahWidgets.tp(34f * s, AwbahWidgets.COL_PEARL, Paint.Align.RIGHT, true)
+                    val maxW = if (face == 0 && next != null) wf * 0.62f else wf - 72f * sx
+                    var shown = title
+                    while (tpaint.measureText(shown) > maxW && tpaint.textSize > 20f * s) tpaint.textSize -= 1f * s
+                    if (tpaint.measureText(shown) > maxW) shown = TextUtils.ellipsize(shown, android.text.TextPaint(tpaint), maxW, TextUtils.TruncateAt.END).toString()
+                    AwbahWidgets.drawRtl(c, shown, wf - 36f * sx, 78f * sy, tpaint)
+                    AwbahWidgets.drawFaceDots(c, 74f * sx, hf - 36f * sy, 3, face, 4.5f * s)
 
                     val sub = listOf(
                         snap.city,
                         snap.weekday,
-                        "${SakinaWidgets.arDigits(snap.hijriDay)} ${snap.hijriMonth}".trim(),
-                    ).filter { it.isNotEmpty() }.joinToString("  ·  ")
+                        "${AwbahWidgets.arDigits(snap.hijriDay)} ${snap.hijriMonth}".trim(),
+                    ).filter { it.isNotEmpty() }.joinToString("  ·  ").let(AwbahWidgets::sepAr)
                     if (sub.isNotEmpty()) {
-                        c.drawText(sub, wf - 36f * sx, 128f * sy, SakinaWidgets.tp(22f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                        c.drawText(sub, wf - 36f * sx, 128f * sy, AwbahWidgets.tp(22f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
                     }
-                    if (next != null) {
+                    if (next != null && face == 0) {
                         c.drawText(
-                            SakinaWidgets.arDigits(next.timeStr),
+                            AwbahWidgets.arDigits(next.timeStr),
                             42f * sx,
                             108f * sy,
-                            SakinaWidgets.tp(48f * s, SakinaWidgets.COL_PEARL, Paint.Align.LEFT, true),
+                            AwbahWidgets.tp(48f * s, AwbahWidgets.COL_PEARL, Paint.Align.LEFT, true),
                         )
                     }
                 }
-                v.setOnClickPendingIntent(R.id.w_root, open)
+                v.setOnClickPendingIntent(R.id.w_root, tap)
                 manager.updateAppWidget(id, v)
             }
         }
@@ -1508,12 +1795,12 @@ class DhikrWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (!SakinaWidgets.trusted(context, intent)) return
-        if (intent.action == SakinaWidgets.ACTION_DHIKR_NEXT) {
-            val prefs = context.getSharedPreferences(SakinaWidgets.PREFS, Context.MODE_PRIVATE)
+        if (!AwbahWidgets.trusted(context, intent)) return
+        if (intent.action == AwbahWidgets.ACTION_DHIKR_NEXT) {
+            val prefs = context.getSharedPreferences(AwbahWidgets.PREFS, Context.MODE_PRIVATE)
             prefs.edit().putInt("dhikr_idx", prefs.getInt("dhikr_idx", 0) + 1).apply()
-            SakinaWidgets.refreshAll(context)
-        } else if (intent.action == SakinaWidgets.ACTION_DHIKR_TICK) {
+            AwbahWidgets.refreshAll(context)
+        } else if (intent.action == AwbahWidgets.ACTION_DHIKR_TICK) {
             val m = AppWidgetManager.getInstance(context)
             for (cls in listOf(TodayWidget::class.java, DhikrWidget::class.java)) {
                 val ids = m.getAppWidgetIds(ComponentName(context, cls))
@@ -1521,34 +1808,34 @@ class DhikrWidget : AppWidgetProvider() {
                 if (cls == TodayWidget::class.java) TodayWidget.render(context, m, ids)
                 else DhikrWidget.render(context, m, ids)
             }
-            SakinaWidgets.scheduleDhikrTick(context)
+            AwbahWidgets.scheduleDhikrTick(context)
         }
     }
 
     companion object {
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
-            val nextPi = PendingIntent.getBroadcast(ctx, 16, SakinaWidgets.signed(ctx, Intent(ctx, DhikrWidget::class.java).setAction(SakinaWidgets.ACTION_DHIKR_NEXT)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val snap = AwbahWidgets.load(ctx)
+            val nextPi = PendingIntent.getBroadcast(ctx, 16, AwbahWidgets.signed(ctx, Intent(ctx, DhikrWidget::class.java).setAction(AwbahWidgets.ACTION_DHIKR_NEXT)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 780, 350)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 350)
                 val sx = w / 780f; val sy = h / 350f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
 
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, wf * 0.85f, hf * 0.25f)
-                    SakinaWidgets.drawCelestialMandala(c, 92f * sx, hf * 0.52f, 88f * s, phase, 0x1CAEC0C0)
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, wf * 0.85f, hf * 0.25f)
+                    AwbahWidgets.drawCelestialMandala(c, 92f * sx, hf * 0.52f, 88f * s, phase, ac(0x1CAEC0C0))
 
-                    val catPaint = SakinaWidgets.tp(22f * s, SakinaWidgets.COL_ORB, Paint.Align.CENTER, true)
+                    val catPaint = AwbahWidgets.tp(22f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true)
                     val catW = catPaint.measureText(snap.dhikrCat) + 48f * sx
                     val catRect = RectF(wf - 38f * sx - catW, 26f * sy, wf - 38f * sx, 74f * sy)
-                    SakinaWidgets.drawGlassPill(c, catRect, 24f * s, active = true, phase = phase)
+                    AwbahWidgets.drawGlassPill(c, catRect, 24f * s, active = true, phase = phase)
                     c.drawText(snap.dhikrCat, catRect.centerX(), 58f * sy, catPaint)
 
-                    val counterTxt = "الذكر ${SakinaWidgets.arDigits(snap.dhikrIndex + 1)} من ${SakinaWidgets.arDigits(snap.dhikrList.size)}"
-                    c.drawText(counterTxt, 42f * sx, 58f * sy, SakinaWidgets.tp(20f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
+                    val counterTxt = "الذكر ${AwbahWidgets.arDigits(snap.dhikrIndex + 1)} من ${AwbahWidgets.arDigits(snap.dhikrList.size)}"
+                    c.drawText(counterTxt, 42f * sx, 58f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
 
                     // StaticLayout positions lines inside [0 .. slW], so Paint.Align MUST be LEFT
-                    val textPaint = SakinaWidgets.tp(33f * s, SakinaWidgets.COL_PEARL, Paint.Align.LEFT)
+                    val textPaint = AwbahWidgets.tp(33f * s, AwbahWidgets.COL_PEARL, Paint.Align.LEFT)
                     val slW = (wf - 84f * sx).toInt().coerceAtLeast(140)
                     val sl = StaticLayout.Builder.obtain(snap.dhikrText, 0, snap.dhikrText.length, textPaint, slW)
                         .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -1565,14 +1852,14 @@ class DhikrWidget : AppWidgetProvider() {
                         color = 0x44696773; strokeWidth = 1.2f * s
                     })
                     if (snap.dhikrSource.isNotEmpty()) {
-                        c.drawText(snap.dhikrSource, wf - 42f * sx, hf - 30f * sy, SakinaWidgets.tp(21f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                        c.drawText(snap.dhikrSource, wf - 42f * sx, hf - 30f * sy, AwbahWidgets.tp(21f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
                     }
-                    c.drawText("المس للذكر التالي", 42f * sx, hf - 30f * sy, SakinaWidgets.tp(20f * s, SakinaWidgets.COL_ORB, Paint.Align.LEFT))
+                    c.drawText("المس للذكر التالي", 42f * sx, hf - 30f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_ORB, Paint.Align.LEFT))
                 }
                 v.setOnClickPendingIntent(R.id.w_root, nextPi)
                 manager.updateAppWidget(id, v)
             }
-            SakinaWidgets.scheduleDhikrTick(ctx)
+            AwbahWidgets.scheduleDhikrTick(ctx)
         }
     }
 }
@@ -1589,34 +1876,34 @@ class TasbihWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == SakinaWidgets.ACTION_TASBIH && SakinaWidgets.trusted(context, intent)) {
-            val prefs = context.getSharedPreferences(SakinaWidgets.PREFS, Context.MODE_PRIVATE)
+        if (intent.action == AwbahWidgets.ACTION_TASBIH && AwbahWidgets.trusted(context, intent)) {
+            val prefs = context.getSharedPreferences(AwbahWidgets.PREFS, Context.MODE_PRIVATE)
             prefs.edit().putInt("tasbih_delta", prefs.getInt("tasbih_delta", 0) + 1).apply()
             Adhan.inbox(context, "tasbih", "1")
-            SakinaWidgets.refreshAll(context)
+            AwbahWidgets.refreshAll(context)
         }
     }
 
     companion object {
         private val phrases = listOf("سُبْحَانَ اللَّهِ", "الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ")
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
+            val snap = AwbahWidgets.load(ctx)
             val count = snap.tasbih
             val inRound = count % 33
             val roundNum = (count / 33) % phrases.size + 1
             val phrase = phrases[(count / 33) % phrases.size]
-            val tap = PendingIntent.getBroadcast(ctx, 17, SakinaWidgets.signed(ctx, Intent(ctx, TasbihWidget::class.java).setAction(SakinaWidgets.ACTION_TASBIH)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val tap = PendingIntent.getBroadcast(ctx, 17, AwbahWidgets.signed(ctx, Intent(ctx, TasbihWidget::class.java).setAction(AwbahWidgets.ACTION_TASBIH)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 420, 420)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 420, 420)
                 val sx = w / 420f; val sy = h / 420f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
                 val cx = wf * 0.5f; val cy = hf * 0.46f; val r = 136f * s
 
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 56f * s, phase, cx, cy)
-                    SakinaWidgets.drawCelestialMandala(c, cx, cy, 86f * s, phase, 0x20AEC0C0)
-                    SakinaWidgets.drawBreathingHalo(c, cx, cy, 94f * s, phase, 0.85f)
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 56f * s, phase, cx, cy)
+                    AwbahWidgets.drawCelestialMandala(c, cx, cy, 86f * s, phase, ac(0x20AEC0C0))
+                    AwbahWidgets.drawBreathingHalo(c, cx, cy, 94f * s, phase, 0.85f)
 
                     for (i in 0 until 33) {
                         val ang = -Math.PI / 2 + i * (2 * Math.PI / 33)
@@ -1627,22 +1914,22 @@ class TasbihWidget : AppWidgetProvider() {
                         if (isCurrent) {
                             val haloR = (if (phase < 0.5f) 13f else 17f) * s
                             c.drawCircle(bx, by, haloR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55E8EEEE })
-                            c.drawCircle(bx, by, 8.2f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SakinaWidgets.COL_PEARL })
+                            c.drawCircle(bx, by, 8.2f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AwbahWidgets.COL_PEARL })
                         } else {
                             c.drawCircle(bx, by, (if (lit) 6.5f else 4.6f) * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                color = if (lit) SakinaWidgets.COL_SAGE_SOFT else 0x36F2F5F5
+                                color = if (lit) AwbahWidgets.COL_SAGE_SOFT else 0x36F2F5F5
                             })
                         }
                     }
 
-                    c.drawText(SakinaWidgets.arDigits(count), cx, cy + 12f * s, SakinaWidgets.tp(82f * s, SakinaWidgets.COL_PEARL, Paint.Align.CENTER, true))
-                    c.drawText(phrase, cx, cy + 62f * s, SakinaWidgets.tp(25f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.CENTER))
+                    c.drawText(AwbahWidgets.arDigits(count), cx, cy + 12f * s, AwbahWidgets.tp(82f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, true))
+                    c.drawText(phrase, cx, cy + 62f * s, AwbahWidgets.tp(25f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER))
 
-                    val roundTxt = "الدورة ${SakinaWidgets.arDigits(roundNum)} من ٣"
-                    val rPaint = SakinaWidgets.tp(19f * s, SakinaWidgets.COL_ORB, Paint.Align.CENTER, true)
+                    val roundTxt = "الدورة ${AwbahWidgets.arDigits(roundNum)} من ٣"
+                    val rPaint = AwbahWidgets.tp(19f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true)
                     val rw = rPaint.measureText(roundTxt) + 46f * sx
                     val rPill = RectF(cx - rw * 0.5f, hf - 66f * sy, cx + rw * 0.5f, hf - 24f * sy)
-                    SakinaWidgets.drawGlassPill(c, rPill, 21f * s, active = false, phase = phase)
+                    AwbahWidgets.drawGlassPill(c, rPill, 21f * s, active = false, phase = phase)
                     c.drawText(roundTxt, rPill.centerX(), rPill.centerY() + 7f * sy, rPaint)
                 }
                 v.setOnClickPendingIntent(R.id.w_root, tap)
@@ -1652,7 +1939,7 @@ class TasbihWidget : AppWidgetProvider() {
     }
 }
 
-/** 9. وِردك: shows current Qur'an / khatma stop with breathing 8-point Mushaf medallion. */
+/** 9. وِردك: Face 0 current stop ↔ Face 1 Juz/Page progress visual (tap cycles faces). */
 class WirdWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
     override fun onAppWidgetOptionsChanged(
@@ -1662,41 +1949,148 @@ class WirdWidget : AppWidgetProvider() {
         newOptions: Bundle,
     ) = render(context, appWidgetManager, intArrayOf(appWidgetId))
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        AwbahWidgets.handleCycle(context, intent) {
+            val m = AppWidgetManager.getInstance(context)
+            render(context, m, m.getAppWidgetIds(ComponentName(context, WirdWidget::class.java)))
+        }
+    }
+
     companion object {
+        private val pageRegex = Regex("صفحة\\s*([٠-٩0-9]+)")
+        private val juzRegex = Regex("الجزء\\s*([٠-٩0-9]+)")
+
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
-            val open = SakinaWidgets.openIntent(ctx, route = snap.wirdRoute, reqCode = 18)
+            val snap = AwbahWidgets.load(ctx)
+            val tap = AwbahWidgets.cyclePi(ctx, WirdWidget::class.java, "wird", 74)
+            val face = AwbahWidgets.face(ctx, "wird", 2)
+            val parsedPage = pageRegex.find(snap.wirdSub)?.groupValues?.getOrNull(1)?.let(AwbahWidgets::parseArInt)
+            val parsedJuz = juzRegex.find(snap.wirdSub)?.groupValues?.getOrNull(1)?.let(AwbahWidgets::parseArInt)
+            val page = if (snap.wirdFresh) 0 else (parsedPage ?: 1).coerceIn(1, 604)
+            val juz = if (snap.wirdFresh) 1 else (parsedJuz ?: (((page - 1) * 30) / 604 + 1)).coerceIn(1, 30)
+            val progress = if (snap.wirdFresh) 0f else (page / 604f).coerceIn(0.01f, 1f)
+            val pct = if (snap.wirdFresh) 0 else ((page * 100f) / 604f).roundToInt().coerceIn(1, 100)
+
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 780, 340)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 340)
                 val sx = w / 780f; val sy = h / 340f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
 
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, 96f * sx, hf * 0.48f, showHills = true)
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, 96f * sx, hf * 0.46f, showHills = true)
 
-                    // Breathing 8-point Mushaf medallion on the left
-                    val medX = 96f * sx; val medY = hf * 0.46f
-                    SakinaWidgets.drawBreathingHalo(c, medX, medY, 72f * s, phase, 0.95f)
-                    SakinaWidgets.drawRosette(c, medX, medY, 36f * s, SakinaWidgets.COL_ORB, 2.2f * s, rotDeg = phase * 22.5f)
-                    SakinaWidgets.drawRosette(c, medX, medY, 20f * s, SakinaWidgets.COL_SAGE_SOFT, 1.4f * s, rotDeg = -phase * 22.5f)
+                    if (face == 1) {
+                        // Face 1: Juz & Page progress visual
+                        val ringX = 96f * sx; val ringY = 112f * sy; val ringR = 46f * s
+                        AwbahWidgets.drawBreathingHalo(c, ringX, ringY, 68f * s, phase, 0.85f)
+                        c.drawCircle(ringX, ringY, ringR, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            style = Paint.Style.STROKE; strokeWidth = 5.5f * s; color = 0x55363946
+                        })
+                        if (progress > 0f) {
+                            val oval = RectF(ringX - ringR, ringY - ringR, ringX + ringR, ringY + ringR)
+                            c.drawArc(oval, -90f, 360f * progress, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                style = Paint.Style.STROKE
+                                strokeWidth = 6f * s
+                                strokeCap = Paint.Cap.ROUND
+                                color = if (phase < 0.5f) AwbahWidgets.COL_SAGE_SOFT else AwbahWidgets.COL_ORB
+                            })
+                        }
+                        c.drawText("${AwbahWidgets.arDigits(pct)}٪", ringX, ringY + 10f * s, AwbahWidgets.tp(24f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, true))
 
-                    val pillTxt = "وِردك اليومي"
-                    val pillPaint = SakinaWidgets.tp(22f * s, SakinaWidgets.COL_ORB, Paint.Align.CENTER, true)
-                    val pw = pillPaint.measureText(pillTxt) + 46f * sx
-                    val pill = RectF(wf - 38f * sx - pw, 26f * sy, wf - 38f * sx, 74f * sy)
-                    SakinaWidgets.drawGlassPill(c, pill, 24f * s, active = true, phase = phase)
-                    c.drawText(pillTxt, pill.centerX(), 58f * sy, pillPaint)
+                        val pillTxt = "تقدم الختمة"
+                        val pillPaint = AwbahWidgets.tp(22f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true)
+                        val pw = pillPaint.measureText(pillTxt) + 46f * sx
+                        val pill = RectF(wf - 38f * sx - pw, 24f * sy, wf - 38f * sx, 70f * sy)
+                        AwbahWidgets.drawGlassPill(c, pill, 23f * s, active = true, phase = phase)
+                        c.drawText(pillTxt, pill.centerX(), pill.centerY() + 8f * sy, pillPaint)
 
-                    c.drawText("تابع من حيث وصلت", wf - 40f * sx, 112f * sy, SakinaWidgets.tp(21f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
-                    c.drawText(snap.wirdTitle, wf - 40f * sx, 174f * sy, SakinaWidgets.tp(46f * s, SakinaWidgets.COL_PEARL, Paint.Align.RIGHT, true))
-                    c.drawText(SakinaWidgets.arDigits(snap.wirdSub), wf - 40f * sx, 226f * sy, SakinaWidgets.tp(24f * s, SakinaWidgets.COL_ORB, Paint.Align.RIGHT))
+                        val juzLine = "الجزء ${AwbahWidgets.arDigits(juz)} من ٣٠"
+                        c.drawText(juzLine, wf - 40f * sx, 120f * sy, AwbahWidgets.tp(38f * s, AwbahWidgets.COL_PEARL, Paint.Align.RIGHT, true))
+                        val rem = (604 - page).coerceAtLeast(0)
+                        val pageLine = AwbahWidgets.sepAr("صفحة ${AwbahWidgets.arDigits(page)} من ٦٠٤ · باقي ${AwbahWidgets.arDigits(rem)}")
+                        val subP = AwbahWidgets.tp(21f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT)
+                        val maxSubW = wf - 200f * sx
+                        while (subP.measureText(pageLine) > maxSubW && subP.textSize > 15f * s) subP.textSize -= 1f * s
+                        AwbahWidgets.drawRtl(c, pageLine, wf - 40f * sx, 162f * sy, subP)
 
-                    c.drawLine(38f * sx, hf - 62f * sy, wf - 38f * sx, hf - 62f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = 0x44696773; strokeWidth = 1.2f * s
-                    })
-                    c.drawText("المس لفتح المصحف مباشرة", wf - 40f * sx, hf - 26f * sy, SakinaWidgets.tp(20f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                        // 30-Juz RTL progress strip (Juz 1 on the right .. Juz 30 on the left)
+                        val barL = 40f * sx; val barR = wf - 40f * sx
+                        val segGap = 3.2f * sx
+                        val segW = (barR - barL - segGap * 29f) / 30f
+                        val segT = 194f * sy; val segB = 224f * sy
+                        for (j in 1..30) {
+                            val right = barR - (j - 1) * (segW + segGap)
+                            val left = right - segW
+                            val segRect = RectF(left, segT, right, segB)
+                            val done = !snap.wirdFresh && (j < juz || (page >= 604 && j == 30))
+                            val active = !snap.wirdFresh && j == juz && page < 604
+                            when {
+                                active -> {
+                                    c.drawRoundRect(segRect, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                        color = if (phase < 0.5f) AwbahWidgets.COL_ORB else AwbahWidgets.COL_PEARL
+                                    })
+                                }
+                                done -> {
+                                    c.drawRoundRect(segRect, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                        color = ac(0xCCAEC0C0)
+                                    })
+                                }
+                                else -> {
+                                    c.drawRoundRect(segRect, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x3A363946 })
+                                    c.drawRoundRect(segRect, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                        style = Paint.Style.STROKE; strokeWidth = 1f * s; color = 0x44696773
+                                    })
+                                }
+                            }
+                        }
+
+                        // Fine 604-page progress rail underneath
+                        val pBar = RectF(barL, 240f * sy, barR, 252f * sy)
+                        c.drawRoundRect(pBar, 6f * s, 6f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44363946 })
+                        if (progress > 0f) {
+                            val fillW = (pBar.width() * progress).coerceAtLeast(12f * s)
+                            val fillRect = RectF(pBar.right - fillW, pBar.top, pBar.right, pBar.bottom)
+                            c.drawRoundRect(fillRect, 6f * s, 6f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                shader = LinearGradient(fillRect.left, 0f, fillRect.right, 0f, AwbahWidgets.COL_SAGE, AwbahWidgets.COL_ORB, Shader.TileMode.CLAMP)
+                            })
+                        }
+
+                        c.drawLine(38f * sx, hf - 62f * sy, wf - 38f * sx, hf - 62f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = 0x44696773; strokeWidth = 1.2f * s
+                        })
+                        c.drawText("المس للعودة لموضع التوقف", wf - 40f * sx, hf - 26f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                    } else {
+                        // Face 0: current stop
+                        val medX = 96f * sx; val medY = hf * 0.46f
+                        AwbahWidgets.drawBreathingHalo(c, medX, medY, 72f * s, phase, 0.95f)
+                        AwbahWidgets.drawRosette(c, medX, medY, 36f * s, AwbahWidgets.COL_ORB, 2.2f * s, rotDeg = phase * 22.5f)
+                        AwbahWidgets.drawRosette(c, medX, medY, 20f * s, AwbahWidgets.COL_SAGE_SOFT, 1.4f * s, rotDeg = -phase * 22.5f)
+
+                        val pillTxt = "وِردك اليومي"
+                        val pillPaint = AwbahWidgets.tp(22f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true)
+                        val pw = pillPaint.measureText(pillTxt) + 46f * sx
+                        val pill = RectF(wf - 38f * sx - pw, 26f * sy, wf - 38f * sx, 74f * sy)
+                        AwbahWidgets.drawGlassPill(c, pill, 24f * s, active = true, phase = phase)
+                        c.drawText(pillTxt, pill.centerX(), 58f * sy, pillPaint)
+
+                        c.drawText(if (snap.wirdFresh) "أول خطوة في الختمة" else "تابع من حيث وصلت", wf - 40f * sx, 112f * sy, AwbahWidgets.tp(21f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                        val titlePaint = AwbahWidgets.tp(46f * s, AwbahWidgets.COL_PEARL, Paint.Align.RIGHT, true)
+                        val titleMaxW = wf - 200f * sx
+                        while (titlePaint.measureText(snap.wirdTitle) > titleMaxW && titlePaint.textSize > 26f * s) titlePaint.textSize -= 1f * s
+                        c.drawText(TextUtils.ellipsize(snap.wirdTitle, titlePaint, titleMaxW, TextUtils.TruncateAt.END).toString(), wf - 40f * sx, 174f * sy, titlePaint)
+                        val subStr = AwbahWidgets.sepAr(AwbahWidgets.arDigits(snap.wirdSub))
+                        val subPaint = AwbahWidgets.tp(24f * s, AwbahWidgets.COL_ORB, Paint.Align.RIGHT)
+                        AwbahWidgets.drawRtl(c, subStr, wf - 40f * sx, 226f * sy, subPaint)
+
+                        c.drawLine(38f * sx, hf - 62f * sy, wf - 38f * sx, hf - 62f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = 0x44696773; strokeWidth = 1.2f * s
+                        })
+                        c.drawText("المس لعرض تقدم الختمة", wf - 40f * sx, hf - 26f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                    }
+                    AwbahWidgets.drawFaceDots(c, 74f * sx, hf - 32f * sy, 2, face, 4.2f * s)
                 }
-                v.setOnClickPendingIntent(R.id.w_root, open)
+                v.setOnClickPendingIntent(R.id.w_root, tap)
                 manager.updateAppWidget(id, v)
             }
         }
@@ -1715,67 +2109,116 @@ class PrayedWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == SakinaWidgets.ACTION_PRAYED_TOGGLE && SakinaWidgets.trusted(context, intent)) {
+        if (intent.action == AwbahWidgets.ACTION_PRAYED_TOGGLE && AwbahWidgets.trusted(context, intent)) {
             val p = intent.getStringExtra("prayer") ?: return
             if (p !in setOf("fajr", "dhuhr", "asr", "maghrib", "isha")) return
-            val snap = SakinaWidgets.load(context)
+            val snap = AwbahWidgets.load(context)
             val nextVal = !(snap.prayed[p] ?: false)
             // A prayer can only be ticked once its time has come (un-ticking is always allowed).
-            val at = snap.today.firstOrNull { it.key == p }?.millis ?: 0L
+            val five = AwbahWidgets.todayFive(snap, System.currentTimeMillis())
+            val at = five.firstOrNull { it.key == p }?.millis ?: 0L
             if (nextVal && (at <= 0L || at > System.currentTimeMillis())) {
                 android.widget.Toast.makeText(context, "لسه وقت الصلاة ما دخلش", android.widget.Toast.LENGTH_SHORT).show()
                 return
             }
-            context.getSharedPreferences(SakinaWidgets.PREFS, Context.MODE_PRIVATE).edit().putBoolean("local_prayed_$p", nextVal).apply()
+            context.getSharedPreferences(AwbahWidgets.PREFS, Context.MODE_PRIVATE).edit().putBoolean("local_prayed_$p", nextVal).apply()
             Adhan.inbox(context, "prayed_set", "$p:${if (nextVal) 1 else 0}")
-            SakinaWidgets.refreshAll(context)
+            AwbahWidgets.refreshAll(context)
         }
     }
 
     companion object {
         private val mapping = listOf(
-            Triple("fajr", R.id.wp_fajr, R.id.wp_fajr_dot),
-            Triple("dhuhr", R.id.wp_dhuhr, R.id.wp_dhuhr_dot),
-            Triple("asr", R.id.wp_asr, R.id.wp_asr_dot),
-            Triple("maghrib", R.id.wp_maghrib, R.id.wp_maghrib_dot),
-            Triple("isha", R.id.wp_isha, R.id.wp_isha_dot),
+            Triple("fajr", R.id.wp_fajr, "الفجر"),
+            Triple("dhuhr", R.id.wp_dhuhr, "الظهر"),
+            Triple("asr", R.id.wp_asr, "العصر"),
+            Triple("maghrib", R.id.wp_maghrib, "المغرب"),
+            Triple("isha", R.id.wp_isha, "العشاء"),
         )
 
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
+            val snap = AwbahWidgets.load(ctx)
             val now = System.currentTimeMillis()
+            val five = AwbahWidgets.todayFive(snap, now)
             val doneCount = mapping.count { snap.prayed[it.first] == true }
+            val open = AwbahWidgets.openIntent(ctx, reqCode = 19)
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 780, 190)
-                val s = min(w / 780f, h / 190f)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 190)
+                val sx = w / 780f; val sy = h / 190f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
+                val rightMargin = 20f * sx
+                val scoreZoneW = 148f * sx
+                val colW = (wf - rightMargin - scoreZoneW - 22f * sx) / 5f
+                val scoreCx = wf - rightMargin - scoreZoneW * 0.5f
 
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_prayed, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 44f * s, phase, wf * 0.85f, hf * 0.50f)
-                    val scoreZoneW = wf * 0.16f
-                    val colW = (wf - scoreZoneW - 24f * (w / 780f)) / 5f
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_prayed, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 44f * s, phase, scoreCx, hf * 0.50f)
+
+                    // Right column: score + question in ThmanyahSans
+                    c.drawText(
+                        "${AwbahWidgets.arDigits(doneCount)}/٥",
+                        scoreCx,
+                        88f * sy,
+                        AwbahWidgets.tp(42f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, bold = true),
+                    )
+                    c.drawText(
+                        "صلّيت؟",
+                        scoreCx,
+                        138f * sy,
+                        AwbahWidgets.tp(21f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, bold = false),
+                    )
+
+                    val cy = 72f * sy
                     for ((idx, item) in mapping.withIndex()) {
-                        if (snap.prayed[item.first] == true) {
-                            val cx = wf - scoreZoneW - colW * (idx + 0.5f)
-                            SakinaWidgets.drawBreathingHalo(c, cx, hf * 0.46f, 44f * s, phase, 0.8f)
+                        val (key, _, label) = item
+                        val done = snap.prayed[key] == true
+                        val at = five.firstOrNull { it.key == key }?.millis ?: 0L
+                        val upcoming = !done && (at <= 0L || at > now)
+                        val cx = wf - rightMargin - scoreZoneW - colW * (idx + 0.5f)
+                        if (done) {
+                            AwbahWidgets.drawBreathingHalo(c, cx, cy, 44f * s, phase, 0.85f)
+                            c.drawCircle(cx, cy, 17f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ac(0x3CAEC0C0) })
+                            c.drawCircle(cx, cy, 17f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                style = Paint.Style.STROKE; strokeWidth = 2.4f * s; color = AwbahWidgets.COL_ORB
+                            })
+                            val check = Path().apply {
+                                moveTo(cx - 7.5f * s, cy + 0.5f * s)
+                                lineTo(cx - 2f * s, cy + 6f * s)
+                                lineTo(cx + 8f * s, cy - 5.5f * s)
+                            }
+                            c.drawPath(check, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                style = Paint.Style.STROKE; strokeWidth = 3f * s
+                                strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+                                color = AwbahWidgets.COL_PEARL
+                            })
+                        } else if (!upcoming) {
+                            c.drawCircle(cx, cy, 16f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                style = Paint.Style.STROKE; strokeWidth = 2.6f * s; color = AwbahWidgets.COL_SAGE_SOFT
+                            })
+                        } else {
+                            c.drawCircle(cx, cy, 4.5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AwbahWidgets.COL_TEXT3 })
                         }
+                        c.drawText(
+                            label,
+                            cx,
+                            138f * sy,
+                            AwbahWidgets.tp(
+                                20f * s,
+                                if (done) AwbahWidgets.COL_PEARL else if (!upcoming) AwbahWidgets.COL_TEXT2 else AwbahWidgets.COL_SAGE_SOFT,
+                                Paint.Align.CENTER,
+                                bold = done,
+                            ),
+                        )
                     }
                 }
 
-                v.setTextColor(R.id.wp_score, SakinaWidgets.COL_PEARL)
-                for (rid in intArrayOf(R.id.wp_fajr, R.id.wp_dhuhr, R.id.wp_asr, R.id.wp_maghrib, R.id.wp_isha)) v.setTextColor(rid, SakinaWidgets.COL_ORB)
-                v.setTextViewText(R.id.wp_score, "${SakinaWidgets.arDigits(doneCount)}/٥")
+                v.setOnClickPendingIntent(R.id.wp_open, open)
                 for ((idx, item) in mapping.withIndex()) {
-                    val (key, rowId, dotId) = item
-                    val done = snap.prayed[key] == true
-                    val at = snap.today.firstOrNull { it.key == key }?.millis ?: 0L
-                    val upcoming = !done && (at <= 0L || at > now)
-                    v.setTextViewText(dotId, if (done) "✓" else if (upcoming) "·" else "○")
-                    v.setTextColor(dotId, if (done) SakinaWidgets.COL_PEARL else if (upcoming) SakinaWidgets.COL_TEXT3 else SakinaWidgets.COL_SAGE)
+                    val (key, rowId, _) = item
                     val pi = PendingIntent.getBroadcast(
                         ctx,
                         20 + idx,
-                        SakinaWidgets.signed(ctx, Intent(ctx, PrayedWidget::class.java).setAction(SakinaWidgets.ACTION_PRAYED_TOGGLE).putExtra("prayer", key)),
+                        AwbahWidgets.signed(ctx, Intent(ctx, PrayedWidget::class.java).setAction(AwbahWidgets.ACTION_PRAYED_TOGGLE).putExtra("prayer", key)),
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                     )
                     v.setOnClickPendingIntent(rowId, pi)
@@ -1787,38 +2230,80 @@ class PrayedWidget : AppWidgetProvider() {
 }
 
 
-/** 11. آية اليوم: a calm verse a day from the bundled Uthmani Mushaf; tap opens it in the reader. */
+/** 11. آية اليوم: curated verses from the bundled Uthmani Mushaf; pill/dots tap cycles, body tap opens reader at that verse. */
 class AyahWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) =
         render(context, appWidgetManager, intArrayOf(appWidgetId))
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        AwbahWidgets.handleCycle(context, intent) {
+            val m = AppWidgetManager.getInstance(context)
+            render(context, m, m.getAppWidgetIds(ComponentName(context, AyahWidget::class.java)))
+        }
+    }
+
     companion object {
+        private data class CuratedAyah(val s: Int, val a: Int, val surah: String, val text: String)
+
+        private val curatedPool = listOf(
+            CuratedAyah(13, 28, "الرعد", "ٱلَّذِينَ ءَامَنُواْ وَتَطۡمَئِنُّ قُلُوبُهُم بِذِكۡرِ ٱللَّهِۗ أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ"),
+            CuratedAyah(2, 152, "البقرة", "فَٱذۡكُرُونِيٓ أَذۡكُرۡكُمۡ وَٱشۡكُرُواْ لِي وَلَا تَكۡفُرُونِ"),
+            CuratedAyah(94, 5, "الشرح", "فَإِنَّ مَعَ ٱلۡعُسۡرِ يُسۡرًا"),
+            CuratedAyah(93, 5, "الضحى", "وَلَسَوۡفَ يُعۡطِيكَ رَبُّكَ فَتَرۡضَىٰٓ"),
+            CuratedAyah(16, 128, "النحل", "إِنَّ ٱللَّهَ مَعَ ٱلَّذِينَ ٱتَّقَواْ وَّٱلَّذِينَ هُم مُّحۡسِنُونَ"),
+            CuratedAyah(3, 139, "آل عمران", "وَلَا تَهِنُواْ وَلَا تَحۡزَنُواْ وَأَنتُمُ ٱلۡأَعۡلَوۡنَ إِن كُنتُم مُّؤۡمِنِينَ"),
+            CuratedAyah(2, 153, "البقرة", "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱسۡتَعِينُواْ بِٱلصَّبۡرِ وَٱلصَّلَوٰةِۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ"),
+        )
+
         @Volatile private var quranFace: Typeface? = null
         private fun quran(ctx: Context): Typeface? = quranFace ?: runCatching {
             Typeface.createFromAsset(ctx.assets, "flutter_assets/assets/fonts/UthmanicHafs1Ver18.ttf")
         }.getOrNull().also { quranFace = it }
 
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
-            val text = snap.ayahText.ifBlank { "أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ" }
-            val open = SakinaWidgets.openIntent(ctx, route = "quran:${snap.ayahS}:${snap.ayahA}", reqCode = 61)
+            val snap = AwbahWidgets.load(ctx)
+            val daily = if (snap.ayahText.isNotBlank()) {
+                CuratedAyah(snap.ayahS, snap.ayahA, snap.ayahSurah.ifBlank { "الرعد" }, snap.ayahText)
+            } else {
+                CuratedAyah(13, 28, "الرعد", "أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ")
+            }
+            val extras = curatedPool.filterNot { it.s == daily.s && it.a == daily.a }.take(5)
+            val items = listOf(daily) + extras
+            val face = AwbahWidgets.face(ctx, "ayah", items.size)
+            val cur = items[face]
+            val tapCycle = AwbahWidgets.cyclePi(ctx, AyahWidget::class.java, "ayah", 75)
+            val open = AwbahWidgets.openIntent(ctx, route = "quran:${cur.s}:${cur.a}", reqCode = 61)
+
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 780, 350)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 350)
                 val sx = w / 780f; val sy = h / 350f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, wf * 0.86f, hf * 0.22f)
-                    SakinaWidgets.drawCelestialMandala(c, 90f * sx, hf * 0.50f, 84f * s, phase, 0x1CAEC0C0)
-                    c.drawText("آية اليوم", wf - 42f * sx, 56f * sy, SakinaWidgets.tp(22f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT, true))
-                    // the verse in the Mushaf font: largest size whose lines fit the card
-                    val area = hf - 150f * sy
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, wf * 0.86f, hf * 0.22f)
+                    AwbahWidgets.drawCelestialMandala(c, 90f * sx, hf * 0.50f, 84f * s, phase, ac(0x1CAEC0C0))
+
+                    // Top-left interactive pill + face dots (inside w_tap_cycle)
+                    val cycleTxt = "آية أخرى"
+                    val cyclePaint = AwbahWidgets.tp(19f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true)
+                    val cw = cyclePaint.measureText(cycleTxt) + 40f * sx
+                    val cyclePill = RectF(38f * sx, 24f * sy, 38f * sx + cw, 70f * sy)
+                    AwbahWidgets.drawGlassPill(c, cyclePill, 23f * s, active = false, phase = phase)
+                    c.drawText(cycleTxt, cyclePill.centerX(), cyclePill.centerY() + 7f * sy, cyclePaint)
+                    AwbahWidgets.drawFaceDots(c, cyclePill.right + 52f * sx, cyclePill.centerY(), items.size, face, 3.6f * s)
+
+                    // Top-right header label
+                    c.drawText("آية اليوم", wf - 42f * sx, 56f * sy, AwbahWidgets.tp(24f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT, true))
+
+                    // Main body: verse in the Mushaf font (largest size whose lines fit the card)
+                    val area = hf - 154f * sy
                     var size = 40f * s
                     fun layout(sz: Float): StaticLayout {
                         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                            textSize = sz; color = SakinaWidgets.COL_PEARL; quran(ctx)?.let { typeface = it }
+                            textSize = sz; color = AwbahWidgets.COL_PEARL; quran(ctx)?.let { typeface = it }
                         }
-                        return StaticLayout.Builder.obtain(text, 0, text.length, p, (wf - 84f * sx).toInt())
+                        return StaticLayout.Builder.obtain(cur.text, 0, cur.text.length, p, (wf - 84f * sx).toInt())
                             .setAlignment(Layout.Alignment.ALIGN_CENTER)
                             .setTextDirection(TextDirectionHeuristics.RTL)
                             .setLineSpacing(0f, 1.15f).setIncludePad(false).build()
@@ -1826,59 +2311,173 @@ class AyahWidget : AppWidgetProvider() {
                     var sl = layout(size)
                     while (size > 18f * s && sl.height > area) { size -= 1f * s; sl = layout(size) }
                     val save = c.save()
-                    c.translate(42f * sx, 76f * sy + (area - sl.height) / 2f)
+                    c.translate(42f * sx, 80f * sy + (area - sl.height) / 2f)
                     sl.draw(c)
                     c.restoreToCount(save)
+
                     c.drawLine(38f * sx, hf - 62f * sy, wf - 38f * sx, hf - 62f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44696773; strokeWidth = 1.2f * s })
-                    val ref = if (snap.ayahSurah.isNotBlank()) "سورة ${snap.ayahSurah} · ${SakinaWidgets.arDigits(snap.ayahA)}" else "سورة الرعد · ٢٨"
-                    c.drawText(ref, wf - 42f * sx, hf - 26f * sy, SakinaWidgets.tp(21f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
-                    c.drawText("المس لفتح المصحف", 42f * sx, hf - 26f * sy, SakinaWidgets.tp(19f * s, SakinaWidgets.COL_ORB, Paint.Align.LEFT))
+                    val ref = AwbahWidgets.sepAr("سورة ${cur.surah} · الآية ${AwbahWidgets.arDigits(cur.a)}")
+                    c.drawText(ref, wf - 42f * sx, hf - 26f * sy, AwbahWidgets.tp(21f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                    c.drawText("المس لفتح المصحف", 42f * sx, hf - 26f * sy, AwbahWidgets.tp(19f * s, AwbahWidgets.COL_ORB, Paint.Align.LEFT))
                 }
+                v.setViewVisibility(R.id.w_split_overlay, android.view.View.VISIBLE)
                 v.setOnClickPendingIntent(R.id.w_root, open)
+                v.setOnClickPendingIntent(R.id.w_tap_body, open)
+                v.setOnClickPendingIntent(R.id.w_tap_header, open)
+                v.setOnClickPendingIntent(R.id.w_tap_cycle, tapCycle)
                 manager.updateAppWidget(id, v)
             }
         }
     }
 }
 
-/** 12. أوقات الليل والضحى: Imsak · sunrise · Duha · midnight · last third, on a night sky. */
+/** 12. أوقات الليل والضحى: Face 0 5 night/duha times ↔ Face 1 Qiyam countdown, midnight/last-third & moon phase. */
 class NightTimesWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) =
         render(context, appWidgetManager, intArrayOf(appWidgetId))
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        AwbahWidgets.handleCycle(context, intent) {
+            val m = AppWidgetManager.getInstance(context)
+            render(context, m, m.getAppWidgetIds(ComponentName(context, NightTimesWidget::class.java)))
+        }
+    }
+
     companion object {
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
-            val maghrib = snap.today.firstOrNull { it.key == "maghrib" }?.millis ?: 0L
-            val fajr = snap.today.firstOrNull { it.key == "fajr" }?.millis ?: 0L
+            val snap = AwbahWidgets.load(ctx)
+            val now = System.currentTimeMillis()
+            val tap = AwbahWidgets.cyclePi(ctx, NightTimesWidget::class.java, "night", 73)
+            val face = AwbahWidgets.face(ctx, "night", 2)
+
+            val maghribToday = snap.today.firstOrNull { it.key == "maghrib" }?.millis ?: 0L
+            val fajrToday = snap.today.firstOrNull { it.key == "fajr" }?.millis ?: 0L
             val sunrise = snap.today.firstOrNull { it.key == "sunrise" }?.timeStr ?: "--:--"
-            // Islamic midnight: halfway from Maghrib to the next Fajr
-            val midnight = if (maghrib > 0 && fajr > 0) SakinaWidgets.fmtMillis12h(maghrib + (fajr + 86_400_000L - maghrib) / 2) else "--:--"
-            val cells = listOf(
-                "الإمساك" to snap.imsak, "الشروق" to sunrise, "الضحى" to snap.duha,
-                "منتصف الليل" to midnight, "الثلث الأخير" to snap.lastThird,
-            )
-            val open = SakinaWidgets.openIntent(ctx, reqCode = 62)
-            for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 780, 350)
-                val sx = w / 780f; val sy = h / 350f; val s = min(sx, sy)
-                val wf = w.toFloat(); val hf = h.toFloat()
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, wf * 0.14f, hf * 0.30f, showHills = true)
-                    if (snap.moonK >= 0) SakinaWidgets.drawMoonPhase(c, 70f * sx, 64f * sy, 22f * s, SakinaWidgets.COL_ORB, snap.moonK, snap.moonWax)
-                    c.drawText("أوقات الليل والضحى", wf - 42f * sx, 60f * sy, SakinaWidgets.tp(26f * s, SakinaWidgets.COL_PEARL, Paint.Align.RIGHT, true))
-                    val top = 112f * sy
-                    val colW = wf / cells.size
-                    for ((i, cell) in cells.withIndex()) {
-                        val right = wf - i * colW
-                        val cx = right - colW / 2f
-                        if (i > 0) c.drawLine(right, top, right, hf - 28f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x3A696773; strokeWidth = 1.2f * s })
-                        c.drawText(cell.first, cx, top + 58f * sy, SakinaWidgets.tp(20f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
-                        c.drawText(SakinaWidgets.arDigits(cell.second), cx, top + 128f * sy, SakinaWidgets.tp(30f * s, SakinaWidgets.COL_PEARL, Paint.Align.CENTER, true))
+
+            val nightStart: Long
+            val nightEnd: Long
+            if (maghribToday > 0L && fajrToday > 0L) {
+                val nextFajrAfterMaghrib = snap.upcoming.firstOrNull {
+                    it.key == "fajr" && it.millis > maghribToday && (it.millis - maghribToday) < 64_800_000L
+                }?.millis ?: (fajrToday + 86_400_000L)
+                var s0: Long
+                var e0: Long
+                if (now < fajrToday) {
+                    s0 = maghribToday - 86_400_000L
+                    e0 = fajrToday
+                } else {
+                    s0 = maghribToday
+                    e0 = nextFajrAfterMaghrib
+                    while (e0 <= now && (now - e0) < 30L * 86_400_000L) {
+                        s0 += 86_400_000L
+                        e0 += 86_400_000L
                     }
                 }
-                v.setOnClickPendingIntent(R.id.w_root, open)
+                nightStart = s0
+                nightEnd = e0
+            } else {
+                nightStart = 0L
+                nightEnd = 0L
+            }
+            val hasNight = nightStart > 0L && nightEnd > nightStart
+            val midnightMs = if (hasNight) nightStart + (nightEnd - nightStart) / 2L else 0L
+            val lastThirdMs = if (hasNight) nightStart + ((nightEnd - nightStart) * 2L) / 3L else 0L
+            val midnightStr = if (hasNight) AwbahWidgets.fmtMillis12h(midnightMs) else "--:--"
+            val lastThirdStr = if (hasNight) AwbahWidgets.fmtMillis12h(lastThirdMs) else snap.lastThird
+
+            val cells = listOf(
+                "الإمساك" to snap.imsak, "الشروق" to sunrise, "الضحى" to snap.duha,
+                "منتصف الليل" to midnightStr, "الثلث الأخير" to snap.lastThird,
+            )
+
+            for (id in ids) {
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 350)
+                val sx = w / 780f; val sy = h / 350f; val s = min(sx, sy)
+                val wf = w.toFloat(); val hf = h.toFloat()
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, wf * 0.14f, hf * 0.30f, showHills = true)
+                    AwbahWidgets.drawBreathingHalo(c, 70f * sx, 62f * sy, 38f * s, phase, 0.85f)
+                    if (snap.moonK >= 0) AwbahWidgets.drawMoonPhase(c, 70f * sx, 62f * sy, 22f * s, AwbahWidgets.COL_ORB, snap.moonK, snap.moonWax)
+                    else AwbahWidgets.drawCrescent(c, 70f * sx, 62f * sy, 22f * s, AwbahWidgets.COL_ORB)
+
+                    if (face == 1) {
+                        // Face 1: Qiyam countdown + midnight/last-third remaining + moon phase label
+                        c.drawText("قيام الليل والقمر", wf - 42f * sx, 60f * sy, AwbahWidgets.tp(26f * s, AwbahWidgets.COL_PEARL, Paint.Align.RIGHT, true))
+
+                        val moonLabel = if (snap.moonK >= 0) {
+                            val pct = (snap.moonK.coerceIn(0.0, 1.0) * 100.0).roundToInt()
+                            AwbahWidgets.sepAr("${AwbahWidgets.moonPhaseNameAr(snap.moonK, snap.moonWax)} · ${AwbahWidgets.arDigits(pct)}٪")
+                        } else {
+                            "القمر الليلة"
+                        }
+                        val moonPaint = AwbahWidgets.tp(20f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true)
+                        val mpw = moonPaint.measureText(moonLabel) + 42f * sx
+                        val moonPill = RectF(38f * sx, 108f * sy, 38f * sx + mpw, 156f * sy)
+                        AwbahWidgets.drawGlassPill(c, moonPill, 24f * s, active = false, phase = phase)
+                        c.drawText(moonLabel, moonPill.centerX(), moonPill.centerY() + 7f * sy, moonPaint)
+
+                        val inLastThird = hasNight && now in lastThirdMs until nightEnd
+                        val qiyamEye = when {
+                            !hasNight -> "قيام الليل"
+                            inLastThird -> "أنت في الثلث الأخير · قيام الليل"
+                            else -> "العد التنازلي للثلث الأخير"
+                        }
+                        val qiyamMain = when {
+                            !hasNight -> "افتح التطبيق لضبط المواقيت"
+                            inLastThird -> "باقي للفجر ${AwbahWidgets.formatLeft(nightEnd - now)}"
+                            else -> "بعد ${AwbahWidgets.formatLeft(lastThirdMs - now)}"
+                        }
+                        c.drawText(qiyamEye, wf - 42f * sx, 114f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.RIGHT))
+                        val qMainPaint = AwbahWidgets.tp(if (hasNight) 38f * s else 24f * s, AwbahWidgets.COL_PEARL, Paint.Align.RIGHT, true)
+                        val qMaxW = (wf - 42f * sx - moonPill.right - 20f * sx).coerceAtLeast(160f * sx)
+                        while (qMainPaint.measureText(qiyamMain) > qMaxW && qMainPaint.textSize > 18f * s) qMainPaint.textSize -= 1f * s
+                        AwbahWidgets.drawRtl(c, qiyamMain, wf - 42f * sx, 166f * sy, qMainPaint)
+
+                        // Bottom 2-column strip: midnight | last third
+                        val divY = 192f * sy
+                        c.drawLine(38f * sx, divY, wf - 38f * sx, divY, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x3A696773; strokeWidth = 1.2f * s })
+                        c.drawLine(wf * 0.5f, divY + 12f * sy, wf * 0.5f, hf - 40f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x3A696773; strokeWidth = 1.2f * s })
+
+                        val midRem = when {
+                            !hasNight -> "--"
+                            now < midnightMs -> "متبقي ${AwbahWidgets.formatLeft(midnightMs - now)}"
+                            now < nightEnd -> "مرّ منذ ${AwbahWidgets.formatLeft(now - midnightMs)}"
+                            else -> "--"
+                        }
+                        val thirdRem = when {
+                            !hasNight -> "--"
+                            now < lastThirdMs -> "متبقي ${AwbahWidgets.formatLeft(lastThirdMs - now)}"
+                            now < nightEnd -> "الآن · للفجر ${AwbahWidgets.formatLeft(nightEnd - now)}"
+                            else -> "--"
+                        }
+
+                        val rCx = wf * 0.75f
+                        c.drawText("منتصف الليل", rCx, 224f * sy, AwbahWidgets.tp(19f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
+                        c.drawText(AwbahWidgets.arDigits(midnightStr), rCx, 260f * sy, AwbahWidgets.tp(27f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, true))
+                        c.drawText(midRem, rCx, 294f * sy, AwbahWidgets.tp(18f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER))
+
+                        val lCx = wf * 0.25f
+                        c.drawText("الثلث الأخير", lCx, 224f * sy, AwbahWidgets.tp(19f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
+                        c.drawText(AwbahWidgets.arDigits(lastThirdStr), lCx, 260f * sy, AwbahWidgets.tp(27f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, true))
+                        c.drawText(thirdRem, lCx, 294f * sy, AwbahWidgets.tp(18f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER))
+                    } else {
+                        // Face 0: 5 night/duha times
+                        c.drawText("أوقات الليل والضحى", wf - 42f * sx, 60f * sy, AwbahWidgets.tp(26f * s, AwbahWidgets.COL_PEARL, Paint.Align.RIGHT, true))
+                        val top = 112f * sy
+                        val colW = wf / cells.size
+                        for ((i, cell) in cells.withIndex()) {
+                            val right = wf - i * colW
+                            val cx = right - colW / 2f
+                            if (i > 0) c.drawLine(right, top, right, hf - 44f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x3A696773; strokeWidth = 1.2f * s })
+                            c.drawText(cell.first, cx, top + 58f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
+                            c.drawText(AwbahWidgets.arDigits(cell.second), cx, top + 128f * sy, AwbahWidgets.tp(30f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, true))
+                        }
+                    }
+                    AwbahWidgets.drawFaceDots(c, wf * 0.5f, hf - 22f * sy, 2, face, 4.2f * s)
+                }
+                v.setOnClickPendingIntent(R.id.w_root, tap)
                 manager.updateAppWidget(id, v)
             }
         }
@@ -1903,30 +2502,49 @@ class QiblaWidget : AppWidgetProvider() {
         }
 
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = SakinaWidgets.load(ctx)
+            val snap = AwbahWidgets.load(ctx)
             val deg = bearing(snap.lat, snap.lng)
             val next = snap.next(System.currentTimeMillis())
-            val open = SakinaWidgets.openIntent(ctx, reqCode = 63)
+            val open = AwbahWidgets.openIntent(ctx, route = "tab:3", reqCode = 63)
             for (id in ids) {
-                val (w, h) = SakinaWidgets.cellPixels(ctx, manager, id, 400, 400)
+                val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 400, 400)
                 val sx = w / 400f; val sy = h / 400f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
-                val v = SakinaWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    SakinaWidgets.drawLivingCard(c, wf, hf, 44f * s, phase, wf * 0.5f, hf * 0.42f)
-                    val cx = wf / 2f; val cy = 168f * sy; val r = 96f * s
-                    c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f * s; color = 0x66AEC0C0 })
-                    c.drawText("ش", cx, cy - r - 10f * s, SakinaWidgets.tp(18f * s, SakinaWidgets.COL_TEXT3, Paint.Align.CENTER, true))
-                    val a = Math.toRadians(deg)
-                    val tx = cx + (sin(a) * (r - 14f * s)).toFloat()
-                    val ty = cy - (cos(a) * (r - 14f * s)).toFloat()
-                    c.drawLine(cx, cy, tx, ty, Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 5f * s; strokeCap = Paint.Cap.ROUND; color = SakinaWidgets.COL_PEARL })
-                    SakinaWidgets.drawBreathingHalo(c, tx, ty, 26f * s, phase, 0.9f)
-                    c.drawRect(tx - 9f * s, ty - 9f * s, tx + 9f * s, ty + 9f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0B0D12.toInt() })
-                    c.drawCircle(cx, cy, 6f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SakinaWidgets.COL_SAGE_SOFT })
-                    c.drawText("القبلة ${SakinaWidgets.arDigits(deg.roundToInt())}°", cx, 310f * sy, SakinaWidgets.tp(26f * s, SakinaWidgets.COL_PEARL, Paint.Align.CENTER, true))
+                val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                    AwbahWidgets.drawLivingCard(c, wf, hf, 44f * s, phase, wf * 0.5f, hf * 0.42f)
+                    // T-31: «mihrab sight» like the app's Qibla — an arch with the Kaaba,
+                    // the bearing as the hero number, and a short degree tape (no dial).
+                    val cx = wf / 2f
+                    val aL = 92f * sx; val aR = wf - 92f * sx; val aT = 34f * sy; val aB = 232f * sy; val rise = 64f * sy
+                    val arch = Path().apply {
+                        moveTo(aL, aB); lineTo(aL, aT + rise)
+                        cubicTo(aL, aT + rise * 0.4f, cx - (cx - aL) * 0.42f, aT + rise * 0.1f, cx, aT)
+                        cubicTo(cx + (aR - cx) * 0.42f, aT + rise * 0.1f, aR, aT + rise * 0.4f, aR, aT + rise)
+                        lineTo(aR, aB); close()
+                    }
+                    c.drawPath(arch, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(0f, aT, 0f, aB, ac(0x33AEC0C0), 0x08363946, Shader.TileMode.CLAMP) })
+                    c.drawPath(arch, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.8f * s; shader = LinearGradient(aL, aT, aR, aB, 0xCCE8EEEE.toInt(), ac(0x44819595), Shader.TileMode.CLAMP) })
+                    // Kaaba glyph
+                    val kc = 118f * sy; val kw = 46f * s
+                    AwbahWidgets.drawBreathingHalo(c, cx, kc, 52f * s, phase, 0.7f)
+                    val body = RectF(cx - kw / 2f, kc - kw * 0.45f, cx + kw / 2f, kc + kw * 0.5f)
+                    c.drawRoundRect(body, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0B0D12.toInt() })
+                    c.drawRoundRect(body, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * s; color = AwbahWidgets.COL_ORB })
+                    c.drawRect(body.left, body.top + body.height() * 0.24f, body.right, body.top + body.height() * 0.36f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AwbahWidgets.COL_ORB })
+                    c.drawText("${AwbahWidgets.arDigits(deg.roundToInt())}°", cx, 212f * sy, AwbahWidgets.tp(44f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, false))
+                    // short tape: north at the left end, the Kaaba's mark at its bearing
+                    val tL = 60f * sx; val tR = wf - 60f * sx; val ty = 262f * sy
+                    c.drawLine(tL, ty, tR, ty, Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 1.4f * s; color = ac(0x55AEC0C0) })
+                    for (d in 0..360 step 45) {
+                        val x = tR - (tR - tL) * d / 360f
+                        c.drawLine(x, ty - (if (d % 90 == 0) 8f else 5f) * s, x, ty, Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 1.2f * s; color = ac(0x88AEC0C0) })
+                    }
+                    AwbahWidgets.drawOctStar(c, tR - (tR - tL) * (deg / 360.0).toFloat(), ty, 8f * s, AwbahWidgets.COL_PEARL)
+                    c.drawText("القبلة من الشمال", cx, 300f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
                     val mz = snap.muezzin.ifBlank { "الأذان" }
-                    val mp = SakinaWidgets.tp(18f * s, SakinaWidgets.COL_SAGE_SOFT, Paint.Align.CENTER)
-                    c.drawText(TextUtils.ellipsize("${next?.name ?: ""} · $mz", mp, wf - 40f * sx, TextUtils.TruncateAt.END).toString(), cx, 350f * sy, mp)
+                    val mp = AwbahWidgets.tp(18f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER)
+                    val bottomLine = listOfNotNull(next?.name?.takeIf { it.isNotBlank() }, mz).joinToString(" · ").let(AwbahWidgets::sepAr)
+                    c.drawText(TextUtils.ellipsize(bottomLine, mp, wf - 40f * sx, TextUtils.TruncateAt.END).toString(), cx, 350f * sy, mp)
                 }
                 v.setOnClickPendingIntent(R.id.w_root, open)
                 manager.updateAppWidget(id, v)
@@ -1934,3 +2552,7 @@ class QiblaWidget : AppWidgetProvider() {
         }
     }
 }
+
+/** Accent-mapped colour for widget providers outside [AwbahWidgets] (see [AwbahWidgets.ac]). */
+internal fun ac(c: Int): Int = AwbahWidgets.ac(c)
+internal fun ac(c: Long): Int = AwbahWidgets.ac(c)

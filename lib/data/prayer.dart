@@ -22,7 +22,10 @@ class PrayerEngine {
 
   static tz.Location _location(Settings s) {
     if (!_timeZonesReady) {
-      tzdata.initializeTimeZones();
+      // initializeTimeZones() resets tz.local to UTC, so only load the database
+      // if nobody (Notify.init) has yet — otherwise the device zone set there is lost
+      // and every time shows in UTC (seen in the web build, T-20).
+      if (tz.timeZoneDatabase.locations.isEmpty) tzdata.initializeTimeZones();
       _timeZonesReady = true;
     }
     final id = s.timeZoneId;
@@ -85,8 +88,9 @@ class PrayerEngine {
     if (s.method == 'umm_al_qura' &&
         s.ramadanIsha &&
         HijriCalendar.fromDate(day).hMonth == 9 &&
-        p.ishaInterval > 0)
+        p.ishaInterval > 0) {
       p.ishaInterval = 120;
+    }
     final lat = s.lat.abs();
     p.highLatitudeRule = switch (s.highLat) {
       'seventh' => ad.HighLatitudeRule.seventh_of_the_night,
@@ -97,8 +101,9 @@ class PrayerEngine {
             ? ad.HighLatitudeRule.seventh_of_the_night
             : ad.HighLatitudeRule.middle_of_the_night,
     };
-    if (p.highLatitudeRule == ad.HighLatitudeRule.twilight_angle)
+    if (p.highLatitudeRule == ad.HighLatitudeRule.twilight_angle) {
       p.ishaAngle ??= 17;
+    }
     return p;
   }
 
@@ -225,7 +230,9 @@ class PrayerEngine {
 String fmtTime(DateTime t) {
   final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
   final m = t.minute.toString().padLeft(2, '0');
-  return digitsStyled('$h:$m ${t.hour < 12 ? L10n.tr('ص', 'AM') : L10n.tr('م', 'PM')}');
+  return digitsStyled(
+    '$h:$m ${t.hour < 12 ? L10n.tr('ص', 'AM') : L10n.tr('م', 'PM')}',
+  );
 }
 
 /// Arabic ص/م with plain digits — for widgets, the watch and the Arabic
@@ -290,3 +297,60 @@ bool isFriday(DateTime d) => d.weekday == DateTime.friday;
 
 String prayerLabel(Prayer p, DateTime day) =>
     p == Prayer.dhuhr && isFriday(day) ? 'الجمعة' : prayerNames[p]!;
+
+// ── Interface variants: follow the app language. The Arabic-only helpers above
+// stay as they are for the native widgets / Wear data, which render Arabic faces.
+const _enGMonths = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const _enWd = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+const _enHMonths = [
+  'Muharram',
+  'Safar',
+  'Rabi al-Awwal',
+  'Rabi al-Akhir',
+  'Jumada al-Ula',
+  'Jumada al-Akhirah',
+  'Rajab',
+  'Shaban',
+  'Ramadan',
+  'Shawwal',
+  'Dhu al-Qadah',
+  'Dhu al-Hijjah',
+];
+
+String uiWeekday(DateTime d) => L10n.isEn ? _enWd[d.weekday - 1] : weekday(d);
+String uiGregorianFull(DateTime d) => L10n.isEn
+    ? '${_enGMonths[d.month - 1]} ${d.day}, ${d.year}'
+    : gregorianFull(d);
+String uiGregorianLabel(DateTime d) => L10n.isEn
+    ? '${_enWd[d.weekday - 1]}, ${_enGMonths[d.month - 1]} ${d.day}'
+    : gregorianLabel(d);
+String uiHijriLabel(DateTime d, {int adjust = 0}) {
+  if (!L10n.isEn) return hijriLabel(d, adjust: adjust);
+  final h = HijriCalendar.fromDate(d.add(Duration(days: adjust)));
+  return '${h.hDay} ${_enHMonths[h.hMonth - 1]} ${h.hYear} AH';
+}
+
+String uiPrayerLabel(Prayer p, DateTime day) => !L10n.isEn
+    ? prayerLabel(p, day)
+    : (p == Prayer.dhuhr && isFriday(day) ? "Jumu'ah" : L10n.prayer(p));

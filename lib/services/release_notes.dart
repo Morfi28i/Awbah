@@ -15,8 +15,13 @@ String userNotes(String body, {required bool ar}) {
     final other = ar ? e : a;
     final pick = want ?? other!; // the other language beats nothing
     final start = pick.end;
-    final next = [a, e].where((m) => m != null && m.start > pick.start).map((m) => m!.start);
-    final end = next.isEmpty ? text.length : next.reduce((x, y) => x < y ? x : y);
+    final next = [
+      a,
+      e,
+    ].where((m) => m != null && m.start > pick.start).map((m) => m!.start);
+    final end = next.isEmpty
+        ? text.length
+        : next.reduce((x, y) => x < y ? x : y);
     text = text.substring(start, end);
   }
   final out = <String>[];
@@ -28,11 +33,21 @@ String userNotes(String body, {required bool ar}) {
       continue;
     }
     if (inCode || t.isEmpty) continue;
-    if (t.contains('<!-- DEV') || t.startsWith('|') || t.startsWith('<')) continue;
-    if (RegExp(r'\b(sha-?256|sha-?1|apksigner|gradle|versionCode|ci|commit)\b', caseSensitive: false).hasMatch(t)) continue;
+    if (t.contains('<!-- DEV') || t.startsWith('|') || t.startsWith('<')) {
+      continue;
+    }
+    if (RegExp(
+      r'\b(sha-?256|sha-?1|apksigner|gradle|versionCode|ci|commit)\b',
+      caseSensitive: false,
+    ).hasMatch(t)) {
+      continue;
+    }
     line = t
         .replaceAll(RegExp(r'!\[[^\]]*\]\([^)]*\)'), '') // images
-        .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]*\)'), (m) => m[1]!) // links → text
+        .replaceAllMapped(
+          RegExp(r'\[([^\]]+)\]\([^)]*\)'),
+          (m) => m[1]!,
+        ) // links → text
         .replaceAll(RegExp(r'`([^`]*)`'), r'$1')
         .replaceAll(RegExp(r'\*\*|__|\*|~~'), '')
         .trim();

@@ -1,14 +1,19 @@
-import 'package:flutter/services.dart';
+import 'dart:math' show max, pi, sin;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
+import 'widgets_gallery.dart';
 import '../data/prayer.dart';
 import '../data/quran.dart';
 import '../data/settings.dart';
 import '../theme.dart';
+import '../widgets/header_veil.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
+import '../widgets/mihrab_frame.dart';
 import 'about.dart';
 import 'adhan_voices.dart';
 import 'features.dart';
@@ -30,6 +35,7 @@ class MoreTab extends StatefulWidget {
 class _MoreTabState extends State<MoreTab> {
   KhatmaPlan? plan;
   int page = 1;
+  bool _sources = false;
 
   @override
   void initState() {
@@ -61,55 +67,62 @@ class _MoreTabState extends State<MoreTab> {
     final qada = s.qada.fold(0, (a, b) => a + b);
     final groups = [
       (
-        L10n.tr('عبادتك', 'Worship'),
+        L10n.tr('في رحاب يومك', 'Your day of devotion'),
         [
           (
             'beads',
-            L10n.tr('التسبيح', 'Tasbih'),
-            L10n.tr('عدّاد حر', 'Free counter'),
+            L10n.tr('المِسْبَحة', 'Misbaha'),
+            L10n.tr('حبّات تعدّ معاك', 'Beads that count with you'),
             () => push(const TasbihScreen()),
           ),
           (
             'hands',
-            L10n.tr('الدعاء', 'Du’a'),
-            L10n.tr('حسب المناسبة', 'By occasion'),
+            L10n.tr('أدعية', 'Du’as'),
+            L10n.tr('لكل حال دعاء', 'A du’a for every state'),
             () => push(const DuaScreen()),
           ),
           (
             'check',
-            L10n.tr('طاعاتك', 'Daily Deeds'),
-            L10n.tr('اليوم', 'Today'),
+            L10n.tr('دفتر الطاعات', 'Deeds journal'),
+            L10n.tr('صلاة · ورد · ذكر', 'Prayer · wird · dhikr'),
             () => push(const DeedsScreen()),
           ),
           (
             'cal',
-            L10n.tr('الجدول الشهري', 'Monthly Schedule'),
-            L10n.tr('مواقيت الشهر', 'Monthly times'),
+            L10n.tr('تقويم المواقيت', 'Prayer calendar'),
+            L10n.tr('الشهر كله قدامك', 'The whole month at a glance'),
             () => push(const MonthlyScreen()),
           ),
         ],
       ),
       (
-        L10n.tr('خدمات', 'Tools'),
+        L10n.tr('عُدّة المسلم', 'Toolkit'),
         [
           (
             'car',
-            L10n.tr('المسافر', 'Traveler'),
-            L10n.tr('القصر والجمع', 'Shortening & combining'),
+            L10n.tr('وضع السفر', 'Travel mode'),
+            L10n.tr('قصر وجمع وقبلة', 'Shorten · combine · qibla'),
             () => push(const TravelerScreen()),
           ),
           (
             'calc',
-            L10n.tr('الزكاة', 'Zakat'),
-            L10n.tr('حاسبة', 'Calculator'),
+            L10n.tr('زكاة مالك', 'Your zakat'),
+            L10n.tr('احسبها في دقيقة', 'Worked out in a minute'),
             () => push(const ZakatScreen()),
           ),
           (
             'heart',
-            L10n.tr('الصدقات', 'Sadaqah'),
-            L10n.tr('سجلّك', 'Your log'),
+            L10n.tr('دفتر الصدقة', 'Charity journal'),
+            L10n.tr('خيرك محفوظ', 'Your giving, kept'),
             () => push(const SadaqaScreen()),
           ),
+          if (kIsWeb)
+            (
+              'grid',
+              L10n.tr('الويدجتس', 'Widgets'),
+              L10n.tr('الـ١٣ على أندرويد', 'All 13 on Android'),
+              () => push(const WidgetsGalleryScreen()),
+            ),
         ],
       ),
       (
@@ -125,72 +138,128 @@ class _MoreTabState extends State<MoreTab> {
           ),
           (
             'sound',
-            L10n.tr('أصوات الأذان', 'Adhan Voices'),
+            L10n.tr('صوت النداء', 'The call’s voice'),
             s.voicesSummary,
             () => push(const AdhanVoicesScreen()),
           ),
           (
             'bell',
-            L10n.tr('الأذان', 'Adhan & Alerts'),
-            L10n.tr('والإقامة والتذكير', 'Iqama & reminders'),
+            L10n.tr('تنبيهات الصلاة', 'Prayer alerts'),
+            L10n.tr(
+              'قبل الأذان · الإقامة · الشروق',
+              'Before adhan · iqama · sunrise',
+            ),
             () => push(const AlertsSettings()),
           ),
           (
             'sliders',
-            L10n.tr('الحساب', 'Calculation'),
-            L10n.tr('الطريقة والتعديل', 'Method & offsets'),
+            L10n.tr('ضبط المواقيت', 'Tune the times'),
+            L10n.tr('طريقة الحساب ومذهب العصر', 'Method & Asr school'),
             () => push(const CalcSettings()),
           ),
           (
             'pin',
-            L10n.tr('الموقع', 'Location'),
-            s.city,
+            L10n.tr('مكانك', 'Your place'),
+            L10n.city(s.city),
             () => push(const LocationSettings()),
           ),
           (
             'star',
             L10n.tr('تخصيص الواجهة', 'Customize'),
-            L10n.tr('الألوان والسماء والزجاج والخط', 'Colors, sky, glass & text'),
+            L10n.tr(
+              'الألوان والسماء والزجاج والخط',
+              'Colors, sky, glass & text',
+            ),
             () => push(const CustomizeScreen()),
           ),
           (
             'info',
-            L10n.tr('عن أوبة', 'About AWBAH'),
-            L10n.tr('المطوّر والتواصل', 'Developer & info'),
+            L10n.tr('حكاية أوبة', 'AWBAH’s story'),
+            L10n.tr('مين عملها وإزاي تكلّمه', 'Who made it & how to reach him'),
             () => push(const AboutScreen()),
           ),
         ],
       ),
     ];
-    Widget tile(
-      String icon,
-      String title,
-      String sub,
-      String big,
-      VoidCallback onTap,
-    ) => Expanded(
-      child: PressScale(
-        onTap: onTap,
-        child: Glass(
-          radius: 22,
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Ico(icon, size: 20, color: SK.lilac),
-                  const Spacer(),
-                  Text(big, style: SK.t(22, w: FontWeight.w300)),
-                ],
+    // T-26: a «shelf» of small mihrab niches (not twin square tiles)
+    Widget niche(String icon, String title, String big, VoidCallback onTap) =>
+        Expanded(
+          child: PressScale(
+            onTap: () {
+              Haptics.selectionClick();
+              onTap();
+            },
+            child: SizedBox(
+              height: 132,
+              child: CustomPaint(
+                painter: const MihrabPainter(rise: 30),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 26, 8, 12),
+                  child: Column(
+                    children: [
+                      Ico(icon, size: 19, color: SK.candle),
+                      const Spacer(),
+                      Text(big, style: SK.t(24, w: FontWeight.w300, h: 1.1)),
+                      const SizedBox(height: 2),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SK.t(12, w: FontWeight.w500, c: SK.text2),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
-              Text(title, style: SK.t(15, w: FontWeight.w500)),
+            ),
+          ),
+        );
+    // worship & tools as a grid of glass cells with a star when pressed
+    Widget cell(
+      (String, String, String, VoidCallback) it,
+      int i,
+    ) => MotionReveal(
+      index: 3 + i,
+      child: PressScale(
+        onTap: () {
+          Haptics.selectionClick();
+          it.$4();
+        },
+        child: Glass(
+          radius: 18,
+          padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
+          child: Column(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: SK.lilac.withValues(alpha: 0.35)),
+                  gradient: RadialGradient(
+                    colors: [
+                      SK.lilac.withValues(alpha: 0.20),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+                child: Center(child: Ico(it.$1, size: 19, color: SK.lilacSoft)),
+              ),
+              const SizedBox(height: 8),
               Text(
-                sub,
-                style: SK.t(11.5, c: SK.text3),
+                it.$2,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: SK.t(12.5, w: FontWeight.w500),
+              ),
+              Text(
+                it.$3,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: SK.t(10, c: SK.text3),
               ),
             ],
           ),
@@ -203,54 +272,9 @@ class _MoreTabState extends State<MoreTab> {
       sheet: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(L10n.tr('المزيد', 'More'), style: SK.t(26, w: FontWeight.w300)),
-          const SizedBox(height: 10),
-          MotionReveal(
-            index: 0,
-            child: LiquidGlassSegment(
-              labels: [
-                L10n.tr('شبه الجهاز', 'System'),
-                L10n.tr('داكن', 'Dark'),
-                L10n.tr('فاتح', 'Light'),
-              ],
-              selected: const [
-                'system',
-                'dark',
-                'light',
-              ].indexOf(s.themeMode).clamp(0, 2),
-              height: 36,
-              radius: 18,
-              onChanged: (i) {
-                Haptics.selectionClick();
-                setState(
-                  () => s.themeMode = const ['system', 'dark', 'light'][i],
-                );
-                s.save();
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          MotionReveal(
-            index: 0,
-            child: LiquidGlassSegment(
-              labels: [L10n.tr('شبه الجهاز', 'System'), 'العربية', 'English'],
-              selected: const [
-                'system',
-                'ar',
-                'en',
-              ].indexOf(s.appLocale).clamp(0, 2),
-              height: 34,
-              radius: 18,
-              fontSize: 12,
-              onChanged: (i) {
-                Haptics.selectionClick();
-                setState(() => s.appLocale = const ['system', 'ar', 'en'][i]);
-                s.save();
-              },
-            ),
-          ),
+          Text(L10n.tr('المزيد', 'More'), style: SK.t(26, w: FontWeight.w600)),
           const SizedBox(height: 12),
-          if (plan != null)
+          if (plan != null) ...[
             MotionReveal(
               index: 1,
               child: KhatmaCard(
@@ -258,135 +282,423 @@ class _MoreTabState extends State<MoreTab> {
                 page: page,
                 onTap: () => push(const KhatmaScreen()),
               ),
-            )
-          else
-            MotionReveal(
-              index: 1,
-              child: PressScale(
-                onTap: () => push(const KhatmaScreen()),
-                child: LilacGlass(
-                  radius: 24,
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Ico('book', size: 24, color: SK.lilacSoft),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('ابدأ ختمة', style: SK.t(18)),
-                            Text(
-                              'بتمشي لوحدها مع قرايتك، ووردك كل يوم جاهز',
-                              style: SK.t(12, c: SK.lilacSoft),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Ico('fwd', size: 18, color: SK.lilacSoft),
-                    ],
-                  ),
-                ),
-              ),
             ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
+          ],
           MotionReveal(
             index: 2,
             child: Row(
               children: [
-                tile(
+                if (plan == null) ...[
+                  niche(
+                    'book',
+                    L10n.tr('ختمة جديدة', 'New khatma'),
+                    uiDigits(30),
+                    () => push(const KhatmaScreen()),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                niche(
                   'bookmark',
-                  'محفوظاتي',
-                  'الآيات اللي حفظتها',
-                  arabicDigits(s.ayahBookmarks.length),
+                  L10n.tr('آياتي', 'My ayat'),
+                  uiDigits(s.ayahBookmarks.length),
                   () => push(const SavedAyatScreen()),
                 ),
-                const SizedBox(width: 10),
-                tile(
+                const SizedBox(width: 8),
+                niche(
                   'loop',
-                  'القضاء',
-                  qada == 0 ? 'مفيش عليك قضاء' : 'صلوات فاضلة',
-                  arabicDigits(qada),
+                  L10n.tr('الفوائت', 'Missed prayers'),
+                  uiDigits(qada),
                   () => push(const QadaScreen()),
                 ),
+                if (plan != null) ...[
+                  const SizedBox(width: 8),
+                  niche(
+                    'beads',
+                    L10n.tr('المِسْبَحة', 'Misbaha'),
+                    '∞',
+                    () => push(const TasbihScreen()),
+                  ),
+                ],
               ],
             ),
           ),
-          for (var gi = 0; gi < groups.length; gi++) ...[
+          for (var gi = 0; gi < 2; gi++) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 18, 8, 8),
-              child: Text(groups[gi].$1, style: SK.t(12, c: SK.text3)),
-            ),
-            MotionReveal(
-              index: 3 + gi,
-              child: LiquidGlassOptionGroup(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                children: [
-                  for (var i = 0; i < groups[gi].$2.length; i++)
-                    InkWell(
-                      onTap: () {
-                        Haptics.selectionClick();
-                        groups[gi].$2[i].$4();
-                      },
-                      child: Container(
-                        height: 56,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: Row(
-                          children: [
-                            Ico(groups[gi].$2[i].$1, size: 19, color: SK.lilac),
-                            const SizedBox(width: 12),
-                            Text(groups[gi].$2[i].$2, style: SK.t(15)),
-                            const Spacer(),
-                            Flexible(
-                              child: Text(
-                                groups[gi].$2[i].$3,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: SK.t(12, c: SK.text3),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Ico('fwd', size: 14, color: SK.text3),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          MotionReveal(
-            index: 6,
-            child: Glass(
-              radius: 22,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
               child: Row(
                 children: [
-                  Ico('shield', size: 22, color: SK.candle),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'أوبة من غير إعلانات، ومن غير أي SDK بيجمع بياناتك. موقعك وسجلّك على موبايلك وبس.',
-                      style: SK.t(12.5, c: SK.text2, h: 1.6),
-                    ),
+                  Transform.rotate(
+                    angle: 0.7853981633974483,
+                    child: Container(width: 5, height: 5, color: SK.candle),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    groups[gi].$1,
+                    style: SK.t(13, w: FontWeight.w600, c: SK.lilacSoft),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Center(
+            LayoutBuilder(
+              builder: (_, box) {
+                final cellW = (box.maxWidth - 24) / 4;
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemCount: groups[gi].$2.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    mainAxisExtent: max(cellW / 0.78, 112),
+                  ),
+                  itemBuilder: (_, i) => cell(groups[gi].$2[i], i),
+                );
+              },
+            ),
+          ],
+          // T-26: settings — a profile header, then a «rail» (thread + diamond
+          // nodes, like Today's prayer rail) with each current value at the end.
+          for (var gi = 2; gi < groups.length; gi++) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 22, 8, 10),
+              child: Text(groups[gi].$1, style: SK.t(12, c: SK.text3)),
+            ),
+            MotionReveal(
+              index: 3 + gi,
+              child: _profileCard(groups[gi].$2.first),
+            ),
+            const SizedBox(height: 6),
+            MotionReveal(
+              index: 4 + gi,
+              child: Stack(
+                children: [
+                  PositionedDirectional(
+                    start: 21.25,
+                    top: 18,
+                    bottom: 18,
+                    child: Container(
+                      width: 1.5,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            SK.lilac.withValues(alpha: 0.05),
+                            SK.lilac.withValues(alpha: 0.45),
+                            SK.lilac.withValues(alpha: 0.05),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Column(
+                    children: [
+                      for (final it in groups[gi].$2.skip(1)) _railRow(it),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 18, 8, 10),
             child: Text(
-              'نص القرآن وخطّه: مجمع الملك فهد لطباعة المصحف الشريف\nالأذان: praytimes.org · aladhan.com · prayertime.live\nالتلاوات: mp3quran.net · everyayah.com · الأذكار: hisnmuslim.com',
-              style: SK.t(10, c: SK.text3, h: 1.6),
-              textAlign: TextAlign.center,
+              L10n.tr('المظهر واللغة', 'Look & language'),
+              style: SK.t(12, c: SK.text3),
             ),
           ),
+          MotionReveal(
+            index: 6,
+            child: Row(
+              children: [
+                Expanded(
+                  child: _capsule(
+                    [
+                      ('circle', L10n.tr('زي الجهاز', 'System')),
+                      ('moon', L10n.tr('داكن', 'Dark')),
+                      ('sun', L10n.tr('فاتح', 'Light')),
+                    ],
+                    const ['system', 'dark', 'light'].indexOf(s.themeMode),
+                    (i) => s.themeMode = const ['system', 'dark', 'light'][i],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _capsule(
+                    [
+                      ('translate', L10n.tr('زي الجهاز', 'System')),
+                      ('ع', 'العربية'),
+                      ('EN', 'English'),
+                    ],
+                    const ['system', 'ar', 'en'].indexOf(s.appLocale),
+                    (i) => s.appLocale = const ['system', 'ar', 'en'][i],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          // three quiet promises, each in a small niche (not a boxed paragraph)
+          MotionReveal(
+            index: 7,
+            child: Row(
+              children: [
+                for (final (ico, ar, en) in const [
+                  ('shield', 'بلا إعلانات', 'No ads'),
+                  ('lock', 'بلا تتبّع ولا SDK', 'No trackers'),
+                  ('folder', 'بياناتك على موبايلك', 'Your data stays here'),
+                ])
+                  Expanded(
+                    child: SizedBox(
+                      height: 92,
+                      child: CustomPaint(
+                        painter: MihrabPainter(rise: 22),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(6, 26, 6, 8),
+                          child: Column(
+                            children: [
+                              Ico(ico, size: 18, color: SK.candle),
+                              const SizedBox(height: 6),
+                              Text(
+                                L10n.tr(ar, en),
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                style: SK.t(10.5, c: SK.text2, h: 1.3),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(99),
+              onTap: () => setState(() => _sources = !_sources),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      L10n.tr('المصادر والشكر', 'Sources & thanks'),
+                      style: SK.t(11.5, c: SK.text3),
+                    ),
+                    const SizedBox(width: 6),
+                    AnimatedRotation(
+                      turns: _sources ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 240),
+                      child: Transform.rotate(
+                        angle: 0.785398,
+                        child: Container(width: 5, height: 5, color: SK.candle),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            child: !_sources
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      L10n.tr(
+                        'نص القرآن وخطّه: مجمع الملك فهد لطباعة المصحف الشريف\nالأذان: praytimes.org · aladhan.com · prayertime.live\nالتلاوات: mp3quran.net · everyayah.com · الأذكار: hisnmuslim.com\nأماكن العالم: geonames.org (CC BY 4.0)',
+                        'Qur\'an text and script: King Fahd Complex for the Printing of the Holy Qur\'an\nPrayer times: praytimes.org · aladhan.com · prayertime.live\nRecitations: mp3quran.net · everyayah.com · Adhkar: hisnmuslim.com\nWorld places: geonames.org (CC BY 4.0)',
+                      ),
+                      style: SK.t(10, c: SK.text3, h: 1.6),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 70),
         ],
       ),
     );
   }
+
+  Widget _profileCard((String, String, String, VoidCallback) it) {
+    final name = Settings.I.name.trim();
+    return InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: () {
+        Haptics.selectionClick();
+        it.$4();
+      },
+      child: Glass(
+        radius: 24,
+        padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 48,
+              height: 56,
+              child: CustomPaint(
+                painter: MihrabPainter(rise: 18),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Center(
+                    child: name.isEmpty
+                        ? Ico('user', size: 18, color: SK.lilac)
+                        : Text(
+                            name.characters.first,
+                            style: SK.t(19, w: FontWeight.w700, c: SK.lilac),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name.isEmpty ? L10n.tr('أهلاً بيك', 'Welcome') : name,
+                    style: SK.t(17, w: FontWeight.w600),
+                  ),
+                  Text(
+                    L10n.tr(
+                      'البروفايل · بياناتك على الجهاز',
+                      'Profile · stored on this device',
+                    ),
+                    style: SK.t(11, c: SK.text3),
+                  ),
+                ],
+              ),
+            ),
+            Ico('fwd', size: 14, color: SK.text3),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _railRow((String, String, String, VoidCallback) it) => InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: () {
+      Haptics.selectionClick();
+      it.$4();
+    },
+    child: SizedBox(
+      height: 54,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: Center(
+              child: Transform.rotate(
+                angle: 0.785398,
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: SK.isDark
+                        ? const Color(0xFF161922)
+                        : const Color(0xFFF2F5F5),
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(color: SK.lilac.withValues(alpha: 0.55)),
+                  ),
+                  child: Transform.rotate(
+                    angle: -0.785398,
+                    child: Center(child: Ico(it.$1, size: 13, color: SK.lilac)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(it.$2, style: SK.t(14.5)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              it.$3,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: SK.t(11.5, c: SK.lilac),
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
+    ),
+  );
+
+  Widget _capsule(
+    List<(String, String)> opts,
+    int sel,
+    void Function(int) set,
+  ) => Glass(
+    radius: 999,
+    padding: const EdgeInsets.all(3),
+    child: Row(
+      children: [
+        for (var i = 0; i < opts.length; i++)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: i == sel,
+              label: opts[i].$2,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  Haptics.selectionClick();
+                  setState(() => set(i));
+                  Settings.I.save();
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    color: i == sel
+                        ? SK.lilac.withValues(alpha: 0.22)
+                        : Colors.transparent,
+                    border: Border.all(
+                      color: i == sel
+                          ? SK.lilac.withValues(alpha: 0.7)
+                          : Colors.transparent,
+                    ),
+                  ),
+                  child: Center(
+                    child: opts[i].$1.length <= 2
+                        ? Text(
+                            opts[i].$1,
+                            style: SK.t(
+                              13,
+                              w: FontWeight.w700,
+                              c: i == sel ? SK.pearl : SK.text3,
+                            ),
+                          )
+                        : Ico(
+                            opts[i].$1,
+                            size: 16,
+                            color: i == sel ? SK.pearl : SK.text3,
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Every ayah you saved, in the mushaf hand; tap to open it in place, remove with one tap.
@@ -415,7 +727,7 @@ class _SavedAyatScreenState extends State<SavedAyatScreen> {
         return a[0] != b[0] ? a[0] - b[0] : a[1] - b[1];
       });
     return FeaturePage(
-      title: 'محفوظاتي',
+      title: L10n.tr('آياتي المحفوظة', 'My saved ayat'),
       image: 'assets/bg/quran.jpg',
       child: all.isEmpty
           ? const SizedBox(height: 120)
@@ -426,10 +738,16 @@ class _SavedAyatScreenState extends State<SavedAyatScreen> {
                 children: [
                   Ico('bookmark', size: 30, color: SK.lilac),
                   const SizedBox(height: 12),
-                  Text('لسه مفيش آيات محفوظة', style: SK.t(16)),
+                  Text(
+                    L10n.tr('لسه مفيش آيات محفوظة', 'No saved ayat yet'),
+                    style: SK.t(16),
+                  ),
                   const SizedBox(height: 4),
                   Text(
-                    'اضغط على أي آية وانت بتقرا، واختار "احفظ"',
+                    L10n.tr(
+                      'اضغط على أي آية وانت بتقرا، واختار "احفظ"',
+                      'Tap any ayah while reading and choose "Save"',
+                    ),
                     style: SK.t(12.5, c: SK.text3),
                   ),
                 ],
@@ -442,47 +760,57 @@ class _SavedAyatScreenState extends State<SavedAyatScreen> {
                     builder: (_) {
                       final p = k.split(':').map(int.parse).toList();
                       final su = all[p[0] - 1];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: PressScale(
-                          onTap: () => openSurah(context, su.n, ayah: p[1]),
-                          child: Glass(
-                            radius: 22,
-                            padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      'سورة ${su.name} · الآية ${arabicDigits(p[1])}',
-                                      style: SK.t(12.5, c: SK.candle),
-                                    ),
-                                    const Spacer(),
-                                    IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      tooltip: 'شيل من المحفوظات',
-                                      onPressed: () {
-                                        s.ayahBookmarks.remove(k);
-                                        s.save();
-                                        setState(() {});
-                                      },
-                                      icon: Ico(
-                                        'close',
-                                        size: 16,
-                                        color: SK.text3,
+                      // T-30: saved ayat come in one under the other
+                      return MotionReveal(
+                        index: keys.indexOf(k),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: PressScale(
+                            onTap: () => openSurah(context, su.n, ayah: p[1]),
+                            child: Glass(
+                              radius: 22,
+                              padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        L10n.tr(
+                                          'سورة ${su.name} · الآية ${arabicDigits(p[1])}',
+                                          'Surah ${su.name} · Ayah ${p[1]}',
+                                        ),
+                                        style: SK.t(12.5, c: SK.candle),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                Text(
-                                  su.ayat[p[1] - 1],
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  textDirection: TextDirection.rtl,
-                                  style: SK.q(21, h: 1.9),
-                                ),
-                              ],
+                                      const Spacer(),
+                                      IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        tooltip: L10n.tr(
+                                          'شيل من المحفوظات',
+                                          'Remove from bookmarks',
+                                        ),
+                                        onPressed: () {
+                                          s.ayahBookmarks.remove(k);
+                                          s.save();
+                                          setState(() {});
+                                        },
+                                        icon: Ico(
+                                          'close',
+                                          size: 16,
+                                          color: SK.text3,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Text(
+                                    su.ayat[p[1] - 1],
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    textDirection: TextDirection.rtl,
+                                    style: SK.q(21, h: 1.9),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -540,6 +868,8 @@ class FeaturePage extends StatelessWidget {
               ),
             ],
           ),
+          // T-37: cards slide under a veil (fades in once scrolled)
+          HeaderVeil(scroll: sc),
           Positioned(
             top: top + 10,
             right: 16,
@@ -561,7 +891,13 @@ class QadaScreen extends StatefulWidget {
 }
 
 class _QadaScreenState extends State<QadaScreen> {
-  static const names = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+  static List<String> get names => [
+    L10n.tr('الفجر', 'Fajr'),
+    L10n.tr('الظهر', 'Dhuhr'),
+    L10n.tr('العصر', 'Asr'),
+    L10n.tr('المغرب', 'Maghrib'),
+    L10n.tr('العشاء', 'Isha'),
+  ];
   @override
   Widget build(BuildContext context) {
     final q = Settings.I.qada;
@@ -572,84 +908,139 @@ class _QadaScreenState extends State<QadaScreen> {
       Settings.I.save();
     }
 
+    // T-37: «قضاء الفوائت» — five niches side by side, each prayer's count
+    // inside its arch with a fill showing its share of what's owed; tap the
+    // arch to add, the small «قضيت» under it to make one up.
+    final most = q.fold(0, (a, b) => a > b ? a : b);
     return FeaturePage(
-      title: 'قضاء الصلوات',
+      title: L10n.tr('قضاء الفوائت', 'Missed prayers'),
       image: 'assets/bg/fajr.jpg',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Glass(
-            radius: 24,
-            padding: const EdgeInsets.all(18),
-            child: Row(
+          Center(
+            child: Column(
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('فاضل عليك', style: SK.t(13, c: SK.text2)),
-                    Text('$total', style: SK.t(40, w: FontWeight.w200)),
-                  ],
-                ),
-                const Spacer(),
-                SizedBox(
-                  width: 160,
-                  child: Text(
-                    total == 0
-                        ? 'ربنا يتقبل.'
-                        : 'لو قضيت فرض مع كل صلاة، هتخلص في حوالي ${(total / 5).ceil()} يوم.',
-                    style: SK.t(12.5, c: SK.text2, h: 1.6),
-                  ),
+                total == 0
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Ico('check', size: 34, color: SK.candle),
+                      )
+                    : Text(
+                        uiDigits(total),
+                        style: SK.t(46, w: FontWeight.w200, c: SK.pearl),
+                      ),
+                Text(
+                  total == 0
+                      ? L10n.tr(
+                          'مفيش فوائت · ربنا يتقبّل',
+                          'Nothing owed · may Allah accept',
+                        )
+                      : L10n.tr(
+                          'فرض فاضل · لو قضيت واحد مع كل صلاة تخلّص في حوالي ${arabicDigits((total / 5).ceil())} يوم',
+                          'owed · one with each prayer clears it in about ${(total / 5).ceil()} days',
+                        ),
+                  textAlign: TextAlign.center,
+                  style: SK.t(12.5, c: SK.text2, h: 1.6),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          Glass(
-            radius: 24,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Column(
-              children: [
-                for (var i = 0; i < 5; i++)
-                  Container(
-                    height: 58,
-                    decoration: BoxDecoration(
-                      border: i < 4
-                          ? Border(bottom: BorderSide(color: SK.sep))
-                          : null,
-                    ),
-                    child: Row(
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              for (var i = 0; i < 5; i++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Column(
                       children: [
-                        Text(names[i], style: SK.t(15.5)),
-                        const Spacer(),
-                        IconButton(
-                          onPressed: () => set(i, -1),
-                          icon: const Ico('minus', size: 18),
-                        ),
-                        SizedBox(
-                          width: 40,
-                          child: Text(
-                            '${q[i]}',
-                            textAlign: TextAlign.center,
-                            style: SK.t(17),
+                        PressScale(
+                          scale: 0.94,
+                          onTap: () => set(i, 1),
+                          child: SizedBox(
+                            height: 128,
+                            width: double.infinity,
+                            // T-30: on opening the five arches fill one by
+                            // one (Fajr → Isha); later taps animate in place
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(
+                                begin:
+                                    MediaQuery.maybeDisableAnimationsOf(
+                                          context,
+                                        ) ??
+                                        false
+                                    ? (most == 0 ? 0 : q[i] / most)
+                                    : 0,
+                                end: most == 0 ? 0 : q[i] / most,
+                              ),
+                              duration: Duration(milliseconds: 450 + 110 * i),
+                              curve: Curves.easeOutCubic,
+                              builder: (_, v, _) => CustomPaint(
+                                painter: NicheMark(v * 0.85),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 34),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        uiDigits(q[i]),
+                                        style: SK.t(
+                                          18,
+                                          c: SK.pearl,
+                                          w: FontWeight.w500,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Ico('plus', size: 12, color: SK.text3),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                        IconButton(
-                          onPressed: () => set(i, 1),
-                          icon: Ico('plus', size: 18, color: SK.lilac),
+                        const SizedBox(height: 6),
+                        Text(names[i], style: SK.t(12.5)),
+                        const SizedBox(height: 4),
+                        PressScale(
+                          scale: 0.92,
+                          onTap: q[i] == 0 ? null : () => set(i, -1),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: q[i] == 0
+                                    ? SK.glassBorder
+                                    : SK.candle.withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: Text(
+                              L10n.tr('قضيت', 'Done'),
+                              style: SK.t(
+                                10.5,
+                                c: q[i] == 0 ? SK.text3 : SK.candle,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
           const SizedBox(height: 14),
-          PearlButton(
-            'قضيت فرض دلوقتي',
-            onTap: () {
-              final i = q.indexWhere((v) => v > 0);
-              if (i >= 0) set(i, -1);
-            },
+          Text(
+            L10n.tr(
+              'دوس على القوس عشان تزوّد فرض فايت، و«قضيت» لما تصلّيه.',
+              'Tap an arch to add a missed prayer, «Done» once you’ve made it up.',
+            ),
+            textAlign: TextAlign.center,
+            style: SK.t(11.5, c: SK.text3, h: 1.6),
           ),
         ],
       ),
@@ -657,88 +1048,189 @@ class _QadaScreenState extends State<QadaScreen> {
   }
 }
 
+/// T-37: «تقويم المواقيت» — AWBAH's own month: day cards grouped by week,
+/// each with a small arch holding the day number and weekday, the five
+/// times beside it, Fridays touched with candle and today ringed in lilac.
 class MonthlyScreen extends StatelessWidget {
   const MonthlyScreen({super.key});
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final days = [
-      for (var i = 0; i < 30; i++)
-        DateTime(now.year, now.month, now.day).add(Duration(days: i)),
-    ];
+    final today = DateTime(now.year, now.month, now.day);
+    final days = [for (var i = 0; i < 30; i++) today.add(Duration(days: i))];
     String t(DateTime d) =>
         '${d.hour % 12 == 0 ? 12 : d.hour % 12}:${two(d.minute)}';
+    const ps = [
+      Prayer.fajr,
+      Prayer.dhuhr,
+      Prayer.asr,
+      Prayer.maghrib,
+      Prayer.isha,
+    ];
+    final weeks = <List<DateTime>>[];
+    for (final d in days) {
+      if (weeks.isEmpty || d.weekday == DateTime.saturday) weeks.add([]);
+      weeks.last.add(d);
+    }
     return FeaturePage(
-      title: 'الجدول الشهري',
+      title: L10n.tr('تقويم المواقيت', 'Prayer calendar'),
       image: 'assets/bg/dhuhr.jpg',
-      child: Glass(
-        radius: 22,
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          children: [
-            Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // prayer legend once, aligned with the time columns
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(74, 0, 8, 6),
+            child: Row(
               children: [
-                for (final h in [
-                  'اليوم',
-                  'الفجر',
-                  'الظهر',
-                  'العصر',
-                  'المغرب',
-                  'العشاء',
-                ])
+                for (final p in ps)
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        h,
-                        textAlign: TextAlign.center,
-                        style: SK.t(11.5, c: SK.text3),
+                    child: Text(
+                      uiPrayerLabel(
+                        p,
+                        now.weekday == DateTime.friday
+                            ? now
+                            : now.add(const Duration(days: 1)),
                       ),
+                      textAlign: TextAlign.center,
+                      style: SK.t(10.5, c: SK.text3),
                     ),
                   ),
               ],
             ),
-            for (final d in days)
-              Container(
-                decoration: BoxDecoration(
-                  color: d.day == now.day
-                      ? SK.lilac.withValues(alpha: 0.14)
-                      : null,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border(top: BorderSide(color: SK.sep)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        child: Text(
-                          '${d.day}/${d.month}',
-                          textAlign: TextAlign.center,
-                          style: SK.t(12.5),
-                        ),
-                      ),
-                    ),
-                    for (final p in [
-                      Prayer.fajr,
-                      Prayer.dhuhr,
-                      Prayer.asr,
-                      Prayer.maghrib,
-                      Prayer.isha,
-                    ])
-                      Expanded(
-                        child: Text(
-                          t(PrayerEngine.forDate(d).times[p]!),
-                          textAlign: TextAlign.center,
-                          style: SK.t(12.5, c: SK.text2),
-                        ),
-                      ),
-                  ],
+          ),
+          for (final (w, week) in weeks.indexed) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+              child: Row(
+                children: [
+                  Transform.rotate(
+                    angle: 0.785398,
+                    child: Container(width: 6, height: 6, color: SK.candle),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    w == 0
+                        ? L10n.tr('الأسبوع ده', 'This week')
+                        : L10n.tr(
+                            'من ${uiGregorianLabel(week.first)}',
+                            'From ${uiGregorianLabel(week.first)}',
+                          ),
+                    style: SK.t(12.5, c: SK.text2, w: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+            // T-30: the days come in one after another; today's card
+            // breathes a single soft lilac glow once it has landed
+            for (final d in week)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: MotionReveal(
+                  index: d.difference(today).inDays.clamp(0, 10),
+                  child: d == today
+                      ? _TodayGlow(child: _dayCard(d, true, isFriday(d), ps, t))
+                      : _dayCard(d, false, isFriday(d), ps, t),
                 ),
               ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _dayCard(
+    DateTime d,
+    bool isToday,
+    bool friday,
+    List<Prayer> ps,
+    String Function(DateTime) t,
+  ) {
+    final times = PrayerEngine.forDate(d).times;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: isToday
+            ? SK.lilac.withValues(alpha: 0.12)
+            : Colors.white.withValues(alpha: SK.isDark ? 0.025 : 0.5),
+        border: Border.all(
+          color: isToday
+              ? SK.lilac.withValues(alpha: 0.8)
+              : friday
+              ? SK.candle.withValues(alpha: 0.35)
+              : SK.glassBorder,
         ),
       ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 54,
+            height: 52,
+            child: CustomPaint(
+              painter: NicheMark(0),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Column(
+                  children: [
+                    Text(
+                      uiDigits(d.day),
+                      style: SK.t(
+                        16,
+                        w: FontWeight.w600,
+                        c: friday ? SK.candle : SK.pearl,
+                      ),
+                    ),
+                    Text(
+                      isToday ? L10n.tr('النهارده', 'Today') : uiWeekday(d),
+                      maxLines: 1,
+                      style: SK.t(8.5, c: SK.text3),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          for (final p in ps)
+            Expanded(
+              child: Text(
+                t(times[p]!),
+                textAlign: TextAlign.center,
+                style: SK.t(12.5, c: isToday ? SK.pearl : SK.text2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One soft lilac glow around today's card in the monthly table (T-30).
+class _TodayGlow extends StatelessWidget {
+  const _TodayGlow({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1600),
+      curve: const Interval(0.25, 1, curve: Curves.easeInOut),
+      builder: (_, v, c) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: SK.lilac.withValues(alpha: 0.45 * sin(pi * v)),
+              blurRadius: 18,
+            ),
+          ],
+        ),
+        child: c,
+      ),
+      child: child,
     );
   }
 }

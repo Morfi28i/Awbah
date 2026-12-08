@@ -37,6 +37,30 @@ object Adhan {
     const val ACTION_QUIET_END = "app.sakina.app.QUIET_END"
     const val EXTRA_ROUTE = "sakina_route"
     private const val MAX = 60
+    private const val MAX_INBOX = 100
+    private val VALID_PRAYERS = setOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+    private val RAW_NAME = Regex("^[a-z0-9_]{1,64}$")
+    private val PRAYED_SET = Regex("^(fajr|dhuhr|asr|maghrib|isha):[01]$")
+
+    internal fun safePrayer(raw: String?, fallback: String = "maghrib"): String {
+        val p = raw?.trim()?.removePrefix("adhan:") ?: ""
+        return if (p in VALID_PRAYERS) p else fallback
+    }
+
+    internal fun safeRawSound(raw: String?): String {
+        val name = raw?.trim()?.removePrefix("raw:") ?: ""
+        return if (RAW_NAME.matches(name)) name else "adhan_jazi"
+    }
+
+    /** Returns [rawPath] only if its canonical path sits inside this app's filesDir or cacheDir. */
+    internal fun ownedSoundFile(ctx: Context, rawPath: String?): File? {
+        if (rawPath.isNullOrBlank()) return null
+        return try {
+            val f = File(rawPath).canonicalFile
+            val roots = listOf(ctx.filesDir, ctx.cacheDir).map { it.canonicalPath + File.separator }
+            if (roots.any { f.path.startsWith(it) } && f.isFile) f else null
+        } catch (_: Exception) { null }
+    }
 
     /** [json]: {"items":[{t, prayer, title, body, sound}], "volume": 0..1 or -1, "loud": bool, "vibrate": bool, "quietPrayer": bool, ...}. */
     fun schedule(ctx: Context, json: String) {
@@ -62,8 +86,8 @@ object Adhan {
         val now = System.currentTimeMillis()
         var n = 0
         for (i in 0 until items.length()) {
-            val it = items.getJSONObject(i)
-            val t = it.getLong("t")
+            val it = items.optJSONObject(i) ?: continue
+            val t = it.optLong("t", 0L)
             if (t <= now || n >= MAX) continue
             val fire = Intent(ctx, AdhanReceiver::class.java).setAction(ACTION_FIRE).putExtra("item", it.toString())
             val pi = PendingIntent.getBroadcast(ctx, 9000 + n, fire, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -124,12 +148,21 @@ object Adhan {
 
     fun config(ctx: Context): JSONObject? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("adhan", null)?.let { try { JSONObject(it) } catch (_: Exception) { null } }
 
-    fun channel(ctx: Context, vibrate: Boolean): String {
+    fun channel(ctx: Context, vibrate: Boolean, en: Boolean = false): String {
         val id = if (vibrate) "adhan_live_v" else "adhan_live_n"
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(id) == null) {
-            val c = NotificationChannel(id, "الأذان", NotificationManager.IMPORTANCE_HIGH)
-            c.description = "إشعار الأذان العائم: اضغط للشاشة، اسحبه للإيقاف"
+        val name = if (en) "Adhan" else "الأذان"
+        val desc = if (en) "The floating adhan: tap for the adhan screen, swipe to stop" else "إشعار الأذان العائم: اضغط للشاشة، اسحبه للإيقاف"
+        val have = nm.getNotificationChannel(id)
+        if (have != null && have.name != name) {
+            // only the name / description may change on an existing channel; the user's own settings stay
+            have.name = name
+            have.description = desc
+            nm.createNotificationChannel(have)
+        }
+        if (have == null) {
+            val c = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH)
+            c.description = desc
             c.setSound(null, null) // the service plays the adhan itself
             c.enableVibration(vibrate)
             if (vibrate) c.vibrationPattern = longArrayOf(0, 900, 500, 900, 500, 900, 1400, 1600)
@@ -142,10 +175,22 @@ object Adhan {
 
     /** Leaves a note for the Flutter side (applied on next open, or right away if it's running). */
     fun inbox(ctx: Context, action: String, payload: String) {
+        val clean = when (action) {
+            "prayed" -> safePrayer(payload, "").ifEmpty { return }
+            "prayed_set" -> payload.trim().takeIf { PRAYED_SET.matches(it) } ?: return
+            "tasbih" -> payload.trim().toIntOrNull()?.takeIf { it in 1..1000 }?.toString() ?: return
+            "read_morning", "read_evening" -> payload.take(64)
+            else -> return
+        }
         val sp = ctx.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val key = "flutter.sakina.inbox.native"
-        val arr = try { JSONArray(sp.getString(key, "[]")) } catch (_: Exception) { JSONArray() }
-        arr.put(JSONObject().put("a", action).put("p", payload).put("t", System.currentTimeMillis()))
+        val prev = try { JSONArray(sp.getString(key, "[]")) } catch (_: Exception) { JSONArray() }
+        val arr = JSONArray()
+        val drop = (prev.length() - (MAX_INBOX - 1)).coerceAtLeast(0)
+        for (i in drop until prev.length()) {
+            prev.optJSONObject(i)?.let { arr.put(it) }
+        }
+        arr.put(JSONObject().put("a", action).put("p", clean).put("t", System.currentTimeMillis()))
         sp.edit().putString(key, arr.toString()).apply()
         MainActivity.poke()
     }
@@ -156,16 +201,18 @@ class AdhanReceiver : BroadcastReceiver() {
         when (intent.action) {
             Adhan.ACTION_FIRE -> {
                 val item = intent.getStringExtra("item") ?: return
+                val obj = try { JSONObject(item) } catch (_: Exception) { return }
                 val svc = Intent(ctx, AdhanService::class.java).setAction(Adhan.ACTION_FIRE).putExtra("item", item)
                 try {
                     ctx.startForegroundService(svc)
-                } catch (e: Exception) {
-                    fallback(ctx, JSONObject(item)) // never lose an adhan
+                } catch (_: Exception) {
+                    fallback(ctx, obj) // never lose an adhan
                 }
             }
             Adhan.ACTION_STOP -> ctx.stopService(Intent(ctx, AdhanService::class.java))
             Adhan.ACTION_PRAYED -> {
-                Adhan.inbox(ctx, "prayed", intent.getStringExtra("prayer") ?: "")
+                val prayer = Adhan.safePrayer(intent.getStringExtra("prayer"), "")
+                if (prayer.isNotEmpty()) Adhan.inbox(ctx, "prayed", prayer)
                 ctx.stopService(Intent(ctx, AdhanService::class.java))
                 ctx.getSystemService(NotificationManager::class.java).cancel(AdhanService.NOTE_ID)
             }
@@ -175,7 +222,7 @@ class AdhanReceiver : BroadcastReceiver() {
                 Adhan.arm(ctx)
                 // After an update the launcher still holds the old views (old resource ids) and
                 // shows «Can't load widget» until the app redraws them; redraw on every such event.
-                try { SakinaWidgets.refreshAll(ctx) } catch (_: Exception) {}
+                try { AwbahWidgets.refreshAll(ctx) } catch (_: Exception) {}
             }
         }
     }
@@ -183,15 +230,15 @@ class AdhanReceiver : BroadcastReceiver() {
     /** If the service can't start, the old way: a notification that carries the adhan as its sound. */
     private fun fallback(ctx: Context, item: JSONObject) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        val s = item.optString("sound")
-        val raw = if (s.startsWith("raw:")) s.removePrefix("raw:") else "adhan_jazi"
+        val raw = Adhan.safeRawSound(item.optString("sound"))
+        val prayer = Adhan.safePrayer(item.optString("prayer"), "maghrib")
         val id = "adhan_fallback_$raw"
         if (nm.getNotificationChannel(id) == null) {
-            val c = NotificationChannel(id, "الأذان (احتياطي)", NotificationManager.IMPORTANCE_HIGH)
+            val c = NotificationChannel(id, if (item.optBoolean("en")) "Adhan (backup)" else "الأذان (احتياطي)", NotificationManager.IMPORTANCE_HIGH)
             c.setSound(Uri.parse("android.resource://${ctx.packageName}/raw/$raw"), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
             nm.createNotificationChannel(c)
         }
-        val open = PendingIntent.getActivity(ctx, 8998, Intent(ctx, MainActivity::class.java).putExtra(Adhan.EXTRA_ROUTE, "adhan:" + item.optString("prayer")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(ctx, 8998, Intent(ctx, MainActivity::class.java).putExtra(Adhan.EXTRA_ROUTE, "adhan:$prayer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         nm.notify(AdhanService.NOTE_ID, Notification.Builder(ctx, id).setSmallIcon(R.drawable.ic_stat_awbah).setContentTitle(item.optString("title")).setContentText(item.optString("body")).setCategory(Notification.CATEGORY_ALARM).setContentIntent(open).setAutoCancel(true).build())
     }
 }
@@ -210,11 +257,21 @@ class AdhanService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            Adhan.ACTION_FIRE -> start(JSONObject(intent.getStringExtra("item") ?: "{}"), preview = false)
-            "preview" -> start(JSONObject(intent.getStringExtra("item") ?: "{}"), preview = true)
-            else -> stopSelf()
+        val preview = when (intent?.action) {
+            Adhan.ACTION_FIRE -> false
+            "preview" -> true
+            else -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
         }
+        val item = try {
+            JSONObject(intent.getStringExtra("item") ?: "{}")
+        } catch (_: Exception) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        start(item, preview = preview)
         return START_NOT_STICKY
     }
 
@@ -223,7 +280,7 @@ class AdhanService : Service() {
         val vibrate = cfg.optBoolean("vibrate", true)
         val loud = cfg.optBoolean("loud", true)
         val volume = if (item.has("volume")) item.optDouble("volume", -1.0) else cfg.optDouble("volume", -1.0)
-        val prayer = item.optString("prayer", "maghrib")
+        val prayer = Adhan.safePrayer(item.optString("prayer", "maghrib"))
         lastPrayer = prayer
         val note = notification(item, prayer, vibrate && !preview, preview)
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NOTE_ID, note)
@@ -251,10 +308,12 @@ class AdhanService : Service() {
             val mp = MediaPlayer()
             mp.setAudioAttributes(attrs)
             val sound = item.optString("sound", "raw:adhan_jazi")
-            if (sound.startsWith("file:") && File(sound.removePrefix("file:")).exists()) {
-                mp.setDataSource(sound.removePrefix("file:"))
+            val soundFile = if (sound.startsWith("file:")) Adhan.ownedSoundFile(this, sound.removePrefix("file:")) else null
+            if (soundFile != null) {
+                mp.setDataSource(soundFile.path)
             } else {
-                var id = resources.getIdentifier(sound.removePrefix("raw:").removePrefix("file:"), "raw", packageName)
+                val raw = Adhan.safeRawSound(sound)
+                var id = resources.getIdentifier(raw, "raw", packageName)
                 if (id == 0) id = resources.getIdentifier("adhan_jazi", "raw", packageName)
                 resources.openRawResourceFd(id).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
             }
@@ -271,17 +330,17 @@ class AdhanService : Service() {
     }
 
     private fun notification(item: JSONObject, prayer: String, vibrate: Boolean, preview: Boolean): Notification {
-        val ch = Adhan.channel(this, vibrate)
+        val ch = Adhan.channel(this, vibrate, item.optBoolean("en"))
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val open = PendingIntent.getActivity(this, 8997, Intent(this, MainActivity::class.java).putExtra(Adhan.EXTRA_ROUTE, if (preview) "" else "adhan:$prayer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), flags)
         val stop = PendingIntent.getBroadcast(this, 8996, Intent(this, AdhanReceiver::class.java).setAction(Adhan.ACTION_STOP), flags)
         val prayed = PendingIntent.getBroadcast(this, 8995, Intent(this, AdhanReceiver::class.java).setAction(Adhan.ACTION_PRAYED).putExtra("prayer", prayer), flags)
         val b = Notification.Builder(this, ch)
             .setSmallIcon(R.drawable.ic_stat_awbah)
-            .setContentTitle(item.optString("title", "الأذان"))
+            .setContentTitle(item.optString("title", if (item.optBoolean("en")) "Adhan" else "الأذان"))
             .setContentText(item.optString("body", ""))
             .setCategory(Notification.CATEGORY_ALARM)
-            .setColor(0xFFFFC48A.toInt())
+            .setColor(0xFF819595.toInt()) // AWBAH Misty Sage-Teal (T-37: was Sakina peach)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(open)
             .setDeleteIntent(stop) // swipe it away = stop the adhan
@@ -289,9 +348,9 @@ class AdhanService : Service() {
             .setAutoCancel(true)
             // with Sakina on the watch, the watch shows its own adhan screen; otherwise the watch mirrors this one
             .setLocalOnly(!preview && WearSync.watchApp(this))
-            .addAction(Notification.Action.Builder(null, "إيقاف", stop).build())
+            .addAction(Notification.Action.Builder(null, item.optString("stop", "سكّت النداء").take(24), stop).build())
         if (!preview) {
-            b.addAction(Notification.Action.Builder(null, "صلّيت", prayed).build())
+            b.addAction(Notification.Action.Builder(null, item.optString("prayed", "صلّيتها ✓").take(24), prayed).build())
             b.setFullScreenIntent(open, true) // locked: the adhan screen; in use: a floating heads-up
         }
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)

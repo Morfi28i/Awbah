@@ -1,3 +1,5 @@
+import 'services/perf_harness.dart';
+
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
@@ -12,6 +14,7 @@ import 'data/settings.dart';
 import 'screens/adhan_screen.dart';
 import 'screens/features.dart';
 import 'screens/hisn.dart';
+import 'screens/home.dart';
 import 'screens/quran_reader.dart';
 import 'screens/splash.dart';
 import 'services/local_backup.dart';
@@ -20,9 +23,11 @@ import 'services/notify.dart';
 import 'services/updates.dart';
 import 'services/wear.dart';
 import 'theme.dart';
+import 'widgets/awbah_scrollbar.dart';
 import 'services/web_routes.dart';
 
 final navKey = GlobalKey<NavigatorState>();
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
 Timer? _resumeScheduleTimer;
 
 Future<void> main() async {
@@ -36,7 +41,8 @@ Future<void> main() async {
     ),
   );
   usePathUrlStrategy(); // web: real paths (/quran, /mushaf/25) instead of /#/
-  WebRoutes.initialPath; // read the opened address before the Navigator rewrites it
+  WebRoutes
+      .initialPath; // read the opened address before the Navigator rewrites it
   await Settings.I.load();
   L10n.sync(
     L10n.resolve(Settings.I.appLocale, PlatformDispatcher.instance.locale),
@@ -55,12 +61,14 @@ Future<void> main() async {
   await Inbox.drain(); // «صلّيت» / «قريت ✓» pressed on the phone or watch while the app was closed
   Wear.listen(() {});
   WidgetsBinding.instance.addObserver(_Life());
-  runApp(const SakinaApp());
+  runApp(const AwbahApp());
+  unawaited(PerfHarness.maybeRun()); // no-op unless AWBAH_PERF or adb flag file
   // a breath of sound on opening; never for an adhan launch, never in silent or vibrate mode
   if (Settings.I.openChime &&
       Settings.I.onboarded &&
-      !(Notify.launchPayload?.startsWith('adhan:') ?? false))
+      !(Notify.launchPayload?.startsWith('adhan:') ?? false)) {
     NativeFiles.chime();
+  }
   if (Settings.I.onboarded) {
     try {
       await Notify.rescheduleAll();
@@ -91,7 +99,7 @@ class _Life extends WidgetsBindingObserver {
 /// Where a tapped notification takes you.
 void _route(String payload) {
   final nav = navKey.currentState;
-  if (nav == null) return;
+  if (nav == null || payload.isEmpty || payload.length > 64) return;
   if (payload == 'update') {
     UpdateChecker.check(force: true, notifyUser: false).then((u) {
       final ctx = navKey.currentContext;
@@ -99,10 +107,22 @@ void _route(String payload) {
     });
     return;
   }
+  if (payload.startsWith('tab:')) {
+    // T-02: home-screen widgets open a tab directly (tab:3 = Qibla).
+    final tabIndex = int.tryParse(payload.substring(4));
+    if (tabIndex == null || tabIndex < 0 || tabIndex > 4) return;
+    nav.popUntil((r) => r.isFirst);
+    HomeShell.tabRequest.value = tabIndex;
+    return;
+  }
   if (payload.startsWith('adhan:')) {
+    final prayer = payload.substring(6);
+    if (!Prayer.values.any((e) => e.name == prayer && e != Prayer.sunrise)) {
+      return;
+    }
     nav.push(
       MaterialPageRoute(
-        builder: (_) => AdhanScreen(prayer: payload.substring(6)),
+        builder: (_) => AdhanScreen(prayer: prayer),
       ),
     );
   } else if (payload == 'adhkar:morning') {
@@ -119,8 +139,11 @@ void _route(String payload) {
     nav.push(MaterialPageRoute(builder: (_) => const DuaScreen()));
   } else if (payload.startsWith('quran:')) {
     final parts = payload.substring(6).split(':');
-    final s = int.tryParse(parts.first) ?? 18;
-    final a = parts.length > 1 ? int.tryParse(parts[1]) : null;
+    if (parts.length > 2) return;
+    final s = int.tryParse(parts.first);
+    if (s == null || s < 1 || s > 114) return;
+    final a = parts.length == 2 ? int.tryParse(parts[1]) : null;
+    if (parts.length == 2 && (a == null || a < 1 || a > 286)) return;
     nav.push(
       MaterialPageRoute(
         builder: (_) => SurahReader(n: s, ayah: a),
@@ -129,23 +152,47 @@ void _route(String payload) {
   }
 }
 
-class SakinaApp extends StatefulWidget {
-  const SakinaApp({super.key});
+class AwbahApp extends StatefulWidget {
+  const AwbahApp({super.key});
 
   @override
-  State<SakinaApp> createState() => _SakinaAppState();
+  State<AwbahApp> createState() => _AwbahAppState();
 }
 
-class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
+class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    Recitation.I.gap.addListener(_onReciterGap);
+  }
+
+  /// T-36: a play request hit a surah the reciter never recorded — say so.
+  void _onReciterGap() {
+    final g = Recitation.I.gap.value;
+    if (g == null) return;
+    Recitation.I.gap.value = null;
+    final (who, _) = splitReciter(g.$1);
+    messengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: SK.plum,
+          content: Text(
+            L10n.tr(
+              '$who مقرأش السورة دي، فمش هتشتغل بصوته. اختار قارئ تاني.',
+              '$who has no recording of this surah. Choose another reciter.',
+            ),
+            style: SK.t(13),
+          ),
+        ),
+      );
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    Recitation.I.gap.removeListener(_onReciterGap);
     super.dispose();
   }
 
@@ -162,6 +209,8 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
     _ => ThemeMode.system,
   };
 
+  bool? _lastEn;
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -172,13 +221,23 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
           PlatformDispatcher.instance.locale,
         );
         L10n.sync(effectiveLocale);
+        // Scheduled notifications carry their text: re-issue them in the new language.
+        if (_lastEn != null && _lastEn != L10n.isEn) {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => Notify.rescheduleAll(),
+          );
+        }
+        _lastEn = L10n.isEn;
         return MaterialApp(
           navigatorKey: navKey,
+          scaffoldMessengerKey: messengerKey,
           navigatorObservers: [WebRoutes.observer],
           // The web address is read by WebRoutes (deep links); the Navigator
           // itself always starts at the splash, whatever path the PWA opened on.
           onGenerateInitialRoutes: (_) => [
-            MaterialPageRoute(builder: (_) => SplashScreen(launchPayload: Notify.launchPayload)),
+            MaterialPageRoute(
+              builder: (_) => SplashScreen(launchPayload: Notify.launchPayload),
+            ),
           ],
           // Any unknown named route (e.g. a browser path) falls back to the splash.
           onGenerateRoute: (_) => MaterialPageRoute(
@@ -186,6 +245,8 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
           ),
           title: L10n.tr('أوبة', 'AWBAH'),
           debugShowCheckedModeBanner: false,
+          // T-41: browser scrollbar pinned right + AWBAH glass styling
+          scrollBehavior: const AwbahScrollBehavior(),
           theme: SK.theme(Brightness.light),
           darkTheme: SK.theme(Brightness.dark),
           themeMode: _mode(Settings.I.themeMode),
@@ -212,8 +273,11 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
             final app = MediaQuery(
               data: mq.copyWith(
                 size: wide ? Size(_webMaxWidth, mq.size.height) : mq.size,
-                textScaler: TextScaler.linear(mq.textScaler.scale(1) * Settings.I.uiScale),
-                disableAnimations: mq.disableAnimations || Settings.I.reduceMotion,
+                textScaler: TextScaler.linear(
+                  mq.textScaler.scale(1) * Settings.I.uiScale,
+                ),
+                disableAnimations:
+                    mq.disableAnimations || Settings.I.reduceMotion,
               ),
               child: Directionality(
                 textDirection: effectiveLocale.languageCode == 'ar'
@@ -231,7 +295,9 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
                   child: DecoratedBox(
                     position: DecorationPosition.foreground,
                     decoration: const BoxDecoration(
-                      border: Border.symmetric(vertical: BorderSide(color: Color(0x33696773))),
+                      border: Border.symmetric(
+                        vertical: BorderSide(color: Color(0x33696773)),
+                      ),
                     ),
                     child: ClipRect(child: app),
                   ),

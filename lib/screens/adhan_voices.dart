@@ -1,18 +1,20 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'dart:async';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart' as audio_players;
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/l10n.dart';
+import '../data/quran.dart' show uiDigits;
 import '../data/settings.dart';
 import '../services/audio.dart';
 import '../services/notify.dart';
 import '../theme.dart';
+import '../widgets/mihrab_frame.dart';
 import '../widgets/ico.dart';
 import '../widgets/motion.dart';
 import 'more.dart';
@@ -359,24 +361,35 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     VoidCallback? onTap,
   }) {
     final sel = selected == id;
+    // T-26: a small mihrab that fills with light marks the chosen voice
     return InkWell(
+      borderRadius: BorderRadius.circular(16),
       onTap: onTap ?? () => _select(id),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
         constraints: const BoxConstraints(minHeight: 62),
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 0, 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: sel
+              ? LinearGradient(
+                  begin: AlignmentDirectional.centerStart,
+                  end: AlignmentDirectional.centerEnd,
+                  colors: [
+                    SK.lilac.withValues(alpha: 0.20),
+                    SK.lilac.withValues(alpha: 0.0),
+                  ],
+                )
+              : null,
+        ),
         child: Row(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: sel ? SK.lilac : SK.subtleBorder,
-                  width: sel ? 6 : 1.5,
-                ),
-              ),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: sel ? 1 : 0),
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutBack,
+              builder: (_, v, _) =>
+                  CustomPaint(size: const Size(22, 28), painter: NicheMark(v)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -385,7 +398,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
                 children: [
                   Text(
                     title,
-                    style: SK.t(15, w: sel ? FontWeight.w500 : FontWeight.w400),
+                    style: SK.t(15, w: sel ? FontWeight.w600 : FontWeight.w400),
                   ),
                   if (sub.isNotEmpty) Text(sub, style: SK.t(11.5, c: SK.text3)),
                 ],
@@ -398,16 +411,37 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     );
   }
 
+  Widget _well(Widget child, {bool on = false}) => AnimatedContainer(
+    duration: const Duration(milliseconds: 200),
+    width: 34,
+    height: 34,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: on
+          ? SK.candle.withValues(alpha: 0.14)
+          : (SK.isDark ? const Color(0x22F2F5F5) : const Color(0x22101218)),
+      border: Border.all(
+        color: on ? SK.candle.withValues(alpha: 0.7) : SK.glassBorder,
+      ),
+    ),
+    child: Center(child: child),
+  );
+
   Widget _rows(List<Widget> rows) => LiquidGlassOptionGroup(children: rows);
 
   Widget _label(String label, {Widget? trailing}) => Padding(
     padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
     child: Row(
       children: [
+        Transform.rotate(
+          angle: 0.785398,
+          child: Container(width: 5, height: 5, color: SK.candle),
+        ),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             label,
-            style: SK.t(12, w: FontWeight.w500, c: SK.candle),
+            style: SK.t(12.5, w: FontWeight.w600, c: SK.text2),
           ),
         ),
         ?trailing,
@@ -429,78 +463,136 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     Future<audio_players.Source?> Function() src,
   ) => IconButton(
     onPressed: () => _play(key, src),
-    icon: playing == key
-        ? AudioWaveBars(size: 19, color: SK.candle)
-        : Ico('play', size: 19, color: SK.candle),
+    icon: _well(
+      playing == key
+          ? AudioWaveBars(size: 17, color: SK.candle)
+          : Ico('play', size: 15, color: SK.candle),
+      on: playing == key,
+    ),
   );
 
+  // T-37: «لمين الصوت ده؟» — six small niches (all + five prayers) that
+  // fill with candle light when chosen, instead of a glass segmented bar.
   Widget _tabBar() {
     final idx = _tabs.indexOf(tab).clamp(0, _tabs.length - 1);
-    return LiquidGlassSegment(
-      labels: [
-        for (final t in _tabs)
-          t == null ? L10n.tr('الكل', 'All') : L10n.prayer(t),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          L10n.tr('لمين الصوت ده؟', 'Whose voice is this?'),
+          style: SK.t(11, c: SK.candle, ls: 0.4),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            for (var i = 0; i < _tabs.length; i++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == idx,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Haptics.selectionClick();
+                      setState(() => tab = _tabs[i]);
+                    },
+                    child: Column(
+                      children: [
+                        TweenAnimationBuilder<double>(
+                          duration: const Duration(milliseconds: 300),
+                          tween: Tween(end: i == idx ? 1 : 0),
+                          builder: (_, v, _) => CustomPaint(
+                            size: const Size(24, 32),
+                            painter: NicheMark(v),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _tabs[i] == null
+                              ? L10n.tr('كلهم', 'All')
+                              : L10n.prayer(_tabs[i]!),
+                          style: SK.t(
+                            12,
+                            w: i == idx ? FontWeight.w700 : FontWeight.w400,
+                            c: i == idx ? SK.pearl : SK.text3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
-      selected: idx,
-      height: 40,
-      radius: 16,
-      fontSize: 12,
-      onChanged: (i) {
-        Haptics.selectionClick();
-        setState(() => tab = _tabs[i]);
-      },
     );
   }
 
   /// Filter pills (الكل · أذان الفجر · باقي الصلوات) + sort toggle (الأشهر أولاً / أبجدي أ-ي).
   Widget _filterAndSortBar() {
     final isAlpha = s.muezzinSort == 'alpha';
-    Widget pill(_VoiceFilter f, String label) => LiquidGlassPill(
-      label: label,
-      selected: filter == f,
-      fontSize: 11.5,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    Widget pill(_VoiceFilter f, String label) => GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
         Haptics.selectionClick();
         setState(() => filter = f);
       },
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: SK.t(
+                13,
+                w: filter == f ? FontWeight.w700 : FontWeight.w400,
+                c: filter == f ? SK.pearl : SK.text3,
+              ),
+            ),
+            const SizedBox(height: 4),
+            AnimatedScale(
+              scale: filter == f ? 1 : 0,
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutBack,
+              child: Transform.rotate(
+                angle: 0.785398,
+                child: Container(width: 5, height: 5, color: SK.candle),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
 
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: 14),
       child: Row(
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  pill(_VoiceFilter.all, L10n.tr('الكل', 'All')),
-                  const SizedBox(width: 6),
-                  pill(_VoiceFilter.fajr, L10n.tr('أذان الفجر', 'Fajr Adhan')),
-                  const SizedBox(width: 6),
-                  pill(
-                    _VoiceFilter.regular,
-                    L10n.tr('باقي الصلوات', 'Other Prayers'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          LiquidGlassPill(
-            label: isAlpha
-                ? L10n.tr('أبجدي أ-ي', 'A–Z')
-                : L10n.tr('الأشهر أولاً', 'Popular'),
-            selected: false,
-            accentOutline: true,
-            fontSize: 11,
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          pill(_VoiceFilter.all, L10n.tr('كل الأصوات', 'Every voice')),
+          pill(_VoiceFilter.fajr, L10n.tr('للفجر', 'For Fajr')),
+          pill(_VoiceFilter.regular, L10n.tr('لباقي اليوم', 'For the rest')),
+          const Spacer(),
+          GestureDetector(
             onTap: () {
               Haptics.selectionClick();
               setState(() => s.muezzinSort = isAlpha ? 'famous' : 'alpha');
               s.save();
             },
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Text(
+                isAlpha
+                    ? L10n.tr('بالحروف', 'A–Z')
+                    : L10n.tr('المشهور الأول', 'Best known'),
+                style: SK
+                    .t(12, c: SK.lilacSoft)
+                    .copyWith(
+                      decoration: TextDecoration.underline,
+                      decorationColor: SK.lilac.withValues(alpha: 0.5),
+                    ),
+              ),
+            ),
           ),
         ],
       ),
@@ -515,8 +607,8 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       final own = _others.where(s.hasOwnVoice).toList();
       line = own.isEmpty
           ? L10n.tr(
-              'صوت واحد للظهر والعصر والمغرب والعشاء، وتقدر تختار أي صوت لأي صلاة بحرية',
-              'Shared voice for Dhuhr, Asr, Maghrib & Isha — pick any voice for any prayer',
+              'صوت واحد بينادي الظهر والعصر والمغرب والعشاء. المس أي صلاة فوق لو عايزها بصوت لوحدها',
+              'One voice calls Dhuhr, Asr, Maghrib and Isha. Tap a prayer above to give it its own',
             )
           : L10n.tr(
               'الصوت ده للصلوات اللي مالهاش صوت خاص. ${own.map((p) => prayerNames[p]).join(' و')} ليها صوت خاص',
@@ -552,7 +644,10 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'تنبيه ${prayerNames[t]} مضبوط على «${alertModeNames[a.mode]}»، الصوت ده هيشتغل لما تخليه «أذان كامل» من الأذان والتنبيهات',
+                L10n.tr(
+                  'تنبيه ${prayerNames[t]} مضبوط على «${alertModeNames[a.mode]}»، الصوت ده هيشتغل لما تخليه «أذان كامل» من الأذان والتنبيهات',
+                  'The ${L10n.prayer(t)} alert is not set to a full adhan; this voice plays once you choose “Full adhan” in Adhan & Alerts',
+                ),
                 style: SK.t(11.5, c: SK.candle),
               ),
             ),
@@ -611,7 +706,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
           // Web has no bundled raw sounds: stream the same recording from the catalog.
           ? audio_players.UrlSource(webSoundUrl(v.id))
           : (await NativeFiles.rawFile(v.id))
-              .let(audio_players.DeviceFileSource.new),
+                .let(audio_players.DeviceFileSource.new),
     ),
   );
 
@@ -629,10 +724,13 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       children: [
         IconButton(
           onPressed: () => _listenCatalog(a),
-          icon: Ico(
-            playing == a.id ? 'stop' : 'play',
-            size: 19,
-            color: playing == a.id ? SK.candle : SK.pearl,
+          icon: _well(
+            Ico(
+              playing == a.id ? 'stop' : 'play',
+              size: 15,
+              color: playing == a.id ? SK.candle : SK.pearl,
+            ),
+            on: playing == a.id,
           ),
         ),
         if (a.youtubeUrl != null)
@@ -666,7 +764,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
               )
             : IconButton(
                 onPressed: () => _download(a),
-                icon: Ico('download', size: 19, color: SK.lilac),
+                icon: _well(Ico('download', size: 15, color: SK.lilac)),
               ),
       ],
     ),
@@ -695,21 +793,27 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     final sections = fajrList
         ? [
             (
-              L10n.tr('أصوات الفجر المدمجة', 'Built-in Fajr Voices'),
+              L10n.tr('جوّه أوبة · للفجر', 'Inside AWBAH · for Fajr'),
               fajrVoices,
             ),
             (
-              L10n.tr('أصوات باقي الصلوات المدمجة', 'Built-in Regular Voices'),
+              L10n.tr(
+                'جوّه أوبة · لباقي اليوم',
+                'Inside AWBAH · for the rest of the day',
+              ),
               regularVoices,
             ),
           ]
         : [
             (
-              L10n.tr('أصوات باقي الصلوات المدمجة', 'Built-in Regular Voices'),
+              L10n.tr(
+                'جوّه أوبة · لباقي اليوم',
+                'Inside AWBAH · for the rest of the day',
+              ),
               regularVoices,
             ),
             (
-              L10n.tr('أصوات الفجر المدمجة', 'Built-in Fajr Voices'),
+              L10n.tr('جوّه أوبة · للفجر', 'Inside AWBAH · for Fajr'),
               fajrVoices,
             ),
           ];
@@ -800,8 +904,8 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     final out = <Widget>[
       _label(
         L10n.tr(
-          'تنزيل المزيد · أكتر من ${(muezzins ~/ 10 * 10)} مؤذن',
-          'Download More · ${(muezzins ~/ 10 * 10)}+ Muezzins',
+          'مؤذنين من كل البلاد · أكتر من ${uiDigits(muezzins ~/ 10 * 10)}',
+          'Muezzins from every land · ${(muezzins ~/ 10 * 10)}+',
         ),
       ),
       _search(),
@@ -863,7 +967,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     final t = tab;
 
     return FeaturePage(
-      title: L10n.tr('أصوات الأذان', 'Adhan Voices'),
+      title: L10n.tr('صوت النداء', 'The call’s voice'),
       image: 'assets/bg/isha.jpg',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -913,13 +1017,13 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
                   ),
                 ),
             ], revealIndex: 2),
-          _group(L10n.tr('أصوات من الهاتف', 'From Device'), [
+          _group(L10n.tr('من عندك', 'Your own'), [
             _tile(
               id: '_pick',
-              title: L10n.tr('اختر الأذان من الملفات', 'Pick Adhan from Files'),
+              title: L10n.tr('هات تسجيل من موبايلك', 'Bring a recording'),
               sub: L10n.tr(
-                'أي ملف صوت على موبايلك',
-                'Any audio file on your phone',
+                'حتى صوت مؤذن مسجدك اللي سجّلته',
+                'Even your own mosque\'s muezzin',
               ),
               trailing: Ico('folder', size: 20, color: SK.lilac),
               onTap: _pickFile,
@@ -955,8 +1059,8 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
           PearlButton(
             t == null
                 ? L10n.tr(
-                    'جرّب الأذان المختار بعد دقيقة',
-                    'Test Selected Adhan in 1 Min',
+                    'اسمع الصوت ده كنداء بعد دقيقة',
+                    'Hear this voice as a call in 1 min',
                   )
                 : L10n.tr(
                     'جرّب أذان ${prayerNames[t]} بعد دقيقة',

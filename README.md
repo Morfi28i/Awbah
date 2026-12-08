@@ -56,6 +56,9 @@
 - **صفحة المصحف على قد الشاشة**: الصفحة كلها قدامك بعرض الشاشة ومن غير تمرير.
 - **صامت وقت الصلاة** (اختياري): تحويل الهاتف لصامت أو هزاز تلقائياً بعد الأذان وإرجاعه بعد انتهاء الصلاة.
 - **الختمة الذكية، حصن المسلم بمصادره، اتجاه القبلة، السبحة، القضاء، وحاسبة الزكاة**.
+- **«نسمة ذكر» على جنب الشاشة (أندرويد)**: كبسولة ذكر بتظهر ثواني فوق أي تطبيق — شغّالة افتراضياً وتقدر تقفلها، ومتخصّصة بالكامل من «تخصيص الواجهة» أو «تنبيهات الصلاة»: الوقت بين كل ذكر (من دقيقة لساعتين)، مدة الظهور، الخط، الحجم، عدد السطور، الجنب، المكان والشفافية، مع معاينة حيّة.
+- **هوية أوبة في كل شاشة**: «ساعة الصلوات» (تختار صلاة من صف أقواس وتقول لأوبة تناديك إزاي: صامت ← نغمة ← أذان قصير ← أذان كامل، وتفكّرك قبلها بكام دقيقة، ونداء الإقامة)، «مكانك» (مدينتك جوّه محراب، وتحديد بالـGPS مرة واحدة من غير تتبّع)، «سجلّك» (صلوات النهارده أقواس ودفتر لأيامك وختماتك)، «منبر التلاوة» و«مجلس القرّاء» في المصحف، و«قوس الإجراءات» على كل آية.
+- **خط الأذكار وحجمها** باختيارك (٧ خطوط)، و**حصن المسلم كامل** + أدعية من القرآن + الرقية الشرعية بخط المصحف.
 - **تطبيق مستقل ومتكامل للساعة (Wear OS 3+)**: الصلاة القادمة، جدول الصلوات مع زر «صلّيت» المتزامن مع الموبايل، السبحة بالإطار الدوّار، الأذكار، القبلة، الأذان على معصمك، مع Tile و Complication.
 
 ---
@@ -74,7 +77,7 @@
 <tr>
 <td align="center"><img src="docs/phone-mockups/qibla.jpg" width="200"><br>القبلة</td>
 <td align="center"><img src="docs/phone-mockups/khatma.jpg" width="200"><br>الختمة</td>
-<td align="center"><img src="docs/phone-mockups/adhan.jpg" width="200"><br>أصوات الأذان</td>
+<td align="center"><img src="docs/phone-mockups/adhan.jpg" width="200"><br>صوت النداء</td>
 <td align="center"><img src="docs/phone-mockups/notifications.jpg" width="200"><br>الإشعارات</td>
 </tr>
 </table>
@@ -130,7 +133,7 @@ adb install AWBAH-v1.2.1.1-legacy-watch-wearos.apk
 
 - **خصوصية كاملة**: صفر إعلانات، صفر أدوات تتبّع أو تحليلات، ولا يوجد تسجيل دخول أو نسخ سحابي. المواقيت والقبلة وسجل الصلاة والختمة والإعدادات على جهازك؛ النسخ الاحتياطي ملف محلي تختار مكان حفظه.
 - **نص المصحف وخطوطه**: الرسم العثماني وخطوط المصاحف من مجمع الملك فهد لطباعة المصحف الشريف، مشروع نُقَية (`Kitab`)، الطبعة الأميرية (`Amiri Quran`)، وخط `Scheherazade New`.
-- **التلاوات والتفسير والأذكار**: `mp3quran.net` · `everyayah.com` · `alquran.cloud` · `hisnmuslim.com` · `praytimes.org` · `aladhan.com`.
+- **التلاوات والتفسير والأذكار**: `mp3quran.net` · `archive.org` (سور كاملة ناقصة عند بعض القرّاء، متحقق منها) · `everyayah.com` · `alquran.cloud` · `hisnmuslim.com` · `praytimes.org` · `aladhan.com` · أماكن العالم (+٣٣ ألف مدينة وقرية): `geonames.org` (CC BY 4.0).
 - **خط الواجهة والأدعية**: خط ثمانية (`Thmanyah Sans`) و `IBM Plex Sans Arabic`.
 
 ---
@@ -168,6 +171,9 @@ adb install AWBAH-v1.2.1.1-legacy-watch-wearos.apk
 - **Six Quran reading fonts**: *Madinah Mushaf (KFGQPC Hafs)*, *Al-Mushaf Al-Amiri (Bulaq Cairo)*, *Mushaf Kitab (Nuqayah)*, *Ornamental Naskh (Scheherazade New)*, *Al-Haramain Script*, and *Noto Naskh*.
 - **Font choices stay connected to the 604-page Mushaf ordering**: page boundaries and ayah grouping remain fixed as readers switch fonts.
 - **Thmanyah Sans Typography** across the Arabic UI, Adhkar, and Du'as; Quran text uses Quran-focused Naskh faces.
+- **Dhikr breeze at the screen edge (Android)**: a short dhikr capsule over any app — on by default, yours to turn off, and fully customisable from Customize or Prayer alerts: time between each dhikr (1 min–2 h), on-screen time, font, size, lines, edge, height and opacity, with a live preview.
+- **AWBAH's own face on every screen**: a «Prayer clock» (pick a prayer from a row of arches, then choose how AWBAH calls you — silent → tone → short adhan → full adhan — how early to remind you, and the iqama call), «Your place» (your city inside a mihrab; one-shot GPS, no tracking), «Your record» (today's prayers as arches and a ledger of your days, khatmas and beads), plus the reciter's dock, the reciters' hall and the ayah action arch in the Mushaf.
+- **Reciters with missing surahs** show a clear warning instead of playing someone else; complete surahs from verified second sources (archive.org) fill the gaps where they exist.
 - **55 Verified Quran Reciters + 237+ Adhan Recordings (160+ Muezzins)**: per-prayer muezzin customization, separated Fajr & regular muezzin sections selectable on any prayer, offline Sheikh Mohammed Jazi Abdullah recordings, and custom local audio import.
 - **Premium Quran reading** with decorated geometric ayah medallions, smooth two-finger pinch-to-zoom (`mushaf.size2` / `quran.size2` keeping 604 pages intact), live seekable recitation progress, stronger Liquid Glass in both themes, and a movable compact vertical recitation dock on either side in landscape orientation.
 - **Animated App-Derived Android Widgets (100% Cell Fit — 13 as of v1.2.5)**: battery-safe native `ViewFlipper` two-phase breathing glow/sheen + `Chronometer` live countdown, zero outer gaps via `onAppWidgetOptionsChanged`, and real launcher previews preserving intended aspect ratio.

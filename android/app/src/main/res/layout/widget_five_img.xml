@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Five Prayers 4×1: drawn canvas + one touch cell per prayer. -->
+<!-- Five Prayers 4×1: drawn canvas + explicit clickable touch zones over each prayer. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
@@ -32,18 +32,67 @@
             android:contentDescription="@string/widget_five_label" />
     </ViewFlipper>
 
-    <!-- 5 touch cells over the 780-wide canvas: 20u gutter, 5 x 148u, 20u gutter (RTL, Fajr on the right) -->
+    <!-- 5 clickable touch cells over the 780-wide canvas: 20u gutter, 5 x 148u, 20u gutter (RTL, Fajr right) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layoutDirection="rtl"
         android:orientation="horizontal">
-        <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20" />
-        <FrameLayout android:id="@+id/wf_c0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="148" />
-        <FrameLayout android:id="@+id/wf_c1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="148" />
-        <FrameLayout android:id="@+id/wf_c2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="148" />
-        <FrameLayout android:id="@+id/wf_c3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="148" />
-        <FrameLayout android:id="@+id/wf_c4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="148" />
-        <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20" />
+
+        <FrameLayout
+            android:id="@+id/wf_gl"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="20"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
+
+        <FrameLayout
+            android:id="@+id/wf_c0"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="148"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
+
+        <FrameLayout
+            android:id="@+id/wf_c1"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="148"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
+
+        <FrameLayout
+            android:id="@+id/wf_c2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="148"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
+
+        <FrameLayout
+            android:id="@+id/wf_c3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="148"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
+
+        <FrameLayout
+            android:id="@+id/wf_c4"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="148"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
+
+        <FrameLayout
+            android:id="@+id/wf_gr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="20"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
     </LinearLayout>
 </FrameLayout>

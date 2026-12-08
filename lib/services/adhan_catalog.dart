@@ -37,7 +37,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_031',
-    'أذان المسجد النبوي · ١',
+    'أذان المسجد النبوي (١)',
     'المدينة المنورة',
     '${_pl}031-adhan-al-haram-al-madani-1.mp3',
     group: AdhanGroup.haram,
@@ -46,7 +46,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_032',
-    'أذان المسجد النبوي · ٢',
+    'أذان المسجد النبوي (٢)',
     'المدينة المنورة',
     '${_pl}032-adhan-al-haram-al-madani-2.mp3',
     group: AdhanGroup.haram,
@@ -64,7 +64,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_092',
-    'علي بن أحمد ملا · ١',
+    'علي بن أحمد ملا (١)',
     'المسجد الحرام، مكة المكرمة',
     '${_pl}092-ali-ibn-ahmad-mala.mp3',
     group: AdhanGroup.haram,
@@ -73,7 +73,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_093',
-    'علي بن أحمد ملا · ٢',
+    'علي بن أحمد ملا (٢)',
     'المسجد الحرام، مكة المكرمة',
     '${_pl}093-ali-ibn-ahmad-mala-1.mp3',
     group: AdhanGroup.haram,
@@ -82,7 +82,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_094',
-    'علي بن أحمد ملا · ٣',
+    'علي بن أحمد ملا (٣)',
     'المسجد الحرام، مكة المكرمة',
     '${_pl}094-ali-ibn-ahmad-mala-2.mp3',
     group: AdhanGroup.haram,
@@ -91,7 +91,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_095',
-    'علي بن أحمد ملا · ٤',
+    'علي بن أحمد ملا (٤)',
     'المسجد الحرام، مكة المكرمة',
     '${_pl}095-ali-ibn-ahmad-mala-3.mp3',
     group: AdhanGroup.haram,
@@ -100,7 +100,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_096',
-    'علي بن أحمد ملا · ٥',
+    'علي بن أحمد ملا (٥)',
     'المسجد الحرام، مكة المكرمة',
     '${_pl}096-ali-ibn-ahmad-mala-4.mp3',
     group: AdhanGroup.haram,
@@ -109,7 +109,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_097',
-    'علي بن أحمد ملا · ٦',
+    'علي بن أحمد ملا (٦)',
     'المسجد الحرام، مكة المكرمة',
     '${_pl}097-ali-ibn-ahmad-mala-5.mp3',
     group: AdhanGroup.haram,
@@ -118,7 +118,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_098',
-    'علي بن أحمد ملا · ٧',
+    'علي بن أحمد ملا (٧)',
     'المسجد الحرام، مكة المكرمة',
     '${_pl}098-ali-ibn-ahmad-mala-6.mp3',
     group: AdhanGroup.haram,
@@ -127,7 +127,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_099',
-    'علي بن أحمد ملا · ٨',
+    'علي بن أحمد ملا (٨)',
     'المسجد الحرام، مكة المكرمة',
     '${_pl}099-ali-ibn-ahmad-mala.mp3',
     group: AdhanGroup.haram,
@@ -190,7 +190,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_154',
-    'مشاري راشد العفاسي · ١',
+    'مشاري راشد العفاسي (١)',
     'الكويت',
     '${_pl}154-mishary-rashid-alafasy.mp3',
     group: AdhanGroup.famous,
@@ -199,7 +199,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_155',
-    'مشاري راشد العفاسي · ٢',
+    'مشاري راشد العفاسي (٢)',
     'الكويت',
     '${_pl}155-mishary-rashid-alafasy-1.mp3',
     group: AdhanGroup.famous,
@@ -208,7 +208,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'alafasy_adhan_3_hq',
-    'مشاري راشد العفاسي · ٣',
+    'مشاري راشد العفاسي (٣)',
     'الكويت',
     'https://cdn.aladhan.com/audio/adhans/a9.mp3',
     group: AdhanGroup.famous,
@@ -217,7 +217,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_157',
-    'مشاري راشد العفاسي · ١',
+    'مشاري راشد العفاسي (١)',
     'الكويت',
     '${_pl}157-mishary-rashid-alafasy-3-fajr.mp3',
     group: AdhanGroup.famous,
@@ -227,7 +227,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'dlf_alafasy4',
-    'مشاري راشد العفاسي · ٢',
+    'مشاري راشد العفاسي (٢)',
     'الكويت',
     '${_pl}158-mishary-rashid-alafasy-4-fajr.mp3',
     group: AdhanGroup.famous,
@@ -237,7 +237,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_017',
-    'عبد الباسط عبد الصمد · ١',
+    'عبد الباسط عبد الصمد (١)',
     'مصر',
     '${_pl}017-abdulbasit-abdusamad-1.mp3',
     group: AdhanGroup.famous,
@@ -246,7 +246,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_018',
-    'عبد الباسط عبد الصمد · ٢',
+    'عبد الباسط عبد الصمد (٢)',
     'مصر',
     '${_pl}018-abdulbasit-abdusamad-2.mp3',
     group: AdhanGroup.famous,
@@ -255,7 +255,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_019',
-    'عبد الباسط عبد الصمد · ٣',
+    'عبد الباسط عبد الصمد (٣)',
     'مصر',
     '${_pl}019-abdulbasit-abdusamad-3.mp3',
     group: AdhanGroup.famous,
@@ -264,7 +264,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_020',
-    'عبد الباسط عبد الصمد · ٤',
+    'عبد الباسط عبد الصمد (٤)',
     'مصر',
     '${_pl}020-abdulbasit-abdusamad-4.mp3',
     group: AdhanGroup.famous,
@@ -273,7 +273,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_021',
-    'عبد الباسط عبد الصمد · ٥',
+    'عبد الباسط عبد الصمد (٥)',
     'مصر',
     '${_pl}021-abdulbasit-abdusamad-5.mp3',
     group: AdhanGroup.famous,
@@ -282,7 +282,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'dlf_abdulbasit6',
-    'عبد الباسط عبد الصمد · ١',
+    'عبد الباسط عبد الصمد (١)',
     'مصر',
     '${_pl}022-abdulbasit-abdusamad-6-fajr.mp3',
     group: AdhanGroup.famous,
@@ -292,7 +292,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_023',
-    'عبد الباسط عبد الصمد · ٢',
+    'عبد الباسط عبد الصمد (٢)',
     'مصر',
     '${_pl}023-abdulbasit-abdusamad-7-fajr.mp3',
     group: AdhanGroup.famous,
@@ -311,7 +311,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_159',
-    'محمد صديق المنشاوي · ١',
+    'محمد صديق المنشاوي (١)',
     'مصر',
     '${_pl}159-mohamed-siddiq-el-minshawi.mp3',
     group: AdhanGroup.famous,
@@ -320,7 +320,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_160',
-    'محمد صديق المنشاوي · ٢',
+    'محمد صديق المنشاوي (٢)',
     'مصر',
     '${_pl}160-mohamed-siddiq-el-minshawi-1.mp3',
     group: AdhanGroup.famous,
@@ -329,7 +329,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_161',
-    'محمد صديق المنشاوي · ٣',
+    'محمد صديق المنشاوي (٣)',
     'مصر',
     '${_pl}161-mohamed-siddiq-el-minshawi-2.mp3',
     group: AdhanGroup.famous,
@@ -356,7 +356,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_102',
-    'سيد النقشبندي · ١',
+    'سيد النقشبندي (١)',
     'مصر',
     '${_pl}102-sheikh-al-naqshbandi.mp3',
     group: AdhanGroup.famous,
@@ -365,7 +365,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_214',
-    'سيد النقشبندي · ٢',
+    'سيد النقشبندي (٢)',
     'مصر',
     '${_pl}214-sheikh-al-naqshbandi.mp3',
     group: AdhanGroup.famous,
@@ -401,7 +401,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_082',
-    'أحمد نعينع · ١',
+    'أحمد نعينع (١)',
     'مصر',
     '${_pl}082-ahmed-nuinaa-1.mp3',
     group: AdhanGroup.famous,
@@ -410,7 +410,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_083',
-    'أحمد نعينع · ٢',
+    'أحمد نعينع (٢)',
     'مصر',
     '${_pl}083-ahmed-nuinaa-2.mp3',
     group: AdhanGroup.famous,
@@ -455,7 +455,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_153',
-    'منصور الزهراني · ١',
+    'منصور الزهراني (١)',
     'السعودية',
     '${_pl}153-mansur-al-zahrane.mp3',
     group: AdhanGroup.famous,
@@ -483,7 +483,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_076',
-    'أحمد الطرابلسي · ١',
+    'أحمد الطرابلسي (١)',
     'الكويت',
     '${_pl}076-ahmd-at-trablsy-1.mp3',
     group: AdhanGroup.famous,
@@ -492,7 +492,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_077',
-    'أحمد الطرابلسي · ٢',
+    'أحمد الطرابلسي (٢)',
     'الكويت',
     '${_pl}077-ahmd-at-trablsy-2.mp3',
     group: AdhanGroup.famous,
@@ -501,7 +501,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_078',
-    'أحمد الطرابلسي · ٣',
+    'أحمد الطرابلسي (٣)',
     'الكويت',
     '${_pl}078-ahmd-at-trablsy-3.mp3',
     group: AdhanGroup.famous,
@@ -510,7 +510,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_079',
-    'أحمد الطرابلسي · ٤',
+    'أحمد الطرابلسي (٤)',
     'الكويت',
     '${_pl}079-ahmd-at-trablsy-4.mp3',
     group: AdhanGroup.famous,
@@ -547,7 +547,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_163',
-    'محمد صلاح الدين كبارة · ١',
+    'محمد صلاح الدين كبارة (١)',
     '',
     '${_pl}163-mohammed-salahuddin-kabbara-1.mp3',
     group: AdhanGroup.famous,
@@ -556,7 +556,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_164',
-    'محمد صلاح الدين كبارة · ٢',
+    'محمد صلاح الدين كبارة (٢)',
     '',
     '${_pl}164-mohammed-salahuddin-kabbara-2.mp3',
     group: AdhanGroup.famous,
@@ -584,7 +584,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_148',
-    'محمود الطواخ · ١',
+    'محمود الطواخ (١)',
     'مصر',
     '${_pl}148-mahmud-al-tawakh-1.mp3',
     group: AdhanGroup.famous,
@@ -593,7 +593,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_149',
-    'محمود الطواخ · ٢',
+    'محمود الطواخ (٢)',
     'مسجد الرفاعي، القاهرة',
     '${_pl}149-mahmud-al-tawakh-2.mp3',
     group: AdhanGroup.famous,
@@ -602,7 +602,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_004',
-    'عبدالمجيد السريحي · ١',
+    'عبدالمجيد السريحي (١)',
     'السعودية',
     '${_pl}004-abdul-majid-al-surehi-1.mp3',
     group: AdhanGroup.famous,
@@ -611,7 +611,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_005',
-    'عبدالمجيد السريحي · ٢',
+    'عبدالمجيد السريحي (٢)',
     'السعودية',
     '${_pl}005-abdul-majid-al-surehi-2.mp3',
     group: AdhanGroup.famous,
@@ -620,7 +620,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_006',
-    'عبدالمجيد السريحي · ٣',
+    'عبدالمجيد السريحي (٣)',
     'السعودية',
     '${_pl}006-abdul-majid-al-surehi-3.mp3',
     group: AdhanGroup.famous,
@@ -704,7 +704,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'dlf_kuwait',
-    'أذان الفجر · الكويت · ١',
+    'أذان الفجر · الكويت (١)',
     'الكويت',
     '${_pl}041-adhan-fajr-kuwait-1.mp3',
     group: AdhanGroup.country,
@@ -714,7 +714,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_042',
-    'أذان الفجر · الكويت · ٢',
+    'أذان الفجر · الكويت (٢)',
     'الكويت',
     '${_pl}042-adhan-fajr-kuwait-2.mp3',
     group: AdhanGroup.country,
@@ -751,7 +751,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_033',
-    'أذان بروناي · ١',
+    'أذان بروناي (١)',
     'بروناي',
     '${_pl}033-adhan-brunei-1.mp3',
     group: AdhanGroup.country,
@@ -760,7 +760,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_034',
-    'أذان بروناي · ٢',
+    'أذان بروناي (٢)',
     'بروناي',
     '${_pl}034-adhan-brunei-2.mp3',
     group: AdhanGroup.country,
@@ -769,7 +769,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_035',
-    'أذان بروناي · ٣',
+    'أذان بروناي (٣)',
     'بروناي',
     '${_pl}035-adhan-brunei-3.mp3',
     group: AdhanGroup.country,
@@ -778,7 +778,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_060',
-    'أذان تركيا · ١',
+    'أذان تركيا (١)',
     'تركيا',
     '${_pl}060-adhan-turkey-1.mp3',
     group: AdhanGroup.country,
@@ -787,7 +787,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_061',
-    'أذان تركيا · ٢',
+    'أذان تركيا (٢)',
     'تركيا',
     '${_pl}061-adhan-turkey-2.mp3',
     group: AdhanGroup.country,
@@ -805,7 +805,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_052',
-    'أذان جامع الراجحي · ١',
+    'أذان جامع الراجحي (١)',
     'الرياض',
     '${_pl}052-adhan-masjid-al-rajehe-saudi-arabia-1.mp3',
     group: AdhanGroup.country,
@@ -814,7 +814,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_053',
-    'أذان جامع الراجحي · ٢',
+    'أذان جامع الراجحي (٢)',
     'الرياض',
     '${_pl}053-adhan-masjid-al-rajehe-saudi-arabia-2.mp3',
     group: AdhanGroup.country,
@@ -823,7 +823,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_054',
-    'أذان جامع الراجحي · ٣',
+    'أذان جامع الراجحي (٣)',
     'الرياض',
     '${_pl}054-adhan-masjid-al-rajehe-saudi-arabia-3.mp3',
     group: AdhanGroup.country,
@@ -886,7 +886,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_049',
-    'أذان ماليزيا · ١',
+    'أذان ماليزيا (١)',
     'ماليزيا',
     '${_pl}049-adhan-malaysia-1.mp3',
     group: AdhanGroup.country,
@@ -895,7 +895,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_050',
-    'أذان ماليزيا · ٢',
+    'أذان ماليزيا (٢)',
     'ماليزيا',
     '${_pl}050-adhan-malaysia-2.mp3',
     group: AdhanGroup.country,
@@ -949,7 +949,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_064',
-    'أحمد العمادي · ١',
+    'أحمد العمادي (١)',
     'قطر',
     '${_pl}064-ahmad-al-amade-1.mp3',
     group: AdhanGroup.more,
@@ -958,7 +958,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_065',
-    'أحمد العمادي · ٢',
+    'أحمد العمادي (٢)',
     'قطر',
     '${_pl}065-ahmad-al-amade-2.mp3',
     group: AdhanGroup.more,
@@ -985,7 +985,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_069',
-    'أحمد علي · ١',
+    'أحمد علي (١)',
     '',
     '${_pl}069-ahmad-ali-1.mp3',
     group: AdhanGroup.more,
@@ -994,7 +994,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_070',
-    'أحمد علي · ٢',
+    'أحمد علي (٢)',
     'مصر',
     '${_pl}070-ahmad-ali-2.mp3',
     group: AdhanGroup.more,
@@ -1057,7 +1057,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_131',
-    'إبراهيم جابر · ١',
+    'إبراهيم جابر (١)',
     '',
     '${_pl}131-ibraheem-jabar-1.mp3',
     group: AdhanGroup.more,
@@ -1066,7 +1066,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_132',
-    'إبراهيم جابر · ٢',
+    'إبراهيم جابر (٢)',
     '',
     '${_pl}132-ibraheem-jabar-2.mp3',
     group: AdhanGroup.more,
@@ -1131,7 +1131,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_086',
-    'البهلول أبو عرقوب · ١',
+    'البهلول أبو عرقوب (١)',
     '',
     '${_pl}086-al-bahlul-abu-arqub-1.mp3',
     group: AdhanGroup.more,
@@ -1140,7 +1140,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_087',
-    'البهلول أبو عرقوب · ٢',
+    'البهلول أبو عرقوب (٢)',
     '',
     '${_pl}087-al-bahlul-abu-arqub-2.mp3',
     group: AdhanGroup.more,
@@ -1185,7 +1185,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_103',
-    'بديع جادو · ١',
+    'بديع جادو (١)',
     '',
     '${_pl}103-badee-jadu-1.mp3',
     group: AdhanGroup.more,
@@ -1194,7 +1194,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_104',
-    'بديع جادو · ٢',
+    'بديع جادو (٢)',
     '',
     '${_pl}104-badee-jadu-2.mp3',
     group: AdhanGroup.more,
@@ -1203,7 +1203,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_105',
-    'بديع جادو · ٣',
+    'بديع جادو (٣)',
     '',
     '${_pl}105-badee-jadu-3.mp3',
     group: AdhanGroup.more,
@@ -1221,7 +1221,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_107',
-    'بن سوانة · ١',
+    'بن سوانة (١)',
     '',
     '${_pl}107-bnu-sawana-1.mp3',
     group: AdhanGroup.more,
@@ -1230,7 +1230,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_108',
-    'بن سوانة · ٢',
+    'بن سوانة (٢)',
     '',
     '${_pl}108-bnu-sawana-2.mp3',
     group: AdhanGroup.more,
@@ -1320,7 +1320,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_119',
-    'حمد الدغريري · ١',
+    'حمد الدغريري (١)',
     'السعودية',
     '${_pl}119-hamad-al-daghriri.mp3',
     group: AdhanGroup.more,
@@ -1329,7 +1329,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_120',
-    'حمد الدغريري · ٢',
+    'حمد الدغريري (٢)',
     'السعودية',
     '${_pl}120-hamad-al-daghriri.mp3',
     group: AdhanGroup.more,
@@ -1509,7 +1509,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_007',
-    'عبدالرحمن العراقي · ١',
+    'عبدالرحمن العراقي (١)',
     'العراق',
     '${_pl}007-abdul-rahman-al-arake-1.mp3',
     group: AdhanGroup.more,
@@ -1518,7 +1518,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_008',
-    'عبدالرحمن العراقي · ٢',
+    'عبدالرحمن العراقي (٢)',
     'العراق',
     '${_pl}008-abdul-rahman-al-arake-2.mp3',
     group: AdhanGroup.more,
@@ -1527,7 +1527,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_009',
-    'عبدالرحمن العراقي · ٣',
+    'عبدالرحمن العراقي (٣)',
     'العراق',
     '${_pl}009-abdul-rahman-al-arake-3.mp3',
     group: AdhanGroup.more,
@@ -1536,7 +1536,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_010',
-    'عبدالرحمن كساب · ١',
+    'عبدالرحمن كساب (١)',
     '',
     '${_pl}010-abdul-rahman-kassab-1.mp3',
     group: AdhanGroup.more,
@@ -1545,7 +1545,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_011',
-    'عبدالرحمن كساب · ٢',
+    'عبدالرحمن كساب (٢)',
     '',
     '${_pl}011-abdul-rahman-kassab-2.mp3',
     group: AdhanGroup.more,
@@ -1707,7 +1707,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_140',
-    'كمال محمد المرعوش · ١',
+    'كمال محمد المرعوش (١)',
     'المغرب',
     '${_pl}140-kamal-muhammad-al-marush-1.mp3',
     group: AdhanGroup.more,
@@ -1716,7 +1716,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_141',
-    'كمال محمد المرعوش · ٢',
+    'كمال محمد المرعوش (٢)',
     'المغرب',
     '${_pl}141-kamal-muhammad-al-marush-2.mp3',
     group: AdhanGroup.more,
@@ -1788,7 +1788,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_170',
-    'محمد القرين الملوكي · ١',
+    'محمد القرين الملوكي (١)',
     '',
     '${_pl}170-muhammad-al-kurayne-al-maluke-1.mp3',
     group: AdhanGroup.more,
@@ -1797,7 +1797,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_171',
-    'محمد القرين الملوكي · ٢',
+    'محمد القرين الملوكي (٢)',
     '',
     '${_pl}171-muhammad-al-kurayne-al-maluke-2.mp3',
     group: AdhanGroup.more,
@@ -1824,7 +1824,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_177',
-    'محمد حمود · ١',
+    'محمد حمود (١)',
     '',
     '${_pl}177-muhammad-hamud.mp3',
     group: AdhanGroup.more,
@@ -1833,7 +1833,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_178',
-    'محمد حمود · ٢',
+    'محمد حمود (٢)',
     'كولومبيا',
     '${_pl}178-muhammad-hamud.mp3',
     group: AdhanGroup.more,
@@ -1878,7 +1878,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_181',
-    'محمد ناجي · ١',
+    'محمد ناجي (١)',
     '',
     '${_pl}181-muhammad-najee-1.mp3',
     group: AdhanGroup.more,
@@ -1887,7 +1887,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_182',
-    'محمد ناجي · ٢',
+    'محمد ناجي (٢)',
     '',
     '${_pl}182-muhammad-najee-2.mp3',
     group: AdhanGroup.more,
@@ -1896,7 +1896,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_183',
-    'محمد ناجي · ٣',
+    'محمد ناجي (٣)',
     '',
     '${_pl}183-muhammad-najee-3.mp3',
     group: AdhanGroup.more,
@@ -1959,7 +1959,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_194',
-    'ناصر العبيد · ١',
+    'ناصر العبيد (١)',
     '',
     '${_pl}194-nasser-al-obaid-1.mp3',
     group: AdhanGroup.more,
@@ -1968,7 +1968,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_195',
-    'ناصر العبيد · ٢',
+    'ناصر العبيد (٢)',
     '',
     '${_pl}195-nasser-al-obaid-2.mp3',
     group: AdhanGroup.more,
@@ -1977,7 +1977,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_196',
-    'ناصر العبيد · ٣',
+    'ناصر العبيد (٣)',
     '',
     '${_pl}196-nasser-al-obaid-3.mp3',
     group: AdhanGroup.more,
@@ -2022,7 +2022,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_222',
-    'وليد محساس · ١',
+    'وليد محساس (١)',
     'الجزائر',
     '${_pl}222-waled-mahsas-1.mp3',
     group: AdhanGroup.more,
@@ -2031,7 +2031,7 @@ const _plCatalog = [
   ),
   RemoteAdhan(
     'pl_223',
-    'وليد محساس · ٢',
+    'وليد محساس (٢)',
     'الجزائر',
     '${_pl}223-waled-mahsas-2.mp3',
     group: AdhanGroup.more,

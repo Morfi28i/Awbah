@@ -24,7 +24,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>GIDClientID</key>
-	<string>48659574723-g3gscdjnu4biuk7r3b1lc2m4dpfc88tn.apps.googleusercontent.com</string>
+	<string>103200137243-vqrstjiclpqlld9eahst7p9vsg58rlv3.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -32,7 +32,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.48659574723-g3gscdjnu4biuk7r3b1lc2m4dpfc88tn</string>
+				<string>com.googleusercontent.apps.103200137243-vqrstjiclpqlld9eahst7p9vsg58rlv3</string>
 			</array>
 		</dict>
 	</array>

@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../theme.dart';
+import '../widgets/mihrab_frame.dart';
 import 'home.dart';
 import '../services/haptics.dart';
 
@@ -55,83 +54,394 @@ class _QiblaTabState extends State<QiblaTab> {
       image: 'assets/bg/qibla.jpg',
       sheetTop: 150,
       nearness: aligned ? 1 : 0.25,
-      sheet: Column(children: [
-        Row(children: [Text(L10n.tr('القبلة', 'Qibla'), style: SK.t(26, w: FontWeight.w300)), const Spacer(), Text(L10n.tr('${qibla.round()}° · $km كم لمكة', '${qibla.round()}° · $km km to Makkah'), style: SK.t(12, c: SK.text3))]),
-        const SizedBox(height: 16),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 400),
-          width: 280,
-          height: 280,
-          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [if (aligned) BoxShadow(color: SK.candle.withValues(alpha: 0.45), blurRadius: 40)]),
-          child: Glass(
-            radius: 999,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: -h),
-              duration: const Duration(milliseconds: 300),
-              builder: (_, rot, __) => CustomPaint(painter: _Compass(rot, qibla, aligned, SK.isDark)),
+      // T-26: «mihrab sight» — a fixed arch you aim, over a sliding heading
+      // tape carrying the Kaaba (not a round compass dial with a needle).
+      sheet: Column(
+        children: [
+          Row(
+            children: [
+              Text(
+                L10n.tr('القبلة', 'Qibla'),
+                style: SK.t(26, w: FontWeight.w600),
+              ),
+              const Spacer(),
+              _stat('${qibla.round()}°', L10n.tr('اتجاهها', 'bearing')),
+              Container(
+                width: 1,
+                height: 26,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                color: SK.sep,
+              ),
+              _stat(L10n.tr('$km كم', '$km km'), L10n.tr('لمكة', 'to Makkah')),
+            ],
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: 250,
+            height: 230,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 400),
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      if (aligned)
+                        BoxShadow(
+                          color: SK.candle.withValues(alpha: 0.35),
+                          blurRadius: 50,
+                          spreadRadius: -10,
+                        ),
+                    ],
+                  ),
+                  child: const SizedBox.expand(
+                    child: CustomPaint(painter: MihrabPainter(rise: 70)),
+                  ),
+                ),
+                AnimatedOpacity(
+                  duration: const Duration(milliseconds: 300),
+                  opacity: aligned ? 1 : 0,
+                  child: SizedBox.expand(
+                    child: ClipPath(
+                      clipper: _ArchClip(),
+                      child: Container(
+                        color: SK.candle.withValues(alpha: 0.16),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 40),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedScale(
+                        scale: aligned ? 1.15 : 1,
+                        duration: const Duration(milliseconds: 300),
+                        child: CustomPaint(
+                          size: const Size(34, 34),
+                          painter: _Kaaba(aligned ? SK.candle : SK.lilacSoft),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        heading == null ? '—' : '${diff.abs().round()}°',
+                        style: SK.t(
+                          46,
+                          w: FontWeight.w200,
+                          c: aligned ? SK.candle : SK.pearl,
+                        ),
+                      ),
+                      Text(
+                        heading == null
+                            ? L10n.tr('البوصلة مش متاحة', 'No compass')
+                            : aligned
+                            ? L10n.tr(
+                                'إنت في اتجاه القبلة',
+                                'You’re facing the Qibla',
+                              )
+                            : L10n.tr('فاضل على القبلة', 'off the Qibla'),
+                        style: SK.t(12.5, c: aligned ? SK.candle : SK.text2),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: 14),
-        Text(heading == null ? '—' : '${diff.abs().round()}°', style: SK.t(44, w: FontWeight.w200)),
-        const SizedBox(height: 6),
-        aligned
-            ? LilacGlass(radius: 999, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Text('إنت في اتجاه القبلة', style: SK.t(14, c: SK.pearl)))
-            : Glass(radius: 999, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Text(heading == null ? 'البوصلة مش متاحة على الجهاز ده' : (diff > 0 ? 'لِف ناحية اليمين' : 'لِف ناحية الشمال'), style: SK.t(14))),
-        const SizedBox(height: 14),
-        if ((accuracy ?? 0) > 30) Text('حرّك الموبايل على شكل 8 عشان البوصلة تتظبط', style: SK.t(12, c: SK.candle)),
-        Text('ابعد الموبايل عن المغناطيس والمعادن', style: SK.t(12, c: SK.text3)),
-      ]),
+          const SizedBox(height: 14),
+          Glass(
+            radius: 18,
+            padding: EdgeInsets.zero,
+            child: SizedBox(
+              width: double.infinity,
+              height: 70,
+              child: CustomPaint(painter: _Tape(h, qibla, aligned, SK.isDark)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (heading != null && !aligned)
+            // arrows in screen space: the one on the right means «turn right»
+            Row(
+              textDirection: TextDirection.ltr,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (diff < 0) ...[
+                  const _Nudge(left: true),
+                  const SizedBox(width: 8),
+                ],
+                Text(
+                  diff > 0
+                      ? L10n.tr(
+                          'حرّك الموبايل يمين شوية',
+                          'Turn a little to the right',
+                        )
+                      : L10n.tr(
+                          'حرّك الموبايل شمال شوية',
+                          'Turn a little to the left',
+                        ),
+                  style: SK.t(14, w: FontWeight.w500),
+                ),
+                if (diff > 0) ...[
+                  const SizedBox(width: 8),
+                  const _Nudge(left: false),
+                ],
+              ],
+            ),
+          const SizedBox(height: 10),
+          if ((accuracy ?? 0) > 30)
+            Text(
+              L10n.tr(
+                'حرّك الموبايل على شكل 8 عشان البوصلة تتظبط',
+                'Move your phone in a figure 8 to calibrate',
+              ),
+              style: SK.t(12, c: SK.candle),
+            ),
+          Text(
+            L10n.tr(
+              'خلّي الموبايل مفرود وبعيد عن أي حديد أو مغناطيس',
+              'Hold it flat, away from metal and magnets',
+            ),
+            style: SK.t(11.5, c: SK.text3),
+          ),
+        ],
+      ),
     );
   }
+
+  Widget _stat(String v, String l) => Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Text(
+        v,
+        style: SK.t(15, w: FontWeight.w600, c: SK.lilacSoft),
+      ),
+      Text(l, style: SK.t(10.5, c: SK.text3)),
+    ],
+  );
 }
 
-class _Compass extends CustomPainter {
-  _Compass(this.rotDeg, this.qibla, this.aligned, this.isDark);
-  final double rotDeg, qibla;
-  final bool aligned;
-  final bool isDark;
+class _ArchClip extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) {
+    const inset = 8.0, rise = 70.0;
+    final w = s.width,
+        l = inset,
+        r = w - inset,
+        t = inset * 1.4,
+        b = s.height - inset;
+    final top = t + rise;
+    return Path()
+      ..moveTo(l, b)
+      ..lineTo(l, top)
+      ..cubicTo(
+        l,
+        top - rise * 0.55,
+        w / 2 - (w / 2 - l) * 0.45,
+        t + rise * 0.12,
+        w / 2,
+        t,
+      )
+      ..cubicTo(
+        w / 2 + (r - w / 2) * 0.45,
+        t + rise * 0.12,
+        r,
+        top - rise * 0.55,
+        r,
+        top,
+      )
+      ..lineTo(r, b)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_ArchClip o) => false;
+}
+
+/// Simple Kaaba glyph: a cube with the kiswa band.
+class _Kaaba extends CustomPainter {
+  _Kaaba(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width;
+    final body = Rect.fromLTWH(w * 0.14, w * 0.18, w * 0.72, w * 0.68);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, const Radius.circular(3)),
+      Paint()..color = color.withValues(alpha: 0.18),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, const Radius.circular(3)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = color,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(
+        body.left,
+        body.top + body.height * 0.24,
+        body.width,
+        body.height * 0.12,
+      ),
+      Paint()..color = color,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(
+        w * 0.44,
+        body.bottom - body.height * 0.34,
+        w * 0.12,
+        body.height * 0.34,
+      ),
+      Paint()..color = color.withValues(alpha: 0.7),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Kaaba o) => o.color != color;
+}
+
+/// Heading tape: degrees slide past a fixed centre mark; the Kaaba rides on it.
+class _Tape extends CustomPainter {
+  _Tape(this.heading, this.qibla, this.aligned, this.isDark);
+  final double heading, qibla;
+  final bool aligned, isDark;
 
   @override
   void paint(Canvas canvas, Size s) {
-    final c = s.center(Offset.zero);
-    final r = s.width / 2 - 22;
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(rotDeg * math.pi / 180);
-    final tick = Paint()..color = SK.pearl;
-    for (var i = 0; i < 72; i++) {
-      final a = i * 5 * math.pi / 180;
-      final big = i % 6 == 0;
-      tick.color = SK.pearl.withValues(alpha: big ? 0.9 : 0.4);
-      canvas.drawCircle(Offset(r * math.sin(a), -r * math.cos(a)), big ? 2 : 1, tick);
+    final cx = s.width / 2;
+    const span = 90.0; // degrees visible across the tape
+    final ppd = s.width / span;
+    double rel(double d) => ((d - heading) % 360 + 540) % 360 - 180;
+    final tick = Paint()..strokeWidth = 1;
+    for (var d = 0; d < 360; d += 5) {
+      final x = cx + rel(d.toDouble()) * ppd;
+      if (x < -4 || x > s.width + 4) continue;
+      final big = d % 30 == 0;
+      final edge = 1 - ((x - cx).abs() / cx).clamp(0.0, 1.0);
+      tick.color = SK.pearl.withValues(
+        alpha: (big ? 0.75 : 0.3) * (0.25 + 0.75 * edge),
+      );
+      canvas.drawLine(
+        Offset(x, s.height - 8),
+        Offset(x, s.height - (big ? 22 : 14)),
+        tick,
+      );
+      if (big) {
+        final tp = TextPainter(
+          text: TextSpan(
+            text: L10n.isEn ? '$d' : arabicNum(d),
+            style: SK.t(10, c: SK.text3.withValues(alpha: 0.4 + 0.6 * edge)),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(canvas, Offset(x - tp.width / 2, s.height - 38));
+      }
     }
-    const labels = ['ش', 'ق', 'ج', 'غ'];
-    for (var i = 0; i < 4; i++) {
-      final a = i * math.pi / 2;
-      final tp = TextPainter(text: TextSpan(text: labels[i], style: SK.t(12, c: SK.text2)), textDirection: TextDirection.rtl)..layout();
-      tp.paint(canvas, Offset((r - 22) * math.sin(a) - tp.width / 2, -(r - 22) * math.cos(a) - tp.height / 2));
-    }
-    // kaaba marker at the qibla bearing
-    final qa = qibla * math.pi / 180;
-    final m = Offset((r + 4) * math.sin(qa), -(r + 4) * math.cos(qa));
-    canvas.drawCircle(m, 13, Paint()..color = SK.candle);
-    final k = Paint()
-      ..color = SK.ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    canvas.drawRect(Rect.fromCenter(center: m, width: 10, height: 10), k);
-    canvas.restore();
-    // needle (fixed, phone direction)
-    final needle = Path()
-      ..moveTo(c.dx, c.dy - r + 26)
-      ..lineTo(c.dx + 6, c.dy)
-      ..lineTo(c.dx - 6, c.dy)
+    // the Kaaba on the tape (pinned to the edge when it's out of view)
+    final q = rel(qibla);
+    final qx = (cx + q * ppd).clamp(14.0, s.width - 14);
+    canvas.drawCircle(
+      Offset(qx, 16),
+      11,
+      Paint()..color = SK.candle.withValues(alpha: aligned ? 1 : 0.85),
+    );
+    canvas.drawRect(
+      Rect.fromCenter(center: Offset(qx, 16), width: 9, height: 9),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = SK.ink,
+    );
+    // fixed centre mark: a small pointed arch
+    final m = Path()
+      ..moveTo(cx - 6, s.height)
+      ..lineTo(cx - 6, s.height - 30)
+      ..quadraticBezierTo(cx - 6, s.height - 40, cx, s.height - 44)
+      ..quadraticBezierTo(cx + 6, s.height - 40, cx + 6, s.height - 30)
+      ..lineTo(cx + 6, s.height)
       ..close();
-    canvas.drawPath(needle, Paint()..color = aligned ? SK.candle : SK.pearl.withValues(alpha: 0.85));
-    canvas.drawCircle(c, 6, Paint()..color = SK.pearl);
+    canvas.drawPath(
+      m,
+      Paint()..color = (aligned ? SK.candle : SK.lilac).withValues(alpha: 0.22),
+    );
+    canvas.drawPath(
+      m,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = aligned ? SK.candle : SK.lilac,
+    );
   }
 
   @override
-  bool shouldRepaint(_Compass o) => o.rotDeg != rotDeg || o.aligned != aligned || o.isDark != isDark;
+  bool shouldRepaint(_Tape o) =>
+      o.heading != heading || o.aligned != aligned || o.isDark != isDark;
+}
+
+String arabicNum(int n) =>
+    n.toString().split('').map((c) => '٠١٢٣٤٥٦٧٨٩'[int.parse(c)]).join();
+
+/// Three chevrons that ripple in the direction to turn.
+class _Nudge extends StatefulWidget {
+  const _Nudge({required this.left});
+  final bool left;
+  @override
+  State<_Nudge> createState() => _NudgeState();
+}
+
+class _NudgeState extends State<_Nudge> with SingleTickerProviderStateMixin {
+  late final c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: c,
+    builder: (_, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 3; i++)
+          Opacity(
+            opacity:
+                (1 - ((c.value * 3 - (widget.left ? 2 - i : i)) % 3) / 3 * 0.8)
+                    .clamp(0.0, 1.0),
+            child: CustomPaint(
+              size: const Size(9, 16),
+              painter: _Chev(widget.left),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _Chev extends CustomPainter {
+  _Chev(this.left);
+  final bool left;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..color = SK.candle;
+    final a = left ? s.width - 2 : 2.0, b = left ? 2.0 : s.width - 2;
+    canvas.drawPath(
+      Path()
+        ..moveTo(a, 2)
+        ..lineTo(b, s.height / 2)
+        ..lineTo(a, s.height - 2),
+      p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Chev o) => o.left != left;
 }

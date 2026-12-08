@@ -68,4 +68,63 @@ void main() {
     expect(s.fajrVoice, 'fajr_jazi');
     expect(File('${tmp.path}/evil.mp3').existsSync(), isFalse);
   });
+
+  test(
+    'restoreVoices rejects traversal, symlinks, and external v.path copies while keeping owned files',
+    () async {
+      final s = Settings.I;
+      final recording = List<int>.generate(1024, (i) => (i * 7) % 251);
+      final supportDir = Directory('${tmp.path}/new_install')..createSync(recursive: true);
+      final audioDir = Directory('${supportDir.path}/audio')..createSync(recursive: true);
+      final otherPkgAudio = Directory('${tmp.path}/data/data/com.other.app/files')
+        ..createSync(recursive: true);
+
+      final outsideMp3 = File('${otherPkgAudio.path}/steal.mp3')
+        ..writeAsBytesSync(recording);
+      final settingsLike = File('${supportDir.path}/sakina.settings.v1')
+        ..writeAsBytesSync(recording);
+      final symlinkInsideAudio = Link('${audioDir.path}/sym_escape.mp3')
+        ..createSync(outsideMp3.path);
+      final ownedLegacy = File('${audioDir.path}/legacy_named.mp3')
+        ..writeAsBytesSync(recording);
+
+      s.customVoices = [
+        CustomVoice('my_outside', 'Outside', outsideMp3.path),
+        CustomVoice('my_dotdot', 'DotDot', '${audioDir.path}/../../data/data/com.other.app/files/steal.mp3'),
+        CustomVoice('my_symlink', 'Symlink', symlinkInsideAudio.path),
+        CustomVoice('my_non_audio', 'NonAudio', settingsLike.path),
+        CustomVoice('my_owned', 'OwnedLegacy', ownedLegacy.path),
+      ];
+
+      final missing = await LocalBackup.I.restoreVoices(const []);
+      expect(missing, 4);
+      expect(s.customVoices.map((v) => v.id).toList(), ['my_owned']);
+      expect(File('${audioDir.path}/my_outside.mp3').existsSync(), isFalse);
+      expect(File('${audioDir.path}/my_dotdot.mp3').existsSync(), isFalse);
+      expect(File('${audioDir.path}/my_symlink.mp3').existsSync(), isFalse);
+      expect(File('${audioDir.path}/my_non_audio.mp3').existsSync(), isFalse);
+      expect(File('${audioDir.path}/my_owned.mp3').readAsBytesSync(), recording);
+    },
+  );
+
+  test('restoreBackup ignores non-whitelisted preference keys', () async {
+    await LocalBackup.I.restoreBackup({
+      'app': 'AWBAH',
+      'schemaVersion': 1,
+      'prefs': {
+        'sakina.settings.v1': jsonEncode({'city': 'Alexandria'}),
+        'sakina.f.deeds': jsonEncode({'count': 3}),
+        'awbah.notified_update_version': '9.9.9.9',
+        'drive.linked': true,
+        'sakina.inbox.native': '[{"a":"prayed","p":"fajr"}]',
+        'profile.photo.path': '/etc/passwd',
+      },
+    });
+    final sp = await SharedPreferences.getInstance();
+    expect(sp.getString('sakina.f.deeds'), isNotNull);
+    expect(sp.getString('awbah.notified_update_version'), isNull);
+    expect(sp.getBool('drive.linked'), isNull);
+    expect(sp.getString('sakina.inbox.native'), isNull);
+    expect(sp.getString('profile.photo.path'), isNull);
+  });
 }

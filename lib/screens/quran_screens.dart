@@ -5,6 +5,7 @@ import '../data/quran.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/motion.dart';
+import '../widgets/mihrab_frame.dart';
 import 'home.dart';
 import 'quran_reader.dart';
 
@@ -17,13 +18,14 @@ class SurahBadge extends StatelessWidget {
   final int n;
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 38,
-    height: 38,
+    width: 34,
+    height: 40,
+    // T-26: the surah number sits in a small mihrab arch (not a star badge)
     child: CustomPaint(
-      painter: _StarPainter(SK.isDark),
+      painter: _ArchBadge(SK.isDark),
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.fromLTRB(6, 13, 6, 5),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -65,6 +67,33 @@ class _StarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StarPainter o) => o.isDark != isDark;
+}
+
+class _ArchBadge extends CustomPainter {
+  const _ArchBadge(this.isDark);
+  final bool isDark;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width, h = s.height, rise = w * 0.5;
+    final path = Path()
+      ..moveTo(1, h - 1)
+      ..lineTo(1, rise)
+      ..cubicTo(1, rise * 0.45, w / 2 - w * 0.2, 4, w / 2, 1)
+      ..cubicTo(w / 2 + w * 0.2, 4, w - 1, rise * 0.45, w - 1, rise)
+      ..lineTo(w - 1, h - 1)
+      ..close();
+    canvas.drawPath(path, Paint()..color = SK.lilac.withValues(alpha: 0.10));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = SK.lilac.withValues(alpha: 0.7),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArchBadge o) => o.isDark != isDark;
 }
 
 void openSurah(BuildContext context, int n, {int? ayah}) => Navigator.push(
@@ -109,7 +138,14 @@ class _QuranTabState extends State<QuranTab> {
   Widget build(BuildContext context) {
     final list = q.isEmpty
         ? all
-        : all.where((s) => s.name.contains(q) || s.n.toString() == q).toList();
+        : all
+              .where(
+                (s) =>
+                    s.name.contains(q) ||
+                    s.displayName.toLowerCase().contains(q.toLowerCase()) ||
+                    s.n.toString() == q,
+              )
+              .toList();
     final m = mark;
     final last = all.isEmpty || m == null || m.s < 1 || m.s > all.length
         ? null
@@ -120,178 +156,92 @@ class _QuranTabState extends State<QuranTab> {
       sheet: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      L10n.tr('مَجَالِسُ النُّور', 'A QUIET PLACE TO READ'),
-                      style: SK.t(
-                        10.5,
-                        w: FontWeight.w600,
-                        c: SK.candle,
-                        ls: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      L10n.tr('القرآن الكريم', 'The Noble Qur’an'),
-                      style: SK.t(28, w: FontWeight.w500),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      L10n.tr(
-                        'اقرأ، واستمع، وتابع وِردك',
-                        'Read, listen, and keep your place',
-                      ),
-                      style: SK.t(13, c: SK.text3),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      SK.candle.withValues(alpha: 0.28),
-                      SK.plum.withValues(alpha: 0.70),
-                    ],
-                  ),
-                  border: Border.all(color: SK.candle.withValues(alpha: 0.50)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: SK.candle.withValues(alpha: 0.16),
-                      blurRadius: 18,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: Ico('book', size: 24, color: SK.lilacSoft),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _QuranMetric(
-                value: L10n.tr('١١٤', '114'),
-                label: L10n.tr('سورة', 'Surahs'),
-              ),
-              const SizedBox(width: 8),
-              _QuranMetric(
-                value: L10n.tr('٣٠', '30'),
-                label: L10n.tr('جزءاً', 'Juz'),
-              ),
-              const SizedBox(width: 8),
-              _QuranMetric(
-                value: L10n.tr('٦٠٤', '604'),
-                label: L10n.tr('صفحة', 'Pages'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          MotionReveal(
-            index: 0,
-            child: Glass(
-              radius: 18,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-              blur: 8,
-              child: Row(
-                children: [
-                  Ico('search', size: 19, color: SK.lilacSoft),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (v) => setState(() => q = v.trim()),
-                      style: SK.t(15),
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        hintText: L10n.tr(
-                          'اسم السورة أو رقمها',
-                          'Surah name or number',
-                        ),
-                        hintStyle: SK.t(15, c: SK.text3),
-                      ),
-                    ),
-                  ),
-                  if (q.isNotEmpty)
-                    IconButton(
-                      tooltip: L10n.tr('مسح البحث', 'Clear search'),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => q = '');
-                      },
-                      icon: Ico('close', size: 16, color: SK.text3),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
+          // T-26: one mihrab «doorway» holds the title, the Mushaf's facts and
+          // the open button — not a header + stat chips + a separate card.
           if (q.isEmpty)
             MotionReveal(
-              index: 1,
+              index: 0,
               child: PressScale(
                 onTap: () => openMushaf(context),
-                child: LiquidShimmer(
-                  radius: 26,
-                  child: LilacGlass(
-                    radius: 26,
-                    padding: const EdgeInsets.fromLTRB(18, 15, 18, 15),
-                    blur: 9,
-                    child: Row(
+                child: CustomPaint(
+                  painter: const MihrabPainter(rise: 46),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 30, 22, 20),
+                    child: Column(
                       children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: SK.bg.withValues(alpha: 0.20),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: SK.pearl.withValues(alpha: 0.15),
-                            ),
-                          ),
-                          child: Center(
-                            child: Ico('book', size: 23, color: SK.lilacSoft),
+                        CustomPaint(
+                          size: const Size(30, 30),
+                          painter: _StarPainter(SK.isDark),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          L10n.tr('مَجَالِسُ النُّور', 'A QUIET PLACE TO READ'),
+                          style: SK.t(
+                            10.5,
+                            w: FontWeight.w600,
+                            c: SK.candle,
+                            ls: 1.2,
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        const SizedBox(height: 2),
+                        Text(
+                          L10n.tr('القرآن الكريم', 'The Noble Qur’an'),
+                          style: SK.t(30, w: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          L10n.tr(
+                            '١١٤ سورة،  ٣٠ جزءاً،  ٦٠٤ صفحة',
+                            '114 surahs  ·  30 juz  ·  604 pages',
+                          ),
+                          style: SK.t(12.5, c: SK.text2, ls: 0.4),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 11,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFAEC0C0), Color(0xFF819595)],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFAEC0C0)
+                                    .withValues(alpha: 0.30),
+                                blurRadius: 16,
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
+                              Ico(
+                                'book',
+                                size: 18,
+                                color: const Color(0xFF0E1018),
+                              ),
+                              const SizedBox(width: 8),
                               Text(
                                 L10n.tr('افتح المصحف', 'Open the Mushaf'),
-                                style: SK.t(18, w: FontWeight.w600),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                L10n.tr(
-                                  'تصفّح الصفحات واستمع آيةً بآية',
-                                  'Turn pages and listen ayah by ayah',
+                                style: SK.t(
+                                  15,
+                                  w: FontWeight.w700,
+                                  c: const Color(0xFF0E1018),
                                 ),
-                                style: SK.t(12.5, c: SK.lilacSoft),
                               ),
                             ],
                           ),
                         ),
-                        Ico(
-                          L10n.isEn ? 'fwd' : 'back',
-                          size: 17,
-                          color: SK.lilacSoft,
+                        const SizedBox(height: 6),
+                        Text(
+                          L10n.tr(
+                            'تصفّح الصفحات واستمع آيةً بآية',
+                            'Turn pages and listen ayah by ayah',
+                          ),
+                          style: SK.t(11.5, c: SK.text3),
                         ),
                       ],
                     ),
@@ -319,14 +269,14 @@ class _QuranTabState extends State<QuranTab> {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            L10n.tr('السُّوَر', 'SURAH INDEX'),
+                            L10n.tr('فهرس السُّوَر', 'SURAH INDEX'),
                             style: SK.t(
-                              12,
+                              13,
                               w: FontWeight.w600,
                               c: SK.lilacSoft,
                               ls: 0.5,
@@ -334,9 +284,58 @@ class _QuranTabState extends State<QuranTab> {
                           ),
                         ),
                         Text(
-                          '${list.length} ${L10n.tr('سورة', 'surahs')}',
+                          '${L10n.tr(arabicDigits(list.length), '${list.length}')} ${L10n.tr('سورة', 'surahs')}',
                           style: SK.t(11.5, c: SK.text3),
                         ),
+                      ],
+                    ),
+                  ),
+                  // T-26: search lives inside the index as a quiet underlined
+                  // line (no separate search pill above the page)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: (v) => setState(() => q = v.trim()),
+                            style: SK.t(14.5),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 10,
+                              ),
+                              enabledBorder: UnderlineInputBorder(
+                                borderSide: BorderSide(color: SK.sep),
+                              ),
+                              focusedBorder: UnderlineInputBorder(
+                                borderSide: BorderSide(
+                                  color: SK.candle,
+                                  width: 1.4,
+                                ),
+                              ),
+                              hintText: L10n.tr(
+                                'دوّر باسم السورة أو رقمها…',
+                                'Find a surah by name or number…',
+                              ),
+                              hintStyle: SK.t(14, c: SK.text3),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (q.isNotEmpty)
+                          IconButton(
+                            tooltip: L10n.tr('مسح البحث', 'Clear search'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => q = '');
+                            },
+                            icon: Ico('close', size: 16, color: SK.text3),
+                          )
+                        else
+                          Ico('search', size: 17, color: SK.text3),
                       ],
                     ),
                   ),
@@ -363,20 +362,38 @@ class _QuranTabState extends State<QuranTab> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    list[i].name,
+                                    L10n.isEn
+                                        ? '${list[i].displayName}  ·  ${list[i].name}'
+                                        : list[i].name,
                                     style: SK.t(16, w: FontWeight.w500),
                                   ),
                                   Text(
-                                    '${L10n.tr(list[i].meccan ? 'مكية' : 'مدنية', list[i].meccan ? 'Meccan' : 'Medinan')} · ${L10n.tr(arabicDigits(list[i].ayat.length), list[i].ayat.length.toString())} ${L10n.tr('آية', 'ayahs')}',
+                                    L10n.tr(list[i].meccan ? 'مكية' : 'مدنية', list[i].meccan ? 'Meccan' : 'Medinan'),
                                     style: SK.t(11.5, c: SK.text3),
                                   ),
                                 ],
                               ),
                             ),
-                            Ico(
-                              L10n.isEn ? 'fwd' : 'back',
-                              size: 15,
-                              color: SK.text3,
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  L10n.tr(
+                                    arabicDigits(list[i].ayat.length),
+                                    '${list[i].ayat.length}',
+                                  ),
+                                  style: SK.t(
+                                    15,
+                                    w: FontWeight.w300,
+                                    c: SK.lilacSoft,
+                                    h: 1.1,
+                                  ),
+                                ),
+                                Text(
+                                  L10n.tr('آية', 'ayahs'),
+                                  style: SK.t(10, c: SK.text3),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -390,32 +407,6 @@ class _QuranTabState extends State<QuranTab> {
       ),
     );
   }
-}
-
-class _QuranMetric extends StatelessWidget {
-  const _QuranMetric({required this.value, required this.label});
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Glass(
-      radius: 15,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      blur: 5,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            value,
-            style: SK.t(13, w: FontWeight.w600, c: SK.lilacSoft),
-          ),
-          const SizedBox(width: 5),
-          Text(label, style: SK.t(11.5, c: SK.text2)),
-        ],
-      ),
-    ),
-  );
 }
 
 /// "Continue reading": the exact ayah you stopped at, its words in the mushaf hand,
@@ -474,14 +465,11 @@ class ContinueReading extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        L10n.tr('سورة ${surah.name}', 'Surah ${surah.name}'),
-                        style: SK.t(20, w: FontWeight.w500),
-                      ),
+                      Text(surah.titled, style: SK.t(20, w: FontWeight.w500)),
                       Text(
                         L10n.tr(
-                          'الآية ${arabicDigits(a)}${meta ? ' · صفحة ${arabicDigits(QuranMeta.pageOf(surah.n, a))} · الجزء ${arabicDigits(QuranMeta.juzOf(surah.n, a))}' : ''}',
-                          'Ayah ${a}${meta ? ' · Page ${QuranMeta.pageOf(surah.n, a)} · Juz ${QuranMeta.juzOf(surah.n, a)}' : ''}',
+                          'الآية ${arabicDigits(a)}${meta ? '، صفحة ${arabicDigits(QuranMeta.pageOf(surah.n, a))}، الجزء ${arabicDigits(QuranMeta.juzOf(surah.n, a))}' : ''}',
+                          'Ayah $a${meta ? ' · Page ${QuranMeta.pageOf(surah.n, a)} · Juz ${QuranMeta.juzOf(surah.n, a)}' : ''}',
                         ),
                         style: SK.t(12, c: SK.text2),
                       ),

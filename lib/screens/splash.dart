@@ -105,7 +105,11 @@ class _SplashScreenState extends State<SplashScreen>
     final slides = s.onboarded ? showcaseFor(s) : null;
     final Widget next = slides == null
         ? home
-        : ShowcaseScreen(slides: slides, next: home, whatsNew: !identical(slides, fullTour));
+        : ShowcaseScreen(
+            slides: slides,
+            next: home,
+            whatsNew: !identical(slides, fullTour),
+          );
     if (slides == null && s.lastSeenVersion != appVersion) {
       s.lastSeenVersion = appVersion;
       s.save();
@@ -113,18 +117,19 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 460),
-        pageBuilder: (_, __, ___) => next,
-        transitionsBuilder: (_, a, __, child) => FadeTransition(
+        pageBuilder: (_, _, _) => next,
+        transitionsBuilder: (_, a, _, child) => FadeTransition(
           opacity: CurvedAnimation(parent: a, curve: Curves.easeOutCubic),
           child: child,
         ),
       ),
     );
-    if (p != null)
+    if (p != null) {
       Future.delayed(
         const Duration(milliseconds: 450),
         () => Notify.onOpen?.call(p),
       );
+    }
   }
 
   @override
@@ -149,7 +154,7 @@ class _SplashScreenState extends State<SplashScreen>
         },
         child: AnimatedBuilder(
           animation: Listenable.merge([c, drift]),
-          builder: (_, __) {
+          builder: (_, _) {
             final sky = _iv(0, .48, Curves.easeOut);
             final draw = _iv(.08, .52, Curves.easeOutCubic);
             final glow = _iv(.24, .78, Curves.easeOut);
@@ -166,7 +171,7 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Image.asset(
                       'assets/bg/splash.jpg',
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Image.asset(
+                      errorBuilder: (_, _, _) => Image.asset(
                         'assets/bg/welcome.jpg',
                         fit: BoxFit.cover,
                       ),

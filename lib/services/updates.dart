@@ -23,6 +23,7 @@ class UpdateInfo {
     required this.version,
     required this.notes,
     required this.url,
+    this.prerelease = false,
     this.mobileArm64Url,
     this.mobileUniversalUrl,
     this.watchApkUrl,
@@ -32,6 +33,7 @@ class UpdateInfo {
   final String version;
   final String notes;
   final String url;
+  final bool prerelease;
   final String? mobileArm64Url;
   final String? mobileUniversalUrl;
   final String? watchApkUrl;
@@ -70,7 +72,7 @@ class UpdateChecker {
   static UpdateInfo? _cached;
   static Future<UpdateInfo?>? _inFlight;
   static int _lastProcessCheckMs = 0;
-  static const _files = MethodChannel('sakina/files');
+  static const _files = MethodChannel('awbah/files');
 
   static bool get isLegacyTrack => _legacyTrack;
 
@@ -101,7 +103,7 @@ class UpdateChecker {
                 !isNewer(_awbahFirstVersion, version) &&
                 _hasTrackUniversal(release, 'awbah');
           }).toList()..sort(
-            (a, b) => _compareVersions(
+            (a, b) => compareVersions(
               _cleanVersion((b['tag_name'] as String? ?? '').trim()),
               _cleanVersion((a['tag_name'] as String? ?? '').trim()),
             ),
@@ -129,8 +131,7 @@ class UpdateChecker {
     UpdateInfo update, {
     void Function(double)? onProgress,
   }) async {
-    if (!OS.android)
-      throw UnsupportedError('APK updates require Android.');
+    if (!OS.android) throw UnsupportedError('APK updates require Android.');
     final downloadUrl = update.mobileUniversalUrl;
     if (downloadUrl == null || downloadUrl.isEmpty) {
       throw StateError(
@@ -145,7 +146,8 @@ class UpdateChecker {
       throw const FormatException('Unexpected universal APK download URL.');
     }
     final dir = await getApplicationSupportDirectory();
-    final file = File('${dir.path}/AWBAH-${update.version}-update.apk');
+    final safeVer = update.version.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '');
+    final file = File('${dir.path}/AWBAH-$safeVer-update.apk');
     if (await file.exists() && await file.length() > 10 * 1024 * 1024) {
       onProgress?.call(1);
       return file;
@@ -200,6 +202,49 @@ class UpdateChecker {
   static Future<bool> installDownloadedAndroidUpdate(File file) async =>
       await _files.invokeMethod<bool>('installApk', {'path': file.path}) ??
       false;
+
+  static bool get isBetaChannel =>
+      !_legacyTrack && Settings.I.updateChannel == 'beta';
+
+  static void resetCache() {
+    _cached = null;
+    latest.value = null;
+    _lastProcessCheckMs = 0;
+  }
+
+  /// Evaluates candidate releases from [decoded] for [channel] (`stable` or `beta`).
+  static Map<String, dynamic>? pickBestRelease(
+    List<dynamic> decoded, {
+    required String localVersion,
+    required String channel,
+  }) {
+    final allowBeta = channel == 'beta';
+    final candidates = decoded.whereType<Map<String, dynamic>>().where((release) {
+      if (release['draft'] == true) return false;
+      if (!allowBeta && release['prerelease'] == true) return false;
+      final candidate = _cleanVersion(
+        (release['tag_name'] as String? ?? '').trim(),
+        allowPrerelease: allowBeta,
+      );
+      return candidate.isNotEmpty &&
+          !isNewer(_awbahFirstVersion, candidate) &&
+          isNewer(candidate, localVersion) &&
+          _hasTrackUniversal(release, 'awbah');
+    }).toList()
+      ..sort(
+        (a, b) => compareVersions(
+          _cleanVersion(
+            (b['tag_name'] as String? ?? '').trim(),
+            allowPrerelease: allowBeta,
+          ),
+          _cleanVersion(
+            (a['tag_name'] as String? ?? '').trim(),
+            allowPrerelease: allowBeta,
+          ),
+        ),
+      );
+    return candidates.isEmpty ? null : candidates.first;
+  }
 
   /// Checks for a new release and sends a system push notification once per new version.
   static Future<UpdateInfo?> check({
@@ -265,29 +310,17 @@ class UpdateChecker {
         j = decoded;
       } else {
         if (decoded is! List) return null;
-        final candidates =
-            decoded.whereType<Map<String, dynamic>>().where((release) {
-              if (release['draft'] == true || release['prerelease'] == true) {
-                return false;
-              }
-              final candidate = _cleanVersion(
-                (release['tag_name'] as String? ?? '').trim(),
-              );
-              return candidate.isNotEmpty &&
-                  !isNewer(_awbahFirstVersion, candidate) &&
-                  isNewer(candidate, appVersion) &&
-                  _hasTrackUniversal(release, 'awbah');
-            }).toList()..sort(
-              (a, b) => _compareVersions(
-                _cleanVersion((b['tag_name'] as String? ?? '').trim()),
-                _cleanVersion((a['tag_name'] as String? ?? '').trim()),
-              ),
-            );
-        if (candidates.isEmpty) return null;
-        j = candidates.first;
+        final best = pickBestRelease(
+          decoded,
+          localVersion: appVersion,
+          channel: s.updateChannel,
+        );
+        if (best == null) return null;
+        j = best;
       }
+      final includeBeta = !_legacyTrack && s.updateChannel == 'beta';
       final rawTag = (j['tag_name'] as String? ?? '').trim();
-      final remote = _cleanVersion(rawTag);
+      final remote = _cleanVersion(rawTag, allowPrerelease: includeBeta);
       if (remote.isEmpty || !isNewer(remote, appVersion)) return null;
       if (!force && remote == s.dismissedVersion) return null;
 
@@ -311,16 +344,19 @@ class UpdateChecker {
           final expectedTrack = _legacyTrack ? 'legacy' : 'awbah';
           if (name.contains(expectedTrack) &&
               name.contains('arm64') &&
-              name.endsWith('.apk'))
+              name.endsWith('.apk')) {
             arm64 = dl;
+          }
           if (_isTrackUniversalAsset(item, expectedTrack)) universal = dl;
           if (_legacyTrack &&
               name.contains('legacy') &&
               name.contains('watch') &&
-              name.endsWith('.apk'))
+              name.endsWith('.apk')) {
             watch = dl;
-          if (!_legacyTrack && name.contains('awbah') && name.endsWith('.ipa'))
+          }
+          if (!_legacyTrack && name.contains('awbah') && name.endsWith('.ipa')) {
             ipa = dl;
+          }
         }
       }
 
@@ -328,6 +364,7 @@ class UpdateChecker {
         version: remote,
         notes: body,
         url: url,
+        prerelease: j['prerelease'] == true || remote.contains('-beta'),
         mobileArm64Url: arm64,
         mobileUniversalUrl: universal,
         watchApkUrl: watch,
@@ -356,10 +393,11 @@ class UpdateChecker {
     await Settings.I.save();
   }
 
-  static String _cleanVersion(String tag) {
-    // Accept only stable vX.Y.Z or vX.Y.Z.W tags. A suffix such as -rc1
-    // must never be mistaken for a stable update.
-    final m = RegExp(r'^v?(\d+\.\d+\.\d+(?:\.\d+)?)$').firstMatch(tag.trim());
+  static String _cleanVersion(String tag, {bool allowPrerelease = false}) {
+    final pattern = allowPrerelease
+        ? r'^v?(\d+\.\d+\.\d+(?:\.\d+)?(?:-beta(?:\.\d+)?)?)$'
+        : r'^v?(\d+\.\d+\.\d+(?:\.\d+)?)$';
+    final m = RegExp(pattern).firstMatch(tag.trim());
     return m?.group(1) ?? '';
   }
 
@@ -384,27 +422,41 @@ class UpdateChecker {
         uri.path.startsWith('/Morfi28i/Awbah/releases/download/');
   }
 
-  /// True when semver [remote] is strictly greater than [local].
+  /// True when semver [remote] is strictly greater than [local] (supports `-beta.N`).
   static bool isNewer(String remote, String local) {
-    return _compareVersions(remote, local) > 0;
+    return compareVersions(remote, local) > 0;
   }
 
-  static int _compareVersions(String remote, String local) {
-    List<int> parts(String v) =>
-        _cleanVersion(v)
-            .split('.')
-            .where((e) => e.isNotEmpty)
-            .map((e) => int.tryParse(e) ?? 0)
-            .toList();
-    final r = parts(remote);
-    final l = parts(local);
+  static int compareVersions(String remote, String local) {
+    (List<int>, bool, int) parse(String v) {
+      final clean = _cleanVersion(v, allowPrerelease: true);
+      final dash = clean.indexOf('-beta');
+      final numStr = dash >= 0 ? clean.substring(0, dash) : clean;
+      final nums = numStr
+          .split('.')
+          .where((e) => e.isNotEmpty)
+          .map((e) => int.tryParse(e) ?? 0)
+          .toList();
+      final isBeta = dash >= 0;
+      var betaNum = 0;
+      if (isBeta) {
+        final tail = clean.substring(dash + 5).replaceFirst('.', '');
+        betaNum = int.tryParse(tail) ?? 0;
+      }
+      return (nums, isBeta, betaNum);
+    }
+
+    final (r, rBeta, rBetaN) = parse(remote);
+    final (l, lBeta, lBetaN) = parse(local);
     final n = r.length > l.length ? r.length : l.length;
     for (var i = 0; i < n; i++) {
       final rv = i < r.length ? r[i] : 0;
       final lv = i < l.length ? l[i] : 0;
       if (rv != lv) return rv.compareTo(lv);
     }
-    return 0;
+    // Same base numeric tuple: stable > beta, and beta.N > beta.M
+    if (rBeta != lBeta) return rBeta ? -1 : 1;
+    return rBetaN.compareTo(lBetaN);
   }
 }
 
@@ -445,13 +497,14 @@ Future<void> showUpdateSheet(
               );
             }
           } catch (_) {
-            if (ctx.mounted)
+            if (ctx.mounted) {
               setSheetState(
                 () => downloadStatus = L10n.tr(
                   'تعذر بدء التثبيت. حاول تثبيت الملف الذي تم تنزيله.',
                   'Could not start the installer. Try opening the downloaded APK again.',
                 ),
               );
+            }
           }
           return;
         }
@@ -524,9 +577,13 @@ Future<void> showUpdateSheet(
                           L10n.tr(
                             migration
                                 ? 'نسخة أوبة الجديدة · v${u.version}'
+                                : u.prerelease
+                                ? 'نسخة بيتا تجريبية · v${u.version}'
                                 : 'تحديث جديد متاح · v${u.version}',
                             migration
                                 ? 'New AWBAH app · v${u.version}'
+                                : u.prerelease
+                                ? 'Beta Prerelease · v${u.version}'
                                 : 'New Update Available · v${u.version}',
                           ),
                           style: SK.t(17.5, w: FontWeight.w600),

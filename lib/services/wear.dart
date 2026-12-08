@@ -6,12 +6,12 @@ import '../data/prayer.dart';
 import '../data/settings.dart';
 import 'notify.dart';
 
-/// The bridge to Sakina on the watch (Wearable Data Layer, in MainActivity / WearSync.kt).
+/// The bridge to AWBAH on the watch (Wearable Data Layer, in MainActivity / WearSync.kt).
 /// The phone sends everything the watch needs to compute the same times on its own, plus the
 /// next prayers as the phone computed them and today's «صلّيت» marks. The watch sends «صلّيت»
 /// back; it lands in [Inbox] and is applied here.
 class Wear {
-  static const _ch = MethodChannel('sakina/wear');
+  static const _ch = MethodChannel('awbah/wear');
   static bool _wired = false;
 
   /// Lets the native side tell us the watch sent something while the app is open.
@@ -46,7 +46,14 @@ class Wear {
       'vibrate': s.vibrate,
       'day': Settings.dayKey(),
       'prayed': s.prayedToday,
-      'upcoming': [for (final e in Notify.upcoming(30)) {'p': e.$1.name, 'n': prayerLabel(e.$1, e.$2), 't': e.$2.millisecondsSinceEpoch}],
+      'upcoming': [
+        for (final e in Notify.upcoming(30))
+          {
+            'p': e.$1.name,
+            'n': prayerLabel(e.$1, e.$2),
+            't': e.$2.millisecondsSinceEpoch,
+          },
+      ],
       'qibla': PrayerEngine.qibla(),
     };
   }

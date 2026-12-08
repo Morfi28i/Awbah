@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +11,7 @@ import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../theme.dart';
 
-/// Sakina 1.0 Living Sky — Emerald Sanctuary & Warm Desert Gold edition.
+/// AWBAH Living Sky — Emerald Sanctuary & Warm Desert Gold edition.
 /// Adapts automatically to BOTH the user's real city prayer-time phase AND Dark / Light / System mode,
 /// featuring twinkling stars, drifting clouds, subtle rotating geometric celestial star mandala,
 /// floating golden light motes, shooting stars, and parallax desert-emerald hills.
@@ -23,7 +24,14 @@ class LivingBackground extends StatefulWidget {
     this.nearness = 0.25,
     this.pulse = 0,
     this.orbAt = 175,
+    this.orbX = 0.5,
+    this.frost,
   });
+
+  /// Optional: publishes every sky frame so a frosted [Sheet] above it can
+  /// paint this sky blurred itself instead of a screen-capturing
+  /// `BackdropFilter` (T-08 P1, see [SkyFrostSource]).
+  final SkyFrostSource? frost;
 
   final String image;
   final ScrollController? scroll;
@@ -31,6 +39,26 @@ class LivingBackground extends StatefulWidget {
   final double nearness;
   final int pulse;
   final double orbAt;
+
+  /// Horizontal place of the Sun / Moon (0 = left edge, 1 = right edge). Screens
+  /// with their own centred focal point (the profile photo) move it aside.
+  final double orbX;
+
+  /// Pins the sky clock in tests / golden shots (sun position, moon phase).
+  @visibleForTesting
+  static DateTime? debugNow;
+
+  /// Ticks once per sky frame (~20/s) while the living sky runs, and is still
+  /// otherwise. Slow ornaments (the turning 8-point star) ride on it so they
+  /// never ask the engine for extra frames of their own (T-08).
+  static final skyFrame = ValueNotifier<int>(0);
+
+  /// Screen y below which every sky drawn so far is a smooth, featureless
+  /// gradient (front hill → floor). A live blur of a smooth gradient is the
+  /// same gradient, so frosted sheets only need their live blur ABOVE this
+  /// line (T-08) — pixel-identical, at a fraction of the GPU cost. It only
+  /// ever grows (the most conservative line wins).
+  static double frostLimitY = 0;
 
   @override
   State<LivingBackground> createState() => _LivingBackgroundState();
@@ -64,7 +92,9 @@ class _LivingBackgroundState extends State<LivingBackground>
   DateTime? _moonAt;
 
   MoonPhase _moonNow(DateTime now) {
-    if (_moon == null || _moonAt == null || now.difference(_moonAt!).inMinutes.abs() >= 1) {
+    if (_moon == null ||
+        _moonAt == null ||
+        now.difference(_moonAt!).inMinutes.abs() >= 1) {
       _moon = MoonPhase.at(now);
       _moonAt = now;
     }
@@ -80,12 +110,18 @@ class _LivingBackgroundState extends State<LivingBackground>
   Timer? _eclipseTimer;
 
   LocalEclipse? _eclipseNow(DateTime now) {
-    final key = '${Settings.I.lat.toStringAsFixed(2)},${Settings.I.lng.toStringAsFixed(2)},${now.millisecondsSinceEpoch ~/ 21600000}';
+    final key =
+        '${Settings.I.lat.toStringAsFixed(2)},${Settings.I.lng.toStringAsFixed(2)},${now.millisecondsSinceEpoch ~/ 21600000}';
     if (key != _eclipseKey && !_eclipseBusy) {
       _eclipseBusy = true;
       _eclipseTimer = Timer(const Duration(milliseconds: 900), () {
         try {
-          _eclipseCache = upcomingEclipses(now, Settings.I.lat, Settings.I.lng, limit: 2);
+          _eclipseCache = upcomingEclipses(
+            now,
+            Settings.I.lat,
+            Settings.I.lng,
+            limit: 2,
+          );
         } catch (_) {
           _eclipseCache = const [];
         }
@@ -135,7 +171,11 @@ class _LivingBackgroundState extends State<LivingBackground>
   /// Runs the sky clock + accelerometer only while the sky is actually visible
   /// (and only for the "living" sky style chosen in the customization hub).
   void _sync() {
-    final live = _foreground && _tickerEnabled && !_reduceMotion && Settings.I.skyStyle == 'living';
+    final live =
+        _foreground &&
+        _tickerEnabled &&
+        !_reduceMotion &&
+        Settings.I.skyStyle == 'living';
     if (live) {
       _watch.start();
       _timer ??= Timer.periodic(
@@ -144,16 +184,17 @@ class _LivingBackgroundState extends State<LivingBackground>
       );
       if (_sub == null) {
         try {
-          _sub = accelerometerEventStream(
-            samplingPeriod: SensorInterval.uiInterval,
-          ).listen(
-            (e) => _target = Offset(
-              (e.x / 6).clamp(-1, 1),
-              ((e.y - 6) / 6).clamp(-1, 1),
-            ),
-            onError: (_) {},
-            cancelOnError: true,
-          );
+          _sub =
+              accelerometerEventStream(
+                samplingPeriod: SensorInterval.uiInterval,
+              ).listen(
+                (e) => _target = Offset(
+                  (e.x / 6).clamp(-1, 1),
+                  ((e.y - 6) / 6).clamp(-1, 1),
+                ),
+                onError: (_) {},
+                cancelOnError: true,
+              );
         } catch (_) {}
       }
     } else {
@@ -169,7 +210,10 @@ class _LivingBackgroundState extends State<LivingBackground>
     if (!mounted) return;
     final n = Offset.lerp(_tilt.value, _target, 0.35)!;
     if ((n - _tilt.value).distance > 0.004) _tilt.value = n;
+    // a pinned test clock freezes the drift too, so golden shots are stable
+    if (LivingBackground.debugNow != null) return;
     _t.value = (_watch.elapsedMilliseconds % _cycleMs) / _cycleMs;
+    LivingBackground.skyFrame.value++;
   }
 
   void _onScroll() {
@@ -184,6 +228,7 @@ class _LivingBackgroundState extends State<LivingBackground>
   @override
   void didUpdateWidget(covariant LivingBackground old) {
     super.didUpdateWidget(old);
+    if (old.frost != widget.frost) old.frost?._clear();
     if (old.scroll != widget.scroll) {
       old.scroll?.removeListener(_onScroll);
       widget.scroll?.addListener(_onScroll);
@@ -197,6 +242,7 @@ class _LivingBackgroundState extends State<LivingBackground>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.frost?._clear(); // sheets fall back to the live BackdropFilter
     Settings.I.removeListener(_onSettings);
     if (_eclipseTimer?.isActive ?? false) {
       _eclipseTimer!.cancel();
@@ -212,31 +258,52 @@ class _LivingBackgroundState extends State<LivingBackground>
     super.dispose();
   }
 
+  _SkyPainter _published(Size size, bool dark, _SkyPainter p) {
+    widget.frost?._publish(p, size, SK.bg, dark, p.scroll);
+    return p;
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Hub option: pure OLED black — no sky painting at all (the lightest choice).
-    if (Settings.I.skyStyle == 'oled') return ColoredBox(color: SK.bg, child: const SizedBox.expand());
-    final timed = _SkyPhase.now(dark: dark);
+    if (Settings.I.skyStyle == 'oled') {
+      widget.frost?._publish(null, MediaQuery.sizeOf(context), SK.bg, dark, 0);
+      return ColoredBox(color: SK.bg, child: const SizedBox.expand());
+    }
+    final viewSize = MediaQuery.sizeOf(context);
+    final timed = _SkyPhase.now(dark: dark, at: LivingBackground.debugNow);
     // The orb follows the REAL sky, not the theme: the Sun from sunrise to
     // Maghrib, the Moon (in its true phase) from Maghrib until sunrise.
-    final now = PrayerEngine.now();
+    final now = LivingBackground.debugNow ?? PrayerEngine.now();
     var night = dark;
+    var sunWarm = 0.0; // 0 = high noon sun, 1 = sun on the horizon
+    var sunDay = 0.5; // 0 = sunrise, 0.5 = zenith, 1 = Maghrib
     try {
       final t = PrayerEngine.forDate(now).times;
-      night = now.isBefore(t[Prayer.sunrise]!) || !now.isBefore(t[Prayer.maghrib]!);
+      final rise = t[Prayer.sunrise]!, set = t[Prayer.maghrib]!;
+      night = now.isBefore(rise) || !now.isBefore(set);
+      if (!night) {
+        final f =
+            now.difference(rise).inSeconds / set.difference(rise).inSeconds;
+        sunDay = f.clamp(0.0, 1.0);
+        sunWarm = math.pow(1 - math.sin(sunDay * math.pi), 1.6).toDouble();
+      }
     } catch (_) {}
     final phase = _SkyPhase(
       top: timed.top,
       mid: timed.mid,
       horizon: timed.horizon,
       hill: timed.hill,
+      // real moonlight: warm ivory-silver (never the old flat slate disc)
       orbColor: night
-          ? (dark ? const Color(0xFFE8EEEE) : const Color(0xFF4F6666))
-          : (dark ? const Color(0xFFF2F5F5) : const Color(0xFF435B5B)),
+          ? (dark ? const Color(0xFFEDEAE0) : const Color(0xFFF7F4EA))
+          : (dark ? const Color(0xFFF2F5F5) : const Color(0xFFFFFFFF)),
       glowColor: timed.glowColor,
       isNight: night,
-      stars: night ? (dark ? timed.stars.clamp(0.35, 1.0) : 0.28) : (dark ? timed.stars : 0),
+      stars: night
+          ? (dark ? timed.stars.clamp(0.35, 1.0) : 0.28)
+          : (dark ? timed.stars : 0),
       orbRise: timed.orbRise,
     );
     final moon = _moonNow(now);
@@ -248,24 +315,31 @@ class _LivingBackgroundState extends State<LivingBackground>
           child: RepaintBoundary(
             child: AnimatedBuilder(
               animation: Listenable.merge([_t, _tilt, _scroll]),
-              builder: (_, __) => TweenAnimationBuilder<double>(
+              builder: (_, _) => TweenAnimationBuilder<double>(
                 key: ValueKey(widget.pulse),
                 tween: Tween(begin: widget.pulse == 0 ? 1.0 : 1.55, end: 1.0),
                 duration: const Duration(milliseconds: 600),
                 curve: Curves.easeOutCubic,
-                builder: (_, pulseScale, __) => CustomPaint(
-                  painter: _SkyPainter(
-                    phase: phase,
-                    dark: dark,
-                    bg: SK.bg,
-                    t: _t.value,
-                    tilt: _tilt.value,
-                    scroll: _scroll.value,
-                    orbAt: widget.orbAt,
-                    nearness: widget.nearness,
-                    pulse: pulseScale,
-                    moon: moon,
-                    eclipse: eclipse?.eclipse.kind,
+                builder: (_, pulseScale, _) => CustomPaint(
+                  painter: _published(
+                    viewSize,
+                    dark,
+                    _SkyPainter(
+                      phase: phase,
+                      dark: dark,
+                      bg: SK.bg,
+                      t: _t.value,
+                      tilt: _tilt.value,
+                      scroll: _scroll.value,
+                      orbAt: widget.orbAt,
+                      orbXFrac: widget.orbX,
+                      sunWarm: sunWarm,
+                      sunDay: sunDay,
+                      nearness: widget.nearness,
+                      pulse: pulseScale,
+                      moon: moon,
+                      eclipse: eclipse?.eclipse.kind,
+                    ),
                   ),
                 ),
               ),
@@ -275,26 +349,37 @@ class _LivingBackgroundState extends State<LivingBackground>
         Positioned.fill(
           child: ValueListenableBuilder<double>(
             valueListenable: _scroll,
-            builder: (_, sc, __) => IgnorePointer(
-              child: ColoredBox(
-                color: SK.bg.withValues(
-                  alpha: (sc / 500 * 0.55).clamp(0, 0.55),
-                ),
-              ),
-            ),
+            // T-08: fully transparent until the page scrolls — skip the
+            // full-screen blend instead of painting alpha 0 every frame.
+            builder: (_, sc, _) => sc <= 0
+                ? const SizedBox.shrink()
+                : IgnorePointer(
+                    child: ColoredBox(
+                      color: SK.bg.withValues(
+                        alpha: (sc / 500 * 0.55).clamp(0, 0.55),
+                      ),
+                    ),
+                  ),
           ),
         ),
+        // T-08: this veil is transparent below Alignment(0, -0.58) = 21% of
+        // the height, so paint only that band (same gradient, same pixels)
+        // instead of filling the whole screen.
         Positioned.fill(
           child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: const Alignment(0, -0.58),
-                  colors: [
-                    SK.bg.withValues(alpha: dark ? 0.55 : 0.25),
-                    SK.bg.withValues(alpha: 0),
-                  ],
+            child: FractionallySizedBox(
+              alignment: Alignment.topCenter,
+              heightFactor: 0.21,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      SK.bg.withValues(alpha: dark ? 0.55 : 0.25),
+                      SK.bg.withValues(alpha: 0),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -442,9 +527,10 @@ class _SkyPhase {
   );
 
   static const _nightLight = _SkyPhase(
-    top: Color(0xFFCBD7D7),
-    mid: Color(0xFFE1E8E8),
-    horizon: Color(0xFFF0F3F3),
+    // a dusk-slate sky (not near-white) so a luminous ivory Moon stands out
+    top: Color(0xFF9DAFB2),
+    mid: Color(0xFFC3D0D1),
+    horizon: Color(0xFFE6ECEC),
     hill: Color(0xFF455A5A),
     orbColor: Color(0xFF4F6666),
     glowColor: Color(0xFF819595),
@@ -478,20 +564,26 @@ class _SkyPhase {
 
       if (now.isBefore(fajr)) {
         final pre = fajr.subtract(const Duration(minutes: 40));
-        if (now.isAfter(pre))
+        if (now.isAfter(pre)) {
           return lerp(_nightDark, _fajrDark, frac(pre, fajr));
+        }
         return _nightDark;
       }
-      if (now.isBefore(sunrise))
+      if (now.isBefore(sunrise)) {
         return lerp(_fajrDark, _sunriseDark, frac(fajr, sunrise));
-      if (now.isBefore(dhuhr))
+      }
+      if (now.isBefore(dhuhr)) {
         return lerp(_sunriseDark, _dhuhrDark, frac(sunrise, dhuhr));
-      if (now.isBefore(asr))
+      }
+      if (now.isBefore(asr)) {
         return lerp(_dhuhrDark, _asrDark, frac(dhuhr, asr));
-      if (now.isBefore(maghrib))
+      }
+      if (now.isBefore(maghrib)) {
         return lerp(_asrDark, _maghribDark, frac(asr, maghrib));
-      if (now.isBefore(isha))
+      }
+      if (now.isBefore(isha)) {
         return lerp(_maghribDark, _nightDark, frac(maghrib, isha));
+      }
       return _nightDark;
     } catch (_) {
       return dark ? _nightDark : _dayLight;
@@ -510,6 +602,9 @@ class _SkyPainter extends CustomPainter {
     required this.orbAt,
     required this.nearness,
     required this.pulse,
+    this.orbXFrac = 0.5,
+    this.sunWarm = 0,
+    this.sunDay = 0.5,
     this.moon,
     this.eclipse,
   });
@@ -527,6 +622,37 @@ class _SkyPainter extends CustomPainter {
   final double orbAt;
   final double nearness;
   final double pulse;
+  final double orbXFrac;
+
+  /// 0 = high sun (white-gold), 1 = sun on the horizon (amber / honey).
+  final double sunWarm;
+
+  /// The Sun's own day: 0 = sunrise, 0.5 = zenith, 1 = Maghrib. Morning and
+  /// afternoon look different (crisp pale gold vs deep amber), not mirrored.
+  final double sunDay;
+
+  /// (core, rim, glow) of the Sun through its day — five real keyframes:
+  /// rose-orange sunrise, pale-gold forenoon, white zenith, amber Asr light,
+  /// crimson Maghrib.
+  static const _sunKeys = [
+    (Color(0xFFFFE2BC), Color(0xFFEE7E45), Color(0xFFF08A58)),
+    (Color(0xFFFFF7E2), Color(0xFFFFD27E), Color(0xFFFFE3A6)),
+    (Color(0xFFFFFFFF), Color(0xFFFFF0BE), Color(0xFFFFF4D2)),
+    (Color(0xFFFFEDC8), Color(0xFFF5AE52), Color(0xFFF6BD6E)),
+    (Color(0xFFFFD2A6), Color(0xFFDC5A34), Color(0xFFE26E45)),
+  ];
+
+  (Color, Color, Color) get _sunTone {
+    final x = sunDay.clamp(0.0, 1.0) * (_sunKeys.length - 1);
+    final i = x.floor().clamp(0, _sunKeys.length - 2);
+    final k = x - i;
+    final a = _sunKeys[i], b = _sunKeys[i + 1];
+    return (
+      Color.lerp(a.$1, b.$1, k)!,
+      Color.lerp(a.$2, b.$2, k)!,
+      Color.lerp(a.$3, b.$3, k)!,
+    );
+  }
 
   static final _stars = List.generate(48, (i) {
     final rng = math.Random(1448 + i * 37);
@@ -568,8 +694,11 @@ class _SkyPainter extends CustomPainter {
         ).createShader(skyRect),
     );
 
-    final orbX = w * 0.5 + parallaxX * 1.4;
-    final orbY = orbAt - phase.orbRise * 42 + parallaxY * 0.8;
+    final orbX = w * orbXFrac + parallaxX * 1.4;
+    // by day the Sun also climbs with its real altitude: low and near the
+    // hill at sunrise / Maghrib, highest at the zenith
+    final sunLift = phase.isNight ? 0.0 : (1 - sunWarm) * 22 - sunWarm * 8;
+    final orbY = orbAt - phase.orbRise * 42 - sunLift + parallaxY * 0.8;
 
     // 2. Delicate slowly rotating geometric celestial mandala behind the orb
     canvas.save();
@@ -671,6 +800,10 @@ class _SkyPainter extends CustomPainter {
       0.0,
       0.58,
     );
+    // daytime halo leans to real sunlight; night keeps the cool sage moonglow
+    final haloColor = phase.isNight
+        ? Color.lerp(phase.glowColor, const Color(0xFFC9D3D6), 0.35)!
+        : Color.lerp(phase.glowColor, _sunTone.$3, dark ? 0.55 : 0.7)!;
     canvas.drawCircle(
       Offset(orbX, orbY),
       glowR,
@@ -678,8 +811,8 @@ class _SkyPainter extends CustomPainter {
         ..shader =
             RadialGradient(
               colors: [
-                phase.glowColor.withValues(alpha: glowAlpha),
-                phase.glowColor.withValues(alpha: 0),
+                haloColor.withValues(alpha: glowAlpha),
+                haloColor.withValues(alpha: 0),
               ],
               stops: const [0.0, 0.72],
             ).createShader(
@@ -694,42 +827,43 @@ class _SkyPainter extends CustomPainter {
         Offset(orbX, orbY),
         46,
         Paint()
-          ..shader = RadialGradient(
-            colors: [Colors.white.withValues(alpha: 0.55), Colors.white.withValues(alpha: 0)],
-            stops: const [0.5, 1.0],
-          ).createShader(Rect.fromCircle(center: Offset(orbX, orbY), radius: 46)),
+          ..shader =
+              RadialGradient(
+                colors: [
+                  Colors.white.withValues(alpha: 0.55),
+                  Colors.white.withValues(alpha: 0),
+                ],
+                stops: const [0.5, 1.0],
+              ).createShader(
+                Rect.fromCircle(center: Offset(orbX, orbY), radius: 46),
+              ),
       );
-      canvas.drawCircle(Offset(orbX, orbY), 24, Paint()..color = const Color(0xFF07080C));
+      canvas.drawCircle(
+        Offset(orbX, orbY),
+        24,
+        Paint()..color = const Color(0xFF07080C),
+      );
     } else if (phase.isNight) {
       if (eclipse == EclipseKind.lunar) {
         // lunar eclipse: the whole disc glows a soft copper
-        canvas.drawCircle(Offset(orbX, orbY), 34, Paint()..color = const Color(0xFFB8734D).withValues(alpha: 0.18));
-        canvas.drawCircle(Offset(orbX, orbY), 25, Paint()..color = const Color(0xFFB0684A).withValues(alpha: 0.92));
+        canvas.drawCircle(
+          Offset(orbX, orbY),
+          34,
+          Paint()..color = const Color(0xFFB8734D).withValues(alpha: 0.18),
+        );
+        canvas.drawCircle(
+          Offset(orbX, orbY),
+          25,
+          Paint()..color = const Color(0xFFB0684A).withValues(alpha: 0.92),
+        );
       } else if (moon != null) {
         _drawMoonPhase(canvas, Offset(orbX, orbY), 25, phase.orbColor, moon!);
       } else {
         _drawCrescent(canvas, Offset(orbX - 4, orbY - 4), 25, phase.orbColor);
       }
     } else {
-      canvas.drawCircle(
-        Offset(orbX, orbY),
-        24,
-        Paint()..color = phase.orbColor.withValues(alpha: 0.94),
-      );
-      canvas.drawCircle(
-        Offset(orbX, orbY),
-        40,
-        Paint()
-          ..shader =
-              RadialGradient(
-                colors: [
-                  phase.glowColor.withValues(alpha: 0.42),
-                  phase.glowColor.withValues(alpha: 0),
-                ],
-              ).createShader(
-                Rect.fromCircle(center: Offset(orbX, orbY), radius: 40),
-              ),
-      );
+      // low sun looks bigger (as the eye sees it on the horizon)
+      _drawSun(canvas, Offset(orbX, orbY), 24 * (1 + 0.3 * sunWarm));
     }
 
     // 7. Gentle rising golden light motes
@@ -747,6 +881,11 @@ class _SkyPainter extends CustomPainter {
 
     // 8. Distant emerald ridge + primary foreground sanctuary hill
     final hillTop = orbAt + 14 + parallaxY * 0.55;
+    // hill crest (+36) + 3σ of the sheet blur (26) + tilt / parallax margin
+    final frost = orbAt + 14 + 36 + 80 + 12;
+    if (frost > LivingBackground.frostLimitY) {
+      LivingBackground.frostLimitY = frost;
+    }
     final backHill = Path()
       ..moveTo(-20, hillTop + 42)
       ..quadraticBezierTo(w * 0.22, hillTop - 6, w * 0.52, hillTop + 26)
@@ -804,18 +943,178 @@ class _SkyPainter extends CustomPainter {
     );
   }
 
+  /// The Sun as it really changes through its day ([sunDay], [sunWarm]):
+  /// near the horizon a big, refraction-flattened rose / crimson disc with no
+  /// rays, a wide horizontal glow and faint mirage bands; climbing, its rays
+  /// grow in; at the zenith a smaller white-hot disc with long slim rays.
+  void _drawSun(Canvas canvas, Offset c, double r) {
+    final (core, rim, glow) = _sunTone;
+    final glowK = dark ? 1.0 : 0.85;
+    final low = sunWarm.clamp(0.0, 1.0); // 1 = on the horizon
+    final high = 1 - low;
+
+    // corona — wider and flatter when low (light spread along the horizon)
+    final cr = r * (3.1 + 0.6 * low);
+    final coronaRect = Rect.fromCenter(
+      center: c,
+      width: cr * 2 * (1 + 0.55 * low),
+      height: cr * 2 * (1 - 0.18 * low),
+    );
+    canvas.drawOval(
+      coronaRect,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            glow.withValues(alpha: (0.55 + 0.12 * low) * glowK),
+            glow.withValues(alpha: (0.18 + 0.08 * low) * glowK),
+            glow.withValues(alpha: 0),
+          ],
+          stops: const [0.30, 0.55, 1.0],
+        ).createShader(coronaRect),
+    );
+
+    // rays: grow in as the Sun climbs, longest and slimmest at the zenith
+    final rayA = math.pow(high, 1.4).toDouble();
+    if (rayA > 0.03) {
+      final rr = r * (2.2 + 1.9 * high);
+      final rays = Path();
+      for (var i = 0; i < 12; i++) {
+        final a = i * math.pi / 6 + t * math.pi * 2 * 0.05;
+        final len = i.isEven ? rr : rr * 0.72;
+        final half = 0.06 - 0.025 * high;
+        rays
+          ..moveTo(
+            c.dx + math.cos(a - half) * r * 1.05,
+            c.dy + math.sin(a - half) * r * 1.05,
+          )
+          ..lineTo(c.dx + math.cos(a) * len, c.dy + math.sin(a) * len)
+          ..lineTo(
+            c.dx + math.cos(a + half) * r * 1.05,
+            c.dy + math.sin(a + half) * r * 1.05,
+          )
+          ..close();
+      }
+      canvas.drawPath(
+        rays,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              glow.withValues(alpha: 0.32 * rayA * glowK),
+              glow.withValues(alpha: 0),
+            ],
+            stops: const [0.25, 1.0],
+          ).createShader(Rect.fromCircle(center: c, radius: rr)),
+      );
+    }
+
+    // disc — flattened by refraction near the horizon; core tighter at noon
+    final disc = Rect.fromCenter(
+      center: c,
+      width: r * 2,
+      height: r * 2 * (1 - 0.13 * low * low),
+    );
+    canvas.drawOval(
+      disc,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [Colors.white, core, rim],
+          stops: [0.0, 0.45 + 0.2 * high, 1.0],
+        ).createShader(disc),
+    );
+
+    // faint mirage bands across the low Sun (heat haze over the horizon)
+    final haze = ((low - 0.55) / 0.45).clamp(0.0, 1.0);
+    if (haze > 0) {
+      canvas.save();
+      canvas.clipPath(Path()..addOval(disc));
+      final band = Paint()
+        ..color = rim.withValues(alpha: 0.32 * haze)
+        ..strokeWidth = 1.0;
+      for (final y in const [0.28, 0.52, 0.72]) {
+        final dy = c.dy + disc.height / 2 * y;
+        final sway = math.sin(t * math.pi * 2 * 0.4 + y * 9) * 2;
+        canvas.drawLine(
+          Offset(disc.left, dy + sway * 0.3),
+          Offset(disc.right, dy - sway * 0.3),
+          band,
+        );
+      }
+      canvas.restore();
+    }
+
+    // thin soft bloom just outside the limb — stronger at the zenith
+    final bloom = disc.inflate(r * 0.25);
+    canvas.drawOval(
+      bloom,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            rim.withValues(alpha: 0.0),
+            rim.withValues(alpha: 0.25 + 0.2 * high),
+            rim.withValues(alpha: 0),
+          ],
+          stops: const [0.70, 0.80, 1.0],
+        ).createShader(bloom),
+    );
+  }
+
+  // Soft lunar "seas" (maria) as (dx, dy, radius) in units of the Moon radius,
+  // roughly where Imbrium, Serenitatis, Tranquillitatis, Crisium and Procellarum sit.
+  static const _maria = [
+    (-0.25, -0.28, 0.42),
+    (0.20, -0.30, 0.30),
+    (0.30, 0.04, 0.34),
+    (0.60, -0.08, 0.18),
+    (-0.42, 0.14, 0.44),
+    (0.04, 0.42, 0.24),
+  ];
+
   /// The Moon in its true phase: a faint earthshine disc plus the lit part,
   /// bounded by the limb and an elliptical terminator (lit on the right while
-  /// waxing, on the left while waning).
-  void _drawMoonPhase(Canvas canvas, Offset c, double r, Color color, MoonPhase m) {
-    canvas.drawCircle(c, r * 1.18, Paint()..color = color.withValues(alpha: 0.08));
-    canvas.drawCircle(c, r, Paint()..color = color.withValues(alpha: 0.10));
+  /// waxing, on the left while waning). The lit part has ivory moonlight,
+  /// limb shading and soft maria, so it reads as the real Moon on any sky.
+  void _drawMoonPhase(
+    Canvas canvas,
+    Offset c,
+    double r,
+    Color color,
+    MoonPhase m,
+  ) {
     final k = m.illumination.clamp(0.0, 1.0);
+    // silvery moonglow, stronger the fuller the Moon
+    final gr = r * 2.6;
+    canvas.drawCircle(
+      c,
+      gr,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFE9ECEA)
+                .withValues(alpha: (0.10 + 0.22 * k) * (dark ? 1 : 0.8)),
+            const Color(0xFFE9ECEA).withValues(alpha: 0),
+          ],
+          stops: const [0.35, 1.0],
+        ).createShader(Rect.fromCircle(center: c, radius: gr)),
+    );
+    // earthshine: the dark side stays faintly visible
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..color = (dark ? color : const Color(0xFF5E7274)).withValues(
+          alpha: dark ? 0.05 : 0.09,
+        ),
+    );
     if (k < 0.02) return;
     final a = r * (1 - 2 * k).abs(); // terminator half-width
     final lit = Path()
       ..moveTo(c.dx, c.dy - r)
-      ..arcTo(Rect.fromCircle(center: c, radius: r), -math.pi / 2, math.pi, false)
+      ..arcTo(
+        Rect.fromCircle(center: c, radius: r),
+        -math.pi / 2,
+        math.pi,
+        false,
+      )
       ..arcTo(
         Rect.fromCenter(center: c, width: 2 * a, height: 2 * r),
         math.pi / 2,
@@ -828,8 +1127,64 @@ class _SkyPainter extends CustomPainter {
       canvas.translate(c.dx * 2, 0);
       canvas.scale(-1, 1);
     }
-    canvas.drawPath(lit, Paint()..color = color.withValues(alpha: 0.96));
+    _paintLunarSurface(canvas, lit, c, r, color);
     canvas.restore();
+  }
+
+  /// Fills [lit] with moonlight: bright ivory centre, slightly greyer limb,
+  /// then low-contrast maria clipped to the lit part.
+  void _paintLunarSurface(
+    Canvas canvas,
+    Path lit,
+    Offset c,
+    double r,
+    Color color,
+  ) {
+    final rect = Rect.fromCircle(center: c, radius: r);
+    canvas.drawPath(
+      lit,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0.25, -0.2),
+          colors: [
+            Color.lerp(color, Colors.white, 0.55)!,
+            color,
+            Color.lerp(color, const Color(0xFF8E9696), 0.35)!,
+          ],
+          stops: const [0.0, 0.6, 1.0],
+        ).createShader(rect),
+    );
+    canvas.save();
+    canvas.clipPath(lit);
+    final sea = const Color(0xFF7C8584);
+    for (final (dx, dy, mr) in _maria) {
+      final mc = c.translate(dx * r, dy * r);
+      final rad = mr * r;
+      canvas.drawCircle(
+        mc,
+        rad,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              sea.withValues(alpha: 0.16),
+              sea.withValues(alpha: 0.06),
+              sea.withValues(alpha: 0),
+            ],
+            stops: const [0.0, 0.6, 1.0],
+          ).createShader(Rect.fromCircle(center: mc, radius: rad)),
+      );
+    }
+    canvas.restore();
+    if (!dark) {
+      // a hairline slate rim separates the ivory Moon from a pale sky
+      canvas.drawPath(
+        lit,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8
+          ..color = const Color(0xFF4F6666).withValues(alpha: 0.22),
+      );
+    }
   }
 
   void _drawCrescent(Canvas canvas, Offset c, double r, Color color) {
@@ -847,7 +1202,7 @@ class _SkyPainter extends CustomPainter {
         ),
       );
     final crescent = Path.combine(PathOperation.difference, outer, cutout);
-    canvas.drawPath(crescent, Paint()..color = color.withValues(alpha: 0.96));
+    _paintLunarSurface(canvas, crescent, c, r, color);
   }
 
   @override
@@ -856,6 +1211,9 @@ class _SkyPainter extends CustomPainter {
       old.tilt != tilt ||
       old.scroll != scroll ||
       old.orbAt != orbAt ||
+      old.orbXFrac != orbXFrac ||
+      old.sunWarm != sunWarm ||
+      old.sunDay != sunDay ||
       old.nearness != nearness ||
       old.pulse != pulse ||
       old.moon?.illumination != moon?.illumination ||
@@ -863,4 +1221,152 @@ class _SkyPainter extends CustomPainter {
       old.phase.isNight != phase.isNight ||
       old.dark != dark ||
       old.phase.top != phase.top;
+}
+
+/// T-08 P1 — «سما مصنفرة من غير لقطة شاشة».
+///
+/// Under a home-tab sheet there is nothing but this sky (+ its two veils), so
+/// the sheet's frost is just *the sky, blurred*. A `BackdropFilter` gets that
+/// by copying the whole screen every frame and breaking the GPU render pass
+/// (the costliest step on tile GPUs such as Mali-G52). This draws the very
+/// same sky + veils into a small offscreen image (half the logical size),
+/// blurs it there with the same sigma (scaled), and the sheet just draws the
+/// result — no screen capture at all. A blur of sigma 26 leaves no detail
+/// that the smaller image could lose.
+class SkyFrostSource extends ChangeNotifier {
+  /// Resolution of the offscreen sky, relative to logical pixels.
+  static const scale = 0.5;
+
+  CustomPainter? _sky;
+  Size _size = Size.zero;
+  Color _bg = const Color(0xFF000000);
+  bool _dark = true;
+  double _scroll = 0;
+  bool _live = false;
+  int _version = 0;
+
+  ui.Image? _image;
+  int _imageVersion = -1;
+  double _imageSigma = -1;
+
+  /// True once a sky (or the plain OLED black) has been published.
+  bool get ready => _live && !_size.isEmpty;
+
+  /// Logical size of the sky (the whole screen).
+  Size get size => _size;
+
+  void _publish(
+    CustomPainter? sky,
+    Size size,
+    Color bg,
+    bool dark,
+    double scroll,
+  ) {
+    _sky = sky;
+    _size = size;
+    _bg = bg;
+    _dark = dark;
+    _scroll = scroll;
+    _live = true;
+    _version++;
+    notifyListeners();
+  }
+
+  void _clear() {
+    _live = false;
+    _sky = null;
+    _version++;
+    notifyListeners();
+  }
+
+  /// Paints exactly what [LivingBackground] paints, in its own coordinates.
+  void _paintSky(Canvas c) {
+    final full = Offset.zero & _size;
+    c.drawRect(full, Paint()..color = _bg);
+    final sky = _sky;
+    if (sky == null) return; // OLED: plain black, no veils
+    sky.paint(c, _size);
+    if (_scroll > 0) {
+      c.drawRect(
+        full,
+        Paint()
+          ..color = _bg.withValues(
+            alpha: (_scroll / 500 * 0.55).clamp(0, 0.55),
+          ),
+      );
+    }
+    final band = Rect.fromLTWH(0, 0, _size.width, _size.height * 0.21);
+    c.drawRect(
+      band,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            _bg.withValues(alpha: _dark ? 0.55 : 0.25),
+            _bg.withValues(alpha: 0),
+          ],
+        ).createShader(band),
+    );
+  }
+
+  /// The sky blurred by [sigma] (logical px), at [scale] × the logical size.
+  /// Made at most once per published sky frame.
+  ui.Image? blurred(double sigma) {
+    if (!ready) return null;
+    if (_image != null && _imageVersion == _version && _imageSigma == sigma) {
+      return _image;
+    }
+    final w = (_size.width * scale).ceil(), h = (_size.height * scale).ceil();
+    if (w <= 0 || h <= 0) return null;
+    final r1 = ui.PictureRecorder();
+    final c1 = Canvas(r1)..scale(scale);
+    _paintSky(c1);
+    final p1 = r1.endRecording();
+    final sharp = p1.toImageSync(w, h);
+    p1.dispose();
+    final r2 = ui.PictureRecorder();
+    Canvas(r2).drawImage(
+      sharp,
+      Offset.zero,
+      Paint()
+        ..imageFilter = ui.ImageFilter.blur(
+          sigmaX: sigma * scale,
+          sigmaY: sigma * scale,
+          tileMode: frostTileMode,
+        ),
+    );
+    final p2 = r2.endRecording();
+    final img = p2.toImageSync(w, h);
+    p2.dispose();
+    sharp.dispose();
+    _image?.dispose();
+    _image = img;
+    _imageVersion = _version;
+    _imageSigma = sigma;
+    return img;
+  }
+
+  /// Edge mode matching the engine's backdrop blur at the screen's borders.
+  static TileMode frostTileMode = TileMode.mirror;
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    _image = null;
+    super.dispose();
+  }
+}
+
+/// Hands a [SkyFrostSource] to the sheets drawn above its sky. `null` (the
+/// default, and during tab transitions) keeps the live `BackdropFilter`.
+class SkyFrostScope extends InheritedWidget {
+  const SkyFrostScope({super.key, required this.source, required super.child});
+  final SkyFrostSource? source;
+
+  static SkyFrostSource? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SkyFrostScope>()?.source;
+
+  @override
+  bool updateShouldNotify(SkyFrostScope old) => old.source != source;
 }

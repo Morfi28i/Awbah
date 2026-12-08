@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
@@ -7,6 +6,7 @@ import '../services/updates.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
+import '../widgets/mihrab_frame.dart';
 import 'about.dart' show appVersion;
 import '../services/haptics.dart';
 
@@ -64,6 +64,50 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.6.0': [
+    (
+      'moon',
+      'شمس وقمر حقيقيين',
+      'A real sun and moon',
+      'الشمس بتلمع ذهبي وبيتغيّر لونها من الشروق للمغرب، والقمر عاجي بتفاصيله وطوره الحقيقي.',
+      'The sun glows gold and warms from sunrise to Maghrib; the moon is ivory, with its real phase and surface.',
+    ),
+    (
+      'grid',
+      'ويدجتس بتتلمس',
+      'Widgets you can touch',
+      'المس الويدجت عشان تعلّم صلاتك أو تغيّر اللي معروض، من غير ما تفتح التطبيق.',
+      'Tap a widget to tick a prayer or change what it shows, without opening the app.',
+    ),
+    (
+      'beads',
+      'ذكر يفكّرك واهتزاز تحسّه',
+      'Dhikr reminders you can feel',
+      'تذكير ذكر كل فترة تختارها (إشعار أو كبسولة عائمة)، واهتزاز حقيقي في إيدك مع كل تسبيحة.',
+      'A dhikr reminder at the interval you pick (notification or floating pill), and a real vibration with every count.',
+    ),
+    (
+      'today',
+      'اليوم على مزاجك',
+      'Today, your way',
+      'خبّي أي كارت مش محتاجه من «تخصيص الواجهة»، والمصحف بيقلّب زي المصحف الورقي.',
+      'Hide any Today card you don’t need from Customize, and the Mushaf turns like a printed one.',
+    ),
+    (
+      'translate',
+      'الإنجليزي كامل',
+      'Fully in English',
+      'الإشعارات والأذان والمصحف والأذكار والختمة بقوا بالإنجليزي لو اخترته، وأسماء السور والمدن كمان.',
+      'Notifications, the adhan, the Mushaf, adhkar and Khatma now follow English, surah and city names too.',
+    ),
+    (
+      'bell',
+      'تنبيهات على الويب',
+      'Alerts on the web',
+      'نسخة الويب بقت تنبّهك بالأذان من المتصفح، وتاخد نسخة احتياطية وتسترجعها.',
+      'The web app now alerts you at adhan time from the browser, and can back up and restore.',
+    ),
+  ],
   '1.2.5.1': [
     (
       'grid',
@@ -178,12 +222,15 @@ bool _atLeast(String v, String min) =>
 /// What to show on this launch (null = nothing): the full tour once from
 /// [showcaseRelease] for everyone, else «what's new» once per updated version.
 List<Slide>? showcaseFor(Settings s, {String version = appVersion}) {
-  if (_atLeast(version, showcaseRelease) && s.showcaseSeen.isEmpty)
+  if (_atLeast(version, showcaseRelease) && s.showcaseSeen.isEmpty) {
     return fullTour;
-  if (!s.onboarded)
+  }
+  if (!s.onboarded) {
     return null; // brand-new users before 1.2.3.0 keep the old flow
-  if (s.lastSeenVersion.isNotEmpty && s.lastSeenVersion != version)
+  }
+  if (s.lastSeenVersion.isNotEmpty && s.lastSeenVersion != version) {
     return whatsNew[version];
+  }
   return null;
 }
 
@@ -269,7 +316,7 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
                   TextButton(
                     onPressed: _done,
                     child: Text(
-                      L10n.tr('تخطي', 'Skip'),
+                      L10n.tr('هشوفها بعدين', 'Later'),
                       style: SK.t(14, c: SK.text3),
                     ),
                   ),
@@ -277,7 +324,7 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
             ),
           ),
           Positioned.fill(
-            top: top + 240,
+            top: top + 150,
             bottom: 130 + bottom,
             child: PageView.builder(
               controller: _pc,
@@ -288,39 +335,70 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
               },
               itemBuilder: (_, i) {
                 final (icon, ar, en, arWhy, enWhy) = widget.slides[i];
+                // T-37: each feature stands in AWBAH's mihrab, its reason
+                // set beneath as an inscription (no glass card / round icon)
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Center(
-                    child: Glass(
-                      radius: 28,
-                      glow: SK.candle,
-                      padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: SK.lilac.withValues(alpha: 0.18),
+                  padding: const EdgeInsets.symmetric(horizontal: 26),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 190,
+                        height: 210,
+                        child: CustomPaint(
+                          painter: const MihrabPainter(rise: 52),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 74, 14, 18),
+                            child: Column(
+                              children: [
+                                Ico(icon, size: 30, color: SK.candle),
+                                const Spacer(),
+                                Text(
+                                  L10n.tr(ar, en),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  style: SK.t(19, w: FontWeight.w500, h: 1.3),
+                                ),
+                              ],
                             ),
-                            child: Ico(icon, size: 30, color: SK.candle),
                           ),
-                          const SizedBox(height: 18),
-                          Text(
-                            L10n.tr(ar, en),
-                            textAlign: TextAlign.center,
-                            style: SK.t(24, w: FontWeight.w500),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              height: 0.7,
+                              color: SK.lilac.withValues(alpha: 0.25),
+                            ),
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            L10n.tr(arWhy, enWhy),
-                            textAlign: TextAlign.center,
-                            style: SK.t(15, c: SK.text2, h: 1.7),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Transform.rotate(
+                              angle: 0.785398,
+                              child: Container(
+                                width: 6,
+                                height: 6,
+                                color: SK.candle,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              height: 0.7,
+                              color: SK.lilac.withValues(alpha: 0.25),
+                            ),
                           ),
                         ],
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      Text(
+                        L10n.tr(arWhy, enWhy),
+                        textAlign: TextAlign.center,
+                        style: SK.t(15, c: SK.text2, h: 1.75),
+                      ),
+                    ],
                   ),
                 );
               },
@@ -336,16 +414,22 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     for (var i = 0; i < widget.slides.length; i++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 260),
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: i == page ? 22 : 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(99),
-                          color: i == page
-                              ? SK.candle
-                              : SK.text3.withValues(alpha: 0.5),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: TweenAnimationBuilder<double>(
+                          duration: const Duration(milliseconds: 320),
+                          tween: Tween(
+                            end: i < page
+                                ? 1
+                                : i == page
+                                ? 0.6
+                                : 0.0,
+                          ),
+                          builder: (_, v, _) => SizedBox(
+                            width: 12,
+                            height: 16,
+                            child: CustomPaint(painter: NicheMark(v)),
+                          ),
                         ),
                       ),
                   ],
@@ -353,8 +437,8 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
                 const SizedBox(height: 18),
                 PearlButton(
                   last
-                      ? L10n.tr('يلا نبدأ', 'Let’s begin')
-                      : L10n.tr('التالي', 'Next'),
+                      ? L10n.tr('ادخل أوبة', 'Enter AWBAH')
+                      : L10n.tr('اللي بعدها', 'Onward'),
                   onTap: last
                       ? _done
                       : () => _pc.nextPage(

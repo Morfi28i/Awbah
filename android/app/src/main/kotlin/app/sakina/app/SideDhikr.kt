@@ -1,0 +1,213 @@
+package app.sakina.app
+
+import android.app.AlarmManager
+import android.app.KeyguardManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.TextView
+import org.json.JSONObject
+import java.util.Calendar
+
+/**
+ * T-11 — optional floating dhikr pill (AWBAH Liquid Glass), adapted under GPL-3.0 from the idea
+ * in amirmhmdart/Sakina's SideDhikr.
+ *
+ * Light: no service. One inexact alarm wakes [SideDhikrReceiver]; it shows a small glass pill
+ * over the current app for a few seconds, then arms the next alarm.
+ *
+ * Hardened against overlay abuse:
+ * - off unless the user enabled it in AWBAH *and* granted "Display over other apps";
+ * - never shown with the screen off or the device locked (no lock-screen overlay);
+ * - FLAG_NOT_FOCUSABLE + FLAG_NOT_TOUCH_MODAL: it never takes keyboard focus and only
+ *   its own small rectangle receives a tap (which dismisses it) — it cannot capture input
+ *   meant for the app underneath; it is also semi-transparent and auto-dismisses;
+ * - text comes only from the app's own pool, capped at 160 characters;
+ * - the receiver is not exported; config is written only by MainActivity.
+ */
+object SideDhikr {
+    private const val PREFS = "awbah_side_dhikr"
+    const val ACTION = "app.awbah.SIDE_DHIKR"
+    private const val MAX_CHARS = 160
+
+    fun configure(ctx: Context, json: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("cfg", json).apply()
+        arm(ctx, first = true)
+    }
+
+    private fun cfg(ctx: Context): JSONObject? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        .getString("cfg", null)?.let { try { JSONObject(it) } catch (_: Exception) { null } }
+
+    fun canDraw(ctx: Context) = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)
+
+    fun arm(ctx: Context, first: Boolean = false) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        val pi = PendingIntent.getBroadcast(
+            ctx, 7301, Intent(ctx, SideDhikrReceiver::class.java).setAction(ACTION),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        am.cancel(pi)
+        val c = cfg(ctx) ?: return
+        if (!c.optBoolean("on", false)) return
+        val every = c.optLong("every", 3600).coerceIn(60L, 24L * 3600) * 1000 // T-39: user may pick 1 min+
+        var at = System.currentTimeMillis() + if (first) 60_000 else every
+        val from = c.optInt("from", 6 * 60).coerceIn(0, 24 * 60 - 1)
+        val to = c.optInt("to", 23 * 60).coerceIn(0, 24 * 60 - 1)
+        val cal = Calendar.getInstance().apply { timeInMillis = at }
+        val m = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val inside = if (from <= to) m in from until to else (m >= from || m < to)
+        if (!inside) {
+            cal.set(Calendar.HOUR_OF_DAY, from / 60); cal.set(Calendar.MINUTE, from % 60); cal.set(Calendar.SECOND, 0)
+            if (cal.timeInMillis <= at) cal.add(Calendar.DAY_OF_YEAR, 1)
+            at = cal.timeInMillis
+        }
+        am.setAndAllowWhileIdle(AlarmManager.RTC, at, pi) // inexact: kind to the battery
+    }
+
+    private fun next(ctx: Context, c: JSONObject): String? {
+        val pool = c.optJSONArray("pool") ?: return null
+        if (pool.length() == 0) return null
+        val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val i = sp.getInt("i", 0) % pool.length()
+        sp.edit().putInt("i", i + 1).apply()
+        return pool.optString(i).take(MAX_CHARS).ifBlank { null }
+    }
+
+    /** [force]: the in-app «try now» (works before the switch is on). */
+    fun show(ctx: Context, force: Boolean = false) {
+        val c = cfg(ctx) ?: return
+        val pm = ctx.getSystemService(PowerManager::class.java)
+        val kg = ctx.getSystemService(KeyguardManager::class.java)
+        if ((!force && !c.optBoolean("on", false)) || !pm.isInteractive || kg.isKeyguardLocked || !canDraw(ctx)) return
+        val text = next(ctx, c) ?: return
+        // T-39: user look — every value clamped / allow-listed here too
+        val left = c.optBoolean("left", false)
+        val size = c.optDouble("size", 14.5).toFloat().coerceIn(12f, 22f)
+        val lines = c.optInt("lines", 2).coerceIn(1, 4)
+        val pos = c.optDouble("pos", 0.30).coerceIn(0.08, 0.80)
+        val alpha = c.optDouble("alpha", 0.95).toFloat().coerceIn(0.6f, 1f)
+        val secs = c.optInt("secs", 0)
+        val font = c.optString("font", "ThmanyahSans")
+        val wm = ctx.getSystemService(WindowManager::class.java)
+        val dm = ctx.resources.displayMetrics
+        val dp = { v: Float -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, dm) }
+        // T-28 «نسمة ذكر»: a small capsule flush with the screen edge (rounded only on its inner
+        // side) that slides out, shows the dhikr text only, and slides back. AWBAH's 8-point star leads it.
+        val r = dp(22f)
+        val capsule = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(14f).toInt(), dp(9f).toInt(), dp(16f).toInt(), dp(9f).toInt())
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xF2363946.toInt(), 0xF5101218.toInt(), 0xF7000000.toInt()),
+            ).apply {
+                cornerRadii = if (left) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
+                setStroke(dp(1f).toInt(), 0x80AEC0C0.toInt())
+            }
+            elevation = dp(8f)
+            contentDescription = text
+        }
+        capsule.addView(Star(ctx, 0xFFAEC0C0.toInt()), LinearLayout.LayoutParams(dp(9f).toInt(), dp(9f).toInt()).apply {
+            marginEnd = dp(10f).toInt()
+        })
+        capsule.addView(TextView(ctx).apply {
+            this.text = text
+            setTextColor(0xFFF2F5F5.toInt()) // Pearl
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+            typeface = face(ctx, font)
+            setLineSpacing(0f, 1.2f)
+            textDirection = View.TEXT_DIRECTION_RTL
+            maxLines = lines
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = (dm.widthPixels * 0.62).toInt()
+        })
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or (if (left) Gravity.LEFT else Gravity.RIGHT)
+            x = 0
+            y = (dm.heightPixels * pos).toInt()
+        }
+        val main = Handler(Looper.getMainLooper())
+        var gone = false
+        val dismiss = Runnable {
+            if (gone) return@Runnable
+            gone = true
+            capsule.animate().translationX((capsule.width.toFloat() + dp(12f)) * if (left) -1 else 1).alpha(0f).setDuration(320).withEndAction {
+                try { wm.removeView(capsule) } catch (_: Exception) {}
+            }.start()
+        }
+        capsule.setOnClickListener { dismiss.run() }
+        try {
+            capsule.alpha = 0f
+            capsule.translationX = dp(180f) * if (left) -1 else 1
+            wm.addView(capsule, lp)
+            capsule.animate().translationX(0f).alpha(alpha).setDuration(420)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start()
+            main.postDelayed(dismiss, if (secs > 0) secs.coerceIn(3, 30) * 1000L else readMs(text))
+        } catch (_: Exception) {}
+    }
+
+    /** T-28: on-screen time fitted to each dhikr — a calm reading pace from the
+     *  real letter count (tashkeel ignored) plus a pause per word, so a short
+     *  «سبحان الله» leaves quickly and a long du'a stays long enough to finish. */
+    internal fun readMs(text: String): Long {
+        val letters = text.count { it.isLetter() && it.code !in 0x064B..0x065F && it.code != 0x0670 }
+        val words = text.trim().split(Regex("\\s+")).size
+        return (1800L + letters * 80L + words * 120L).coerceIn(3000L, 12000L)
+    }
+
+    /** T-39: the chosen font, loaded only from the app's own bundled assets (allow-list). */
+    private val FONTS = mapOf(
+        "Naskh" to "NotoNaskhArabic.ttf",
+        "AmiriQuran" to "AmiriQuran-Regular.ttf",
+        "Kitab" to "Kitab-Regular.ttf",
+        "Qalam" to "ScheherazadeNew-Regular.ttf",
+    )
+    private fun face(ctx: Context, key: String): Typeface {
+        FONTS[key]?.let { f ->
+            try { return Typeface.createFromAsset(ctx.assets, "flutter_assets/assets/fonts/$f") } catch (_: Exception) {}
+        }
+        return try { ctx.resources.getFont(R.font.thmanyah_sans_regular) } catch (_: Exception) { Typeface.DEFAULT }
+    }
+
+    /** AWBAH's 8-point star (two squares, one turned 45°). */
+    private class Star(ctx: Context, color: Int) : View(ctx) {
+        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        override fun onDraw(c: android.graphics.Canvas) {
+            val cx = width / 2f; val cy = height / 2f; val s = width * 0.36f
+            for (a in floatArrayOf(0f, 45f)) {
+                c.save(); c.rotate(a, cx, cy); c.drawRect(cx - s, cy - s, cx + s, cy + s, p); c.restore()
+            }
+        }
+    }
+}
+
+class SideDhikrReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        when (intent.action) {
+            SideDhikr.ACTION -> { SideDhikr.show(ctx); SideDhikr.arm(ctx) }
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> SideDhikr.arm(ctx, first = true)
+        }
+    }
+}

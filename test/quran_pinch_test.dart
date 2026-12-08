@@ -30,9 +30,9 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     await _loadFonts();
     const channels = [
-      'sakina/files',
-      'sakina/adhan',
-      'sakina/wear',
+      'awbah/files',
+      'awbah/adhan',
+      'awbah/wear',
       'xyz.luan/audioplayers',
       'xyz.luan/audioplayers.global',
       'xyz.luan/audioplayers.global/events',

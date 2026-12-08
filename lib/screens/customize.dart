@@ -1,13 +1,17 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
+import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../services/audio.dart';
+import '../services/notify.dart';
 import '../theme.dart';
+import '../widgets/header_veil.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import 'home.dart';
+import 'side_dhikr_sheet.dart';
+import '../services/os.dart';
 import '../services/haptics.dart';
 
 /// «تخصيص الواجهة» — one calm place to shape AWBAH's look and feel, with a live
@@ -24,8 +28,11 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
 
   void _set(VoidCallback change) {
     Haptics.selectionClick();
+    final accent0 = s.accent;
     setState(change);
     s.save(); // notifies → the whole app (theme, sky, dock) updates live
+    // the home-screen widgets wear the same accent as the app
+    if (s.accent != accent0) Notify.refreshWidgets();
   }
 
   void _reset() {
@@ -42,40 +49,62 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
       s.digits = 'auto';
       s.haptics = true;
       s.todayOrder = List.of(Settings.todayCards);
+      s.todayHidden = {};
     });
     NativeFiles.widgetTheme(0);
   }
 
-  Widget _chip(String label, bool on, VoidCallback onTap, {Color? dot}) => LiquidGlassPill(
-    label: label,
-    selected: on,
-    fontSize: 12.5,
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-    leading: dot == null
-        ? null
-        : Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: dot)),
-    onTap: () => _set(onTap),
-  );
+  /// T-39: switching the capsule on needs «display over other apps».
+  void _sideOn() async {
+    if (!await AdhanNative.canDrawOverlays()) {
+      await AdhanNative.overlayAccess();
+      if (!await AdhanNative.canDrawOverlays()) return;
+    }
+    if (!mounted) return;
+    _set(() => s.dhikrFloat = true);
+    Notify.rescheduleAll();
+  }
 
-  Widget _section(String icon, String title, String hint, List<Widget> chips) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Glass(
-      radius: 22,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Ico(icon, size: 18, color: SK.lilac),
-          const SizedBox(width: 8),
-          Text(title, style: SK.t(15, w: FontWeight.w600)),
-        ]),
-        const SizedBox(height: 2),
-        Text(hint, style: SK.t(12, c: SK.text3)),
-        const SizedBox(height: 10),
-        Wrap(spacing: 6, runSpacing: 6, children: chips),
-      ]),
-    ),
-  );
+  Widget _chip(String label, bool on, VoidCallback onTap, {Color? dot}) =>
+      LiquidGlassPill(
+        label: label,
+        selected: on,
+        fontSize: 12.5,
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        leading: dot == null
+            ? null
+            : Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: dot),
+              ),
+        onTap: () => _set(onTap),
+      );
 
+  Widget _section(String icon, String title, String hint, List<Widget> chips) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Glass(
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Ico(icon, size: 18, color: SK.lilac),
+                  const SizedBox(width: 8),
+                  Text(title, style: SK.t(15, w: FontWeight.w600)),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(hint, style: SK.t(12, c: SK.text3)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 6, runSpacing: 6, children: chips),
+            ],
+          ),
+        ),
+      );
 
   String _cardName(String id) => switch (id) {
     'date' => L10n.tr('التاريخ الهجري والميلادي', 'Hijri & Gregorian date'),
@@ -93,100 +122,198 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
     child: Glass(
       radius: 22,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Ico('today', size: 18, color: SK.lilac),
-          const SizedBox(width: 8),
-          Text(L10n.tr('ترتيب بطاقات اليوم', 'Today’s card order'), style: SK.t(15, w: FontWeight.w600)),
-        ]),
-        const SizedBox(height: 2),
-        Text(L10n.tr('اسحب البطاقة لفوق أو لتحت', 'Drag a card up or down'), style: SK.t(12, c: SK.text3)),
-        const SizedBox(height: 6),
-        ReorderableListView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
-          proxyDecorator: (child, _, _) => Material(color: Colors.transparent, child: child),
-          onReorder: (from, to) => _set(() {
-            if (to > from) to--;
-            final o = List.of(s.todayOrder);
-            o.insert(to, o.removeAt(from));
-            s.todayOrder = o;
-          }),
-          children: [
-            for (final (i, id) in s.todayOrder.indexed)
-              ReorderableDragStartListener(
-                key: ValueKey(id),
-                index: i,
-                child: Container(
-                  margin: const EdgeInsets.symmetric(vertical: 3),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    color: SK.lilac.withValues(alpha: 0.10),
-                    border: Border.all(color: SK.lilac.withValues(alpha: 0.22)),
-                  ),
-                  child: Row(children: [
-                    Text('${i + 1}', style: SK.t(13, c: SK.candle, w: FontWeight.w600)),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(_cardName(id), style: SK.t(13.5))),
-                    Ico('grid', size: 15, color: SK.text3),
-                  ]),
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Ico('today', size: 18, color: SK.lilac),
+              const SizedBox(width: 8),
+              Text(
+                L10n.tr('بطاقات اليوم', 'Today’s cards'),
+                style: SK.t(15, w: FontWeight.w600),
               ),
-          ],
-        ),
-      ]),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            L10n.tr(
+              'اسحب البطاقة لفوق أو لتحت، والمفتاح يخفيها أو يظهرها',
+              'Drag to reorder; the switch hides or shows a card',
+            ),
+            style: SK.t(12, c: SK.text3),
+          ),
+          const SizedBox(height: 6),
+          ReorderableListView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            proxyDecorator: (child, _, _) =>
+                Material(color: Colors.transparent, child: child),
+            onReorderItem: (from, to) => _set(() {
+              final o = List.of(s.todayOrder);
+              o.insert(to, o.removeAt(from));
+              s.todayOrder = o;
+            }),
+            children: [
+              for (final (i, id) in s.todayOrder.indexed)
+                ReorderableDragStartListener(
+                  key: ValueKey(id),
+                  index: i,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: SK.lilac.withValues(alpha: 0.10),
+                      border: Border.all(
+                        color: SK.lilac.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          '${i + 1}',
+                          style: SK.t(13, c: SK.candle, w: FontWeight.w600),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _cardName(id),
+                            style: SK.t(
+                              13.5,
+                              c: s.todayHidden.contains(id) ? SK.text3 : null,
+                            ),
+                          ),
+                        ),
+                        // T-10: show / hide this card on Today.
+                        Semantics(
+                          label: L10n.tr(
+                            'إظهار ${_cardName(id)}',
+                            'Show ${_cardName(id)}',
+                          ),
+                          child: Transform.scale(
+                            scale: 0.78,
+                            child: Switch.adaptive(
+                              value: !s.todayHidden.contains(id),
+                              activeTrackColor: SK.lilac,
+                              onChanged: (on) => _set(() {
+                                final h = Set.of(s.todayHidden);
+                                on ? h.remove(id) : h.add(id);
+                                s.todayHidden = h;
+                              }),
+                            ),
+                          ),
+                        ),
+                        Ico('grid', size: 15, color: SK.text3),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 
   /// A miniature of the Today card + dock, rendered with the live settings.
-  Widget _preview() => SizedBox(
-    height: 200,
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(26),
-      child: Stack(children: [
-        const Positioned.fill(child: LivingBackground(image: 'assets/bg/isha.jpg', orbAt: 70)),
-        Positioned(
-          left: 14,
-          right: 14,
-          top: 96,
-          child: Glass(
-            radius: 20,
-            glow: SK.candle,
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-            child: Row(children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(L10n.tr('الصلاة القادمة', 'Next prayer'), style: SK.t(11, c: SK.text3)),
-                Text(L10n.tr('العصر', 'Asr'), style: SK.t(20, w: FontWeight.w600)),
-              ]),
-              const Spacer(),
-              Text('02:14', style: SK.t(28, w: FontWeight.w200)),
-            ]),
-          ),
-        ),
-        Positioned(
-          left: 34,
-          right: 34,
-          bottom: 10,
-          child: Glass(
-            radius: 999,
-            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              for (final (i, ic) in const [(0, 'today'), (1, 'quran'), (2, 'shield'), (3, 'qibla'), (4, 'grid')])
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: i == 0
-                      ? BoxDecoration(borderRadius: BorderRadius.circular(999), color: SK.lilac.withValues(alpha: 0.30))
-                      : null,
-                  child: Ico(ic, size: 16, color: i == 0 ? SK.candle : SK.text3),
+  Widget _preview() {
+    // the real next prayer and time left (falls back to a sample if times are unavailable)
+    var name = L10n.tr('العصر', 'Asr');
+    var left = '02:14';
+    try {
+      final (p, at) = Notify.upcoming(1).first;
+      final d = at.difference(DateTime.now());
+      name = uiPrayerLabel(p, at);
+      left =
+          '${d.inHours.toString().padLeft(2, '0')}:${(d.inMinutes % 60).toString().padLeft(2, '0')}';
+    } catch (_) {}
+    return SizedBox(
+      height: 200,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
+          children: [
+            const Positioned.fill(
+              child: LivingBackground(image: 'assets/bg/isha.jpg', orbAt: 70),
+            ),
+            Positioned(
+              left: 14,
+              right: 14,
+              top: 96,
+              child: Glass(
+                radius: 20,
+                glow: SK.candle,
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                child: Row(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          L10n.tr('الصلاة القادمة', 'Next prayer'),
+                          style: SK.t(11, c: SK.text3),
+                        ),
+                        Text(name, style: SK.t(20, w: FontWeight.w600)),
+                      ],
+                    ),
+                    const Spacer(),
+                    Text(left, style: SK.t(28, w: FontWeight.w200)),
+                  ],
                 ),
-            ]),
-          ),
+              ),
+            ),
+            Positioned(
+              left: 34,
+              right: 34,
+              bottom: 10,
+              child: Glass(
+                radius: 999,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 7,
+                  horizontal: 10,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    for (final (i, ic) in const [
+                      (0, 'today'),
+                      (1, 'quran'),
+                      (2, 'shield'),
+                      (3, 'qibla'),
+                      (4, 'grid'),
+                    ])
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: i == 0
+                            ? BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                color: SK.lilac.withValues(alpha: 0.30),
+                              )
+                            : null,
+                        child: Ico(
+                          ic,
+                          size: 16,
+                          color: i == 0 ? SK.candle : SK.text3,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-      ]),
-    ),
-  );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,82 +327,305 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
     ];
     final accents = <(String, String, Color)>[
       ('sage', L10n.tr('ساج أوبة', 'AWBAH Sage'), const Color(0xFF819595)),
-      ('emerald', L10n.tr('زمرّدي ذهبي', 'Emerald Gold'), const Color(0xFF5FA88A)),
+      (
+        'emerald',
+        L10n.tr('زمرّدي ذهبي', 'Emerald Gold'),
+        const Color(0xFF5FA88A),
+      ),
       ('sky', L10n.tr('سماء عميقة', 'Deep Sky'), const Color(0xFF7FA6C9)),
       ('sand', L10n.tr('رملي', 'Desert Sand'), const Color(0xFFC2A27A)),
       ('mono', L10n.tr('أحادي', 'Monochrome'), const Color(0xFFB8BCC4)),
     ];
     return Scaffold(
       backgroundColor: SK.bg,
-      body: Stack(children: [
-        Positioned.fill(child: ColoredBox(color: SK.bg)),
-        ListView(
-          padding: EdgeInsets.fromLTRB(16, top + 64, 16, 40),
-          children: [
-            _preview(),
-            const SizedBox(height: 14),
-            _section('sun', L10n.tr('المظهر', 'Appearance'), L10n.tr('داكن، فاتح، أو حسب الموبايل', 'Dark, light, or follow the phone'), [
-              _chip(L10n.tr('حسب الموبايل', 'System'), s.themeMode == 'system', () => s.themeMode = 'system'),
-              _chip(L10n.tr('داكن OLED', 'Dark OLED'), s.themeMode == 'dark', () => s.themeMode = 'dark'),
-              _chip(L10n.tr('فاتح', 'Light'), s.themeMode == 'light', () => s.themeMode = 'light'),
-            ]),
-            _section('star', L10n.tr('لون الهوية', 'Accent'), L10n.tr('ساج أوبة هو الأصل، وفيه ألوان هادية متناسقة', 'AWBAH Sage by default, plus calm matching palettes'), [
-              for (final (id, label, c) in accents) _chip(label, s.accent == id, () => s.accent = id, dot: c),
-            ]),
-            _section('moon', L10n.tr('السماء', 'Sky'), L10n.tr('السماء الحية بتتحرك بهدوء؛ الأسود الصافي أوفر للبطارية', 'The living sky drifts gently; pure black saves the most battery'), [
-              _chip(L10n.tr('سماء حية', 'Living sky'), s.skyStyle == 'living', () => s.skyStyle = 'living'),
-              _chip(L10n.tr('سماء ثابتة', 'Still sky'), s.skyStyle == 'calm', () => s.skyStyle = 'calm'),
-              _chip(L10n.tr('أسود OLED صافي', 'Pure OLED black'), s.skyStyle == 'oled', () => s.skyStyle = 'oled'),
-            ]),
-            _section('bulb', L10n.tr('الزجاج السائل', 'Liquid Glass'), L10n.tr('درجة الضبابية الحية خلف الكروت', 'How much live blur sits behind the cards'), [
-              _chip(L10n.tr('زجاج كامل', 'Full glass'), s.glassLevel == 2, () => s.glassLevel = 2),
-              _chip(L10n.tr('متوازن', 'Balanced'), s.glassLevel == 1, () => s.glassLevel = 1),
-              _chip(L10n.tr('موفّر للطاقة', 'Battery saver'), s.glassLevel == 0, () => s.glassLevel = 0),
-            ]),
-            _section('type', L10n.tr('حجم الخط', 'Text size'), L10n.tr('فوق حجم خط الموبايل نفسه', 'On top of the phone’s own text size'), [
-              for (final (v, label) in [(0.9, L10n.tr('أصغر', 'Smaller')), (1.0, L10n.tr('عادي', 'Default')), (1.1, L10n.tr('أكبر', 'Larger')), (1.2, L10n.tr('كبير', 'Large'))])
-                _chip(label, (s.uiScale - v).abs() < 0.01, () => s.uiScale = v),
-            ]),
-            _section('grid', L10n.tr('الشريط السفلي', 'Bottom bar'), L10n.tr('الشاشة اللي يفتح عليها التطبيق، وإظهار الأسماء', 'The tab the app opens on, and the labels'), [
-              for (var i = 0; i < tabs.length; i++) _chip(tabs[i], s.startTab == i, () => s.startTab = i),
-              _chip(L10n.tr('أسماء تحت الأيقونات', 'Show labels'), s.dockLabels, () => s.dockLabels = !s.dockLabels),
-            ]),
-            _section('grid', L10n.tr('ثيم الويدجتس', 'Widget theme'), L10n.tr('لكل ويدجتس أوبة على الشاشة الرئيسية — وتقدر تغيّر ويدجت لوحدها من اللانشر', 'For all AWBAH home-screen widgets — or change one from the launcher'), [
-              for (final (i, label) in [(0, L10n.tr('أسود OLED', 'OLED black')), (1, L10n.tr('زجاج نهاري', 'Crystal light')), (2, L10n.tr('شفاف', 'Clear')), (3, L10n.tr('سماء ليلية', 'Night sky'))])
-                _chip(label, s.widgetTheme == i, () {
-                  s.widgetTheme = i;
-                  NativeFiles.widgetTheme(i);
-                }),
-            ]),
-            _section('type', L10n.tr('الأرقام', 'Digits'), L10n.tr('شكل الأرقام في المواقيت والعدّادات', 'How numbers look in times and counters'), [
-              _chip(L10n.tr('تلقائي', 'Auto'), s.digits == 'auto', () => s.digits = 'auto'),
-              _chip('١٢:٣٠ ${L10n.tr('عربي', 'Arabic')}', s.digits == 'arabic', () => s.digits = 'arabic'),
-              _chip('12:30 ${L10n.tr('إنجليزي', 'Latin')}', s.digits == 'latin', () => s.digits = 'latin'),
-            ]),
-            _section('bell', L10n.tr('الاهتزاز', 'Haptics'), L10n.tr('اهتزاز خفيف مع اللمس والتسبيح', 'A gentle tap feel on touches and tasbih'), [
-              _chip(L10n.tr('مفعّل', 'On'), s.haptics, () => s.haptics = true),
-              _chip(L10n.tr('مقفول', 'Off'), !s.haptics, () => s.haptics = false),
-            ]),
-            _section('loop', L10n.tr('الحركة', 'Motion'), L10n.tr('تهدئة الحركة واللمعان والانتقالات', 'Calm the drift, shimmer and transitions'), [
-              _chip(L10n.tr('حركة كاملة', 'Full motion'), !s.reduceMotion, () => s.reduceMotion = false),
-              _chip(L10n.tr('حركة أقل', 'Reduce motion'), s.reduceMotion, () => s.reduceMotion = true),
-            ]),
-            _order(),
-            const SizedBox(height: 6),
-            GlassButton(L10n.tr('رجوع للإعدادات الأصلية', 'Reset to AWBAH defaults'), onTap: _reset, height: 48),
-          ],
-        ),
-        Positioned(
-          top: top + 10,
-          left: 16,
-          right: 16,
-          child: Row(children: [
-            HeaderChip(onTap: () => Navigator.pop(context), child: const Ico('back', size: 18)),
-            const SizedBox(width: 12),
-            Text(L10n.tr('تخصيص الواجهة', 'Customize'), style: SK.t(20, w: FontWeight.w400)),
-          ]),
-        ),
-      ]),
+      body: Stack(
+        children: [
+          Positioned.fill(child: ColoredBox(color: SK.bg)),
+          ListView(
+            padding: EdgeInsets.fromLTRB(16, top + 64, 16, 40),
+            children: [
+              _preview(),
+              const SizedBox(height: 14),
+              _section(
+                'sun',
+                L10n.tr('المظهر', 'Appearance'),
+                L10n.tr(
+                  'داكن، فاتح، أو حسب الموبايل',
+                  'Dark, light, or follow the phone',
+                ),
+                [
+                  _chip(
+                    L10n.tr('حسب الموبايل', 'System'),
+                    s.themeMode == 'system',
+                    () => s.themeMode = 'system',
+                  ),
+                  _chip(
+                    L10n.tr('داكن OLED', 'Dark OLED'),
+                    s.themeMode == 'dark',
+                    () => s.themeMode = 'dark',
+                  ),
+                  _chip(
+                    L10n.tr('فاتح', 'Light'),
+                    s.themeMode == 'light',
+                    () => s.themeMode = 'light',
+                  ),
+                ],
+              ),
+              _section(
+                'star',
+                L10n.tr('لون الهوية', 'Accent'),
+                L10n.tr(
+                  'ساج أوبة هو الأصل، وفيه ألوان هادية متناسقة',
+                  'AWBAH Sage by default, plus calm matching palettes',
+                ),
+                [
+                  for (final (id, label, c) in accents)
+                    _chip(label, s.accent == id, () => s.accent = id, dot: c),
+                ],
+              ),
+              _section(
+                'moon',
+                L10n.tr('السماء', 'Sky'),
+                L10n.tr(
+                  'السماء الحية بتتحرك بهدوء؛ الأسود الصافي أوفر للبطارية',
+                  'The living sky drifts gently; pure black saves the most battery',
+                ),
+                [
+                  _chip(
+                    L10n.tr('سماء حية', 'Living sky'),
+                    s.skyStyle == 'living',
+                    () => s.skyStyle = 'living',
+                  ),
+                  _chip(
+                    L10n.tr('سماء ثابتة', 'Still sky'),
+                    s.skyStyle == 'calm',
+                    () => s.skyStyle = 'calm',
+                  ),
+                  _chip(
+                    L10n.tr('أسود OLED صافي', 'Pure OLED black'),
+                    s.skyStyle == 'oled',
+                    () => s.skyStyle = 'oled',
+                  ),
+                ],
+              ),
+              _section(
+                'bulb',
+                L10n.tr('الزجاج السائل', 'Liquid Glass'),
+                L10n.tr(
+                  'درجة الضبابية الحية خلف الكروت',
+                  'How much live blur sits behind the cards',
+                ),
+                [
+                  _chip(
+                    L10n.tr('زجاج كامل', 'Full glass'),
+                    s.glassLevel == 2,
+                    () => s.glassLevel = 2,
+                  ),
+                  _chip(
+                    L10n.tr('متوازن', 'Balanced'),
+                    s.glassLevel == 1,
+                    () => s.glassLevel = 1,
+                  ),
+                  _chip(
+                    L10n.tr('موفّر للطاقة', 'Battery saver'),
+                    s.glassLevel == 0,
+                    () => s.glassLevel = 0,
+                  ),
+                ],
+              ),
+              _section(
+                'type',
+                L10n.tr('حجم الخط', 'Text size'),
+                L10n.tr(
+                  'فوق حجم خط الموبايل نفسه',
+                  'On top of the phone’s own text size',
+                ),
+                [
+                  for (final (v, label) in [
+                    (0.9, L10n.tr('أصغر', 'Smaller')),
+                    (1.0, L10n.tr('عادي', 'Default')),
+                    (1.1, L10n.tr('أكبر', 'Larger')),
+                    (1.2, L10n.tr('كبير', 'Large')),
+                  ])
+                    _chip(
+                      label,
+                      (s.uiScale - v).abs() < 0.01,
+                      () => s.uiScale = v,
+                    ),
+                ],
+              ),
+              _section(
+                'grid',
+                L10n.tr('الشريط السفلي', 'Bottom bar'),
+                L10n.tr(
+                  'الشاشة اللي يفتح عليها التطبيق، وإظهار الأسماء',
+                  'The tab the app opens on, and the labels',
+                ),
+                [
+                  for (var i = 0; i < tabs.length; i++)
+                    _chip(tabs[i], s.startTab == i, () => s.startTab = i),
+                  _chip(
+                    L10n.tr('أسماء تحت الأيقونات', 'Show labels'),
+                    s.dockLabels,
+                    () => s.dockLabels = !s.dockLabels,
+                  ),
+                ],
+              ),
+              _section(
+                'grid',
+                L10n.tr('ثيم الويدجتس', 'Widget theme'),
+                L10n.tr(
+                  'لكل ويدجتس أوبة على الشاشة الرئيسية — وتقدر تغيّر ويدجت لوحدها من اللانشر',
+                  'For all AWBAH home-screen widgets — or change one from the launcher',
+                ),
+                [
+                  for (final (i, label) in [
+                    (0, L10n.tr('أسود OLED', 'OLED black')),
+                    (1, L10n.tr('زجاج نهاري', 'Crystal light')),
+                    (2, L10n.tr('شفاف', 'Clear')),
+                    (3, L10n.tr('سماء ليلية', 'Night sky')),
+                  ])
+                    _chip(label, s.widgetTheme == i, () {
+                      s.widgetTheme = i;
+                      NativeFiles.widgetTheme(i);
+                    }),
+                ],
+              ),
+              // T-39: the side-screen dhikr capsule, customised from here too
+              if (OS.android)
+                _section(
+                  'star',
+                  L10n.tr(
+                    'نسمة ذكر على جنب الشاشة',
+                    'Dhikr breeze at the edge',
+                  ),
+                  L10n.tr(
+                    'كبسولة ذكر بتظهر ثواني فوق أي تطبيق — شغّالة افتراضياً وتقدر تقفلها',
+                    'A dhikr capsule over any app for a few seconds — on by default, yours to turn off',
+                  ),
+                  [
+                    _chip(L10n.tr('شغّالة', 'On'), s.dhikrFloat, _sideOn),
+                    _chip(L10n.tr('مقفولة', 'Off'), !s.dhikrFloat, () {
+                      s.dhikrFloat = false;
+                      Notify.rescheduleAll();
+                    }),
+                    if (s.dhikrFloat) ...[
+                      _chip(
+                        L10n.tr('خصّص شكلها ووقتها', 'Look & timing'),
+                        false,
+                        () {
+                          showSideDhikrSheet(
+                            context,
+                            onChanged: () {
+                              Notify.rescheduleAll();
+                              if (mounted) setState(() {});
+                            },
+                          );
+                        },
+                      ),
+                      _chip(L10n.tr('جرّب', 'Try'), false, () async {
+                        await AdhanNative.sideDhikr(on: true);
+                        await AdhanNative.sideDhikrPreview();
+                      }),
+                    ],
+                  ],
+                ),
+              _section(
+                'type',
+                L10n.tr('الأرقام', 'Digits'),
+                L10n.tr(
+                  'شكل الأرقام في المواقيت والعدّادات',
+                  'How numbers look in times and counters',
+                ),
+                [
+                  _chip(
+                    L10n.tr('تلقائي', 'Auto'),
+                    s.digits == 'auto',
+                    () => s.digits = 'auto',
+                  ),
+                  _chip(
+                    '١٢:٣٠ ${L10n.tr('عربي', 'Arabic')}',
+                    s.digits == 'arabic',
+                    () => s.digits = 'arabic',
+                  ),
+                  _chip(
+                    '12:30 ${L10n.tr('إنجليزي', 'Latin')}',
+                    s.digits == 'latin',
+                    () => s.digits = 'latin',
+                  ),
+                ],
+              ),
+              _section(
+                'bell',
+                L10n.tr('الاهتزاز', 'Haptics'),
+                L10n.tr(
+                  'اهتزاز خفيف مع اللمس والتسبيح',
+                  'A gentle tap feel on touches and tasbih',
+                ),
+                [
+                  _chip(
+                    L10n.tr('مفعّل', 'On'),
+                    s.haptics,
+                    () => s.haptics = true,
+                  ),
+                  _chip(
+                    L10n.tr('مقفول', 'Off'),
+                    !s.haptics,
+                    () => s.haptics = false,
+                  ),
+                ],
+              ),
+              _section(
+                'loop',
+                L10n.tr('الحركة', 'Motion'),
+                L10n.tr(
+                  'تهدئة الحركة واللمعان والانتقالات',
+                  'Calm the drift, shimmer and transitions',
+                ),
+                [
+                  _chip(
+                    L10n.tr('حركة كاملة', 'Full motion'),
+                    !s.reduceMotion,
+                    () => s.reduceMotion = false,
+                  ),
+                  _chip(
+                    L10n.tr('حركة أقل', 'Reduce motion'),
+                    s.reduceMotion,
+                    () => s.reduceMotion = true,
+                  ),
+                ],
+              ),
+              _order(),
+              const SizedBox(height: 6),
+              GlassButton(
+                L10n.tr('رجوع للإعدادات الأصلية', 'Reset to AWBAH defaults'),
+                onTap: _reset,
+                height: 48,
+              ),
+            ],
+          ),
+          // T-37 (phone): cards pass under a frosted veil, not the title
+          const HeaderVeil(),
+          Positioned(
+            top: top + 10,
+            left: 16,
+            right: 16,
+            child: Row(
+              children: [
+                HeaderChip(
+                  onTap: () => Navigator.pop(context),
+                  child: const Ico('back', size: 18),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  L10n.tr('تخصيص الواجهة', 'Customize'),
+                  style: SK.t(20, w: FontWeight.w400),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+
+import 'web_notify.dart';
+
 import 'dart:convert';
+import 'dart:io' show Directory, File;
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
@@ -7,6 +11,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -17,8 +22,10 @@ import '../data/adhkar.dart';
 import '../data/prayer.dart';
 import '../data/quran.dart';
 import '../data/settings.dart';
+import '../data/short_adhkar.dart';
 import 'audio.dart';
 import 'planner.dart';
+import 'os.dart';
 import 'wear.dart';
 import 'release_notes.dart';
 
@@ -69,7 +76,7 @@ class Inbox {
     await sp.remove(_wear);
     await sp.remove(_native);
     var changed = false;
-    for (final e in items)
+    for (final e in items) {
       changed =
           apply(
             e['a'] as String? ?? '',
@@ -77,14 +84,16 @@ class Inbox {
             DateTime.fromMillisecondsSinceEpoch((e['t'] as num?)?.toInt() ?? 0),
           ) ||
           changed;
+    }
     return changed;
   }
 
   /// One action: 'prayed' with payload 'adhan:fajr' (or just 'fajr'), 'read_morning', 'read_evening'.
   static bool apply(String action, String payload, [DateTime? at]) {
     final s = Settings.I;
-    if (at != null && Settings.dayKey(at) != Settings.dayKey())
+    if (at != null && Settings.dayKey(at) != Settings.dayKey()) {
       return false; // yesterday's tap: too late to count
+    }
     if (action == 'prayed') {
       final p = payload.contains(':') ? payload.split(':').last : payload;
       if (p.isEmpty || (s.prayedToday[p] ?? false)) return false;
@@ -120,8 +129,9 @@ class Inbox {
 @pragma('vm:entry-point')
 Future<void> notificationBackground(NotificationResponse r) async {
   DartPluginRegistrant.ensureInitialized();
-  if (r.actionId != null && r.actionId!.isNotEmpty)
+  if (r.actionId != null && r.actionId!.isNotEmpty) {
     await Inbox.add(r.actionId!, r.payload);
+  }
 }
 
 /// Schedules the adhan, pre-adhan reminders, iqama and adhkar reminders.
@@ -133,14 +143,16 @@ class Notify {
   static void Function(String payload)? onOpen;
 
   static Future<void> init() async {
-    if (kIsWeb) return; // no OS alarms / widgets in the browser PWA
-    tzdata.initializeTimeZones();
+    // The time zone is needed on the web too: without it `tz.local` stays UTC
+    // and every prayer time showed hours off in the browser (T-20).
+    if (tz.timeZoneDatabase.locations.isEmpty) tzdata.initializeTimeZones();
     try {
       final info = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(info.identifier));
     } catch (_) {
       tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
     }
+    if (kIsWeb) return; // no OS alarms / widgets in the browser PWA
     await plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@drawable/ic_stat_awbah'),
@@ -163,9 +175,11 @@ class Notify {
       onDidReceiveBackgroundNotificationResponse: notificationBackground,
     );
     await _dropOldChannels();
+    await _installIosTones();
     final launch = await plugin.getNotificationAppLaunchDetails();
-    if (launch?.didNotificationLaunchApp ?? false)
+    if (launch?.didNotificationLaunchApp ?? false) {
       launchPayload = launch!.notificationResponse?.payload;
+    }
   }
 
   static AndroidFlutterLocalNotificationsPlugin? get _android => plugin
@@ -175,10 +189,21 @@ class Notify {
 
   static Future<bool> requestNotifications() async {
     if (kIsWeb) return false;
-    final ios = plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
-    if (ios != null) return await ios.requestPermissions(alert: true, sound: true, badge: true) ?? false;
+    final ios = plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (ios != null) {
+      return await ios.requestPermissions(
+            alert: true,
+            sound: true,
+            badge: true,
+          ) ??
+          false;
+    }
     return await _android?.requestNotificationsPermission() ?? false;
   }
+
   static Future<bool> requestExactAlarms() async =>
       await _android?.requestExactAlarmsPermission() ?? false;
   static Future<bool> requestFullScreen() async =>
@@ -197,8 +222,9 @@ class Notify {
     try {
       final chans = await _android?.getNotificationChannels() ?? [];
       for (final c in chans) {
-        if (c.id.startsWith('adhan2_') || c.id.startsWith('adhan3_'))
+        if (c.id.startsWith('adhan2_') || c.id.startsWith('adhan3_')) {
           await _android?.deleteNotificationChannel(channelId: c.id);
+        }
       }
     } catch (_) {}
   }
@@ -223,6 +249,10 @@ class Notify {
     'title': title,
     'body': body,
     'sound': soundFor(voice),
+    // the native adhan notification shows these on its buttons / channel
+    'en': L10n.isEn,
+    'stop': L10n.tr('سكّت النداء', 'Silence'),
+    'prayed': L10n.tr('صلّيتها ✓', 'Prayed it ✓'),
   };
 
   static List<Map<String, dynamic>> _adhans = [];
@@ -230,17 +260,66 @@ class Notify {
   static const _candle = Color(
     0xFF819595,
   ); // Awbah's Misty Sage-Teal notification accent
-  static const _tone = AndroidNotificationDetails(
-    'tone',
-    'تنبيه الصلاة',
-    channelDescription: 'تنبيه قصير بدل الأذان',
+  /// T-27.3: the short alerts' sound — the phone's own, or AWBAH's bell /
+  /// dawn chime (a channel's sound is fixed, so each has its own channel).
+  static String get _toneKey => Settings.I.alertTone;
+  static String? get _toneRaw => switch (_toneKey) {
+    'bell' => 'awbah_bell',
+    'chime' => 'awbah_chime',
+    _ => null,
+  };
+  static String get _toneSuffix => _toneRaw == null ? '' : '_$_toneKey';
+  static String get _toneName => switch (_toneKey) {
+    'bell' => L10n.tr(' · جرس أوبة', ' · AWBAH bell'),
+    'chime' => L10n.tr(' · رنّة الفجر', ' · Dawn chime'),
+    _ => '',
+  };
+
+  /// iOS plays a custom sound from Library/Sounds ([_installIosTones]).
+  static NotificationDetails _details(AndroidNotificationDetails d) {
+    final short =
+        d.channelId.startsWith('tone') || d.channelId.startsWith('pre_');
+    final raw = _toneRaw;
+    return NotificationDetails(
+      android: d,
+      iOS: short && raw != null
+          ? DarwinNotificationDetails(sound: '$raw.wav')
+          : null,
+    );
+  }
+
+  static Future<void> _installIosTones() async {
+    if (!OS.ios) return;
+    try {
+      final lib = await getLibraryDirectory();
+      final dir = Directory('${lib.path}/Sounds');
+      await dir.create(recursive: true);
+      for (final n in const ['awbah_bell', 'awbah_chime']) {
+        final f = File('${dir.path}/$n.wav');
+        if (await f.exists()) continue;
+        final b = await rootBundle.load('assets/sounds/$n.wav');
+        await f.writeAsBytes(b.buffer.asUint8List(), flush: true);
+      }
+    } catch (_) {}
+  }
+
+  static AndroidNotificationDetails get _tone => AndroidNotificationDetails(
+    'tone$_toneSuffix',
+    L10n.tr('تنبيه الصلاة', 'Prayer alert') + _toneName,
+    channelDescription: L10n.tr(
+      'تنبيه قصير بدل الأذان، ونداء الإقامة',
+      'A short tone instead of the adhan, and the iqama call',
+    ),
+    sound: _toneRaw == null
+        ? null
+        : RawResourceAndroidNotificationSound(_toneRaw),
     importance: Importance.high,
     priority: Priority.high,
     color: _candle,
     actions: [
       AndroidNotificationAction(
         'prayed',
-        'صلّيت',
+        L10n.tr('صلّيتها ✓', 'Prayed it ✓'),
         cancelNotification: true,
         showsUserInterface: false,
       ),
@@ -251,8 +330,11 @@ class Notify {
   /// buttons work from the wrist without opening the phone.
   static AndroidNotificationDetails _ping(Ping p) => AndroidNotificationDetails(
     'reminders',
-    'التذكيرات',
-    channelDescription: 'الأذكار، والكهف، والورد، والمناسبات',
+    L10n.tr('التذكيرات', 'Reminders'),
+    channelDescription: L10n.tr(
+      'الأذكار، والكهف، والورد، والمناسبات',
+      'Adhkar, Al-Kahf, wird and occasions',
+    ),
     importance: Importance.defaultImportance,
     category: AndroidNotificationCategory.reminder,
     color: _candle,
@@ -273,13 +355,31 @@ class Notify {
         ),
     ],
   );
-  static const _soft = AndroidNotificationDetails(
-    'reminders',
-    'التذكيرات',
-    channelDescription: 'قبل الأذان، والإقامة، والأذكار',
-    importance: Importance.defaultImportance,
-    color: _candle,
-  );
+  static AndroidNotificationDetails get _soft => _toneRaw == null
+      ? AndroidNotificationDetails(
+          'reminders',
+          L10n.tr('التذكيرات', 'Reminders'),
+          channelDescription: L10n.tr(
+            'قبل الأذان، والإقامة، والأذكار',
+            'Before the adhan, iqama and adhkar',
+          ),
+          importance: Importance.defaultImportance,
+          color: _candle,
+        )
+      : AndroidNotificationDetails(
+          'pre$_toneSuffix',
+          L10n.tr('قبل الأذان', 'Before the adhan') + _toneName,
+          channelDescription: L10n.tr(
+            'تفكير قبل الأذان بدقايق',
+            'A reminder minutes before the adhan',
+          ),
+          sound: RawResourceAndroidNotificationSound(_toneRaw),
+          importance: Importance.defaultImportance,
+          color: _candle,
+        );
+
+  /// Notification time text: Arabic «٥:٠٠ م» style in Arabic, "5:00 PM" in English.
+  static String _clock(DateTime t) => L10n.isEn ? fmtTime(t) : fmtTimeAr(t);
 
   static Future<void> _at(
     int id,
@@ -294,7 +394,7 @@ class Notify {
     await plugin.zonedSchedule(
       id: id,
       scheduledDate: tz.TZDateTime.from(when, tz.local),
-      notificationDetails: NotificationDetails(android: d),
+      notificationDetails: _details(d),
       androidScheduleMode: alarm
           ? AndroidScheduleMode.alarmClock
           : AndroidScheduleMode.exactAllowWhileIdle,
@@ -304,9 +404,64 @@ class Notify {
     );
   }
 
+  /// T-20: the browser PWA — adhan and pre-adhan reminders for the next 36 h,
+  /// fired by [WebNotify] while an AWBAH tab is open and permission is granted.
+  static Future<void> _rescheduleWeb() async {
+    final s = Settings.I;
+    final now = PrayerEngine.now();
+    final mute = s.muteUntilTime;
+    final out = <WebPing>[];
+    for (var d = 0; d < 2; d++) {
+      final day = PrayerEngine.todayDate().add(Duration(days: d));
+      final t = PrayerEngine.forDate(day).times;
+      for (final p in [
+        Prayer.fajr,
+        Prayer.dhuhr,
+        Prayer.asr,
+        Prayer.maghrib,
+        Prayer.isha,
+      ]) {
+        final a = s.alerts[p.name]!;
+        final when = t[p]!;
+        if (when.isBefore(now)) continue;
+        final name = uiPrayerLabel(p, day);
+        final silenced = mute != null && when.isBefore(mute);
+        if (a.mode >= 1) {
+          out.add(
+            WebPing(
+              when,
+              a.mode >= 2 && !silenced
+                  ? L10n.tr(
+                      'نداء $name · حيّ على الصلاة',
+                      '$name · Come to prayer',
+                    )
+                  : L10n.tr('دخل وقت $name', '$name has begun'),
+              fmtTime(when),
+              'adhan-${p.name}',
+            ),
+          );
+        }
+        if (a.preMinutes > 0 && !silenced) {
+          out.add(
+            WebPing(
+              when.subtract(Duration(minutes: a.preMinutes)),
+              L10n.tr(
+                'فاضل ${uiDigits(a.preMinutes)} دقايق على $name',
+                '$name in ${a.preMinutes} ${a.preMinutes == 1 ? 'minute' : 'minutes'}',
+              ),
+              L10n.tr('النداء ${fmtTime(when)}', 'Call at ${fmtTime(when)}'),
+              'pre-${p.name}',
+            ),
+          );
+        }
+      }
+    }
+    WebNotify.schedule(out);
+  }
+
   /// Rebuild the next 4 days of alarms from the current settings. Called on launch and after any settings change.
   static Future<void> rescheduleAll() async {
-    if (kIsWeb) return; // no OS alarms / widgets in the browser PWA
+    if (kIsWeb) return _rescheduleWeb(); // browser: in-page timers (T-20)
     final s = Settings.I;
     // only the scheduled ones: an adhan that is ringing right now keeps ringing
     await plugin.cancelAllPendingNotifications();
@@ -328,7 +483,7 @@ class Notify {
       ]) {
         final a = s.alerts[p.name]!;
         final when = t[p]!;
-        final name = prayerLabel(p, day);
+        final name = uiPrayerLabel(p, day);
         final silenced = mute != null && when.isBefore(mute);
         if (a.mode >= 2 && !silenced) {
           final voice = a.mode == 2 ? 'adhan_short' : s.voiceFor(p);
@@ -337,8 +492,8 @@ class Notify {
             adhanItem(
               when,
               p.name,
-              'حان الآن موعد أذان $name',
-              fmtTimeAr(when),
+              L10n.tr('نداء $name · حيّ على الصلاة', '$name · Come to prayer'),
+              _clock(when),
               voice,
             ),
           );
@@ -347,8 +502,8 @@ class Notify {
           await _at(
             id++,
             when,
-            'حان الآن موعد $name',
-            fmtTimeAr(when),
+            L10n.tr('دخل وقت $name', '$name has begun'),
+            _clock(when),
             _tone,
             'prayer:${p.name}',
             alarm: true,
@@ -360,8 +515,11 @@ class Notify {
           await _at(
             id++,
             when.subtract(Duration(minutes: a.preMinutes)),
-            '$name بعد ${a.preMinutes} دقيقة',
-            'الأذان ${fmtTimeAr(when)}',
+            L10n.tr(
+              'فاضل ${uiDigits(a.preMinutes)} دقايق على $name',
+              '$name in ${a.preMinutes} ${a.preMinutes == 1 ? 'minute' : 'minutes'}',
+            ),
+            L10n.tr('الأذان ${fmtTimeAr(when)}', 'Adhan ${_clock(when)}'),
             _soft,
             'pre:${p.name}',
           );
@@ -372,8 +530,11 @@ class Notify {
           await _at(
             id++,
             when.add(Duration(minutes: a.iqamaAfter)),
-            'إقامة صلاة $name',
-            'قوموا إلى الصلاة',
+            L10n.tr('نداء الإقامة · $name', 'Iqama · $name'),
+            L10n.tr(
+              'الصفوف بتتسوّى، قوم صلّي',
+              'The rows are forming, rise to pray',
+            ),
             _tone,
             'iqama:${p.name}',
             alarm: true,
@@ -388,6 +549,21 @@ class Notify {
     for (final p in Planner.plan(now: now, wird: await _wird())) {
       await _at(pid++, p.when, p.title, p.body, _ping(p), p.payload);
     }
+    // T-11: the periodic dhikr — a notification, or (Android, opted in) the floating pill
+    final ds = Settings.I;
+    // without the overlay permission the capsule can't show, so the dhikr
+    // still arrives as a quiet notification until the user grants it
+    final floating =
+        ds.dhikrFloat && OS.android && await AdhanNative.canDrawOverlays();
+    if (!floating) {
+      for (final p in Planner.dhikrPings(now: now, max: OS.android ? 40 : 12)) {
+        await _at(pid++, p.when, p.title, p.body, _ping(p), p.payload);
+      }
+    }
+    // T-39: the capsule may have its own interval even if reminders are off
+    await AdhanNative.sideDhikr(
+      on: floating && (ds.dhikrEvery > 0 || ds.sideEvery > 0),
+    );
     await AdhanNative.schedule(_adhans);
     await _nextPrayerSurfaces();
     await Wear.sync();
@@ -468,8 +644,11 @@ class Notify {
         }
       }
     }
+    // nothing read yet: the same «آية · صفحة · جزء» line as later, so the
+    // widget never repeats its own «touch to open» hint (T-31 copy audit)
     String wirdTitle = 'ابدأ من الفاتحة';
-    String wirdSub = 'المس عشان تفتح المصحف';
+    String wirdSub = 'الآية ١، صفحة ١، الجزء ١';
+    var wirdFresh = true;
     String wirdRoute = 'quran:1:1';
     try {
       final m = await ReadMark.load();
@@ -481,8 +660,9 @@ class Notify {
         final juz = QuranMeta.juzOf(m.s, m.a);
         wirdTitle = 'سورة ${surah.name}';
         wirdSub =
-            'الآية ${arabicDigits(m.a)} · صفحة ${arabicDigits(page)} · الجزء ${arabicDigits(juz)}';
+            'الآية ${arabicDigits(m.a)}، صفحة ${arabicDigits(page)}، الجزء ${arabicDigits(juz)}';
         wirdRoute = 'quran:${m.s}:${m.a}';
+        wirdFresh = false;
       }
     } catch (_) {}
 
@@ -491,11 +671,29 @@ class Notify {
     Map<String, Object>? ayahOfDay;
     try {
       const refs = [
-        (13, 28), (2, 152), (94, 5), (94, 6), (93, 3), (93, 5), (20, 46), (40, 60),
-        (16, 128), (33, 41), (33, 42), (2, 153), (65, 3), (3, 139), (39, 53), (2, 186),
+        (13, 28),
+        (2, 152),
+        (94, 5),
+        (94, 6),
+        (93, 3),
+        (93, 5),
+        (20, 46),
+        (40, 60),
+        (16, 128),
+        (33, 41),
+        (33, 42),
+        (2, 153),
+        (65, 3),
+        (3, 139),
+        (39, 53),
+        (2, 186),
       ];
       final all = await Quran.load();
-      final day = DateTime(now.year, now.month, now.day).difference(DateTime(now.year)).inDays;
+      final day = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).difference(DateTime(now.year)).inDays;
       for (var k = 0; k < refs.length; k++) {
         final (sn, an) = refs[(day + k) % refs.length];
         final t = all[sn - 1].ayat[an - 1];
@@ -506,14 +704,21 @@ class Notify {
     } catch (_) {}
 
     // Pick time-appropriate adhkar list for the Dhikr widget
+    // morning 4–12, general 12–15 (no sleep adhkar at midday), evening 15–21, sleep 21–4
     final hr = now.hour;
     final ch = hr >= 4 && hr < 12
         ? chapters[0]
+        : hr >= 12 && hr < 15
+        ? null
         : (hr >= 15 && hr < 21 ? chapters[1] : chapters[2]);
-    final dhikrList = [
-      for (final d in ch.items.take(8))
-        {'c': ch.title, 't': d.text, 's': d.source},
-    ];
+    final dhikrList = ch == null
+        ? [
+            for (final t in Planner.dhikrPool) {'c': 'ذكر', 't': t, 's': ''},
+          ]
+        : [
+            for (final d in ch.items.take(8))
+              {'c': ch.title, 't': d.text, 's': d.source},
+          ];
 
     final upcomingList = upcoming(45);
     final (_, lastThirdDt) = PrayerEngine.night(now);
@@ -543,8 +748,9 @@ class Notify {
       'nextAfterName': upcomingList.length > 1
           ? prayerLabel(upcomingList[1].$1, upcomingList[1].$2)
           : '',
-      'nextAfterTime':
-          upcomingList.length > 1 ? fmtTimeAr(upcomingList[1].$2) : '',
+      'nextAfterTime': upcomingList.length > 1
+          ? fmtTimeAr(upcomingList[1].$2)
+          : '',
       'imsak': fmtTimeAr(imsakDt),
       'duha': fmtTimeAr(duhaDt),
       'lastThird': fmtTimeAr(lastThirdDt),
@@ -559,6 +765,8 @@ class Notify {
       'tasbih': s.tasbihTotal,
       'wirdTitle': wirdTitle,
       'wirdSub': wirdSub,
+      'wirdFresh': wirdFresh,
+      'accent': s.accent,
       'wirdRoute': wirdRoute,
       'dhikrList': dhikrList,
       // the Moon's real phase, drawn by the Hijri widget
@@ -567,7 +775,9 @@ class Notify {
       // Qibla widget: the city and the muezzin of the next prayer
       'lat': s.lat,
       'lng': s.lng,
-      'muezzin': upcomingList.isEmpty ? '' : voiceTitle(s.voiceFor(upcomingList.first.$1)),
+      'muezzin': upcomingList.isEmpty
+          ? ''
+          : voiceTitle(s.voiceFor(upcomingList.first.$1), ar: true),
       'moonWax': MoonPhase.at(now).waxing,
     };
     await NativeFiles.updateWidget(jsonEncode(payload));
@@ -582,8 +792,11 @@ class Notify {
     AndroidNotificationDetails d(DateTime target, Duration life) =>
         AndroidNotificationDetails(
           'next_prayer',
-          'الصلاة القادمة',
-          channelDescription: 'عدّاد ثابت للصلاة القادمة',
+          L10n.tr('الصلاة القادمة', 'Next prayer'),
+          channelDescription: L10n.tr(
+            'عدّاد ثابت للصلاة القادمة',
+            'A pinned countdown to the next prayer',
+          ),
           importance: Importance.low,
           priority: Priority.low,
           ongoing: true,
@@ -602,8 +815,14 @@ class Notify {
     final now = DateTime.now();
     await plugin.show(
       id: 60,
-      title: 'الصلاة القادمة: ${prayerLabel(list[0].$1, list[0].$2)}',
-      body: 'الأذان ${fmtTimeAr(list[0].$2)}',
+      title: L10n.tr(
+        'الصلاة القادمة: ${prayerLabel(list[0].$1, list[0].$2)}',
+        'Next prayer: ${uiPrayerLabel(list[0].$1, list[0].$2)}',
+      ),
+      body: L10n.tr(
+        'الأذان ${fmtTimeAr(list[0].$2)}',
+        'Adhan ${_clock(list[0].$2)}',
+      ),
       notificationDetails: NotificationDetails(
         android: d(list[0].$2, list[0].$2.difference(now)),
       ),
@@ -613,8 +832,11 @@ class Notify {
       await _at(
         61 + i,
         list[i].$2.add(const Duration(seconds: 2)),
-        'الصلاة القادمة: ${prayerLabel(p, at)}',
-        'الأذان ${fmtTimeAr(at)}',
+        L10n.tr(
+          'الصلاة القادمة: ${prayerLabel(p, at)}',
+          'Next prayer: ${uiPrayerLabel(p, at)}',
+        ),
+        L10n.tr('الأذان ${fmtTimeAr(at)}', 'Adhan ${_clock(at)}'),
         d(at, at.difference(list[i].$2)),
         'next',
       );
@@ -633,15 +855,21 @@ class Notify {
     final p = prayer ?? Prayer.maghrib;
     final v = voice ?? Settings.I.voiceFor(p);
     final label = prayer == null
-        ? 'تجربة الأذان'
-        : 'تجربة أذان ${prayerNames[p]}';
+        ? L10n.tr('نداء تجريبي من أوبة', 'AWBAH test call')
+        : L10n.tr(
+            'نداء ${prayerNames[p]} التجريبي',
+            '${L10n.prayer(p)} test call',
+          );
     await AdhanNative.schedule([
       ..._adhans,
       adhanItem(
         DateTime.now().add(const Duration(minutes: 1)),
         p.name,
         label,
-        'كده الأذان بيوصلك والموبايل مقفول',
+        L10n.tr(
+          'وصلك والشاشة مقفولة؟ يبقى أوبة جاهزة',
+          'Reached you with the screen locked? AWBAH is ready',
+        ),
         v,
       ),
     ]);
@@ -661,7 +889,7 @@ class Notify {
       id: id,
       title: title,
       body: body,
-      notificationDetails: NotificationDetails(android: d),
+      notificationDetails: _details(d),
       payload: payload,
     );
     final now = DateTime.now();
@@ -671,24 +899,30 @@ class Notify {
       case 'tone':
         return show(
           30,
-          'حان الآن موعد المغرب',
-          fmtTimeAr(now),
+          L10n.tr('دخل وقت المغرب', 'Maghrib has begun'),
+          _clock(now),
           _tone,
           'prayer:maghrib',
         );
       case 'pre':
         return show(
           31,
-          'المغرب بعد 10 دقيقة',
-          'الأذان ${fmtTimeAr(now.add(const Duration(minutes: 10)))}',
+          L10n.tr('فاضل ١٠ دقايق على المغرب', 'Maghrib in 10 minutes'),
+          L10n.tr(
+            'الأذان ${fmtTimeAr(now.add(const Duration(minutes: 10)))}',
+            'Adhan ${_clock(now.add(const Duration(minutes: 10)))}',
+          ),
           _soft,
           'pre:maghrib',
         );
       case 'iqama':
         return show(
           32,
-          'إقامة صلاة المغرب',
-          'قوموا إلى الصلاة',
+          L10n.tr('نداء الإقامة · المغرب', 'Iqama · Maghrib'),
+          L10n.tr(
+            'الصفوف بتتسوّى، قوم صلّي',
+            'The rows are forming, rise to pray',
+          ),
           _tone,
           'iqama:maghrib',
         );
@@ -696,31 +930,43 @@ class Notify {
         final p = Ping(
           PingKind.morning,
           now,
-          'أذكار الصباح',
-          'ابدأ يومك بذكر الله',
+          L10n.tr('أذكار الصباح', 'Morning adhkar'),
+          L10n.tr(
+            'صباحك يبتدي بذكر ربنا · الأذكار كلها جوّه',
+            'Your morning opens with dhikr · all inside',
+          ),
           big: adhkarDigest(chapters[0]),
           payload: 'adhkar:morning',
-          actions: const [('read_morning', 'قريت ✓')],
+          actions: [('read_morning', L10n.tr('قريتها ✓', 'Read them ✓'))],
         );
         return show(33, p.title, p.body, _ping(p), p.payload);
       case 'evening':
         final p = Ping(
           PingKind.evening,
           now,
-          'أذكار المساء',
-          'قبل المغرب، دقايق مع ذكر الله',
+          L10n.tr('أذكار المساء', 'Evening adhkar'),
+          L10n.tr(
+            'المسا داخل · دقايق مع أذكار المساء',
+            'Evening is near · a few minutes with the evening adhkar',
+          ),
           big: adhkarDigest(chapters[1]),
           payload: 'adhkar:evening',
-          actions: const [('read_evening', 'قريت ✓')],
+          actions: [('read_evening', L10n.tr('قريتها ✓', 'Read them ✓'))],
         );
         return show(34, p.title, p.body, _ping(p), p.payload);
       case 'kahf':
         final p = Ping(
           PingKind.kahf,
           now,
-          'سورة الكهف',
-          'الجمعة · اقرأ سورة الكهف قبل الصلاة',
-          big: '«من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين»\nرواه الحاكم والبيهقي، وصحّحه الألباني',
+          L10n.tr('سورة الكهف', 'Surah Al-Kahf'),
+          L10n.tr(
+            'نور ما بين الجمعتين · اقرا الكهف قبل الصلاة',
+            'Light between two Fridays · read Al-Kahf before Jumu\'ah',
+          ),
+          big: L10n.tr(
+            '«من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين»\nرواه الحاكم والبيهقي، وصحّحه الألباني',
+            '“Whoever reads Surah Al-Kahf on Friday will have a light shining for him between the two Fridays.”\nNarrated by al-Hakim & al-Bayhaqi (sahih)',
+          ),
           payload: 'quran:18',
         );
         return show(35, p.title, p.body, _ping(p), p.payload);
@@ -728,8 +974,8 @@ class Notify {
         final p = Ping(
           PingKind.wird,
           now,
-          'وِردك من الختمة',
-          'فاضل ٥ صفحات النهارده',
+          L10n.tr('وِرد النهارده لسه مفتوح', 'Today\'s portion is still open'),
+          L10n.tr('٥ صفحات وتقفله', '5 pages to close it'),
           payload: 'khatma',
         );
         return show(36, p.title, p.body, _ping(p), p.payload);
@@ -737,9 +983,15 @@ class Notify {
         final p = Ping(
           PingKind.occasion,
           now,
-          'بكرة يوم عرفة',
-          'صيامه يكفّر سنة فاتت وسنة جاية',
-          big: '«صيام يوم عرفة أحتسب على الله أن يكفّر السنة التي قبله والسنة التي بعده»\nرواه مسلم',
+          L10n.tr('بكرة يوم عرفة', 'Tomorrow is the Day of Arafah'),
+          L10n.tr(
+            'صيامه يكفّر سنة فاتت وسنة جاية',
+            'Fasting it expiates the past year and the coming one',
+          ),
+          big: L10n.tr(
+            '«صيام يوم عرفة أحتسب على الله أن يكفّر السنة التي قبله والسنة التي بعده»\nرواه مسلم',
+            '“Fasting the Day of Arafah, I hope from Allah it will expiate the year before it and the year after it.”\nNarrated by Muslim',
+          ),
           payload: 'occasion',
         );
         return show(37, p.title, p.body, _ping(p), p.payload);
@@ -752,8 +1004,11 @@ class Notify {
     adhanItem(
       DateTime.now(),
       'maghrib',
-      'تجربة الأذان',
-      'كده الأذان هيوصلك في وقته',
+      L10n.tr('نداء تجريبي من أوبة', 'AWBAH test call'),
+      L10n.tr(
+        'لو سمعته دلوقتي، هتسمعه في وقت كل صلاة',
+        'Hear it now, and you will hear it at every prayer',
+      ),
       Settings.I.adhanVoice,
     ),
   );
@@ -763,21 +1018,30 @@ class Notify {
     try {
       final cleanNotes = userNotes(notes, ar: !L10n.isEn);
       final summary = cleanNotes.isEmpty
-          ? L10n.tr('اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة', 'Tap to get the latest AWBAH and see what’s new')
+          ? L10n.tr(
+              'اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة',
+              'Tap to get the latest AWBAH and see what’s new',
+            )
           : cleanNotes.split('\n').first.replaceFirst('• ', '').trim();
-      const android = AndroidNotificationDetails(
+      final android = AndroidNotificationDetails(
         'awbah_updates',
-        'تحديثات أوبة',
-        channelDescription: 'تنبيهات عند نزول إصدار جديد من تطبيق أوبة',
+        L10n.tr('تحديثات أوبة', 'AWBAH updates'),
+        channelDescription: L10n.tr(
+          'تنبيهات عند نزول إصدار جديد من تطبيق أوبة',
+          'Alerts when a new AWBAH version is out',
+        ),
         importance: Importance.high,
         priority: Priority.high,
         color: Color(0xFF819595),
       );
       await plugin.show(
         id: 940,
-        title: L10n.tr('نزل تحديث جديد لأوبة · v$version', 'A new AWBAH update · v$version'),
+        title: L10n.tr(
+          'نزل تحديث جديد لأوبة · v$version',
+          'A new AWBAH update · v$version',
+        ),
         body: summary,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: android,
           iOS: DarwinNotificationDetails(),
         ),
@@ -789,7 +1053,7 @@ class Notify {
 
 /// The native adhan player (AdhanService.kt).
 class AdhanNative {
-  static const _ch = MethodChannel('sakina/adhan');
+  static const _ch = MethodChannel('awbah/adhan');
 
   static Map<String, dynamic> _config(List<Map<String, dynamic>> items) => {
     'items': items,
@@ -805,6 +1069,57 @@ class AdhanNative {
   static Future<void> schedule(List<Map<String, dynamic>> items) async {
     try {
       await _ch.invokeMethod('schedule', {'json': jsonEncode(_config(items))});
+    } catch (_) {}
+  }
+
+  /// T-11: configure the floating dhikr pill (Android, SideDhikr.kt). Off unless the
+  /// user chose it AND granted "display over other apps".
+  static Future<void> sideDhikr({required bool on}) async {
+    if (!OS.android) return;
+    final s = Settings.I;
+    final t = PrayerEngine.forDate(PrayerEngine.now()).times;
+    final f = t[Prayer.fajr]!;
+    try {
+      await _ch.invokeMethod('sideDhikr', {
+        'json': jsonEncode({
+          'on': on,
+          'every': (s.sideEvery > 0 ? s.sideEvery : s.dhikrEvery) * 60,
+          'from': f.hour * 60 + f.minute + 30,
+          'to': s.quietFrom >= 24 * 60 ? 24 * 60 - 1 : s.quietFrom,
+          'pool': [for (final d in sideAdhkar) d.ar],
+          // T-39: the user's look for the capsule (validated again natively)
+          'secs': s.sideSecs,
+          'font': s.sideFont,
+          'size': s.sideSize,
+          'left': s.sideLeft,
+          'pos': s.sidePos,
+          'alpha': s.sideOpacity,
+          'lines': s.sideLines,
+        }),
+      });
+    } catch (_) {}
+  }
+
+  /// T-28: show one «نسمة ذكر» capsule now (settings «جرّب»).
+  static Future<void> sideDhikrPreview() async {
+    if (!OS.android) return;
+    try {
+      await _ch.invokeMethod('sideDhikrPreview');
+    } catch (_) {}
+  }
+
+  static Future<bool> canDrawOverlays() async {
+    if (!OS.android) return false;
+    try {
+      return await _ch.invokeMethod<bool>('overlayGranted') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> overlayAccess() async {
+    try {
+      await _ch.invokeMethod('overlayAccess');
     } catch (_) {}
   }
 
@@ -828,7 +1143,7 @@ class AdhanNative {
           ...Notify.adhanItem(
             DateTime.now(),
             'maghrib',
-            'معاينة الأذان',
+            L10n.tr('معاينة الأذان', 'Adhan preview'),
             voiceTitle(voice),
             voice,
           ),

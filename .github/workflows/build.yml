@@ -67,7 +67,7 @@ jobs:
       - name: Run unit tests
         env:
           TZ: Africa/Cairo
-        run: flutter test test/prayer_times_test.dart test/adhan_voices_test.dart test/location_picker_test.dart
+        run: flutter test test/prayer_times_test.dart test/adhan_voices_test.dart test/location_picker_test.dart test/welcome_auth_test.dart
 
       - name: Build legacy final update (app.sakina.app)
         run: |
@@ -83,10 +83,11 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.1"; fi
-          [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+){2,3}$ ]] || { echo "Canonical release tags must be stable vX.Y.Z or vX.Y.Z.W values" >&2; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+){2,3}(-beta(\.[0-9]+)?)?$ ]] || { echo "Release tags must be vX.Y.Z(.W) or vX.Y.Z(.W)-beta(.N)" >&2; exit 1; }
           VERSION="${TAG#v}"
-          BUILD_NUMBER=$((20 + GITHUB_RUN_NUMBER))
-          flutter build apk --release --flavor awbah --build-name="$VERSION" --build-number="$BUILD_NUMBER" --dart-define=AWBAH_LEGACY_TRACK=false --dart-define="AWBAH_APP_VERSION=$VERSION" $GOOGLE_DEFINES
+          BASE_VERSION="${VERSION%%-*}"
+          BUILD_NUMBER=$((100 + GITHUB_RUN_NUMBER))
+          flutter build apk --release --flavor awbah --build-name="$BASE_VERSION" --build-number="$BUILD_NUMBER" --dart-define=AWBAH_LEGACY_TRACK=false --dart-define="AWBAH_APP_VERSION=$VERSION" $GOOGLE_DEFINES
           cp build/app/outputs/flutter-apk/app-awbah-release.apk "dist/AWBAH-${TAG}-awbah-mobile-universal.apk"
 
       - name: Build Wear OS Watch Release APKs (one per phone track)
@@ -94,8 +95,9 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.1"; fi
           VERSION="${TAG#v}"
-          BUILD_NUMBER=$((20 + GITHUB_RUN_NUMBER))
-          ./android/gradlew -p android :wear:assembleLegacyRelease :wear:assembleAwbahRelease -PawbahVersionName="$VERSION" -PawbahVersionCode="$BUILD_NUMBER"
+          BASE_VERSION="${VERSION%%-*}"
+          BUILD_NUMBER=$((100 + GITHUB_RUN_NUMBER))
+          ./android/gradlew -p android :wear:assembleLegacyRelease :wear:assembleAwbahRelease -PawbahVersionName="$BASE_VERSION" -PawbahVersionCode="$BUILD_NUMBER"
           LEGACY_WEAR=$(find build/wear android/wear/build -path "*legacy*" -name "*release*.apk" 2>/dev/null | head -n 1)
           AWBAH_WEAR=$(find build/wear android/wear/build -path "*awbah*" -name "*release*.apk" 2>/dev/null | head -n 1)
           cp "$LEGACY_WEAR" "dist/AWBAH-v1.2.1.1-legacy-watch-wearos.apk"
@@ -180,14 +182,17 @@ jobs:
       - name: Build iOS Release (no codesign) & package IPA
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.1"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.1"; fi
+          VERSION="${TAG#v}"
+          BASE_VERSION="${VERSION%%-*}"
+          BUILD_NUMBER=$((100 + GITHUB_RUN_NUMBER))
           flutter pub get
           if [[ -n "$AWBAH_GOOGLE_IOS_CLIENT_ID" ]]; then
             # Google Sign-In on iOS returns through the reversed client ID URL scheme.
             REVERSED=$(echo "$AWBAH_GOOGLE_IOS_CLIENT_ID" | awk -F. '{for(i=NF;i>0;i--) printf "%s%s", $i, (i>1?".":"")}')
             /usr/libexec/PlistBuddy -c "Set :GIDClientID $AWBAH_GOOGLE_IOS_CLIENT_ID" -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 $REVERSED" ios/Runner/Info.plist
           fi
-          flutter build ios --release --no-codesign $GOOGLE_DEFINES
+          flutter build ios --release --no-codesign --build-name="$BASE_VERSION" --build-number="$BUILD_NUMBER" $GOOGLE_DEFINES
           mkdir -p Payload dist
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry "dist/AWBAH-${TAG}-ios-unsigned.ipa" Payload
@@ -215,7 +220,7 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.1"; fi
           flutter build web --release --base-href "/" --dart-define=AWBAH_APP_VERSION="${TAG#v}" $GOOGLE_DEFINES
-          mkdir -p build/web/sounds && cp android/app/src/main/res/raw/*.mp3 build/web/sounds/
+          mkdir -p build/web/sounds && cp android/app/src/main/res/raw/*.mp3 android/app/src/main/res/raw/*.wav build/web/sounds/ 2>/dev/null || cp android/app/src/main/res/raw/*.mp3 build/web/sounds/
           mkdir -p dist && (cd build/web && zip -qr "../../dist/AWBAH-${TAG}-web-pwa.zip" .)
       - name: Upload web bundle
         uses: actions/upload-artifact@v4
@@ -271,23 +276,26 @@ jobs:
       - name: Create or update GitHub Release with current build assets
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ ! "$TAG" =~ ^v[0-9]+(\.[0-9]+){2,3}$ ]]; then
-            echo "Skipping release publication for non-stable version tag: $TAG"
+          if [[ ! "$TAG" =~ ^v[0-9]+(\.[0-9]+){2,3}(-beta(\.[0-9]+)?)?$ ]]; then
+            echo "Skipping release publication for unrecognized tag: $TAG"
             exit 0
           fi
+          BASE_TAG="${TAG%%-*}"
+          IS_BETA=false
+          [[ "$TAG" == *-beta* ]] && IS_BETA=true
           ASSETS=()
           for f in release-assets/*; do
             [[ -f "$f" ]] || continue
             case "$f" in *.apk|*.ipa|*.zip) ;; *) continue ;; esac
             case "$f" in
               *-awbah-*)
-                [[ "$(printf '%s\n' v1.2.2.0 "$TAG" | sort -V | head -n 1)" == "v1.2.2.0" ]] || continue
+                [[ "$(printf '%s\n' v1.2.2.0 "$BASE_TAG" | sort -V | head -n 1)" == "v1.2.2.0" ]] || continue
                 ;;
               *-legacy-*)
                 [[ "$TAG" == "v1.2.1.1" ]] || continue
                 ;;
               *-ios-unsigned.ipa)
-                [[ "$(printf '%s\n' v1.2.2.0 "$TAG" | sort -V | head -n 1)" == "v1.2.2.0" ]] || continue
+                [[ "$(printf '%s\n' v1.2.2.0 "$BASE_TAG" | sort -V | head -n 1)" == "v1.2.2.0" ]] || continue
                 ;;
               *-mobile-arm64-v8a.apk|*-mobile-armeabi-v7a.apk|*-mobile-x86_64.apk|*.tar)
                 continue
@@ -295,21 +303,25 @@ jobs:
             esac
             ASSETS+=("$f")
           done
-          LATEST_FLAG="--latest=false"
+          FLAGS=(--latest=false)
           if [[ "$TAG" == "v1.2.1.1" ]]; then
-            LATEST_FLAG="--latest"
+            FLAGS=(--latest)
+          elif [[ "$IS_BETA" == true ]]; then
+            FLAGS=(--latest=false --prerelease)
           fi
+          TITLE="أَوْبَة · AWBAH $TAG"
+          [[ "$IS_BETA" == true ]] && TITLE="أَوْبَة · AWBAH Beta $TAG"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             if [[ -f "docs/releases/${TAG}.md" ]]; then
-              gh release create "$TAG" "${ASSETS[@]}" "$LATEST_FLAG" --title "أَوْبَة · AWBAH $TAG" --notes-file "docs/releases/${TAG}.md"
+              gh release create "$TAG" "${ASSETS[@]}" "${FLAGS[@]}" --title "$TITLE" --notes-file "docs/releases/${TAG}.md"
             else
-              gh release create "$TAG" "${ASSETS[@]}" "$LATEST_FLAG" --title "أَوْبَة · AWBAH $TAG" --generate-notes
+              gh release create "$TAG" "${ASSETS[@]}" "${FLAGS[@]}" --title "$TITLE" --generate-notes
             fi
           else
             if [[ -f "docs/releases/${TAG}.md" ]]; then
-              gh release edit "$TAG" "$LATEST_FLAG" --title "أَوْبَة · AWBAH $TAG" --notes-file "docs/releases/${TAG}.md"
+              gh release edit "$TAG" "${FLAGS[@]}" --title "$TITLE" --notes-file "docs/releases/${TAG}.md"
             else
-              gh release edit "$TAG" "$LATEST_FLAG"
+              gh release edit "$TAG" "${FLAGS[@]}" --title "$TITLE"
             fi
             for f in "${ASSETS[@]}"; do
               gh release upload "$TAG" "$f" --clobber

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Prayed 4×1: Canvas-drawn ThmanyahSans card + transparent clickable prayer cells (RTL). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
@@ -18,181 +19,77 @@
             android:id="@+id/w_img_a"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="0dp"
             android:adjustViewBounds="false"
             android:scaleType="fitXY"
-            android:contentDescription="@string/app_name" />
+            android:contentDescription="@string/widget_prayed_label" />
 
         <ImageView
             android:id="@+id/w_img_b"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="0dp"
             android:adjustViewBounds="false"
             android:scaleType="fitXY"
-            android:contentDescription="@string/app_name" />
+            android:contentDescription="@string/widget_prayed_label" />
     </ViewFlipper>
 
+    <!-- 780-wide canvas: 20u right gutter + 148u score column + 5 x 118u prayer columns + 22u left gutter -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
-        android:layoutDirection="rtl">
+        android:layoutDirection="rtl"
+        android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:paddingStart="4dp"
-            android:paddingEnd="10dp">
+        <FrameLayout
+            android:id="@+id/wp_open"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="168"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
 
-            <TextView
-                android:id="@+id/wp_score"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="٠/٥"
-                android:textColor="#F2F5F5"
-                android:textSize="18sp"
-                android:fontFamily="@font/thmanyah_sans_medium" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="صلّيت؟"
-                android:textColor="#AEC0C0"
-                android:textSize="10.5sp"
-                android:fontFamily="@font/thmanyah_sans_regular" />
-        </LinearLayout>
-
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/wp_fajr"
             android:layout_width="0dp"
-            android:layout_weight="1"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center">
-            <TextView
-                android:id="@+id/wp_fajr_dot"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:gravity="center"
-                android:text="○"
-                android:textColor="#819595"
-                android:textSize="20sp"
-                android:fontFamily="@font/thmanyah_sans_medium" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="الفجر"
-                android:textColor="#E8EEEE"
-                android:textSize="10sp"
-                android:fontFamily="@font/thmanyah_sans_regular" />
-        </LinearLayout>
+            android:layout_weight="118"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/wp_dhuhr"
             android:layout_width="0dp"
-            android:layout_weight="1"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center">
-            <TextView
-                android:id="@+id/wp_dhuhr_dot"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:gravity="center"
-                android:text="○"
-                android:textColor="#819595"
-                android:textSize="20sp"
-                android:fontFamily="@font/thmanyah_sans_medium" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="الظهر"
-                android:textColor="#E8EEEE"
-                android:textSize="10sp"
-                android:fontFamily="@font/thmanyah_sans_regular" />
-        </LinearLayout>
+            android:layout_weight="118"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/wp_asr"
             android:layout_width="0dp"
-            android:layout_weight="1"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center">
-            <TextView
-                android:id="@+id/wp_asr_dot"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:gravity="center"
-                android:text="○"
-                android:textColor="#819595"
-                android:textSize="20sp"
-                android:fontFamily="@font/thmanyah_sans_medium" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="العصر"
-                android:textColor="#E8EEEE"
-                android:textSize="10sp"
-                android:fontFamily="@font/thmanyah_sans_regular" />
-        </LinearLayout>
+            android:layout_weight="118"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/wp_maghrib"
             android:layout_width="0dp"
-            android:layout_weight="1"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center">
-            <TextView
-                android:id="@+id/wp_maghrib_dot"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:gravity="center"
-                android:text="○"
-                android:textColor="#819595"
-                android:textSize="20sp"
-                android:fontFamily="@font/thmanyah_sans_medium" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="المغرب"
-                android:textColor="#E8EEEE"
-                android:textSize="10sp"
-                android:fontFamily="@font/thmanyah_sans_regular" />
-        </LinearLayout>
+            android:layout_weight="118"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/wp_isha"
             android:layout_width="0dp"
-            android:layout_weight="1"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center">
-            <TextView
-                android:id="@+id/wp_isha_dot"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:gravity="center"
-                android:text="○"
-                android:textColor="#819595"
-                android:textSize="20sp"
-                android:fontFamily="@font/thmanyah_sans_medium" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="العشاء"
-                android:textColor="#E8EEEE"
-                android:textSize="10sp"
-                android:fontFamily="@font/thmanyah_sans_regular" />
-        </LinearLayout>
+            android:layout_weight="118"
+            android:background="@android:color/transparent"
+            android:clickable="true" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="22" />
     </LinearLayout>
 </FrameLayout>

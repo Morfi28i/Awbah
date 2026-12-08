@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n.dart';
 import 'settings.dart';
 
 class Surah {
@@ -12,7 +13,132 @@ class Surah {
   final String name;
   final bool meccan;
   final List<String> ayat;
+
+  /// The surah's name for the interface: transliterated in the English UI.
+  String get displayName => L10n.isEn ? surahNamesEn[n - 1] : name;
+
+  /// «سورة البقرة» / "Surah Al-Baqarah".
+  String get titled =>
+      L10n.isEn ? 'Surah ${surahNamesEn[n - 1]}' : 'سورة $name';
 }
+
+/// Standard transliterations, in mushaf order.
+const surahNamesEn = [
+  "Al-Fatihah",
+  "Al-Baqarah",
+  "Al-Imran",
+  "An-Nisa",
+  "Al-Ma'idah",
+  "Al-An'am",
+  "Al-A'raf",
+  "Al-Anfal",
+  "At-Tawbah",
+  "Yunus",
+  "Hud",
+  "Yusuf",
+  "Ar-Ra'd",
+  "Ibrahim",
+  "Al-Hijr",
+  "An-Nahl",
+  "Al-Isra",
+  "Al-Kahf",
+  "Maryam",
+  "Ta-Ha",
+  "Al-Anbiya",
+  "Al-Hajj",
+  "Al-Mu'minun",
+  "An-Nur",
+  "Al-Furqan",
+  "Ash-Shu'ara",
+  "An-Naml",
+  "Al-Qasas",
+  "Al-Ankabut",
+  "Ar-Rum",
+  "Luqman",
+  "As-Sajdah",
+  "Al-Ahzab",
+  "Saba",
+  "Fatir",
+  "Ya-Sin",
+  "As-Saffat",
+  "Sad",
+  "Az-Zumar",
+  "Ghafir",
+  "Fussilat",
+  "Ash-Shura",
+  "Az-Zukhruf",
+  "Ad-Dukhan",
+  "Al-Jathiyah",
+  "Al-Ahqaf",
+  "Muhammad",
+  "Al-Fath",
+  "Al-Hujurat",
+  "Qaf",
+  "Adh-Dhariyat",
+  "At-Tur",
+  "An-Najm",
+  "Al-Qamar",
+  "Ar-Rahman",
+  "Al-Waqi'ah",
+  "Al-Hadid",
+  "Al-Mujadilah",
+  "Al-Hashr",
+  "Al-Mumtahanah",
+  "As-Saff",
+  "Al-Jumu'ah",
+  "Al-Munafiqun",
+  "At-Taghabun",
+  "At-Talaq",
+  "At-Tahrim",
+  "Al-Mulk",
+  "Al-Qalam",
+  "Al-Haqqah",
+  "Al-Ma'arij",
+  "Nuh",
+  "Al-Jinn",
+  "Al-Muzzammil",
+  "Al-Muddaththir",
+  "Al-Qiyamah",
+  "Al-Insan",
+  "Al-Mursalat",
+  "An-Naba",
+  "An-Nazi'at",
+  "Abasa",
+  "At-Takwir",
+  "Al-Infitar",
+  "Al-Mutaffifin",
+  "Al-Inshiqaq",
+  "Al-Buruj",
+  "At-Tariq",
+  "Al-A'la",
+  "Al-Ghashiyah",
+  "Al-Fajr",
+  "Al-Balad",
+  "Ash-Shams",
+  "Al-Layl",
+  "Ad-Duha",
+  "Ash-Sharh",
+  "At-Tin",
+  "Al-Alaq",
+  "Al-Qadr",
+  "Al-Bayyinah",
+  "Az-Zalzalah",
+  "Al-Adiyat",
+  "Al-Qari'ah",
+  "At-Takathur",
+  "Al-Asr",
+  "Al-Humazah",
+  "Al-Fil",
+  "Quraysh",
+  "Al-Ma'un",
+  "Al-Kawthar",
+  "Al-Kafirun",
+  "An-Nasr",
+  "Al-Masad",
+  "Al-Ikhlas",
+  "Al-Falaq",
+  "An-Nas",
+];
 
 /// Uthmani text bundled offline (CC BY-SA 4.0, see assets/quran/LICENSE.txt).
 class Quran {
@@ -22,7 +148,15 @@ class Quran {
     if (_cache != null) return _cache!;
     final raw = await rootBundle.loadString('assets/quran/quran.json');
     final list = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
-    _cache = [for (final s in list) Surah(s['n'] as int, s['name'] as String, s['t'] == 'm', (s['v'] as List).cast<String>())];
+    _cache = [
+      for (final s in list)
+        Surah(
+          s['n'] as int,
+          s['name'] as String,
+          s['t'] == 'm',
+          (s['v'] as List).cast<String>(),
+        ),
+    ];
     return _cache!;
   }
 }
@@ -33,14 +167,19 @@ class QuranMeta {
 
   static Future<void> load() async {
     if (pages.isNotEmpty) return;
-    final j = jsonDecode(await rootBundle.loadString('assets/quran/meta.json')) as Map<String, dynamic>;
-    List<(int, int)> read(String k) => [for (final r in (j[k] as List)) ((r as List)[0] as int, r[1] as int)];
+    final j = jsonDecode(
+      await rootBundle.loadString('assets/quran/meta.json'),
+    ) as Map<String, dynamic>;
+    List<(int, int)> read(String k) => [
+      for (final r in (j[k] as List)) ((r as List)[0] as int, r[1] as int),
+    ];
     pages = read('p');
     juzs = read('j');
     quarters = read('h');
   }
 
-  static int _cmp((int, int) a, (int, int) b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2;
+  static int _cmp((int, int) a, (int, int) b) =>
+      a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2;
 
   static int _indexOf(List<(int, int)> starts, int s, int a) {
     var i = 0;
@@ -82,6 +221,20 @@ String arabicDigits(int n) {
   return n.toString().split('').map((c) => d[int.parse(c)]).join();
 }
 
+/// At small sizes the middle dot «·» has the same shape as the Arabic zero
+/// «٠» («٣٠ جزءاً · ٦٠٤» reads «٣٠ جزءاً ٠٦٠٤»), so in Arabic a separator that
+/// touches a number becomes the Arabic comma. Between words «·» stays.
+String sepAr(String s) => L10n.isEn
+    ? s
+    : s
+          .replaceAll(RegExp(r'(?<=[٠-٩0-9])\s*·\s*'), '، ')
+          .replaceAll(RegExp(r'\s*·\s*(?=[٠-٩0-9])'), '، ');
+
+/// Bare numbers in the interface (stat tiles, counters): Latin in the English
+/// UI. Numbers inside Arabic text (ayah markers, Arabic sentences) keep
+/// [arabicDigits].
+String uiDigits(int n) => L10n.isEn ? '$n' : arabicDigits(n);
+
 /// Where the reader stopped: the exact ayah, saved while reading (surah reader and mushaf).
 class ReadMark {
   ReadMark(this.s, this.a, this.at);
@@ -102,7 +255,11 @@ class ReadMark {
       return notifier.value;
     }
     final p = v.split(':').map(int.parse).toList();
-    return notifier.value = ReadMark(p[0], p[1], DateTime.fromMillisecondsSinceEpoch(p[2]));
+    return notifier.value = ReadMark(
+      p[0],
+      p[1],
+      DateTime.fromMillisecondsSinceEpoch(p[2]),
+    );
   }
 
   static Future<void> save(int s, int a) async {
@@ -116,9 +273,20 @@ class ReadMark {
   /// "من شوية" / "من ٣ ساعات" / "امبارح" / "من ٤ أيام".
   String get ago {
     final d = DateTime.now().difference(at);
+    if (L10n.isEn) {
+      if (d.inMinutes < 10) return 'just now';
+      if (d.inHours < 1) return '${d.inMinutes} min ago';
+      if (d.inHours < 24) {
+        return d.inHours == 1 ? '1 hour ago' : '${d.inHours} hours ago';
+      }
+      if (d.inDays == 1) return 'yesterday';
+      return '${d.inDays} days ago';
+    }
     if (d.inMinutes < 10) return 'من شوية';
     if (d.inHours < 1) return 'من ${arabicDigits(d.inMinutes)} دقيقة';
-    if (d.inHours < 24) return d.inHours == 1 ? 'من ساعة' : 'من ${arabicDigits(d.inHours)} ساعات';
+    if (d.inHours < 24) {
+      return d.inHours == 1 ? 'من ساعة' : 'من ${arabicDigits(d.inHours)} ساعات';
+    }
     if (d.inDays == 1) return 'امبارح';
     return 'من ${arabicDigits(d.inDays)} أيام';
   }
@@ -127,19 +295,32 @@ class ReadMark {
 /// A khatma that follows your reading by itself: progress is the mushaf page of your last stop,
 /// and each day gets a wird (pages) so you finish on time. No ticking boxes by hand.
 class KhatmaPlan {
-  KhatmaPlan({required this.days, required this.started, this.completed = 0, this.dayKey = '', this.dayStartPage = 1, this.dayTarget = 0, this.intent = '', this.celebrated = false, this.streak = 0, List<Map<String, dynamic>>? history})
-      : history = history ?? [];
+  KhatmaPlan({
+    required this.days,
+    required this.started,
+    this.completed = 0,
+    this.dayKey = '',
+    this.dayStartPage = 1,
+    this.dayTarget = 0,
+    this.intent = '',
+    this.celebrated = false,
+    this.streak = 0,
+    List<Map<String, dynamic>>? history,
+  }) : history = history ?? [];
   int days;
   DateTime started;
   int completed;
   String dayKey;
   int dayStartPage;
   int dayTarget;
+
   /// The niyyah: "لروح جدتي", "بنية الشفاء لأمي"… shown on the card and at the celebration.
   String intent;
   bool celebrated;
+
   /// Days in a row the daily wird was finished.
   int streak;
+
   /// Finished khatmas: {'at': millis, 'days': n, 'intent': s}.
   final List<Map<String, dynamic>> history;
 
@@ -166,7 +347,10 @@ class KhatmaPlan {
       intent: j['intent'] ?? '',
       celebrated: j['celebrated'] ?? false,
       streak: j['streak'] ?? 0,
-      history: [for (final h in (j['history'] as List? ?? [])) Map<String, dynamic>.from(h as Map)],
+      history: [
+        for (final h in (j['history'] as List? ?? []))
+          Map<String, dynamic>.from(h as Map),
+      ],
     );
   }
 
@@ -192,14 +376,28 @@ class KhatmaPlan {
   /// Start (or restart) a khatma of [days] days from the first page.
   static Future<KhatmaPlan> start(int days, {String intent = ''}) async {
     final old = await load();
-    final p = KhatmaPlan(days: days, started: DateTime.now(), completed: old?.completed ?? 0, intent: intent, history: old?.history, streak: old?.streak ?? 0);
+    final p = KhatmaPlan(
+      days: days,
+      started: DateTime.now(),
+      completed: old?.completed ?? 0,
+      intent: intent,
+      history: old?.history,
+      streak: old?.streak ?? 0,
+    );
     await ReadMark.save(1, 1);
     p._newDay(1);
     await p.save();
     return p;
   }
 
-  int get daysLeft => (days - DateTime.now().difference(DateTime(started.year, started.month, started.day)).inDays).clamp(1, days);
+  int get daysLeft =>
+      (days -
+              DateTime.now()
+                  .difference(
+                    DateTime(started.year, started.month, started.day),
+                  )
+                  .inDays)
+          .clamp(1, days);
 
   void _newDay(int page) {
     dayKey = _today();
@@ -211,7 +409,9 @@ class KhatmaPlan {
   Future<void> sync(int page) async {
     if (dayKey != _today()) {
       // Yesterday's wird done? Keep the streak; a missed day resets it.
-      if (dayKey.isNotEmpty) streak = page - dayStartPage >= dayTarget ? streak + 1 : 0;
+      if (dayKey.isNotEmpty) {
+        streak = page - dayStartPage >= dayTarget ? streak + 1 : 0;
+      }
       _newDay(page);
       await save();
     }
@@ -222,7 +422,11 @@ class KhatmaPlan {
     if (celebrated) return;
     celebrated = true;
     completed++;
-    history.insert(0, {'at': DateTime.now().millisecondsSinceEpoch, 'days': DateTime.now().difference(started).inDays + 1, 'intent': intent});
+    history.insert(0, {
+      'at': DateTime.now().millisecondsSinceEpoch,
+      'days': DateTime.now().difference(started).inDays + 1,
+      'intent': intent,
+    });
     await save();
   }
 

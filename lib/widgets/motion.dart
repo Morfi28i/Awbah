@@ -4,10 +4,16 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'living_bg.dart';
 
 /// Staggered spring entrance: slides up gently, fades in, and settles smoothly.
 class MotionReveal extends StatefulWidget {
-  const MotionReveal({super.key, required this.child, this.index = 0, this.offset = 16});
+  const MotionReveal({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.offset = 16,
+  });
   final Widget child;
   final int index;
   final double offset;
@@ -16,15 +22,34 @@ class MotionReveal extends StatefulWidget {
   State<MotionReveal> createState() => _MotionRevealState();
 }
 
-class _MotionRevealState extends State<MotionReveal> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
-  late final Animation<double> _fade = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
-  late final Animation<Offset> _slide = Tween(begin: Offset(0, widget.offset / 100), end: Offset.zero).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutQuart));
+class _MotionRevealState extends State<MotionReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _c,
+    curve: Curves.easeOutCubic,
+  );
+  late final Animation<Offset> _slide = Tween(
+    begin: Offset(0, widget.offset / 100),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutQuart));
   Timer? _timer;
 
+  bool _started = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    // reduce motion (system setting): show it in place, no slide / fade
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _c.value = 1;
+      return;
+    }
     final delay = Duration(milliseconds: (widget.index.clamp(0, 10) * 32));
     if (delay == Duration.zero) {
       _c.forward();
@@ -44,14 +69,19 @@ class _MotionRevealState extends State<MotionReveal> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) => FadeTransition(
-        opacity: _fade,
-        child: SlideTransition(position: _slide, child: widget.child),
-      );
+    opacity: _fade,
+    child: SlideTransition(position: _slide, child: widget.child),
+  );
 }
 
 /// Tactile spring scale feedback on press — gives every interactive card/button a fluid motion feel.
 class PressScale extends StatefulWidget {
-  const PressScale({super.key, required this.child, this.onTap, this.scale = 0.968});
+  const PressScale({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.scale = 0.968,
+  });
   final Widget child;
   final VoidCallback? onTap;
   final double scale;
@@ -65,23 +95,32 @@ class _PressScaleState extends State<PressScale> {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
-        onTapUp: widget.onTap == null ? null : (_) => setState(() => _down = false),
-        onTapCancel: widget.onTap == null ? null : () => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _down ? widget.scale : 1.0,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          child: widget.child,
-        ),
-      );
+    behavior: HitTestBehavior.opaque,
+    onTapDown: widget.onTap == null
+        ? null
+        : (_) => setState(() => _down = true),
+    onTapUp: widget.onTap == null ? null : (_) => setState(() => _down = false),
+    onTapCancel: widget.onTap == null
+        ? null
+        : () => setState(() => _down = false),
+    onTap: widget.onTap,
+    child: AnimatedScale(
+      scale: _down ? widget.scale : 1.0,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      child: widget.child,
+    ),
+  );
 }
 
 /// Subtle iOS 26 Liquid Glass specular highlight sweep gliding across hero cards and active pills.
 class LiquidShimmer extends StatefulWidget {
-  const LiquidShimmer({super.key, required this.child, this.radius = 24, this.duration = const Duration(milliseconds: 4200)});
+  const LiquidShimmer({
+    super.key,
+    required this.child,
+    this.radius = 24,
+    this.duration = const Duration(milliseconds: 4200),
+  });
   final Widget child;
   final double radius;
   final Duration duration;
@@ -90,13 +129,16 @@ class LiquidShimmer extends StatefulWidget {
   State<LiquidShimmer> createState() => _LiquidShimmerState();
 }
 
-class _LiquidShimmerState extends State<LiquidShimmer> with SingleTickerProviderStateMixin {
+class _LiquidShimmerState extends State<LiquidShimmer>
+    with SingleTickerProviderStateMixin {
   // Only the visible part of the sweep is animated; between sweeps the ticker
   // is fully stopped so no frames are produced. (A forever-repeating vsync
   // controller here kept the dock's Liquid Glass blurs re-rendering at 120 Hz.)
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: Duration(milliseconds: (widget.duration.inMilliseconds * 0.42).round()),
+    duration: Duration(
+      milliseconds: (widget.duration.inMilliseconds * 0.42).round(),
+    ),
   )..addStatusListener(_onStatus);
   Timer? _rest;
 
@@ -140,7 +182,8 @@ class _LiquidShimmerState extends State<LiquidShimmer> with SingleTickerProvider
                 animation: _c,
                 builder: (_, _) {
                   // Glides smoothly across the card once per cycle, resting quietly between sweeps
-                  final sweep = -1.6 + Curves.easeInOutSine.transform(_c.value) * 3.2;
+                  final sweep =
+                      -1.6 + Curves.easeInOutSine.transform(_c.value) * 3.2;
                   return DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -148,9 +191,13 @@ class _LiquidShimmerState extends State<LiquidShimmer> with SingleTickerProvider
                         end: Alignment(sweep + 0.55, 1.0),
                         colors: [
                           Colors.transparent,
-                          (dark ? Colors.white : SK.candle).withValues(alpha: dark ? 0.08 : 0.14),
+                          (dark ? Colors.white : SK.candle).withValues(
+                            alpha: dark ? 0.08 : 0.14,
+                          ),
                           Colors.white.withValues(alpha: dark ? 0.14 : 0.34),
-                          (dark ? SK.candle : Colors.white).withValues(alpha: dark ? 0.06 : 0.12),
+                          (dark ? SK.candle : Colors.white).withValues(
+                            alpha: dark ? 0.06 : 0.12,
+                          ),
                           Colors.transparent,
                         ],
                         stops: const [0.0, 0.32, 0.50, 0.68, 1.0],
@@ -177,8 +224,12 @@ class AudioWaveBars extends StatefulWidget {
   State<AudioWaveBars> createState() => _AudioWaveBarsState();
 }
 
-class _AudioWaveBarsState extends State<AudioWaveBars> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
+class _AudioWaveBarsState extends State<AudioWaveBars>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
 
   @override
   void dispose() {
@@ -191,7 +242,7 @@ class _AudioWaveBarsState extends State<AudioWaveBars> with SingleTickerProvider
     final col = widget.color ?? SK.candle;
     return AnimatedBuilder(
       animation: _c,
-      builder: (_, __) => SizedBox(
+      builder: (_, _) => SizedBox(
         width: widget.size,
         height: widget.size,
         child: Row(
@@ -201,8 +252,19 @@ class _AudioWaveBarsState extends State<AudioWaveBars> with SingleTickerProvider
             for (var i = 0; i < 4; i++)
               Container(
                 width: widget.size * 0.16,
-                height: widget.size * (0.28 + 0.68 * (0.5 + 0.5 * math.sin(_c.value * math.pi * 2 + i * 1.4))),
-                decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(4)),
+                height:
+                    widget.size *
+                    (0.28 +
+                        0.68 *
+                            (0.5 +
+                                0.5 *
+                                    math.sin(
+                                      _c.value * math.pi * 2 + i * 1.4,
+                                    ))),
+                decoration: BoxDecoration(
+                  color: col,
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
           ],
         ),
@@ -213,18 +275,32 @@ class _AudioWaveBarsState extends State<AudioWaveBars> with SingleTickerProvider
 
 /// Delicate geometric Islamic 8-point star / rub-el-hizb filigree painter used in headers & share cards.
 class IslamicFiligree extends StatelessWidget {
-  const IslamicFiligree({super.key, this.size = 180, this.color, this.opacity = 0.09, this.rotate = true});
+  const IslamicFiligree({
+    super.key,
+    this.size = 180,
+    this.color,
+    this.opacity = 0.09,
+    this.rotate = true,
+  });
   final double size;
   final Color? color;
   final double opacity;
   final bool rotate;
 
   @override
-  Widget build(BuildContext context) => _FiligreeInner(size: size, color: (color ?? SK.candle).withValues(alpha: opacity), rotate: rotate);
+  Widget build(BuildContext context) => _FiligreeInner(
+    size: size,
+    color: (color ?? SK.candle).withValues(alpha: opacity),
+    rotate: rotate,
+  );
 }
 
 class _FiligreeInner extends StatefulWidget {
-  const _FiligreeInner({required this.size, required this.color, required this.rotate});
+  const _FiligreeInner({
+    required this.size,
+    required this.color,
+    required this.rotate,
+  });
   final double size;
   final Color color;
   final bool rotate;
@@ -233,28 +309,36 @@ class _FiligreeInner extends StatefulWidget {
   State<_FiligreeInner> createState() => _FiligreeInnerState();
 }
 
-class _FiligreeInnerState extends State<_FiligreeInner> with SingleTickerProviderStateMixin {
-  AnimationController? _c;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.rotate) {
-      _c = AnimationController(vsync: this, duration: const Duration(seconds: 60))..repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _c?.dispose();
-    super.dispose();
-  }
-
+class _FiligreeInnerState extends State<_FiligreeInner> {
+  // T-08: the star turns once a minute. It used to own a vsync controller that
+  // made Flutter draw the WHOLE screen (and re-run every Liquid Glass blur)
+  // 60–120 times a second just for ~0.1° of turn per frame. It now steps on
+  // the living sky's own frames, so it adds no frames at all, and rests when
+  // the sky rests (calm / OLED sky, reduced motion, app in background).
   @override
   Widget build(BuildContext context) {
-    final paint = CustomPaint(size: Size.square(widget.size), painter: _StarPainter(widget.color));
-    if (_c == null) return paint;
-    return RotationTransition(turns: _c!, child: paint);
+    final paint = RepaintBoundary(
+      child: CustomPaint(
+        size: Size.square(widget.size),
+        painter: _StarPainter(widget.color),
+      ),
+    );
+    if (!widget.rotate ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      return paint;
+    }
+    return ValueListenableBuilder<int>(
+      valueListenable: LivingBackground.skyFrame,
+      child: paint,
+      builder: (_, _, child) => Transform.rotate(
+        angle:
+            (DateTime.now().millisecondsSinceEpoch % 60000) /
+            60000 *
+            2 *
+            math.pi,
+        child: child,
+      ),
+    );
   }
 }
 
@@ -277,7 +361,10 @@ class _StarPainter extends CustomPainter {
       canvas.translate(c.dx, c.dy);
       canvas.rotate(rot);
       final s = rad * 1.414;
-      canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: s, height: s), p);
+      canvas.drawRect(
+        Rect.fromCenter(center: Offset.zero, width: s, height: s),
+        p,
+      );
       canvas.restore();
     }
 

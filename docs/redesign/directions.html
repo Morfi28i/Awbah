@@ -1,0 +1,91 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>AWBAH · Redesign directions</title>
+<style>
+@font-face{font-family:T;src:url(ThmanyahSans-Light.otf);font-weight:300}
+@font-face{font-family:T;src:url(ThmanyahSans-Regular.otf);font-weight:400}
+@font-face{font-family:T;src:url(ThmanyahSans-Bold.otf);font-weight:700}
+:root{--pearl:#F2F5F5;--sage:#AEC0C0;--teal:#819595;--slate:#363946;--hair:#696773}
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:var(--pearl);font-family:T,sans-serif;padding:40px 30px 60px}
+h1{font-weight:700;letter-spacing:.3em;font-size:22px;text-align:center;direction:ltr}
+.sub{color:var(--teal);text-align:center;margin:8px 0 34px;font-size:15px}
+.row{display:flex;gap:34px;justify-content:center;flex-wrap:wrap}
+.col{width:330px}
+.tag{font-size:13px;color:var(--sage);letter-spacing:.15em;direction:ltr;text-align:center}
+.name{font-size:22px;font-weight:700;text-align:center;margin:4px 0 2px}
+.why{font-size:13px;color:#9aa;text-align:center;line-height:1.7;min-height:66px;margin-bottom:14px}
+.ph{width:330px;height:690px;border-radius:44px;border:1px solid #2a2d36;background:#000;position:relative;overflow:hidden;box-shadow:0 0 0 6px #0b0c10,0 30px 80px rgba(129,149,149,.12)}
+.sky{position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 0%,#1a1d24 0%,#000 60%)}
+.star{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;opacity:.5}
+.glass{background:linear-gradient(160deg,rgba(54,57,70,.55),rgba(54,57,70,.18));border:1px solid rgba(174,192,192,.18);backdrop-filter:blur(14px);border-radius:26px}
+.mut{color:#8d9a9a}
+/* A — Horizon Arc */
+.arc{position:absolute;top:70px;left:15px;width:300px;height:300px}
+.a-center{position:absolute;top:180px;width:100%;text-align:center}
+.a-center .p{font-size:40px;font-weight:700}
+.a-center .t{font-size:58px;font-weight:300;letter-spacing:2px;direction:ltr}
+.a-list{position:absolute;bottom:100px;left:18px;right:18px;display:flex;justify-content:space-between}
+.a-list div{text-align:center;font-size:12px}
+.a-list b{display:block;font-size:15px;font-weight:400;margin-top:4px;direction:ltr}
+.a-list .on{color:var(--pearl)}
+.dock{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:6px}
+.dock span{padding:9px 16px;border-radius:20px;font-size:13px;color:#9aa}
+.dock .on{background:rgba(174,192,192,.16);color:var(--pearl)}
+/* B — Mihrab */
+.mih{position:absolute;top:58px;left:40px;width:250px;height:330px;border:1.5px solid rgba(174,192,192,.45);border-radius:125px 125px 18px 18px;background:linear-gradient(180deg,rgba(54,57,70,.5),rgba(0,0,0,.2))}
+.mih .moon{position:absolute;top:40px;left:95px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#AEC0C0 70%);box-shadow:0 0 40px rgba(174,192,192,.5)}
+.mih .p{position:absolute;top:130px;width:100%;text-align:center;font-size:34px;font-weight:700}
+.mih .t{position:absolute;top:180px;width:100%;text-align:center;font-size:46px;font-weight:300;direction:ltr}
+.mih .s{position:absolute;top:248px;width:100%;text-align:center;font-size:13px}
+.rail{position:absolute;top:410px;left:30px;right:30px}
+.rail .r{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(105,103,115,.35);font-size:15px}
+.rail .r i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--sage);display:inline-block;margin-left:10px}
+.rail .r.done i{background:var(--sage)}
+.rail .r.on{color:var(--pearl);font-weight:700}
+.rail .r span:last-child{direction:ltr}
+/* C — Quiet column */
+.c-top{position:absolute;top:66px;right:28px;left:28px;font-size:13px;display:flex;justify-content:space-between}
+.c-p{position:absolute;top:150px;right:28px;font-size:84px;font-weight:700;line-height:1}
+.c-in{position:absolute;top:250px;right:30px;font-size:20px;font-weight:300}
+.c-t{position:absolute;top:290px;right:28px;font-size:30px;direction:ltr;font-weight:300}
+.c-line{position:absolute;top:360px;right:28px;left:28px;height:1px;background:rgba(105,103,115,.5)}
+.c-dot{position:absolute;top:356px;width:9px;height:9px;border-radius:50%;background:var(--pearl);box-shadow:0 0 14px #fff}
+.c-ayah{position:absolute;top:420px;right:28px;left:28px;font-size:19px;line-height:1.9;color:#c9d3d3}
+.c-ayah small{display:block;font-size:12px;color:#7d8a8a;margin-top:6px}
+.pull{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:170px;padding:12px;text-align:center;font-size:13px;border-radius:22px}
+.foot{margin-top:46px;text-align:center;color:#7d8a8a;font-size:13px;line-height:2}
+.foot a{color:var(--sage)}
+</style></head><body>
+<h1>AWBAH · REDESIGN DIRECTIONS</h1>
+<p class="sub">ثلاث اتجاهات أصلية لشاشة «اليوم» تبعد أوبة عن هيكل Sakina — نفس الهوية (أسود OLED · زجاج · Sage · ThmanyahSans)</p>
+<div class="row">
+
+<div class="col"><div class="tag">A · HORIZON ARC</div><div class="name">قوس الأفق</div>
+<div class="why">اليوم كله قوس واحد: الشمس/القمر بيمشي عليه بين الصلوات. رقم واحد كبير، والخمس صلوات صف أفقي تحت. تنقّل بـ٣ تبويبات بس.</div>
+<div class="ph"><div class="sky"></div>
+<svg class="arc" viewBox="0 0 300 300"><path d="M20 230 A130 130 0 0 1 280 230" fill="none" stroke="#696773" stroke-width="1.2" stroke-dasharray="2 6"/><path d="M20 230 A130 130 0 0 1 215 118" fill="none" stroke="#AEC0C0" stroke-width="2"/>
+<circle cx="215" cy="118" r="11" fill="#F2F5F5"/><circle cx="215" cy="118" r="26" fill="#AEC0C0" opacity=".14"/>
+<g fill="#819595"><circle cx="20" cy="230" r="3"/><circle cx="60" cy="140" r="3"/><circle cx="150" cy="100" r="3"/><circle cx="240" cy="140" r="3"/><circle cx="280" cy="230" r="3"/></g></svg>
+<div class="a-center"><div class="mut" style="font-size:13px">الصلاة الجاية</div><div class="p">المغرب</div><div class="t">00:59</div></div>
+<div class="a-list"><div class="mut">الفجر<b>5:01</b></div><div class="mut">الظهر ✓<b>11:45</b></div><div class="mut">العصر ✓<b>2:36</b></div><div class="on">المغرب<b>4:55</b></div><div class="mut">العشاء<b>6:17</b></div></div>
+<div class="dock glass"><span>أنا</span><span>القرآن</span><span class="on">اليوم</span></div></div></div>
+
+<div class="col"><div class="tag">B · MIHRAB</div><div class="name">المحراب</div>
+<div class="why">العدّاد جوّه شكل محراب بزخرفة ثمانية، والقمر الحي فوقه. الصلوات «سكة» نقط بتتملي لما تصلّي. أقرب لروح المسجد.</div>
+<div class="ph"><div class="sky"></div>
+<div class="mih"><div class="moon"></div><div class="p">المغرب</div><div class="t">00:59:54</div><div class="s mut">الأذان ٤:٥٥ م · القاهرة</div></div>
+<div class="rail"><div class="r done"><span><i></i>الفجر</span><span>5:01</span></div><div class="r done"><span><i></i>الظهر</span><span>11:45</span></div><div class="r done"><span><i></i>العصر</span><span>2:36</span></div><div class="r on"><span><i></i>المغرب</span><span>4:55</span></div><div class="r"><span><i></i>العشاء</span><span>6:17</span></div></div>
+<div class="dock glass"><span>المزيد</span><span>الأذكار</span><span>القرآن</span><span class="on">اليوم</span></div></div></div>
+
+<div class="col"><div class="tag">C · QUIET COLUMN</div><div class="name">العمود الهادي</div>
+<div class="why">تايبوجرافي بس: اسم الصلاة ضخم، خط زمن رفيع، وآية اليوم. مفيش كروت ولا أزرار؛ كل حاجة تانية في لوحة بتتسحب من تحت.</div>
+<div class="ph"><div class="sky"></div>
+<div class="c-top mut"><span>الجمعة · ٤ ديسمبر</span><span>القاهرة</span></div>
+<div class="c-p">المغرب</div><div class="c-in">بعد ساعة إلا دقيقة</div><div class="c-t">4:55 PM</div>
+<div class="c-line"></div><div class="c-dot" style="right:205px"></div>
+<div class="c-ayah">﴿ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ ﴾<small>الرعد · ٢٨ — آية اليوم</small></div>
+<div class="pull glass">⌃ اسحب للصلوات والقرآن</div></div></div>
+
+</div>
+<p class="foot">قارنها بـ <a href="sakina_vs_awbah_tabs.jpg">لقطات Sakina مقابل أوبة الحالية</a><br>Designed &amp; developed by <a href="https://morfi28i.github.io/portfolio/">Morfi</a> — motion designer, video editor &amp; web developer</p>
+</body></html>

@@ -19,13 +19,13 @@
     <string name="widget_tasbih_label">السبحة</string>
     <string name="widget_tasbih_description">المس للعدّ على السبحة.</string>
     <string name="widget_wird_label">وِردي</string>
-    <string name="widget_wird_description">تابع قراءتك للقرآن من الشاشة الرئيسية.</string>
+    <string name="widget_wird_description">تابع قراءتك للقرآن وتقدّم الأجزاء والصفحات من الشاشة الرئيسية.</string>
     <string name="widget_prayed_label">متابعة الصلاة</string>
     <string name="widget_prayed_description">سجّل الصلوات التي أديتها.</string>
     <string name="widget_ayah_label">آية اليوم</string>
-    <string name="widget_ayah_description">آية هادية كل يوم من المصحف العثماني؛ المسها تفتحها.</string>
+    <string name="widget_ayah_description">آيات منتقاة يومياً من المصحف العثماني؛ بدّل بينها أو المسها لفتح المصحف.</string>
     <string name="widget_night_label">أوقات الليل</string>
-    <string name="widget_night_description">الإمساك والشروق والضحى ومنتصف الليل والثلث الأخير.</string>
+    <string name="widget_night_description">الإمساك والشروق والضحى ومنتصف الليل والثلث الأخير مع عدّاد القيام وأطوار القمر.</string>
     <string name="widget_qibla_label">القبلة والمؤذن</string>
-    <string name="widget_qibla_description">اتجاه القبلة لمدينتك ومؤذن الصلاة الجاية.</string>
+    <string name="widget_qibla_description">اتجاه القبلة لمدينتك ومؤذن الصلاة القادمة.</string>
 </resources>

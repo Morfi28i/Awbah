@@ -1,10 +1,9 @@
-import 'dart:ui' show ImageFilter;
-
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
+import '../data/places.dart';
 import '../data/settings.dart';
+import '../services/drive_backup.dart';
 import '../services/local_backup.dart';
 import '../services/location.dart';
 import '../services/notify.dart';
@@ -12,12 +11,14 @@ import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/logo.dart';
+import '../widgets/mihrab_frame.dart';
+import '../widgets/motion.dart';
 import 'home.dart';
 import 'showcase.dart';
 import '../services/haptics.dart';
 import '../services/os.dart';
 
-/// Polished 3-step Liquid Glass Intro & Onboarding:
+/// «عتبات أوبة» — 3-threshold onboarding (T-37 redesign; mihrab step marks):
 /// 1. Welcome + local backup restore (+ live Arabic/English toggle)
 /// 2. City & Prayer Calculation (GPS or searchable city picker)
 /// 3. Exact Adhan Alarms & Battery Permissions (+ 1-tap Allow All)
@@ -32,12 +33,84 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   String? locError;
   bool busy = false;
   final granted = [false, false, false, false];
+  // T-37: doors passed (opened or skipped) — the call's doors come one at a time
+  final passed = [false, false, false, false];
 
   static const imgs = [
     'assets/bg/welcome.jpg',
     'assets/bg/fajr.jpg',
     'assets/bg/isha.jpg',
   ];
+
+  Widget _textLink(String label, VoidCallback onTap) => Center(
+    child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+        child: Text(
+          label,
+          style: SK
+              .t(13.5, c: SK.lilacSoft)
+              .copyWith(
+                decoration: TextDecoration.underline,
+                decorationColor: SK.lilac.withValues(alpha: 0.5),
+              ),
+        ),
+      ),
+    ),
+  );
+
+  /// A mihrab-shaped choice (the location step's two ways).
+  Widget _niche(
+    String icon,
+    String title,
+    String sub, {
+    bool lit = false,
+    VoidCallback? onTap,
+  }) => Semantics(
+    button: true,
+    label: title,
+    child: PressScale(
+      onTap: onTap,
+      child: CustomPaint(
+        painter: const MihrabPainter(rise: 30),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 44, 10, 14),
+          child: Column(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: lit
+                      ? SK.candle.withValues(alpha: 0.9)
+                      : Colors.transparent,
+                  border: Border.all(color: SK.candle.withValues(alpha: 0.6)),
+                ),
+                child: Center(
+                  child: Ico(icon, size: 17, color: lit ? SK.ink : SK.candle),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: SK.t(15.5, w: FontWeight.w600),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                sub,
+                textAlign: TextAlign.center,
+                style: SK.t(11.5, c: SK.text3),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   Future<void> _detect() async {
     setState(() => busy = true);
@@ -66,12 +139,16 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     final slides = showcaseFor(Settings.I);
     final Widget next = slides == null
         ? const HomeShell()
-        : ShowcaseScreen(slides: slides, next: const HomeShell(), whatsNew: !identical(slides, fullTour));
+        : ShowcaseScreen(
+            slides: slides,
+            next: const HomeShell(),
+            whatsNew: !identical(slides, fullTour),
+          );
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 520),
-        pageBuilder: (_, __, ___) => next,
-        transitionsBuilder: (_, a, __, c) =>
+        pageBuilder: (_, _, _) => next,
+        transitionsBuilder: (_, a, _, c) =>
             FadeTransition(opacity: a, child: c),
       ),
     );
@@ -142,19 +219,31 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                       else
                         const SizedBox(width: 68),
                       const Spacer(),
+                      // T-37: three small mihrab thresholds that fill as you
+                      // pass them (not capsule dots)
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           for (var i = 0; i < 3; i++)
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 260),
-                              curve: Curves.easeOutCubic,
-                              width: i == step ? 26 : 8,
-                              height: 6,
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(6),
-                                color: i <= step ? SK.lilac : SK.subtleBorder,
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: TweenAnimationBuilder<double>(
+                                duration: const Duration(milliseconds: 380),
+                                curve: Curves.easeOutCubic,
+                                tween: Tween(
+                                  end: i < step
+                                      ? 1
+                                      : i == step
+                                      ? 0.55
+                                      : 0.0,
+                                ),
+                                builder: (_, v, _) => SizedBox(
+                                  width: 16,
+                                  height: 21,
+                                  child: CustomPaint(painter: NicheMark(v)),
+                                ),
                               ),
                             ),
                         ],
@@ -176,30 +265,46 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                       ),
                     ],
                   ),
-                  const Spacer(flex: 6),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 340),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeIn,
-                    transitionBuilder: (c, a) => FadeTransition(
-                      opacity: a,
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: const Offset(0, 0.04),
-                          end: Offset.zero,
-                        ).animate(a),
-                        child: c,
-                      ),
-                    ),
-                    child: KeyedSubtree(
-                      key: ValueKey('${step}_${L10n.isEn}'),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 440),
-                        child: _content(),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: (constraints.maxHeight - 16).clamp(
+                              0.0,
+                              double.infinity,
+                            ),
+                          ),
+                          child: Align(
+                            alignment: const Alignment(0, 0.25),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 340),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeIn,
+                              transitionBuilder: (c, a) => FadeTransition(
+                                opacity: a,
+                                child: SlideTransition(
+                                  position: Tween(
+                                    begin: const Offset(0, 0.04),
+                                    end: Offset.zero,
+                                  ).animate(a),
+                                  child: c,
+                                ),
+                              ),
+                              child: KeyedSubtree(
+                                key: ValueKey('${step}_${L10n.isEn}'),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 440),
+                                  child: _content(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const Spacer(flex: 2),
                 ],
               ),
             ),
@@ -220,23 +325,23 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           children: [
             Text(
               L10n.tr(
-                'الخطوة ٢ من ٣ · الموقع والمواقيت',
-                'Step 2 of 3 · Location',
+                'العتبة التانية · مكانك',
+                'Second threshold · your place',
               ),
               textAlign: TextAlign.center,
               style: SK.t(12, c: SK.lilacSoft),
             ),
             const SizedBox(height: 8),
             Text(
-              L10n.tr('خلّينا نعرف مدينتك', 'Where are you praying?'),
+              L10n.tr('إنت بتصلّي فين؟', 'Where do you pray?'),
               textAlign: TextAlign.center,
               style: SK.t(28, w: FontWeight.w300),
             ),
             const SizedBox(height: 8),
             Text(
               L10n.tr(
-                'عشان مواقيت الصلاة واتجاه القبلة يتظبطوا بالدقيقة على مكانك.\nموقعك بيتحفظ على جهازك بس ومش بيتبعت لأي سيرفر.',
-                'For minute-accurate prayer times and Qibla direction.\nYour coordinates stay strictly on your device.',
+                'من مكانك بنحسب المواقيت بالدقيقة واتجاه القبلة.\nوالمكان بيفضل على موبايلك، مش بيروح لأي سيرفر.',
+                'Your place sets the times to the minute and the Qibla.\nIt stays on your phone and never goes to a server.',
               ),
               textAlign: TextAlign.center,
               style: SK.t(13.5, c: SK.text2, h: 1.65),
@@ -257,22 +362,44 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               ),
             ],
             const SizedBox(height: 24),
-            PearlButton(
-              busy
-                  ? L10n.tr('بنحدد موقعك…', 'Locating…')
-                  : L10n.tr('تحديد موقعي تلقائيًا', 'Use Current Location'),
-              onTap: busy ? null : _detect,
-            ),
-            const SizedBox(height: 10),
-            GlassButton(
-              L10n.tr('اختار المدينة يدويًا', 'Choose City Manually'),
-              onTap: () async {
-                final c = await pickCity(context);
-                if (c != null) {
-                  await Loc.setCity(c);
-                  if (mounted) setState(() => step = 2);
-                }
-              },
+            // T-37: two niches to choose from, not a button over a link
+            SizedBox(
+              height: 168,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _niche(
+                      'pin',
+                      busy
+                          ? L10n.tr('بندوّر عليك…', 'Finding you…')
+                          : L10n.tr('لاقيني', 'Find me'),
+                      L10n.tr('بالـGPS مرة واحدة', 'GPS, just once'),
+                      lit: true,
+                      onTap: busy ? null : _detect,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _niche(
+                      'search',
+                      L10n.tr('هختار بإيدي', 'I’ll pick it'),
+                      L10n.tr(
+                        'أكتر من ٣٣ ألف مدينة وقرية',
+                        '33,000+ towns and villages',
+                      ),
+                      onTap: busy
+                          ? null
+                          : () async {
+                              final c = await pickCity(context);
+                              if (c != null) {
+                                await Loc.setCity(c);
+                                if (mounted) setState(() => step = 2);
+                              }
+                            },
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         );
@@ -280,177 +407,208 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         final rows = [
           (
             'bell',
-            L10n.tr('الإشعارات', 'Notifications'),
+            L10n.tr('إذن الإشعارات', 'Notification permission'),
             L10n.tr(
-              'عشان الأذان والأذكار والتحديثات يوصلوك',
-              'Adhan, Adhkar & release alerts',
+              'من غيره مفيش نداء ولا تذكير',
+              'Without it there is no call and no reminder',
             ),
             Notify.requestNotifications,
           ),
           (
             'alarm',
-            L10n.tr('منبّه في الثانية', 'Exact Alarms'),
-            L10n.tr(
-              'الأذان يرن في وقته بالظبط',
-              'Rings on the exact prayer minute',
-            ),
+            L10n.tr('النداء في ثانيته', 'The call on the second'),
+            L10n.tr('إذن المنبّهات الدقيقة', 'Exact alarms permission'),
             Notify.requestExactAlarms,
           ),
           (
             'sound',
-            L10n.tr('شاشة الأذان', 'Full-Screen Adhan'),
             L10n.tr(
-              'تظهر بهدوء فوق شاشة القفل',
-              'Shows calmly over lock screen',
+              'النداء يملا الشاشة وهي مقفولة',
+              'The call fills the locked screen',
+            ),
+            L10n.tr(
+              'محراب النداء فوق القفل',
+              'The call\'s mihrab over the lock screen',
             ),
             Notify.requestFullScreen,
           ),
           (
             'battery',
-            L10n.tr('من غير توفير بطارية', 'Unrestricted Battery'),
+            L10n.tr('سيب أوبة صاحية', 'Keep AWBAH awake'),
             L10n.tr(
-              'يمنع النظام من إيقاف منبّه الصلاة',
-              'Prevents OS from delaying alarms',
+              'استثنيها من توفير البطارية',
+              'Exclude it from battery saving',
             ),
             Notify.requestBattery,
           ),
         ].where((r) => OS.android || r.$1 == 'bell').toList(); // exact alarms, full-screen and battery are Android-only; iOS and the browser only have notifications
-        final allGranted = granted.take(rows.length).every((v) => v);
+        final cur = [for (var i = 0; i < rows.length; i++) i]
+            .firstWhere((i) => !passed[i], orElse: () => -1);
+        final done = cur < 0;
+        final skipped = [
+          for (var i = 0; i < rows.length; i++) passed[i] && !granted[i],
+        ].contains(true);
+        Future<void> open() async {
+          Haptics.selectionClick();
+          try {
+            await rows[cur].$4();
+          } catch (_) {}
+          if (mounted) {
+            setState(() => granted[cur] = passed[cur] = true);
+          }
+        }
+
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              L10n.tr(
-                'الخطوة ٣ من ٣ · تنبيهات الأذان',
-                'Step 3 of 3 · Adhan Reliability',
-              ),
+              L10n.tr('العتبة الأخيرة · النداء', 'Last threshold · the call'),
               textAlign: TextAlign.center,
               style: SK.t(12, c: SK.lilacSoft),
             ),
             const SizedBox(height: 6),
             Text(
-              L10n.tr('عشان الأذان ميفوتكش', 'Never miss an Adhan'),
+              L10n.tr('خلّي النداء يوصلك', 'Let the call reach you'),
               textAlign: TextAlign.center,
               style: SK.t(28, w: FontWeight.w300),
             ),
-            const SizedBox(height: 6),
-            Text(
-              L10n.tr(
-                'الأذونات دي بتضمن إن الأذان يشتغل في وقته بالثانية حتى والموبايل مقفول.',
-                'These permissions ensure the Adhan rings on time even when your phone is locked.',
-              ),
-              textAlign: TextAlign.center,
-              style: SK.t(13, c: SK.text2, h: 1.6),
-            ),
             const SizedBox(height: 14),
-            Glass(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Column(
-                children: [
-                  for (var i = 0; i < rows.length; i++)
-                    Container(
-                      constraints: const BoxConstraints(minHeight: 58),
-                      decoration: BoxDecoration(
-                        border: i < rows.length - 1
-                            ? Border(bottom: BorderSide(color: SK.sep))
-                            : null,
-                      ),
-                      child: Row(
+            // T-37: the mihrab door — one door at a time, its stones light
+            // up as they open (not a list of rows with buttons)
+            SizedBox(
+              height: 236,
+              child: CustomPaint(
+                painter: const MihrabPainter(rise: 44),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 58, 22, 16),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          LilacGlass(
-                            radius: 12,
-                            padding: const EdgeInsets.all(8),
-                            child: Ico(
-                              rows[i].$1,
-                              size: 18,
-                              color: SK.lilacSoft,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  rows[i].$2,
-                                  style: SK.t(13.5, w: FontWeight.w600),
-                                ),
-                                Text(
-                                  rows[i].$3,
-                                  style: SK.t(11.5, c: SK.text3),
-                                ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(
-                            height: 33,
-                            child: FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: granted[i]
-                                    ? SK.lilac.withValues(alpha: 0.24)
-                                    : SK.pearl,
-                                foregroundColor: granted[i]
-                                    ? SK.lilacSoft
-                                    : SK.ink,
-                                shape: const StadiumBorder(),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                ),
+                          for (var i = 0; i < rows.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
                               ),
-                              onPressed: granted[i]
-                                  ? null
-                                  : () async {
-                                      await rows[i].$4();
-                                      if (mounted)
-                                        setState(() => granted[i] = true);
-                                    },
-                              child: Text(
-                                granted[i]
-                                    ? L10n.tr('تم ✓', 'Done ✓')
-                                    : L10n.tr('اسمح', 'Allow'),
-                                style: SK.t(
-                                  12.5,
-                                  w: FontWeight.w600,
-                                  c: granted[i] ? SK.lilacSoft : SK.ink,
+                              child: TweenAnimationBuilder<double>(
+                                duration: const Duration(milliseconds: 360),
+                                curve: Curves.easeOutBack,
+                                tween: Tween(
+                                  end: granted[i]
+                                      ? 1
+                                      : i == cur
+                                      ? 0.5
+                                      : 0,
+                                ),
+                                builder: (_, v, _) => Transform.rotate(
+                                  angle: 0.785398,
+                                  child: Container(
+                                    width: 9 + 3 * v,
+                                    height: 9 + 3 * v,
+                                    decoration: BoxDecoration(
+                                      color: SK.candle.withValues(
+                                        alpha: v >= 1 ? 1 : 0.25 * v,
+                                      ),
+                                      border: Border.all(
+                                        color: SK.candle.withValues(
+                                          alpha: 0.35 + 0.65 * v,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
-                    ),
-                ],
+                      const Spacer(),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 320),
+                        child: done
+                            ? Column(
+                                key: const ValueKey('done'),
+                                children: [
+                                  Ico('check', size: 26, color: SK.candle),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    L10n.tr(
+                                      'الأبواب اتفتحت',
+                                      'The doors are open',
+                                    ),
+                                    style: SK.t(17, w: FontWeight.w600),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    skipped
+                                        ? L10n.tr(
+                                            'اللي عدّيته تفتحه بعدين من «تنبيهات الصلاة»',
+                                            'Open the skipped ones later in Prayer alerts',
+                                          )
+                                        : L10n.tr(
+                                            'النداء هيوصلك في ثانيته',
+                                            'The call will reach you on time',
+                                          ),
+                                    textAlign: TextAlign.center,
+                                    style: SK.t(12.5, c: SK.text2, h: 1.5),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                key: ValueKey(cur),
+                                children: [
+                                  Ico(rows[cur].$1, size: 26, color: SK.candle),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    rows[cur].$2,
+                                    textAlign: TextAlign.center,
+                                    style: SK.t(17, w: FontWeight.w600),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    rows[cur].$3,
+                                    textAlign: TextAlign.center,
+                                    style: SK.t(12.5, c: SK.text2, h: 1.5),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    L10n.tr(
+                                      'الباب ${'١٢٣٤'[cur]} من ${'١٢٣٤'[rows.length - 1]}',
+                                      'Door ${cur + 1} of ${rows.length}',
+                                    ),
+                                    style: SK.t(11, c: SK.text3),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 16),
             PearlButton(
-              allGranted
-                  ? L10n.tr('ابدأ في أَوْبَة', 'Enter AWBAH')
-                  : L10n.tr('تفعيل الأذونات والبدء', 'Allow & Start'),
-              onTap: () async {
-                for (var i = 0; i < rows.length; i++) {
-                  if (!granted[i]) {
-                    try {
-                      await rows[i].$4();
-                    } catch (_) {}
-                    if (mounted) setState(() => granted[i] = true);
-                  }
-                }
-                await _finish();
-              },
+              done
+                  ? L10n.tr('ادخل أوبة', 'Enter AWBAH')
+                  : L10n.tr('افتح الباب ده', 'Open this door'),
+              onTap: done ? _finish : open,
             ),
-            const SizedBox(height: 4),
-            Center(
-              child: TextButton(
-                onPressed: _finish,
-                child: Text(
-                  L10n.tr('تخطي دلوقتي', 'Skip for now'),
-                  style: SK.t(12.5, c: SK.text3),
+            if (!done)
+              _textLink(
+                L10n.tr('عدّيه دلوقتي', 'Skip it for now'),
+                () => setState(() => passed[cur] = true),
+              ),
+            if (!done)
+              Center(
+                child: TextButton(
+                  onPressed: _finish,
+                  child: Text(
+                    L10n.tr('ادخل من غير الأبواب', 'Enter without them'),
+                    style: SK.t(12, c: SK.text3),
+                  ),
                 ),
               ),
-            ),
           ],
         );
     }
@@ -464,138 +622,145 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
   useSafeArea: true,
   builder: (_) {
     String q = '';
+    List<Place>? world; // T-27.1: the world's towns, loaded on first search
+    var loading = false;
     return StatefulBuilder(
       builder: (ctx, setS) {
+        if (q.length >= 2 && world == null && !loading) {
+          loading = true;
+          Places.load().then((w) {
+            if (ctx.mounted) setS(() => world = w);
+          });
+        }
         final filtered = cities
             .where(
               (c) =>
-                  q.isEmpty || c.name.toLowerCase().contains(q.toLowerCase()),
+                  q.isEmpty ||
+                  c.name.toLowerCase().contains(q.toLowerCase()) ||
+                  L10n.city(c.name).toLowerCase().contains(q.toLowerCase()),
             )
             .toList();
+        // towns beyond the hand-picked list, minus the ones it already has
+        final more = world == null || q.length < 2
+            ? const <Place>[]
+            : Places.search(world!, q)
+                  .where(
+                    (p) => !filtered.any(
+                      (c) =>
+                          (c.lat - p.lat).abs() < 0.15 &&
+                          (c.lng - p.lng).abs() < 0.15,
+                    ),
+                  )
+                  .toList();
+        final rows = <(City, String?)>[
+          for (final c in filtered) (c, null),
+          for (final p in more) (p.toCity(), p.country),
+        ];
+        final searching = q.length >= 2 && world == null;
         return AnimatedPadding(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-          child: SizedBox(
-            height: MediaQuery.sizeOf(ctx).height * 0.78,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(36),
-              ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(36),
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: SK.isDark
-                            ? SK.candle.withValues(alpha: 0.55)
-                            : Colors.white.withValues(alpha: 0.94),
-                        width: 1.3,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.78,
+            ),
+            child: Sheet(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Flexible(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              L10n.tr('اختار مدينتك', 'Choose your city'),
+                              style: SK.t(18, w: FontWeight.w600),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: L10n.tr('إغلاق', 'Close'),
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            icon: Ico('close', size: 18, color: SK.text2),
+                          ),
+                        ],
                       ),
                     ),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [SK.sheetTop, SK.sheetBottom],
-                      stops: const [0, 0.3],
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 44,
-                          height: 4.5,
-                          margin: const EdgeInsets.only(bottom: 8),
-                          decoration: BoxDecoration(
-                            color: SK.candle.withValues(alpha: 0.7),
-                            borderRadius: BorderRadius.circular(99),
+                    Glass(
+                      radius: 16,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: TextField(
+                        onChanged: (v) => setS(() => q = v.trim()),
+                        style: SK.t(14.5),
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          hintText: L10n.tr(
+                            'مدينتك أو قريتك، في أي بلد…',
+                            'Your city or town, anywhere…',
                           ),
+                          hintStyle: SK.t(13.5, c: SK.text3),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 5, 4, 12),
-                        child: Row(
-                          children: [
-                            Expanded(
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: rows.isEmpty
+                          ? Center(
                               child: Text(
-                                L10n.tr('اختار مدينتك', 'Choose your city'),
-                                style: SK.t(18, w: FontWeight.w600),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: L10n.tr('إغلاق', 'Close'),
-                              onPressed: () => Navigator.of(ctx).pop(),
-                              icon: Ico('close', size: 18, color: SK.text2),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Glass(
-                        radius: 16,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: TextField(
-                          onChanged: (v) => setS(() => q = v.trim()),
-                          style: SK.t(14.5),
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
-                            hintText: L10n.tr(
-                              'ابحث عن مدينتك…',
-                              'Search city…',
-                            ),
-                            hintStyle: SK.t(13.5, c: SK.text3),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: filtered.isEmpty
-                            ? Center(
-                                child: Text(
-                                  L10n.tr(
-                                    'مفيش مدينة بالاسم ده',
-                                    'No cities found',
-                                  ),
-                                  style: SK.t(14, c: SK.text3),
-                                ),
-                              )
-                            : ListView.separated(
-                                itemCount: filtered.length,
-                                separatorBuilder: (_, _) =>
-                                    Divider(height: 1, color: SK.sep),
-                                itemBuilder: (_, i) {
-                                  final c = filtered[i];
-                                  final selected = c.name == Settings.I.city;
-                                  return ListTile(
-                                    dense: true,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                    ),
-                                    title: Text(c.name, style: SK.t(15.5)),
-                                    trailing: Text(
-                                      selected
-                                          ? L10n.tr(
-                                              'محددة حاليًا ✓',
-                                              'Current ✓',
-                                            )
-                                          : '${c.lat.toStringAsFixed(2)}, ${c.lng.toStringAsFixed(2)}',
-                                      style: SK.t(
-                                        11,
-                                        c: selected ? SK.lilac : SK.text3,
+                                searching
+                                    ? L10n.tr(
+                                        'بدوّر في مدن العالم…',
+                                        'Searching the world’s towns…',
+                                      )
+                                    : L10n.tr(
+                                        'مفيش مدينة بالاسم ده',
+                                        'No cities found',
                                       ),
-                                    ),
-                                    onTap: () => Navigator.of(ctx).pop(c),
-                                  );
-                                },
+                                style: SK.t(14, c: SK.text3),
                               ),
-                      ),
-                    ],
-                  ),
+                            )
+                          : ListView.separated(
+                              itemCount: rows.length,
+                              separatorBuilder: (_, _) =>
+                                  Divider(height: 1, color: SK.sep),
+                              itemBuilder: (_, i) {
+                                final (c, country) = rows[i];
+                                final selected = c.name == Settings.I.city;
+                                return ListTile(
+                                  dense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  title: Text(
+                                    L10n.city(c.name),
+                                    style: SK.t(15.5),
+                                  ),
+                                  subtitle: country == null
+                                      ? null
+                                      : Text(
+                                          country,
+                                          style: SK.t(11.5, c: SK.text3),
+                                        ),
+                                  trailing: Text(
+                                    selected
+                                        ? L10n.tr(
+                                            'محددة حاليًا ✓',
+                                            'Current ✓',
+                                          )
+                                        : '${c.lat.toStringAsFixed(2)}, ${c.lng.toStringAsFixed(2)}',
+                                    style: SK.t(
+                                      11,
+                                      c: selected ? SK.lilac : SK.text3,
+                                    ),
+                                  ),
+                                  onTap: () => Navigator.of(ctx).pop(c),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -606,10 +771,26 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
   },
 );
 
-/// Welcome screen with a local restore option and no account registration.
-class WelcomeLocal extends StatelessWidget {
+/// Welcome & sign-in screen: real Google sign-in is optional; users can always
+/// enter locally with an optional display name or restore an existing backup.
+class WelcomeLocal extends StatefulWidget {
   const WelcomeLocal({super.key, required this.onDone});
   final VoidCallback onDone;
+
+  @override
+  State<WelcomeLocal> createState() => _WelcomeLocalState();
+}
+
+class _WelcomeLocalState extends State<WelcomeLocal> {
+  late final TextEditingController _name = TextEditingController(
+    text: Settings.I.name,
+  );
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
 
   Future<void> _restore(BuildContext context) async {
     final restored = await LocalBackup.I.importFromDevice();
@@ -628,7 +809,7 @@ class WelcomeLocal extends StatelessWidget {
           ),
         ),
       );
-      onDone();
+      widget.onDone();
     } else if (LocalBackup.I.error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -639,95 +820,355 @@ class WelcomeLocal extends StatelessWidget {
     }
   }
 
+  Future<void> _signInGoogle(BuildContext context) async {
+    Haptics.selectionClick();
+    final d = DriveBackup.I;
+    final ok = await d.signIn(restoreIfPresent: true);
+    if (!context.mounted) return;
+    if (ok) {
+      if (_name.text.trim().isNotEmpty && Settings.I.name.trim().isEmpty) {
+        Settings.I.name = _name.text.trim();
+        await Settings.I.save();
+      } else if (Settings.I.name.isNotEmpty) {
+        _name.text = Settings.I.name;
+      }
+      if (!context.mounted) return;
+      final who = Settings.I.name.trim().isNotEmpty
+          ? Settings.I.name.trim()
+          : d.displayAccount;
+      final msg = d.lastRestoreFoundBackup
+          ? (who.isNotEmpty
+                    ? L10n.tr(
+                        'أهلاً $who · تم تسجيل الدخول واسترجاع نسختك ✓',
+                        'Welcome $who · Signed in and backup restored ✓',
+                      )
+                    : L10n.tr(
+                        'تم تسجيل الدخول واسترجاع نسختك ✓',
+                        'Signed in and backup restored ✓',
+                      )) +
+                LocalBackup.I.voicesNote
+          : (who.isNotEmpty
+                ? L10n.tr(
+                    'أهلاً $who · تم تسجيل الدخول بـ Google ✓',
+                    'Welcome $who · Signed in with Google ✓',
+                  )
+                : L10n.tr(
+                    'تم تسجيل الدخول بحساب Google ✓',
+                    'Signed in with Google ✓',
+                  ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: SK.plum,
+          content: Text(msg, style: SK.t(13)),
+        ),
+      );
+      widget.onDone();
+    } else if (d.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: SK.plum,
+          content: Text(d.error!, style: SK.t(13)),
+        ),
+      );
+    }
+  }
+
+  Future<void> _continueLocal() async {
+    Haptics.selectionClick();
+    final typed = _name.text.trim();
+    if (typed.isNotEmpty && typed != Settings.I.name) {
+      Settings.I.name = typed;
+      await Settings.I.save();
+    }
+    widget.onDone();
+  }
+
   @override
   Widget build(BuildContext context) {
-    Widget why(String icon, String ar, String en) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          LilacGlass(
-            radius: 11,
-            padding: const EdgeInsets.all(7),
-            child: Ico(icon, size: 15, color: SK.lilacSoft),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              L10n.tr(ar, en),
-              style: SK.t(13.5, c: SK.text2, h: 1.45),
-            ),
-          ),
-        ],
-      ),
-    );
-
+    final compact = MediaQuery.sizeOf(context).height < 700;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const AwbahWordmark(markSize: 82, fontSize: 42, showLatin: true),
-        const SizedBox(height: 8),
+        AwbahWordmark(
+          markSize: compact ? 60 : 72,
+          fontSize: compact ? 34 : 38,
+          showLatin: true,
+        ),
+        SizedBox(height: compact ? 6 : 8),
         Text(
           L10n.tr(
-            'الصلاة والقرآن والأذكار، بهدوء.',
-            'Prayer, Qur’an & Adhkar, in peace.',
+            'رجوع هادي لربنا، خمس مرات في اليوم.',
+            'A quiet return to Allah, five times a day.',
           ),
           textAlign: TextAlign.center,
-          style: SK.t(17, w: FontWeight.w300, c: SK.pearl),
+          style: SK.t(compact ? 15 : 16.5, w: FontWeight.w300, c: SK.pearl),
         ),
-        const SizedBox(height: 16),
-        Glass(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          child: Column(
-            children: [
-              why(
-                'lock',
-                'بياناتك تفضل على جهازك، من غير تسجيل أو حساب سحابي.',
-                'Your data stays on this device, with no login or cloud account.',
-              ),
-              why(
-                'download',
-                'احفظ نسخة في مجلد تختاره، واسترجعها على جهازك الجديد.',
-                'Save a backup in a folder you choose, then restore it on your new device.',
-              ),
-              why(
-                'headphones',
-                'الأذكار والصلوات والختمة ومكان القراءة ضمن النسخة.',
-                'Prayers, Khatma, bookmarks and reading position are included.',
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
+        SizedBox(height: compact ? 12 : 16),
         ListenableBuilder(
-          listenable: LocalBackup.I,
-          builder: (context, _) => Row(
-            children: [
-              Expanded(
-                child: PearlButton(
-                  L10n.tr('كمّل الإعداد', 'Continue setup'),
-                  onTap: onDone,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: LocalBackup.I.busy
-                      ? null
-                      : () => _restore(context),
-                  icon: Ico('download', size: 16, color: SK.lilacSoft),
-                  label: Text(
-                    LocalBackup.I.busy
-                        ? L10n.tr('جارٍ الاسترجاع…', 'Restoring…')
-                        : L10n.tr('استرجاع نسخة', 'Restore backup'),
-                    textAlign: TextAlign.center,
-                    style: SK.t(12.5, c: SK.lilacSoft),
+          listenable: Listenable.merge([DriveBackup.I, LocalBackup.I]),
+          builder: (context, _) {
+            final d = DriveBackup.I;
+            return Glass(
+              radius: 24,
+              blur: 18,
+              padding: EdgeInsets.all(compact ? 13 : 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Ico('user', size: 17, color: SK.candle),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          L10n.tr(
+                            'تسجيل الدخول أو الدخول مباشرة',
+                            'Sign in or continue directly',
+                          ),
+                          style: SK.t(14.5, w: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                  if (DriveBackup.available) ...[
+                    SizedBox(height: compact ? 10 : 12),
+                    Semantics(
+                      button: true,
+                      label: L10n.tr(
+                        'تسجيل الدخول بحساب Google اختياري',
+                        'Sign in with Google optional',
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: d.busy ? null : () => _signInGoogle(context),
+                        child: Container(
+                          height: 46,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            color: SK.isDark
+                                ? SK.pearl.withValues(alpha: 0.08)
+                                : SK.surfaceSoft,
+                            border: Border.all(
+                              color: d.linked
+                                  ? SK.candle.withValues(alpha: 0.65)
+                                  : SK.lilac.withValues(alpha: 0.38),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CustomPaint(painter: _GoogleBadgePainter()),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  d.busy
+                                      ? L10n.tr(
+                                          'جارٍ الاتصال بـ Google…',
+                                          'Signing in with Google…',
+                                        )
+                                      : d.linked && d.displayAccount.isNotEmpty
+                                      ? d.displayAccount
+                                      : L10n.tr(
+                                          'تسجيل الدخول بحساب Google',
+                                          'Sign in with Google',
+                                        ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SK.t(
+                                    13.5,
+                                    w: FontWeight.w500,
+                                    c: SK.pearl,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  color: (d.linked ? SK.candle : SK.lilac)
+                                      .withValues(alpha: 0.16),
+                                ),
+                                child: Text(
+                                  d.linked
+                                      ? L10n.tr('متصل ✓', 'Linked ✓')
+                                      : L10n.tr('اختياري', 'Optional'),
+                                  style: SK.t(
+                                    10.5,
+                                    w: FontWeight.w500,
+                                    c: d.linked ? SK.candle : SK.lilacSoft,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: compact ? 8 : 11,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              height: 1,
+                              color: SK.lilac.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              L10n.tr('أو ابدأ محلياً', 'Or continue locally'),
+                              style: SK.t(11.5, c: SK.text3),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              height: 1,
+                              color: SK.lilac.withValues(alpha: 0.2),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else
+                    SizedBox(height: compact ? 10 : 12),
+                  Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: SK.isDark
+                          ? SK.pearl.withValues(alpha: 0.04)
+                          : SK.glassTint,
+                      border: Border.all(
+                        color: SK.lilac.withValues(alpha: 0.24),
+                      ),
+                    ),
+                    child: TextField(
+                      controller: _name,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _continueLocal(),
+                      style: SK.t(14),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 11,
+                        ),
+                        hintText: L10n.tr(
+                          'اسمك على هذا الجهاز (اختياري)',
+                          'Your name on this device (optional)',
+                        ),
+                        hintStyle: SK.t(13, c: SK.text3),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: compact ? 10 : 12),
+                  PearlButton(
+                    d.linked
+                        ? L10n.tr('متابعة', 'Continue')
+                        : DriveBackup.available
+                        ? L10n.tr(
+                            'الدخول بدون حساب Google',
+                            'Continue without Google',
+                          )
+                        : L10n.tr('يلا نبدأ', 'Let\'s begin'),
+                    onTap: d.busy ? null : _continueLocal,
+                    height: 46,
+                  ),
+                  SizedBox(height: compact ? 6 : 8),
+                  Center(
+                    child: TextButton(
+                      onPressed: LocalBackup.I.busy
+                          ? null
+                          : () => _restore(context),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Ico('download', size: 15, color: SK.lilacSoft),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              LocalBackup.I.busy
+                                  ? L10n.tr('جارٍ الاسترجاع…', 'Restoring…')
+                                  : L10n.tr(
+                                      'استرجاع نسخة قديمة',
+                                      'Restore local backup',
+                                    ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SK.t(12, c: SK.lilacSoft),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
+        ),
+        SizedBox(height: compact ? 8 : 10),
+        Text(
+          DriveBackup.available
+              ? L10n.tr(
+                  'بياناتك تحفظ محلياً في جهازك، وربط Google Drive اختياري لحفظ نسختك الاحتياطية.',
+                  'Your data stays locally on your device; Google Sign-In is optional for Drive backup.',
+                )
+              : L10n.tr(
+                  'بياناتك تفضل على جهازك بالكامل، وتقدر تصدّر وتسترجع نسخة في أي وقت.',
+                  'Your data stays on this device; export or restore a backup anytime.',
+                ),
+          textAlign: TextAlign.center,
+          style: SK.t(11.5, c: SK.text3, h: 1.45),
         ),
       ],
     );
   }
+}
+
+/// Clean four-arc vector G mark sized for the optional Google Sign-In button.
+class _GoogleBadgePainter extends CustomPainter {
+  const _GoogleBadgePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.shortestSide * 0.42;
+    final sw = size.shortestSide * 0.19;
+    Paint arcPaint(Color col) => Paint()
+      ..color = col
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = sw
+      ..strokeCap = StrokeCap.butt;
+
+    final rect = Rect.fromCircle(center: c, radius: r);
+    // Blue upper-right & bar, green lower-right, yellow left, red top
+    canvas.drawArc(rect, -0.58, -1.85, false, arcPaint(const Color(0xFFEA4335)));
+    canvas.drawArc(rect, -2.43, -1.45, false, arcPaint(const Color(0xFFFBBC05)));
+    canvas.drawArc(rect, 2.40, -1.55, false, arcPaint(const Color(0xFF34A853)));
+    canvas.drawArc(rect, 0.85, -0.95, false, arcPaint(const Color(0xFF4285F4)));
+    canvas.drawLine(
+      Offset(c.dx, c.dy),
+      Offset(c.dx + r + sw * 0.35, c.dy),
+      Paint()
+        ..color = const Color(0xFF4285F4)
+        ..strokeWidth = sw
+        ..strokeCap = StrokeCap.square,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

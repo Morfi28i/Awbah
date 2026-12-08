@@ -465,18 +465,18 @@ class AdhanActivity : ComponentActivity() {
             val slot = Store.today(ctx).firstOrNull { it.p == p }
             Sky(p, dim = 0.3f) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    T("حان الآن موعد", 15.sp, color = SK.candle)
+                    T("نداء", 15.sp, color = SK.candle)
                     T("أذان ${slot?.label ?: p.ar}", 28.sp, weight = FontWeight.Light, lineHeight = 36.sp)
                     if (slot != null) T("${clock(slot.at)} ${ampm(slot.at)}", 15.sp, color = SK.text2)
                     Spacer(Modifier.height(10.dp))
-                    Pill("صلّيت", primary = true) {
+                    Pill("صلّيتها", primary = true) {
                         Store.mark(ctx, p, true)
                         ctx.getSystemService(android.app.NotificationManager::class.java).cancel(AdhanAlarm.NOTE)
                         PhoneLink.refresh(ctx)
                         finish()
                     }
                     Spacer(Modifier.height(6.dp))
-                    Pill("إيقاف") {
+                    Pill("سكّت النداء") {
                         ctx.getSystemService(android.app.NotificationManager::class.java).cancel(AdhanAlarm.NOTE)
                         finish()
                     }

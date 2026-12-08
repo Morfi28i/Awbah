@@ -63,8 +63,10 @@ android {
     buildTypes {
         release {
             signingConfig = if (sharedKey.exists()) signingConfigs.getByName("sakina") else signingConfigs.getByName("debug")
-            isMinifyEnabled = false
+            // T-07: R8 shrinks/obfuscates code. Resources stay (raw sounds are looked up by name at runtime).
+            isMinifyEnabled = true
             isShrinkResources = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

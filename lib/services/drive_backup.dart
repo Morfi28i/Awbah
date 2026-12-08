@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/l10n.dart';
+import '../data/settings.dart';
 import 'local_backup.dart';
 import 'os.dart';
 
@@ -22,11 +23,19 @@ class DriveBackup extends ChangeNotifier {
   static final I = DriveBackup._();
   DriveBackup._();
 
+  // A public OAuth *client ID* (never the secret): baked in so every build
+  // (local, CI, web) offers Google sign-in; a --dart-define still overrides it.
   static const webClientId = String.fromEnvironment(
     'AWBAH_GOOGLE_WEB_CLIENT_ID',
+    defaultValue:
+        '103200137243-03tlce8iu5rvt9bhjqdo8atamtmge77q.apps.googleusercontent.com',
   );
   static const iosClientId = String.fromEnvironment(
     'AWBAH_GOOGLE_IOS_CLIENT_ID',
+    // public iOS client of the AWBAH Cloud project (matches Info.plist
+    // GIDClientID + reversed URL scheme) — not a secret
+    defaultValue:
+        '103200137243-vqrstjiclpqlld9eahst7p9vsg58rlv3.apps.googleusercontent.com',
   );
   static const _scopes = ['https://www.googleapis.com/auth/drive.appdata'];
   static const _fileName = 'awbah-backup.json';
@@ -40,12 +49,28 @@ class DriveBackup extends ChangeNotifier {
 
   bool busy = false;
   bool linked = false;
+  bool lastRestoreFoundBackup = false;
+  String? accountEmail;
+  String? accountName;
   DateTime? lastSync;
   String? error;
   bool _ready = false;
+  Future<void>? _initing;
 
-  Future<void> init() async {
-    if (!available || _ready) return;
+  String get displayAccount =>
+      (accountName?.trim().isNotEmpty == true ? accountName! : accountEmail) ??
+      '';
+
+  /// Safe to call from many places at once: GoogleSignIn.initialize() must
+  /// run exactly once, so concurrent callers share the same in-flight Future.
+  Future<void> init() {
+    if (!available || _ready) return Future.value();
+    return _initing ??= _init().whenComplete(() {
+      if (!_ready) _initing = null; // allow a retry after a failure
+    });
+  }
+
+  Future<void> _init() async {
     try {
       await GoogleSignIn.instance.initialize(
         clientId: OS.ios ? iosClientId : (kIsWeb ? webClientId : null),
@@ -54,6 +79,8 @@ class DriveBackup extends ChangeNotifier {
       _ready = true;
       final sp = await SharedPreferences.getInstance();
       linked = sp.getBool('drive.linked') ?? false;
+      accountEmail = sp.getString('drive.email');
+      accountName = sp.getString('drive.name');
       final t = sp.getString('drive.last');
       lastSync = t == null ? null : DateTime.tryParse(t);
       notifyListeners();
@@ -131,6 +158,46 @@ class DriveBackup extends ChangeNotifier {
     return true;
   });
 
+  /// Interactive sign-in with optional Google account + automatic cloud restore
+  /// if an existing backup lives in Drive `appDataFolder`.
+  Future<bool> signIn({bool restoreIfPresent = true}) => _run(() async {
+    await init();
+    lastRestoreFoundBackup = false;
+    GoogleSignInAccount? acct;
+    if (GoogleSignIn.instance.supportsAuthenticate()) {
+      acct = await GoogleSignIn.instance.authenticate(scopeHint: _scopes);
+    } else {
+      final attempt = GoogleSignIn.instance.attemptLightweightAuthentication();
+      if (attempt != null) {
+        try {
+          acct = await attempt;
+        } catch (_) {}
+      }
+    }
+    final h = await _headers(interactive: true);
+    await _saveIdentity(email: acct?.email, name: acct?.displayName);
+
+    final id = await _findFile(h);
+    if (restoreIfPresent && id != null) {
+      final r = await http
+          .get(Uri.parse('$_api/drive/v3/files/$id?alt=media'), headers: h)
+          .timeout(const Duration(seconds: 60));
+      _check(r);
+      final decoded = jsonDecode(utf8.decode(r.bodyBytes));
+      if (decoded is Map<String, dynamic> && decoded['app'] == 'AWBAH') {
+        await LocalBackup.I.restoreBackup(decoded);
+        lastRestoreFoundBackup = true;
+      }
+    }
+    if (Settings.I.name.trim().isEmpty &&
+        (accountName ?? '').trim().isNotEmpty) {
+      Settings.I.name = accountName!.trim();
+      await Settings.I.save();
+    }
+    await _mark(syncNow: lastRestoreFoundBackup);
+    return true;
+  });
+
   /// Downloads the Drive copy and applies it. Returns false when none exists.
   Future<bool> restore() => _run(() async {
     final h = await _headers(interactive: true);
@@ -148,6 +215,7 @@ class DriveBackup extends ChangeNotifier {
       throw const FormatException('Not an AWBAH backup');
     }
     await LocalBackup.I.restoreBackup(decoded);
+    lastRestoreFoundBackup = true;
     await _mark();
     return true;
   });
@@ -162,18 +230,37 @@ class DriveBackup extends ChangeNotifier {
     final sp = await SharedPreferences.getInstance();
     await sp.remove('drive.linked');
     await sp.remove('drive.last');
+    await sp.remove('drive.email');
+    await sp.remove('drive.name');
     linked = false;
+    lastRestoreFoundBackup = false;
+    accountEmail = null;
+    accountName = null;
     lastSync = null;
     error = null;
     notifyListeners();
   }
 
-  Future<void> _mark() async {
+  Future<void> _saveIdentity({String? email, String? name}) async {
+    final sp = await SharedPreferences.getInstance();
+    if (email != null && email.trim().isNotEmpty) {
+      accountEmail = email.trim();
+      await sp.setString('drive.email', accountEmail!);
+    }
+    if (name != null && name.trim().isNotEmpty) {
+      accountName = name.trim();
+      await sp.setString('drive.name', accountName!);
+    }
+  }
+
+  Future<void> _mark({bool syncNow = true}) async {
     final sp = await SharedPreferences.getInstance();
     linked = true;
-    lastSync = DateTime.now();
     await sp.setBool('drive.linked', true);
-    await sp.setString('drive.last', lastSync!.toIso8601String());
+    if (syncNow) {
+      lastSync = DateTime.now();
+      await sp.setString('drive.last', lastSync!.toIso8601String());
+    }
   }
 
   Future<bool> _run(Future<bool> Function() job) async {

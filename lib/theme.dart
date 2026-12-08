@@ -1,9 +1,17 @@
+import 'package:flutter/rendering.dart';
+
+import 'widgets/living_bg.dart';
+
 import 'dart:ui';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:material_ui/material_ui.dart';
 
 import 'data/settings.dart';
 import 'widgets/motion.dart';
+import 'widgets/awbah_transitions.dart';
 
 /// Awbah brand system: **OLED Obsidian, Charcoal Slate & Misty Sage-Teal — iOS 26 Liquid Glass**
 /// Dark Palette: `#000000` (Pure Black) · `#363946` (Charcoal Slate) · `#696773` (Smoky Slate) · `#819595` (Misty Sage-Teal)
@@ -30,11 +38,56 @@ class SK {
   /// Accent presets from the customization hub: (accent, soft, deep, highlight)
   /// for dark, then light. Sage-Teal `#819595` stays AWBAH's default identity.
   static const _accents = <String, List<int>>{
-    'sage': [0xFF819595, 0xFFAEC0C0, 0xFF5C7070, 0xFF819595, 0xFF435B5B, 0xFF536E6E, 0xFF314545, 0xFF4F6666],
-    'emerald': [0xFF5FA88A, 0xFF9CCFB8, 0xFF3E7A62, 0xFFC9A86A, 0xFF2F6B54, 0xFF3D7D64, 0xFF1F4E3C, 0xFF8A6A2E],
-    'sky': [0xFF7FA6C9, 0xFFB3CCE3, 0xFF51779A, 0xFF7FA6C9, 0xFF3A5F80, 0xFF4A7093, 0xFF27445F, 0xFF365A7A],
-    'sand': [0xFFC2A27A, 0xFFDCC6A6, 0xFF8E7450, 0xFFC2A27A, 0xFF7A5F3E, 0xFF8C704B, 0xFF5A452B, 0xFF735838],
-    'mono': [0xFFB8BCC4, 0xFFDADCE1, 0xFF7E828B, 0xFFB8BCC4, 0xFF3F424A, 0xFF52555E, 0xFF2A2C32, 0xFF3F424A],
+    'sage': [
+      0xFF819595,
+      0xFFAEC0C0,
+      0xFF5C7070,
+      0xFF819595,
+      0xFF435B5B,
+      0xFF536E6E,
+      0xFF314545,
+      0xFF4F6666,
+    ],
+    'emerald': [
+      0xFF5FA88A,
+      0xFF9CCFB8,
+      0xFF3E7A62,
+      0xFFC9A86A,
+      0xFF2F6B54,
+      0xFF3D7D64,
+      0xFF1F4E3C,
+      0xFF8A6A2E,
+    ],
+    'sky': [
+      0xFF7FA6C9,
+      0xFFB3CCE3,
+      0xFF51779A,
+      0xFF7FA6C9,
+      0xFF3A5F80,
+      0xFF4A7093,
+      0xFF27445F,
+      0xFF365A7A,
+    ],
+    'sand': [
+      0xFFC2A27A,
+      0xFFDCC6A6,
+      0xFF8E7450,
+      0xFFC2A27A,
+      0xFF7A5F3E,
+      0xFF8C704B,
+      0xFF5A452B,
+      0xFF735838,
+    ],
+    'mono': [
+      0xFFB8BCC4,
+      0xFFDADCE1,
+      0xFF7E828B,
+      0xFFB8BCC4,
+      0xFF3F424A,
+      0xFF52555E,
+      0xFF2A2C32,
+      0xFF3F424A,
+    ],
   };
   static Color _acc(int i) {
     final p = _accents[Settings.I.accent] ?? _accents['sage']!;
@@ -47,6 +100,25 @@ class SK {
   static Color get candle => _acc(3); // highlight
 
   /// Live-blur multiplier from the hub's Liquid Glass level (0 = no BackdropFilter).
+  /// Perf harness only (T-08): drop card / sheet drop-shadows to measure them.
+  static bool debugNoShadows = false;
+
+  /// Perf harness only (T-08): switch single costs off in memory to measure
+  /// them on a real phone. Never set by the app itself.
+  static bool debugNoSheetClip = false,
+      debugNoSheetBlur = false,
+      debugNoGlassBlur = false,
+      debugNoDockBlur = false,
+      // perf harness / AWBAH_NOSKYFROST (dev only): sheets use the old live
+      // BackdropFilter instead of the published sky (T-08 P1 A/B)
+      debugNoSkyFrost = const bool.fromEnvironment(
+        'AWBAH_NOSKYFROST',
+      ),
+      // AWBAH_NOSHARE (dev only): header takes its own capture, for A/B checks
+      debugNoCaptureShare = const bool.fromEnvironment(
+        'AWBAH_NOSHARE',
+      );
+
   static double get blurScale => switch (Settings.I.glassLevel) {
     0 => 0.0,
     1 => 0.55,
@@ -56,7 +128,9 @@ class SK {
       _dark ? const Color(0xDEF2F5F5) : const Color(0xE0101218);
   static Color get text3 => _dark
       ? const Color(0xFF9C9AA6)
-      : const Color(0xFF55535F); // Smoky Slate subtext (deeper for daylight contrast)
+      : const Color(
+          0xFF55535F,
+        ); // Smoky Slate subtext (deeper for daylight contrast)
   static Color get sep =>
       _dark ? const Color(0x3D696773) : const Color(0x26696773);
 
@@ -122,7 +196,7 @@ class SK {
     (
       'Shamarly',
       'مصحف الشمرلي',
-      'تنزيل خط الصفحة حسب ترتيب المصحف · ٢٣٨ صفحة متاحة حاليًا',
+      'تنزيل خط الصفحة حسب ترتيب المصحف، ٢٣٨ صفحة متاحة حاليًا',
     ),
   ];
 
@@ -179,6 +253,34 @@ class SK {
               onSurface: fgC,
             ),
       splashFactory: InkSparkle.splashFactory,
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: dark
+            ? const Color(0xFF363946)
+            : const Color(0xFFE5E9E9),
+        contentTextStyle: TextStyle(
+          fontFamily: ui,
+          fontFamilyFallback: const [plex],
+          fontSize: 13,
+          color: fgC,
+        ),
+        actionTextColor: priC,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: dark
+                ? const Color(0x4DAEC4C4)
+                : const Color(0x2E101218),
+          ),
+        ),
+      ),
+      // T-26: AWBAH liquid-glass sheet for every pushed page (all platforms)
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final p in TargetPlatform.values)
+            p: const AwbahGlassTransitionsBuilder(),
+        },
+      ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
@@ -310,7 +412,9 @@ class LiquidRimPainter extends CustomPainter {
         : [
             Colors.white.withValues(alpha: 0.96),
             const Color(0xFF819595).withValues(alpha: accent ? 0.70 : 0.56),
-            (border ?? const Color(0xFF101218)).withValues(alpha: accent ? 0.40 : 0.30),
+            (border ?? const Color(0xFF101218)).withValues(
+              alpha: accent ? 0.40 : 0.30,
+            ),
             const Color(0xFF2A2C36).withValues(alpha: accent ? 0.52 : 0.40),
           ];
 
@@ -436,7 +540,11 @@ class Glass extends StatelessWidget {
       ),
     );
 
-    final b = blur * SK.blurScale;
+    // T-08: inside an already-frosted sheet a second live blur is invisible
+    // but doubles the GPU work of every frame — keep the tint, skip the blur.
+    final b = FrostedAbove.of(context) || SK.debugNoGlassBlur
+        ? 0.0
+        : blur * SK.blurScale;
     final surface = b > 0
         ? ClipRRect(
             borderRadius: BorderRadius.circular(radius),
@@ -447,47 +555,47 @@ class Glass extends StatelessWidget {
           )
         : body;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: dark
-            ? [
-                if (glow != null)
-                  BoxShadow(
-                    color: glow!.withValues(alpha: 0.30),
-                    blurRadius: 34,
-                    spreadRadius: -6,
-                  ),
+    return CachedShadow(
+      radius: radius,
+      shadows: SK.debugNoShadows
+          ? const []
+          : dark
+          ? [
+              if (glow != null)
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.38),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
+                  color: glow!.withValues(alpha: 0.30),
+                  blurRadius: 34,
+                  spreadRadius: -6,
                 ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.38),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: const Color(0xFF819595).withValues(alpha: 0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 2),
+              ),
+            ]
+          : [
+              if (glow != null)
                 BoxShadow(
-                  color: const Color(0xFF819595).withValues(alpha: 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 2),
+                  color: glow!.withValues(alpha: 0.22),
+                  blurRadius: 30,
+                  spreadRadius: -6,
                 ),
-              ]
-            : [
-                if (glow != null)
-                  BoxShadow(
-                    color: glow!.withValues(alpha: 0.22),
-                    blurRadius: 30,
-                    spreadRadius: -6,
-                  ),
-                BoxShadow(
-                  color: const Color(0xFF363946).withValues(alpha: 0.09),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
-                ),
-                BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.68),
-                  blurRadius: 5,
-                  offset: const Offset(0, -1),
-                ),
-              ],
-      ),
+              BoxShadow(
+                color: const Color(0xFF363946).withValues(alpha: 0.09),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.68),
+                blurRadius: 5,
+                offset: const Offset(0, -1),
+              ),
+            ],
       child: surface,
     );
   }
@@ -496,7 +604,12 @@ class Glass extends StatelessWidget {
 /// Progress ring with a soft Sage glow that grows with progress (tasbih, adhkar,
 /// khatma). Purely static: the halo is a shadow painted with the ring, no ticker.
 class GlowRing extends StatelessWidget {
-  const GlowRing({super.key, required this.value, this.size, this.strokeWidth = 5});
+  const GlowRing({
+    super.key,
+    required this.value,
+    this.size,
+    this.strokeWidth = 5,
+  });
   final double value;
   final double? size;
   final double strokeWidth;
@@ -507,13 +620,17 @@ class GlowRing extends StatelessWidget {
     final ring = Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: SK.candle.withValues(alpha: (SK.isDark ? 0.10 : 0.06) + 0.26 * v),
-            blurRadius: 18 + 16 * v,
-            spreadRadius: -2,
-          ),
-        ],
+        boxShadow: SK.debugNoShadows
+            ? null
+            : [
+                BoxShadow(
+                  color: SK.candle.withValues(
+                    alpha: (SK.isDark ? 0.10 : 0.06) + 0.26 * v,
+                  ),
+                  blurRadius: 18 + 16 * v,
+                  spreadRadius: -2,
+                ),
+              ],
       ),
       child: CircularProgressIndicator(
         value: v,
@@ -523,7 +640,9 @@ class GlowRing extends StatelessWidget {
         strokeCap: StrokeCap.round,
       ),
     );
-    return size == null ? SizedBox.expand(child: ring) : SizedBox(width: size, height: size, child: ring);
+    return size == null
+        ? SizedBox.expand(child: ring)
+        : SizedBox(width: size, height: size, child: ring);
   }
 }
 
@@ -574,7 +693,11 @@ class LilacGlass extends StatelessWidget {
         child: BackdropGroup(child: child),
       ),
     );
-    final b = blur * SK.blurScale;
+    // T-08: inside an already-frosted sheet a second live blur is invisible
+    // but doubles the GPU work of every frame — keep the tint, skip the blur.
+    final b = FrostedAbove.of(context) || SK.debugNoGlassBlur
+        ? 0.0
+        : blur * SK.blurScale;
     final clipped = b > 0
         ? ClipRRect(
             borderRadius: BorderRadius.circular(radius),
@@ -584,110 +707,248 @@ class LilacGlass extends StatelessWidget {
             ),
           )
         : core;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF819595)
-                .withValues(alpha: dark ? 0.22 : 0.16),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+    return CachedShadow(
+      radius: radius,
+      shadows: SK.debugNoShadows
+          ? const []
+          : [
+              BoxShadow(
+                color: const Color(0xFF819595)
+                    .withValues(alpha: dark ? 0.22 : 0.16),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
       child: clipped,
     );
   }
 }
 
 /// Bottom sheet surface with frosted iOS 26 Liquid Glass backdrop blur, specular rim, and `#819595` grabber.
+/// Marks a subtree that already sits on a live-blurred surface (the sheet).
+class FrostedAbove extends InheritedWidget {
+  const FrostedAbove({super.key, required this.frosted, required super.child});
+  final bool frosted;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FrostedAbove>()?.frosted ??
+      false;
+
+  @override
+  bool updateShouldNotify(FrostedAbove old) => old.frosted != frosted;
+}
+
+/// The sheet's live frost, applied only to the band of the sheet that sits
+/// over the sky's detailed part (stars, Moon / Sun, hill crest). Below
+/// [LivingBackground.frostLimitY] the backdrop is a smooth gradient whose blur
+/// is itself, so skipping it there changes no pixel but saves most of the
+/// GPU blur work on every frame (T-08: Redmi 9 / Mali-G52 measured ~25 ms).
+class _BandBackdrop extends SingleChildRenderObjectWidget {
+  const _BandBackdrop({
+    required this.sigma,
+    this.backdropKey,
+    this.frost,
+    super.child,
+  });
+  final double sigma;
+  final BackdropKey? backdropKey;
+  final SkyFrostSource? frost;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBandBackdrop(sigma)
+        ..backdropKey = backdropKey
+        ..frost = frost;
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBandBackdrop r) => r
+    ..sigma = sigma
+    ..backdropKey = backdropKey
+    ..frost = frost;
+}
+
+class _RenderBandBackdrop extends RenderProxyBox {
+  _RenderBandBackdrop(this._sigma);
+  double _sigma;
+
+  /// Shared with the page header's glass pills while the sheet is far below
+  /// them (see TabPage): one screen capture serves both.
+  BackdropKey? backdropKey;
+
+  /// T-08 P1: when the sky under the sheet publishes itself, the frost is
+  /// that sky drawn blurred (no screen capture). Repaints on every sky frame;
+  /// the sheet's content sits in its own RepaintBoundary, so only this one
+  /// image draw is redone.
+  SkyFrostSource? _frost;
+  set frost(SkyFrostSource? v) {
+    if (v == _frost) return;
+    if (attached) {
+      _frost?.removeListener(markNeedsPaint);
+      v?.addListener(markNeedsPaint);
+    }
+    _frost = v;
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _frost?.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _frost?.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  bool get isRepaintBoundary => true;
+
+  set sigma(double v) {
+    if (v == _sigma) return;
+    _sigma = v;
+    markNeedsPaint();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_sigma > 0) {
+      final top = localToGlobal(Offset.zero).dy;
+      final limit = LivingBackground.frostLimitY;
+      // no sky measured yet → frost the whole sheet (the old behaviour)
+      // AWBAH_FULLFROST (dev only): the old full-sheet blur, for A/B pixel checks
+      const full = bool.fromEnvironment('AWBAH_FULLFROST');
+      final h = full || limit <= 0
+          ? size.height
+          : (limit - top).clamp(0.0, size.height);
+      final f = _frost;
+      final img = f != null && !SK.debugNoSkyFrost ? f.blurred(_sigma) : null;
+      if (h > 0 && img != null) {
+        // the sky lives at the screen's origin; draw its blurred copy there
+        final g = localToGlobal(Offset.zero);
+        final canvas = context.canvas
+          ..save()
+          ..clipRect(offset & Size(size.width, h));
+        canvas.drawImageRect(
+          img,
+          Offset.zero & Size(img.width.toDouble(), img.height.toDouble()),
+          (offset - g) & f!.size,
+          Paint()..filterQuality = FilterQuality.medium,
+        );
+        canvas.restore();
+      } else if (h > 0) {
+        context.pushClipRect(
+          true,
+          offset,
+          Rect.fromLTWH(0, 0, size.width, h),
+          (ctx, o) => ctx.pushLayer(
+            BackdropFilterLayer(
+              filter: ImageFilter.blur(sigmaX: _sigma, sigmaY: _sigma),
+            )..backdropKey = backdropKey,
+            (_, _) {},
+            o,
+          ),
+        );
+      }
+    }
+    if (child != null) context.paintChild(child!, offset);
+  }
+}
+
 class Sheet extends StatelessWidget {
   const Sheet({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 120),
+    this.padding = const EdgeInsets.fromLTRB(16, 6, 16, 120),
+    this.backdropKey,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
 
+  /// Optional screen capture shared with glass above the sheet (TabPage).
+  final BackdropKey? backdropKey;
+
   @override
   Widget build(BuildContext context) {
     final dark = SK.isDark;
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
-      child: BackdropFilter(
-        enabled: SK.blurScale > 0,
-        filter: ImageFilter.blur(sigmaX: 26 * SK.blurScale, sigmaY: 26 * SK.blurScale),
-        child: CustomPaint(
-          foregroundPainter: LiquidRimPainter(
-            radius: 36,
-            dark: dark,
-            accent: true,
-          ),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(36),
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: dark
-                    ? [
-                        const Color(0xFF363946).withValues(alpha: 0.34),
-                        SK.sheetTop,
-                        SK.sheetBottom,
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.72),
-                        SK.sheetTop,
-                        SK.sheetBottom,
-                      ],
-                stops: const [0.0, 0.38, 1.0],
-              ),
-              boxShadow: dark
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.48),
-                        blurRadius: 32,
-                        offset: const Offset(0, -8),
-                      ),
-                    ]
-                  : [
-                      BoxShadow(
-                        color: const Color(0xFF363946).withValues(alpha: 0.10),
-                        blurRadius: 30,
-                        offset: const Offset(0, -8),
-                      ),
-                    ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 4.5,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          SK.candle.withValues(alpha: 0.42),
-                          Colors.white.withValues(alpha: dark ? 0.78 : 0.92),
-                          SK.candle.withValues(alpha: 0.42),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
+    // T-26: the sheet's top edge rises into a shallow mihrab crown with an
+    // 8-point star at its apex (no rounded card + grab-pill).
+    return ClipPath(
+      clipper: const _CrownClipper(),
+      clipBehavior: SK.debugNoSheetClip ? Clip.none : Clip.antiAlias,
+      child: _BandBackdrop(
+        sigma: SK.debugNoSheetBlur ? 0 : 26 * SK.blurScale,
+        backdropKey: backdropKey,
+        frost: SkyFrostScope.of(context),
+        child: RepaintBoundary(
+          child: FrostedAbove(
+            frosted: SK.blurScale > 0,
+            child: CustomPaint(
+              foregroundPainter: _CrownRimPainter(dark),
+              child: Container(
+                padding: padding,
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(36),
                   ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: dark
+                        ? [
+                            const Color(0xFF363946).withValues(alpha: 0.34),
+                            SK.sheetTop,
+                            SK.sheetBottom,
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.72),
+                            SK.sheetTop,
+                            SK.sheetBottom,
+                          ],
+                    stops: const [0.0, 0.38, 1.0],
+                  ),
+                  boxShadow: SK.debugNoShadows
+                      ? null
+                      : dark
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.48),
+                            blurRadius: 32,
+                            offset: const Offset(0, -8),
+                          ),
+                        ]
+                      : [
+                          BoxShadow(
+                            color: const Color(0xFF363946)
+                                .withValues(alpha: 0.10),
+                            blurRadius: 30,
+                            offset: const Offset(0, -8),
+                          ),
+                        ],
                 ),
-                // sibling glass cards on this sheet share one backdrop capture
-                // and, with equal sigma, a single blur pass.
-                BackdropGroup(child: child),
-              ],
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: CustomPaint(
+                          size: const Size(9, 9),
+                          painter: _CrownStar(SK.candle.withValues(alpha: 0.9)),
+                        ),
+                      ),
+                    ),
+                    // sibling glass cards on this sheet share one backdrop capture
+                    // and, with equal sigma, a single blur pass.
+                    BackdropGroup(child: child),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -806,8 +1067,11 @@ class LiquidGlassPill extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
         child: BackdropFilter.grouped(
-          enabled: SK.blurScale > 0,
-          filter: ImageFilter.blur(sigmaX: 18 * SK.blurScale, sigmaY: 18 * SK.blurScale),
+          enabled: SK.blurScale > 0 && !SK.debugNoGlassBlur,
+          filter: ImageFilter.blur(
+            sigmaX: 18 * SK.blurScale,
+            sigmaY: 18 * SK.blurScale,
+          ),
           child: core,
         ),
       ),
@@ -1129,4 +1393,219 @@ class GlassButton extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// T-26: Sheet silhouette — rounded shoulders, then a shallow pointed crown.
+Path _crownPath(Size z) {
+  const r = 30.0, h = 16.0;
+  final w = z.width, c = w / 2;
+  return Path()
+    ..moveTo(0, z.height)
+    ..lineTo(0, h + r)
+    ..quadraticBezierTo(0, h, r, h)
+    ..lineTo(c - 120, h)
+    ..cubicTo(c - 60, h, c - 18, h - 4, c, 0)
+    ..cubicTo(c + 18, h - 4, c + 60, h, c + 120, h)
+    ..lineTo(w - r, h)
+    ..quadraticBezierTo(w, h, w, h + r)
+    ..lineTo(w, z.height)
+    ..close();
+}
+
+class _CrownClipper extends CustomClipper<Path> {
+  const _CrownClipper();
+  @override
+  Path getClip(Size size) => _crownPath(size);
+  @override
+  bool shouldReclip(_CrownClipper oldClipper) => false;
+}
+
+/// Specular rim along the crown edge (bright at the apex, fading outward).
+class _CrownRimPainter extends CustomPainter {
+  _CrownRimPainter(this.dark);
+  final bool dark;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(0, 0, size.width, 60);
+    final edge = Path()
+      ..moveTo(0, 46)
+      ..quadraticBezierTo(0, 16, 30, 16)
+      ..lineTo(size.width / 2 - 120, 16)
+      ..cubicTo(
+        size.width / 2 - 60,
+        16,
+        size.width / 2 - 18,
+        12,
+        size.width / 2,
+        0.6,
+      )
+      ..cubicTo(
+        size.width / 2 + 18,
+        12,
+        size.width / 2 + 60,
+        16,
+        size.width / 2 + 120,
+        16,
+      )
+      ..lineTo(size.width - 30, 16)
+      ..quadraticBezierTo(size.width, 16, size.width, 46);
+    canvas.drawPath(
+      edge,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          colors: dark
+              ? const [Color(0x33AEC0C0), Color(0xCCF2F5F5), Color(0x33AEC0C0)]
+              : const [Color(0x66AEC0C0), Color(0xFFFFFFFF), Color(0x66AEC0C0)],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CrownRimPainter old) => old.dark != dark;
+}
+
+class _CrownStar extends CustomPainter {
+  _CrownStar(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final p = Paint()..color = color;
+    for (final a in [0.0, 0.7853981633974483]) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(a);
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: size.width * 0.7,
+          height: size.width * 0.7,
+        ),
+        p,
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CrownStar old) => old.color != color;
+}
+
+/// T-08 (P0 smoothness, zero look change): paints exactly the same rounded
+/// box shadows a `BoxDecoration` would (same rrect, offset, spread and blur
+/// sigma), but rasterises them ONCE into a device-resolution image that is
+/// reused on every later frame. On Mali-class GPUs the per-frame Gaussian
+/// shadow passes cost ~10 ms of raster time while scrolling; a cached texture
+/// is a single cheap draw. Images are keyed by size / radius / shadows / DPR
+/// and kept in a small LRU.
+class CachedShadow extends StatelessWidget {
+  const CachedShadow({
+    super.key,
+    required this.radius,
+    required this.shadows,
+    required this.child,
+  });
+  final double radius;
+  final List<BoxShadow> shadows;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (shadows.isEmpty) return child;
+    return CustomPaint(
+      painter: _CachedShadowPainter(
+        radius,
+        shadows,
+        MediaQuery.devicePixelRatioOf(context),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _CachedShadowPainter extends CustomPainter {
+  _CachedShadowPainter(this.radius, this.shadows, this.dpr);
+  final double radius;
+  final List<BoxShadow> shadows;
+  final double dpr;
+
+  static final _cache = <String, (ui.Image, double)>{};
+  static const _maxEntries = 32;
+
+  /// How far the blurred shadows reach outside the box (logical px).
+  double get _margin {
+    var m = 0.0;
+    for (final s in shadows) {
+      final reach =
+          s.blurSigma * 3 + s.spreadRadius.abs() + s.offset.distance + 2;
+      if (reach > m) m = reach;
+    }
+    return m.ceilToDouble();
+  }
+
+  void _paintShadows(Canvas c, Size size) {
+    final rect = Offset.zero & size;
+    final br = BorderRadius.circular(radius);
+    for (final s in shadows) {
+      c.drawRRect(
+        br.toRRect(rect.shift(s.offset).inflate(s.spreadRadius)),
+        s.toPaint(),
+      );
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final m = _margin;
+    final key = StringBuffer()
+      ..write('${size.width.toStringAsFixed(1)}x')
+      ..write('${size.height.toStringAsFixed(1)}r$radius@$dpr');
+    for (final s in shadows) {
+      key.write(
+        '|${s.color.toARGB32()},${s.blurRadius},'
+        '${s.spreadRadius},${s.offset.dx},${s.offset.dy}',
+      );
+    }
+    final k = key.toString();
+    (ui.Image, double)? hit = _cache.remove(k);
+    if (hit == null) {
+      final w = ((size.width + 2 * m) * dpr).ceil();
+      final h = ((size.height + 2 * m) * dpr).ceil();
+      // Huge surfaces (> ~4 MP) would cost too much memory: draw live.
+      if (w * h > 4000000) {
+        _paintShadows(canvas, size);
+        return;
+      }
+      final rec = PictureRecorder();
+      final c = Canvas(rec)
+        ..scale(dpr)
+        ..translate(m, m);
+      _paintShadows(c, size);
+      final pic = rec.endRecording();
+      hit = (pic.toImageSync(w, h), m);
+      pic.dispose();
+      if (_cache.length >= _maxEntries) {
+        final oldest = _cache.keys.first;
+        _cache.remove(oldest)!.$1.dispose();
+      }
+    }
+    final entry = hit;
+    _cache[k] = entry; // most recently used goes last
+    final (img, mm) = entry;
+    canvas.drawImageRect(
+      img,
+      Offset.zero & Size(img.width.toDouble(), img.height.toDouble()),
+      Rect.fromLTWH(-mm, -mm, img.width / dpr, img.height / dpr),
+      Paint()..filterQuality = FilterQuality.low,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CachedShadowPainter old) =>
+      old.radius != radius ||
+      old.dpr != dpr ||
+      !listEquals(old.shadows, shadows);
 }
