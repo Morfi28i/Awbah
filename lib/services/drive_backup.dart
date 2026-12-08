@@ -119,10 +119,12 @@ class DriveBackup extends ChangeNotifier {
     return files.isEmpty ? null : (files.first as Map)['id'] as String?;
   }
 
-  Future<void> _authenticateAccount() async {
+  Future<void> _authenticateAccount({bool includeDriveHint = false}) async {
     GoogleSignInAccount? acct;
     if (GoogleSignIn.instance.supportsAuthenticate()) {
-      acct = await GoogleSignIn.instance.authenticate(scopeHint: _scopes);
+      acct = await GoogleSignIn.instance.authenticate(
+        scopeHint: includeDriveHint ? _scopes : const <String>[],
+      );
     } else {
       final attempt = GoogleSignIn.instance.attemptLightweightAuthentication();
       if (attempt != null) {
@@ -189,22 +191,38 @@ class DriveBackup extends ChangeNotifier {
   Future<bool> signIn({bool restoreIfPresent = true}) => _run(() async {
     await init();
     lastRestoreFoundBackup = false;
-    await _authenticateAccount();
-    final h = await _headers(interactive: true);
-
-    final id = await _findFile(h);
-    if (restoreIfPresent && id != null) {
-      final r = await http
-          .get(Uri.parse('$_api/drive/v3/files/$id?alt=media'), headers: h)
-          .timeout(const Duration(seconds: 60));
-      _check(r);
-      final decoded = jsonDecode(utf8.decode(r.bodyBytes));
-      if (decoded is Map<String, dynamic> && decoded['app'] == 'AWBAH') {
-        await LocalBackup.I.restoreBackup(decoded);
-        lastRestoreFoundBackup = true;
-      }
+    await _authenticateAccount(includeDriveHint: restoreIfPresent);
+    final signedIn =
+        (accountEmail ?? '').trim().isNotEmpty ||
+        (accountName ?? '').trim().isNotEmpty;
+    if (signedIn) {
+      await _mark(syncNow: false);
     }
-    await _mark(syncNow: lastRestoreFoundBackup);
+
+    try {
+      final h = await _headers(interactive: restoreIfPresent);
+      final id = await _findFile(h);
+      if (restoreIfPresent && id != null) {
+        final r = await http
+            .get(Uri.parse('$_api/drive/v3/files/$id?alt=media'), headers: h)
+            .timeout(const Duration(seconds: 60));
+        _check(r);
+        final decoded = jsonDecode(utf8.decode(r.bodyBytes));
+        if (decoded is Map<String, dynamic> && decoded['app'] == 'AWBAH') {
+          await LocalBackup.I.restoreBackup(decoded);
+          lastRestoreFoundBackup = true;
+        }
+      }
+      await _mark(syncNow: lastRestoreFoundBackup);
+    } on _NeedsConsent {
+      if (!signedIn) rethrow;
+    } on GoogleSignInException catch (e) {
+      debugPrint('DriveBackup (optional Drive scope): ${e.code} ${e.description}');
+      if (!signedIn) rethrow;
+    } catch (e) {
+      debugPrint('DriveBackup (optional Drive sync): $e');
+      if (!signedIn) rethrow;
+    }
     return true;
   });
 

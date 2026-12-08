@@ -1349,11 +1349,21 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                   'Receive Beta prereleases from GitHub Releases in addition to Stable',
                 ),
                 s.updateChannel == 'beta',
-                (v) => setState(() {
-                  s.updateChannel = v ? 'beta' : 'stable';
-                  UpdateChecker.resetCache();
-                  s.save();
-                }),
+                (v) async {
+                  setState(() {
+                    s.updateChannel = v ? 'beta' : 'stable';
+                    UpdateChecker.resetCache();
+                  });
+                  await s.save();
+                  if (!v) return;
+                  final u = await UpdateChecker.check(
+                    force: true,
+                    notifyUser: false,
+                  );
+                  if (u != null && context.mounted) {
+                    showUpdateSheet(context, u);
+                  }
+                },
               ),
           ]),
           // T-37: «لو النداء مش بيوصلك» — numbered diamond steps instead of
