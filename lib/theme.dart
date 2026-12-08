@@ -27,8 +27,8 @@ class SK {
   static Color get bg =>
       _dark ? const Color(0xFF000000) : const Color(0xFFF3F5F5);
   static Color get plum => _dark
-      ? const Color(0xFF363946)
-      : const Color(0xFFE5E9E9); // elevated Charcoal Slate surface
+      ? const Color(0xFF0E1015)
+      : const Color(0xFFE5E9E9); // deep OLED obsidian surface
   static Color get pearl => _dark
       ? const Color(0xFFF2F5F5)
       : const Color(0xFF101218); // crisp primary text / foreground
@@ -132,27 +132,27 @@ class SK {
           0xFF55535F,
         ); // Smoky Slate subtext (deeper for daylight contrast)
   static Color get sep =>
-      _dark ? const Color(0x3D696773) : const Color(0x26696773);
+      _dark ? const Color(0x47454852) : const Color(0x26696773);
 
-  // Semantic helpers for Liquid Glass surfaces (iOS 26 translucent crystal: 0.22–0.36 Dark, 0.55–0.74 Light)
+  // Semantic helpers for Liquid Glass surfaces (deep OLED obsidian Dark, crisp Light)
   static Color get sheetTop =>
-      _dark ? const Color(0x4D343949) : const Color(0xA8FFFFFF);
+      _dark ? const Color(0x8A0A0C10) : const Color(0xA8FFFFFF);
   static Color get sheetBottom =>
-      _dark ? const Color(0x5C0B0D14) : const Color(0xB8EAF0F0);
+      _dark ? const Color(0xC2000000) : const Color(0xB8EAF0F0);
   static Color get sheetFill =>
-      _dark ? const Color(0x5C0B0D14) : const Color(0xB8EAF0F0);
+      _dark ? const Color(0xC2000000) : const Color(0xB8EAF0F0);
   static Color get dockBg =>
-      _dark ? const Color(0x472B2F3E) : const Color(0xA3FFFFFF);
+      _dark ? const Color(0x9E040507) : const Color(0xA3FFFFFF);
   static Color get chipTint =>
-      _dark ? const Color(0x4D363946) : const Color(0xADFFFFFF);
+      _dark ? const Color(0x850B0D12) : const Color(0xADFFFFFF);
   static Color get glassTint =>
-      _dark ? const Color(0x47404554) : const Color(0xA6FFFFFF);
+      _dark ? const Color(0x8F07090D) : const Color(0xA6FFFFFF);
   static Color get glassBorder =>
       _dark ? const Color(0x99C4D6D6) : const Color(0x7A101218);
   static Color get track =>
-      _dark ? const Color(0x47696773) : const Color(0x29696773);
+      _dark ? const Color(0x661C1E26) : const Color(0x29696773);
   static Color get surfaceSoft =>
-      _dark ? const Color(0x47363946) : const Color(0x94FFFFFF);
+      _dark ? const Color(0x8F090B0F) : const Color(0x94FFFFFF);
   static Color get subtleBorder =>
       _dark ? const Color(0x73AEC4C4) : const Color(0x4D101218);
   static Color get danger =>
@@ -228,7 +228,7 @@ class SK {
   static ThemeData theme([Brightness brightness = Brightness.dark]) {
     final dark = brightness == Brightness.dark;
     final bgC = dark ? const Color(0xFF000000) : const Color(0xFFF3F5F5);
-    final surfC = dark ? const Color(0xFF363946) : const Color(0xFFFFFFFF);
+    final surfC = dark ? const Color(0xFF0B0D12) : const Color(0xFFFFFFFF);
     final fgC = dark ? const Color(0xFFF2F5F5) : const Color(0xFF181A20);
     final priC = dark ? const Color(0xFF819595) : const Color(0xFF435B5B);
     final priDeep = dark ? const Color(0xFF5C7070) : const Color(0xFF314545);
@@ -255,7 +255,7 @@ class SK {
       splashFactory: InkSparkle.splashFactory,
       snackBarTheme: SnackBarThemeData(
         backgroundColor: dark
-            ? const Color(0xFF363946)
+            ? const Color(0xFF0E1015)
             : const Color(0xFFE5E9E9),
         contentTextStyle: TextStyle(
           fontFamily: ui,
@@ -290,7 +290,7 @@ class SK {
         trackColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? priDeep
-              : (dark ? const Color(0x52696773) : const Color(0x29696773)),
+              : (dark ? const Color(0x7A1C1E26) : const Color(0x29696773)),
         ),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
@@ -514,9 +514,9 @@ class Glass extends StatelessWidget {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          const Color(0xFF434858).withValues(alpha: 0.35),
-                          const Color(0xFF363946).withValues(alpha: 0.25),
-                          const Color(0xFF819595).withValues(alpha: 0.22),
+                          const Color(0xFF141720).withValues(alpha: 0.68),
+                          const Color(0xFF06070B).withValues(alpha: 0.78),
+                          const Color(0xFF0D1415).withValues(alpha: 0.66),
                         ],
                         stops: const [0.0, 0.56, 1.0],
                       )
@@ -678,9 +678,9 @@ class LilacGlass extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: dark
                 ? [
-                    const Color(0xFFAEC0C0).withValues(alpha: 0.36),
-                    const Color(0xFF819595).withValues(alpha: 0.27),
-                    const Color(0xFF363946).withValues(alpha: 0.23),
+                    const Color(0xFFAEC0C0).withValues(alpha: 0.24),
+                    const Color(0xFF2B3B3B).withValues(alpha: 0.42),
+                    const Color(0xFF06080B).withValues(alpha: 0.80),
                   ]
                 : [
                     Colors.white.withValues(alpha: 0.74),
@@ -916,14 +916,14 @@ class Sheet extends StatelessWidget {
                         ? (dark
                               ? [
                                   Color(
-                                    0xFF282B36,
-                                  ).withValues(alpha: modalFallback ? 0.94 : 0.62),
+                                    0xFF101218,
+                                  ).withValues(alpha: modalFallback ? 0.96 : 0.84),
                                   Color(
-                                    0xFF1A1D26,
-                                  ).withValues(alpha: modalFallback ? 0.96 : 0.72),
+                                    0xFF06070A,
+                                  ).withValues(alpha: modalFallback ? 0.98 : 0.92),
                                   Color(
-                                    0xFF0B0D14,
-                                  ).withValues(alpha: modalFallback ? 0.98 : 0.80),
+                                    0xFF000000,
+                                  ).withValues(alpha: modalFallback ? 0.99 : 0.96),
                                 ]
                               : [
                                   Colors.white.withValues(
@@ -938,7 +938,7 @@ class Sheet extends StatelessWidget {
                                 ])
                         : (dark
                               ? [
-                                  const Color(0xFF363946).withValues(alpha: 0.34),
+                                  const Color(0xFF0E1015).withValues(alpha: 0.72),
                                   SK.sheetTop,
                                   SK.sheetBottom,
                                 ]
@@ -1052,8 +1052,8 @@ class LiquidGlassPill extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: dark
                       ? [
-                          const Color(0xFF434858).withValues(alpha: 0.35),
-                          const Color(0xFF363946).withValues(alpha: 0.24),
+                          const Color(0xFF151820).withValues(alpha: 0.68),
+                          const Color(0xFF07080B).withValues(alpha: 0.78),
                         ]
                       : [
                           Colors.white.withValues(alpha: 0.72),
@@ -1159,7 +1159,7 @@ class _LiquidGlassSegmentState extends State<LiquidGlassSegment> {
       radius: widget.radius,
       blur: 22,
       tint: dark
-          ? const Color(0xFF363946).withValues(alpha: 0.26)
+          ? const Color(0xFF0D0F14).withValues(alpha: 0.68)
           : Colors.white.withValues(alpha: 0.60),
       padding: const EdgeInsets.all(3.5),
       child: LayoutBuilder(

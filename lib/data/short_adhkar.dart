@@ -1,3 +1,5 @@
+import 'hijri_virtues.dart';
+
 /// T-29: short, authentic adhkar (Qur'an or sahih/hasan hadith), each with its
 /// source in the data. Used by the Today mihrab line, «نسمة ذكر» (the side
 /// capsule, with Surah/Ayah or concise virtue underneath) and the «أذكار قصيرة جامعة» chapter.
@@ -21,6 +23,7 @@ class ShortDhikr {
   /// - Qur'anic ayahs (`src` contains `:`) → `سورة <اسم السورة> · آية <الرقم>`
   /// - Prophetic adhkar → brief authentic [virtue] (or source fallback).
   String get sideMeta {
+    if (virtue != null && virtue!.trim().isNotEmpty) return virtue!;
     final colon = src.indexOf(':');
     if (colon > 0) {
       final surah = src.substring(0, colon).trim();
@@ -29,7 +32,7 @@ class ShortDhikr {
           ayah.contains('–') || ayah.contains('-') ? 'الآيتان' : 'آية';
       return 'سورة $surah · $kind $ayah';
     }
-    return (virtue != null && virtue!.trim().isNotEmpty) ? virtue! : src;
+    return src;
   }
 }
 
@@ -324,10 +327,173 @@ const shortAdhkar = <ShortDhikr>[
     1,
     'وصية النبي ﷺ لمعاذ دبر كل صلاة',
   ),
+  ShortDhikr(
+    'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
+    'Unquestionably, by the remembrance of Allah hearts are assured',
+    'الرعد: ٢٨',
+    'Ar-Ra‘d · 28',
+  ),
+  ShortDhikr(
+    'فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ',
+    'So remember Me; I will remember you. And be grateful to Me and do not deny Me',
+    'البقرة: ١٥٢',
+    'Al-Baqarah · 152',
+  ),
+  ShortDhikr(
+    'إِنَّ مَعَ الْعُسْرِ يُسْرًا',
+    'Indeed, with hardship will be ease',
+    'الشرح: ٦',
+    'Ash-Sharh · 6',
+  ),
+  ShortDhikr(
+    'وَمَنْ يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ',
+    'And whoever relies upon Allah – then He is sufficient for him',
+    'الطلاق: ٣',
+    'At-Talaq · 3',
+  ),
+  ShortDhikr(
+    'وَهُوَ مَعَكُمْ أَيْنَ مَا كُنْتُمْ',
+    'And He is with you wherever you are',
+    'الحديد: ٤',
+    'Al-Hadid · 4',
+  ),
+  ShortDhikr(
+    'رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ',
+    'Our Lord, accept from us; indeed You are the All-Hearing, the All-Knowing',
+    'البقرة: ١٢٧',
+    'Al-Baqarah · 127',
+  ),
+  ShortDhikr(
+    'رَبِّ لَا تَذَرْنِي فَرْدًا وَأَنْتَ خَيْرُ الْوَارِثِينَ',
+    'My Lord, do not leave me alone, while You are the best of inheritors',
+    'الأنبياء: ٨٩',
+    'Al-Anbiya · 89',
+  ),
+  ShortDhikr(
+    'وَقُلْ رَبِّ أَدْخِلْنِي مُدْخَلَ صِدْقٍ وَأَخْرِجْنِي مُخْرَجَ صِدْقٍ',
+    'And say, My Lord, cause me to enter a sound entrance and exit a sound exit',
+    'الإسراء: ٨٠',
+    'Al-Isra · 80',
+  ),
+  ShortDhikr(
+    'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ',
+    'O Ever-Living, O Sustainer, in Your mercy I seek relief',
+    'رواه الترمذي وحسّنه الألباني',
+    'At-Tirmidhi (Hasan)',
+    1,
+    'كان النبي ﷺ يكثر منه إذا حزبه أمر',
+  ),
+  ShortDhikr(
+    'حَسْبِيَ اللَّهُ وَنِعْمَ الْوَكِيلُ',
+    'Allah is sufficient for me, and He is the best Disposer of affairs',
+    'رواه البخاري',
+    'Sahih al-Bukhari',
+    1,
+    'قالها إبراهيم عليه السلام في النار ومحمد ﷺ عند الكرب',
+  ),
+  ShortDhikr(
+    'أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ وَأَتُوبُ إِلَيْهِ',
+    'I seek forgiveness of Allah the Almighty, the Ever-Living, the Sustainer, and repent to Him',
+    'رواه أبو داود والترمذي',
+    'Abu Dawud & at-Tirmidhi',
+    1,
+    'من قالها غُفر له وإن كان فرّ من الزحف',
+  ),
+  ShortDhikr(
+    'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا',
+    'O Allah, I ask You for beneficial knowledge, pure provision, and accepted deeds',
+    'رواه ابن ماجه',
+    'Ibn Majah (Sahih)',
+    1,
+    'كان النبي ﷺ يدعو بها بعد صلاة الفجر',
+  ),
+  ShortDhikr(
+    'سُبْحَانَ اللَّهِ الْعَظِيمِ وَبِحَمْدِهِ',
+    'Glory be to Allah the Almighty and praise Him',
+    'رواه الترمذي',
+    'At-Tirmidhi (Sahih)',
+    1,
+    'من قالها غُرست له نخلة في الجنة',
+  ),
+  ShortDhikr(
+    'اللَّهُمَّ فَقِّهْنِي فِي الدِّينِ',
+    'O Allah, grant me understanding of the religion',
+    'متفق عليه',
+    'Bukhari & Muslim',
+    1,
+    'دعاء النبي ﷺ لابن عباس رضي الله عنه',
+  ),
+  ShortDhikr(
+    'اللَّهُمَّ إِنِّي أَسْأَلُكَ حُبَّكَ وَحُبَّ مَنْ يُحِبُّكَ',
+    'O Allah, I ask You for Your love and the love of those who love You',
+    'رواه الترمذي',
+    'At-Tirmidhi',
+    1,
+    'من جوامع دعاء النبي ﷺ وداود عليه السلام',
+  ),
+  ShortDhikr(
+    'اللَّهُمَّ اغْفِرْ لِي ذَنْبِي كُلَّهُ دِقَّهُ وَجِلَّهُ',
+    'O Allah, forgive me all my sins, small and great',
+    'صحيح مسلم',
+    'Sahih Muslim',
+    1,
+    'دعاء جامع للمغفرة في السجود',
+  ),
+  ShortDhikr(
+    'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ',
+    'O Allah, send prayers upon Muhammad and the family of Muhammad',
+    'متفق عليه',
+    'Bukhari & Muslim',
+    1,
+    'صلاة كاملة ترفع عشر درجات وتُكتب بها عشر حسنات',
+  ),
+  ShortDhikr(
+    'اللَّهُمَّ أَصْلِحْ لِي شَأْنِي كُلَّهُ وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ',
+    'O Allah, rectify all my affairs and do not leave me to myself even a blink',
+    'رواه أبو داود وحسّنه الألباني',
+    'Abu Dawud (Hasan)',
+    1,
+    'دعاء المضطر والمكروب في كل وقت',
+  ),
+  ShortDhikr(
+    'رَبِّ اغْفِرْ لِي وَارْحَمْنِي وَتُبْ عَلَيَّ',
+    'My Lord, forgive me, have mercy on me, and accept my repentance',
+    'رواه أبو داود والنسائي',
+    'Abu Dawud & an-Nasa’i',
+    1,
+    'ذكر جامع لطلب المغفرة والرحمة والتوبة',
+  ),
 ];
 
-/// Short enough for the side capsule (one or two lines).
-List<ShortDhikr> get sideAdhkar => [
-  for (final d in shortAdhkar)
-    if (d.ar.length <= 60) d,
-];
+/// Short enough for the side capsule (one or two lines), plus dynamic
+/// virtues of the current or upcoming blessed Hijri month.
+List<ShortDhikr> get sideAdhkar => sideAdhkarFor(DateTime.now());
+
+/// Diversified side-capsule pool interleaved with current/upcoming blessed Hijri month virtue.
+List<ShortDhikr> sideAdhkarFor(DateTime date, {int adjust = 0}) {
+  final base = <ShortDhikr>[
+    for (final d in shortAdhkar)
+      if (d.ar.length <= 68) d,
+  ];
+  final hi = hijriMonthHighlight(date, adjust: adjust);
+  if (hi == null) return base;
+  final m = hi.info;
+  final title = hi.isCurrent
+      ? 'شهر ${m.nameAr} · ${m.badgeAr}'
+      : 'قريباً شهر ${m.nameAr} · ${m.badgeAr}';
+  final seasonal = ShortDhikr(
+    title,
+    hi.isCurrent
+        ? '${m.nameEn} · ${m.badgeEn}'
+        : '${m.nameEn} soon · ${m.badgeEn}',
+    m.sourceAr,
+    m.sourceEn,
+    1,
+    '${m.virtueAr} (${m.sourceAr})',
+  );
+  // Place seasonal card near the front and repeat cleanly mid-cycle for visibility.
+  final out = <ShortDhikr>[...base];
+  out.insert(out.length > 2 ? 2 : out.length, seasonal);
+  if (out.length > 20) out.insert(out.length ~/ 2, seasonal);
+  return out;
+}

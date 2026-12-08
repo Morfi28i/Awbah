@@ -23,6 +23,7 @@ import '../data/prayer.dart';
 import '../data/quran.dart';
 import '../data/settings.dart';
 import '../data/short_adhkar.dart';
+import '../widgets/side_dhikr_overlay.dart';
 import 'audio.dart';
 import 'planner.dart';
 import 'os.dart';
@@ -1087,10 +1088,14 @@ class AdhanNative {
   /// T-11: configure the floating dhikr pill (Android, SideDhikr.kt). Off unless the
   /// user chose it AND granted "display over other apps".
   static Future<void> sideDhikr({required bool on}) async {
-    if (!OS.android) return;
+    if (!OS.android) {
+      SideDhikrOverlay.I.sync();
+      return;
+    }
     final s = Settings.I;
     final t = PrayerEngine.forDate(PrayerEngine.now()).times;
     final f = t[Prayer.fajr]!;
+    final poolItems = sideAdhkarFor(DateTime.now(), adjust: s.hijriAdjust);
     try {
       await _ch.invokeMethod('sideDhikr', {
         'json': jsonEncode({
@@ -1098,9 +1103,9 @@ class AdhanNative {
           'every': s.effectiveDhikrEvery * 60,
           'from': f.hour * 60 + f.minute + 30,
           'to': s.quietFrom >= 24 * 60 ? 24 * 60 - 1 : s.quietFrom,
-          'pool': [for (final d in sideAdhkar) d.ar],
+          'pool': [for (final d in poolItems) d.ar],
           'items': [
-            for (final d in sideAdhkar) {'t': d.ar, 's': d.sideMeta},
+            for (final d in poolItems) {'t': d.ar, 's': d.sideMeta},
           ],
           // T-39: the user's look for the capsule (validated again natively)
           'secs': s.sideSecs,
@@ -1117,7 +1122,10 @@ class AdhanNative {
 
   /// T-28: show one «نسمة ذكر» capsule now (settings «جرّب»).
   static Future<void> sideDhikrPreview() async {
-    if (!OS.android) return;
+    if (!OS.android) {
+      SideDhikrOverlay.I.previewNow();
+      return;
+    }
     try {
       await _ch.invokeMethod('sideDhikrPreview');
     } catch (_) {}

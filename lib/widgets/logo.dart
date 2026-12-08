@@ -76,7 +76,7 @@ class MarkPainter extends CustomPainter {
           ..shader = const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF363946), Color(0xFF000000)],
+            colors: [Color(0xFF12141B), Color(0xFF000000)],
           ).createShader(Offset.zero & s),
       );
       canvas.drawRRect(

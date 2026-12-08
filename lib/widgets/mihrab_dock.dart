@@ -182,9 +182,9 @@ class MihrabDock extends StatelessWidget {
                         ]
                       : SK.isDark
                       ? const [
-                          Color(0x47F2F5F5),
-                          Color(0x14363946),
-                          Color(0x33AEC0C0),
+                          Color(0x2EF2F5F5),
+                          Color(0x8A0A0C10),
+                          Color(0x70000000),
                         ]
                       : const [
                           Color(0xE6FFFFFF),
@@ -305,9 +305,9 @@ class _DockPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: dark
               ? [
-                  const Color(0xFFF2F5F5).withValues(alpha: 0.10),
-                  const Color(0xFF363946).withValues(alpha: 0.22),
-                  const Color(0xFF000000).withValues(alpha: 0.30),
+                  const Color(0xFFF2F5F5).withValues(alpha: 0.07),
+                  const Color(0xFF0C0E13).withValues(alpha: 0.72),
+                  const Color(0xFF000000).withValues(alpha: 0.84),
                 ]
               : [
                   Colors.white.withValues(alpha: 0.55),

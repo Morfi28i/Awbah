@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sakina/data/hijri_virtues.dart';
 import 'package:sakina/data/prayer.dart';
 import 'package:sakina/data/settings.dart';
 import 'package:sakina/data/short_adhkar.dart';
 import 'package:sakina/services/planner.dart';
+import 'package:sakina/widgets/side_dhikr_overlay.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// T-11: the periodic dhikr reminder.
@@ -74,14 +77,59 @@ void main() {
   });
 
   test('sideAdhkar shows Surah/Ayah for verses and brief virtues for adhkar', () {
-    expect(sideAdhkar, isNotEmpty);
+    expect(sideAdhkar.length, greaterThanOrEqualTo(40));
     for (final d in sideAdhkar) {
       expect(d.sideMeta.trim(), isNotEmpty);
-      if (d.src.contains(':')) {
+      if (d.virtue == null && d.src.contains(':')) {
         expect(d.sideMeta, startsWith('سورة '));
       } else {
         expect(d.virtue?.trim(), isNotEmpty);
       }
     }
+  });
+
+  test('hijriMonthHighlight resolves current or upcoming blessed Hijri month and enters sideAdhkarFor', () {
+    // 2026-12-11 corresponds to 1 Rajab 1448 (a Sacred Month)
+    final inRajab = hijriMonthHighlight(DateTime(2026, 12, 11));
+    expect(inRajab, isNotNull);
+    expect(inRajab!.isCurrent, isTrue);
+    expect(inRajab.info.month, 7);
+
+    // 2026-12-08 corresponds to 28 Jumada al-Akhirah 1448 (before Rajab)
+    final beforeRajab = hijriMonthHighlight(DateTime(2026, 12, 8));
+    expect(beforeRajab, isNotNull);
+    expect(beforeRajab!.isCurrent, isFalse);
+    expect(beforeRajab.info.month, 7);
+    expect(beforeRajab.daysUntil, greaterThan(0));
+
+    final rajabPool = sideAdhkarFor(DateTime(2026, 12, 11));
+    expect(rajabPool.any((d) => d.ar.contains('شهر رجب')), isTrue);
+    final seasonal = rajabPool.firstWhere((d) => d.ar.contains('شهر رجب'));
+    expect(seasonal.sideMeta, contains('الأشهر الحُرُم'));
+  });
+
+  test('Planner schedules eve and day-1 notifications for blessed Hijri months', () {
+    final pings = Planner.plan(now: DateTime(2026, 12, 9, 12), days: 4);
+    final occasions = pings.where((p) => p.kind == PingKind.occasion).toList();
+    expect(occasions.any((p) => p.title.contains('رجب')), isTrue);
+  });
+
+  testWidgets('SideDhikrHost renders in-app side dhikr capsule for iOS/Web parity', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SideDhikrHost(child: Scaffold(body: SizedBox.shrink())),
+        ),
+      ),
+    );
+    SideDhikrOverlay.I.previewNow();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(SideDhikrOverlay.I.visible, isTrue);
+    expect(SideDhikrOverlay.I.current, isNotNull);
+    expect(find.text(SideDhikrOverlay.I.current!.ar), findsOneWidget);
+    SideDhikrOverlay.I.dismiss();
+    await tester.pump(const Duration(milliseconds: 350));
   });
 }

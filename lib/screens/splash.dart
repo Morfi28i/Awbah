@@ -359,8 +359,8 @@ class _SplashScreenState extends State<SplashScreen>
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: ColoredBox(
-                              color: const Color(0xFF363946)
-                                  .withValues(alpha: 0.65),
+                              color: const Color(0xFF12141B)
+                                  .withValues(alpha: 0.82),
                               child: Align(
                                 alignment: AlignmentDirectional.centerStart,
                                 child: FractionallySizedBox(

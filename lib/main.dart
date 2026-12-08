@@ -24,6 +24,7 @@ import 'services/updates.dart';
 import 'services/wear.dart';
 import 'theme.dart';
 import 'widgets/awbah_scrollbar.dart';
+import 'widgets/side_dhikr_overlay.dart';
 import 'services/web_routes.dart';
 
 final navKey = GlobalKey<NavigatorState>();
@@ -284,7 +285,7 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
                 textDirection: effectiveLocale.languageCode == 'ar'
                     ? TextDirection.rtl
                     : TextDirection.ltr,
-                child: child!,
+                child: SideDhikrHost(child: child!),
               ),
             );
             if (!wide) return app;

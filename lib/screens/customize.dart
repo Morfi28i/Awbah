@@ -77,7 +77,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
       if (s.effectiveDhikrEvery == 0) s.setSyncedDhikrEvery(30);
     });
     Notify.rescheduleAll();
-    if (!await AdhanNative.canDrawOverlays()) {
+    if (OS.android && !await AdhanNative.canDrawOverlays()) {
       await AdhanNative.overlayAccess();
     }
   }
@@ -508,81 +508,85 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                     }),
                 ],
               ),
-              // T-39: the side-screen dhikr capsule — synced with Alert Settings
-              if (OS.android)
-                _section(
-                  'star',
-                  L10n.tr(
-                    'نسمة ذكر على جنب الشاشة',
-                    'Dhikr breeze at the edge',
-                  ),
-                  L10n.tr(
-                    'كبسولة ذكر بتظهر ثواني فوق أي تطبيق — الفترة متزامنة مع إعدادات التنبيهات',
-                    'A dhikr capsule over any app for a few seconds — interval stays synced with Alerts',
-                  ),
-                  [
-                    _chip(
-                      L10n.tr('شغّالة', 'On'),
-                      s.dhikrFloat && s.effectiveDhikrEvery > 0,
-                      _sideOn,
-                    ),
-                    _chip(L10n.tr('مقفولة', 'Off'), !s.dhikrFloat, () {
-                      s.dhikrFloat = false;
-                      Notify.rescheduleAll();
-                    }),
-                    if (s.dhikrFloat && s.effectiveDhikrEvery > 0)
-                      FutureBuilder<bool>(
-                        key: ValueKey('cust_ov_${Notify.resumeTick.value}'),
-                        future: AdhanNative.canDrawOverlays(),
-                        builder: (_, snap) => snap.data == false
-                            ? _chip(
-                                L10n.tr(
-                                  'اسمح لها تظهر فوق التطبيقات',
-                                  'Allow display over apps',
-                                ),
-                                false,
-                                () async {
-                                  await AdhanNative.overlayAccess();
-                                  Notify.rescheduleAll();
-                                },
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    for (final m in Settings.dhikrIntervals.where((m) => m > 0))
-                      _chip(
-                        Notify.formatDhikrInterval(m),
-                        s.effectiveDhikrEvery == m,
-                        () {
-                          s.setSyncedDhikrEvery(m);
-                          if (!s.dhikrFloat) s.dhikrFloat = true;
-                          Notify.rescheduleAll();
-                        },
-                      ),
-                    if (s.dhikrFloat && s.effectiveDhikrEvery > 0) ...[
-                      _chip(
-                        L10n.tr('خصّص شكلها ووقتها', 'Look & timing'),
-                        false,
-                        () {
-                          showSideDhikrSheet(
-                            context,
-                            onChanged: () {
-                              Notify.rescheduleAll();
-                              if (mounted) setState(() {});
-                            },
-                          );
-                        },
-                      ),
-                      _chip(L10n.tr('جرّب دلوقتي', 'Try now'), false, () async {
-                        if (!await AdhanNative.canDrawOverlays()) {
-                          await AdhanNative.overlayAccess();
-                          return;
-                        }
-                        await AdhanNative.sideDhikr(on: true);
-                        await AdhanNative.sideDhikrPreview();
-                      }),
-                    ],
-                  ],
+              // T-39: the side-screen dhikr capsule — synced with Alert Settings (Android, iOS & Web)
+              _section(
+                'star',
+                L10n.tr(
+                  'نسمة ذكر على جنب الشاشة',
+                  'Dhikr breeze at the edge',
                 ),
+                OS.android
+                    ? L10n.tr(
+                        'كبسولة ذكر بتظهر ثواني فوق أي تطبيق — الفترة متزامنة مع إعدادات التنبيهات',
+                        'A dhikr capsule over any app for a few seconds — interval stays synced with Alerts',
+                      )
+                    : L10n.tr(
+                        'كبسولة ذكر هادية بتظهر ثواني على جنب الشاشة — الفترة متزامنة مع إعدادات التنبيهات',
+                        'A calm dhikr capsule sliding at the edge — interval stays synced with Alerts',
+                      ),
+                [
+                  _chip(
+                    L10n.tr('شغّالة', 'On'),
+                    s.dhikrFloat && s.effectiveDhikrEvery > 0,
+                    _sideOn,
+                  ),
+                  _chip(L10n.tr('مقفولة', 'Off'), !s.dhikrFloat, () {
+                    s.dhikrFloat = false;
+                    Notify.rescheduleAll();
+                  }),
+                  if (OS.android && s.dhikrFloat && s.effectiveDhikrEvery > 0)
+                    FutureBuilder<bool>(
+                      key: ValueKey('cust_ov_${Notify.resumeTick.value}'),
+                      future: AdhanNative.canDrawOverlays(),
+                      builder: (_, snap) => snap.data == false
+                          ? _chip(
+                              L10n.tr(
+                                'اسمح لها تظهر فوق التطبيقات',
+                                'Allow display over apps',
+                              ),
+                              false,
+                              () async {
+                                await AdhanNative.overlayAccess();
+                                Notify.rescheduleAll();
+                              },
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  for (final m in Settings.dhikrIntervals.where((m) => m > 0))
+                    _chip(
+                      Notify.formatDhikrInterval(m),
+                      s.effectiveDhikrEvery == m,
+                      () {
+                        s.setSyncedDhikrEvery(m);
+                        if (!s.dhikrFloat) s.dhikrFloat = true;
+                        Notify.rescheduleAll();
+                      },
+                    ),
+                  if (s.dhikrFloat && s.effectiveDhikrEvery > 0) ...[
+                    _chip(
+                      L10n.tr('خصّص شكلها ووقتها', 'Look & timing'),
+                      false,
+                      () {
+                        showSideDhikrSheet(
+                          context,
+                          onChanged: () {
+                            Notify.rescheduleAll();
+                            if (mounted) setState(() {});
+                          },
+                        );
+                      },
+                    ),
+                    _chip(L10n.tr('جرّب دلوقتي', 'Try now'), false, () async {
+                      if (OS.android && !await AdhanNative.canDrawOverlays()) {
+                        await AdhanNative.overlayAccess();
+                        return;
+                      }
+                      await AdhanNative.sideDhikr(on: true);
+                      await AdhanNative.sideDhikrPreview();
+                    }),
+                  ],
+                ],
+              ),
               _section(
                 'type',
                 L10n.tr('الأرقام', 'Digits'),

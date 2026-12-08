@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 /** Awbah's tokens, matching the phone's OLED Black, Charcoal Slate & Misty Sage-Teal palette (lib/theme.dart). */
 object SK {
     val bg = Color(0xFF000000)
-    val plum = Color(0xFF363946)
+    val plum = Color(0xFF0E1015)
     val slate = Color(0xFF696773)
     val pearl = Color(0xFFF2F5F5)
     val ink = Color(0xFF000000)

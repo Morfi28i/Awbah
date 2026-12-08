@@ -139,8 +139,8 @@ object AwbahWidgets {
 
     // AWBAH Core Palette
     const val COL_BG = 0xFF000000.toInt()
-    const val COL_SKY_MID = 0xFF1F212B.toInt()
-    const val COL_PLUM = 0xFF363946.toInt()
+    const val COL_SKY_MID = 0xFF090B0F.toInt()
+    const val COL_PLUM = 0xFF0E1015.toInt()
     const val COL_SMOKY = 0xFF696773.toInt()
     // ── Per-widget themes ─────────────────────────────────────────────────────
     // 0 OLED Obsidian (default) · 1 Crystal Light · 2 Transparent Glass · 3 Deep Sky.
@@ -830,7 +830,7 @@ object AwbahWidgets {
             shader = LinearGradient(
                 0f, 0f, 0f, h,
                 themeBase(translucentAlpha).let { b ->
-                    if (theme == THEME_OBSIDIAN) intArrayOf(withAlpha(0x000000, topA), withAlpha(0x0B0D12, midA), withAlpha(0x1A1C24, midA), withAlpha(0x000000, botA)) else b
+                    if (theme == THEME_OBSIDIAN) intArrayOf(withAlpha(0x000000, topA), withAlpha(0x050609, midA), withAlpha(0x0C0E13, midA), withAlpha(0x000000, botA)) else b
                 },
                 floatArrayOf(0f, 0.36f, 0.76f, 1f),
                 Shader.TileMode.CLAMP,
@@ -857,7 +857,7 @@ object AwbahWidgets {
         c.drawRect(rect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
                 w * 0.12f, h * 0.90f, glowR * 0.72f,
-                intArrayOf(0x345C7070, 0x14363946, 0x00363946),
+                intArrayOf(0x285C7070, 0x100E1015, 0x00000000),
                 floatArrayOf(0f, 0.52f, 1f),
                 Shader.TileMode.CLAMP,
             )
@@ -968,9 +968,9 @@ object AwbahWidgets {
                 if (active) {
                     if (phase < 0.5f) ac(0x6E5C7070) else ac(0x84819595)
                 } else {
-                    0x52363946
+                    0x780A0C11
                 },
-                if (active) 0x4E363946 else 0x381F212B,
+                if (active) 0x6E0A0C11 else 0x6E040507,
                 Shader.TileMode.CLAMP,
             )
         })

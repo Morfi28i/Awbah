@@ -119,8 +119,34 @@ class DriveBackup extends ChangeNotifier {
     return files.isEmpty ? null : (files.first as Map)['id'] as String?;
   }
 
+  Future<void> _authenticateAccount() async {
+    GoogleSignInAccount? acct;
+    if (GoogleSignIn.instance.supportsAuthenticate()) {
+      acct = await GoogleSignIn.instance.authenticate(scopeHint: _scopes);
+    } else {
+      final attempt = GoogleSignIn.instance.attemptLightweightAuthentication();
+      if (attempt != null) {
+        try {
+          acct = await attempt;
+        } catch (_) {}
+      }
+    }
+    if (acct != null) {
+      await _saveIdentity(email: acct.email, name: acct.displayName);
+      if (Settings.I.name.trim().isEmpty &&
+          (accountName ?? '').trim().isNotEmpty) {
+        Settings.I.name = accountName!.trim();
+        await Settings.I.save();
+      }
+    }
+  }
+
   /// Uploads the current backup, replacing the previous Drive copy.
   Future<bool> backup() => _run(() async {
+    await init();
+    if (!linked || (accountEmail ?? '').trim().isEmpty) {
+      await _authenticateAccount();
+    }
     final h = await _headers(interactive: true);
     final payload = await LocalBackup.I.buildBackup();
     final id = await _findFile(h);
@@ -163,19 +189,8 @@ class DriveBackup extends ChangeNotifier {
   Future<bool> signIn({bool restoreIfPresent = true}) => _run(() async {
     await init();
     lastRestoreFoundBackup = false;
-    GoogleSignInAccount? acct;
-    if (GoogleSignIn.instance.supportsAuthenticate()) {
-      acct = await GoogleSignIn.instance.authenticate(scopeHint: _scopes);
-    } else {
-      final attempt = GoogleSignIn.instance.attemptLightweightAuthentication();
-      if (attempt != null) {
-        try {
-          acct = await attempt;
-        } catch (_) {}
-      }
-    }
+    await _authenticateAccount();
     final h = await _headers(interactive: true);
-    await _saveIdentity(email: acct?.email, name: acct?.displayName);
 
     final id = await _findFile(h);
     if (restoreIfPresent && id != null) {
@@ -189,17 +204,16 @@ class DriveBackup extends ChangeNotifier {
         lastRestoreFoundBackup = true;
       }
     }
-    if (Settings.I.name.trim().isEmpty &&
-        (accountName ?? '').trim().isNotEmpty) {
-      Settings.I.name = accountName!.trim();
-      await Settings.I.save();
-    }
     await _mark(syncNow: lastRestoreFoundBackup);
     return true;
   });
 
   /// Downloads the Drive copy and applies it. Returns false when none exists.
   Future<bool> restore() => _run(() async {
+    await init();
+    if (!linked || (accountEmail ?? '').trim().isEmpty) {
+      await _authenticateAccount();
+    }
     final h = await _headers(interactive: true);
     final id = await _findFile(h);
     if (id == null) {
@@ -278,17 +292,29 @@ class DriveBackup extends ChangeNotifier {
       return false;
     } on GoogleSignInException catch (e) {
       debugPrint('DriveBackup: ${e.code} ${e.description}');
-      error =
-          const {
-                GoogleSignInExceptionCode.canceled,
-                GoogleSignInExceptionCode.interrupted,
-              }.contains(e.code) ||
-              (e.description ?? '').toLowerCase().contains('cancel')
-          ? L10n.tr('اتلغى تسجيل الدخول.', 'Sign-in was cancelled.')
-          : L10n.tr(
-              'تعذّر الاتصال بحساب Google.',
-              'Could not reach your Google account.',
-            );
+      final desc = (e.description ?? '').toLowerCase();
+      if (e.code == GoogleSignInExceptionCode.clientConfigurationError ||
+          e.code == GoogleSignInExceptionCode.providerConfigurationError ||
+          desc.contains('access_denied') ||
+          desc.contains('verified') ||
+          desc.contains('developer')) {
+        error = L10n.tr(
+          'تسجيل Google متوقف مؤقتًا لحين اعتماد شاشة الموافقة في Google Cloud.',
+          'Google Sign-In is waiting for OAuth consent publishing in Google Cloud.',
+        );
+      } else {
+        error =
+            const {
+                  GoogleSignInExceptionCode.canceled,
+                  GoogleSignInExceptionCode.interrupted,
+                }.contains(e.code) ||
+                desc.contains('cancel')
+            ? L10n.tr('اتلغى تسجيل الدخول.', 'Sign-in was cancelled.')
+            : L10n.tr(
+                'تعذّر الاتصال بحساب Google.',
+                'Could not reach your Google account.',
+              );
+      }
       return false;
     } on FormatException {
       error = L10n.tr(

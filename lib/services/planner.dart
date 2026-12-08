@@ -3,6 +3,7 @@ import '../data/astro.dart';
 import 'package:hijri/hijri_calendar.dart';
 
 import '../data/adhkar.dart';
+import '../data/hijri_virtues.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
@@ -479,6 +480,40 @@ class Planner {
         ),
         'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي\nرواه الترمذي، وعلّمه النبي ﷺ لعائشة رضي الله عنها لليلة القدر',
       );
+    }
+    // Blessed Hijri month arrival eve & morning reminders across the full Hijri year
+    final nextMonth = blessedHijriMonths[tomorrow.hMonth];
+    if (tomorrow.hDay == 1 && nextMonth != null) {
+      add(
+        eve,
+        L10n.tr(
+          'الليلة غرّة شهر ${nextMonth.nameAr}',
+          'Tonight begins the month of ${nextMonth.nameEn}',
+        ),
+        nextMonth.badge,
+        '${nextMonth.virtue}\n${nextMonth.source}',
+      );
+    }
+    final curMonth = blessedHijriMonths[m];
+    if (curMonth != null) {
+      if (d == 1 && m != 9 && m != 12 && m != 10) {
+        add(
+          morning,
+          L10n.tr(
+            'أول أيام شهر ${curMonth.nameAr} · ${curMonth.badgeAr}',
+            'First of ${curMonth.nameEn} · ${curMonth.badgeEn}',
+          ),
+          curMonth.virtue,
+          '${curMonth.virtue}\n${curMonth.source}',
+        );
+      } else if (m == 10 && d == 2) {
+        add(
+          morning,
+          L10n.tr('ستّ من شوّال', 'Six days of Shawwal'),
+          curMonth.virtue,
+          '${curMonth.virtue}\n${curMonth.source}',
+        );
+      }
     }
     // the white days (13, 14, 15), except Ramadan and Dhul-Hijjah (13 is a day of tashriq)
     if (tomorrow.hDay == 13 && tomorrow.hMonth != 9 && tomorrow.hMonth != 12) {

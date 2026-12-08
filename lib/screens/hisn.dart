@@ -1341,8 +1341,8 @@ class _MisbahaPainter extends CustomPainter {
                     (dark ? Colors.white : Colors.black).withValues(
                       alpha: 0.30,
                     ),
-                    (dark ? const Color(0xFF363946) : const Color(0xFFB9C4C4)),
-                    (dark ? const Color(0xFF161922) : const Color(0xFF8E9A9A)),
+                    (dark ? const Color(0xFF12141C) : const Color(0xFFB9C4C4)),
+                    (dark ? const Color(0xFF06070B) : const Color(0xFF8E9A9A)),
                   ],
             stops: const [0, 0.45, 1],
           ).createShader(rect),
@@ -1359,7 +1359,7 @@ class _MisbahaPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: progress >= 0.999
               ? [Colors.white, candle]
-              : [sage, const Color(0xFF363946)],
+              : [sage, const Color(0xFF101218)],
         ).createShader(imam),
     );
     final tassel = Paint()
@@ -1604,7 +1604,7 @@ class _ChainPainter extends CustomPainter {
               ? SK.candle
               : done
               ? sage
-              : const Color(0xFF363946),
+              : const Color(0xFF101218),
       );
       if (!done && !current) {
         c.drawPath(
@@ -1657,7 +1657,7 @@ class _ArchFillPainter extends CustomPainter {
           colors: dark
               ? [
                   const Color(0x33F2F5F5),
-                  const Color(0x22363946),
+                  const Color(0x660B0D12),
                   const Color(0x66000000),
                 ]
               : [

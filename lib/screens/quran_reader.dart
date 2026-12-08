@@ -1565,9 +1565,9 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
                         end: Alignment.bottomRight,
                         colors: dark
                             ? [
-                                const Color(0xFF434858).withValues(alpha: 0.36),
-                                const Color(0xFF282B38).withValues(alpha: 0.28),
-                                const Color(0xFF819595).withValues(alpha: 0.22),
+                                const Color(0xFF141720).withValues(alpha: 0.70),
+                                const Color(0xFF0A0C12).withValues(alpha: 0.80),
+                                const Color(0xFF0F1919).withValues(alpha: 0.66),
                               ]
                             : [
                                 Colors.white.withValues(alpha: 0.72),
@@ -2359,8 +2359,8 @@ class _SeatPainter extends CustomPainter {
                   SK.bg.withValues(alpha: 0.4),
                 ]
               : [
-                  const Color(0xFF363946).withValues(alpha: 0.55),
-                  SK.bg.withValues(alpha: 0.35),
+                  const Color(0xFF0E1016).withValues(alpha: 0.84),
+                  SK.bg.withValues(alpha: 0.72),
                 ],
         ).createShader(Offset.zero & s),
     );
@@ -2763,7 +2763,7 @@ class _ArchPanelPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xF0363946), Color(0xF5161922), Color(0xF7000000)],
+          colors: [Color(0xFA0E1016), Color(0xFC07080B), Color(0xFF000000)],
         ).createShader(Offset.zero & s),
     );
     canvas.drawPath(

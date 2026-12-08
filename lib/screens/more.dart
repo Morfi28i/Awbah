@@ -1,6 +1,5 @@
 import 'dart:math' show max, pi, sin;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
@@ -116,13 +115,12 @@ class _MoreTabState extends State<MoreTab> {
             L10n.tr('خيرك محفوظ', 'Your giving, kept'),
             () => push(const SadaqaScreen()),
           ),
-          if (kIsWeb)
-            (
-              'grid',
-              L10n.tr('الويدجتس', 'Widgets'),
-              L10n.tr('الـ١٣ على أندرويد', 'All 13 on Android'),
-              () => push(const WidgetsGalleryScreen()),
-            ),
+          (
+            'grid',
+            L10n.tr('الويدجتس', 'Widgets'),
+            L10n.tr('معاينة أشكال الويدجتس الـ ١٣', 'Preview all 13 widgets'),
+            () => push(const WidgetsGalleryScreen()),
+          ),
         ],
       ),
       (

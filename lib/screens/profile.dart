@@ -7,7 +7,9 @@ import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../theme.dart';
+import '../widgets/google_badge.dart';
 import '../widgets/header_veil.dart';
+import '../widgets/motion.dart';
 import '../widgets/logo.dart';
 import '../widgets/mihrab_frame.dart';
 import '../widgets/ico.dart';
@@ -204,6 +206,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await showUpdateSheet(context, migration, migration: true);
   }
 
+  Future<void> _googleSignIn() async {
+    Haptics.selectionClick();
+    final d = DriveBackup.I;
+    final ok = await d.signIn(restoreIfPresent: false);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: SK.plum,
+        content: Text(
+          ok
+              ? L10n.tr(
+                  'تم تسجيل الدخول بحساب Google ✓',
+                  'Signed in with Google ✓',
+                )
+              : (d.error ?? L10n.tr('ماحصلش حاجة.', 'Nothing changed.')),
+          style: SK.t(13),
+        ),
+      ),
+    );
+  }
+
   Future<void> _drive(bool restore) async {
     Haptics.selectionClick();
     final d = DriveBackup.I;
@@ -231,103 +254,241 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// Optional: the same backup in AWBAH's private Drive folder (drive.appdata only).
+  /// Real Google Sign-In & Drive appDataFolder sync card.
   Widget _driveCard() => ListenableBuilder(
     listenable: DriveBackup.I,
     builder: (context, _) {
       final d = DriveBackup.I;
+      final signedIn = d.linked;
+      final nameOrEmail = d.displayAccount;
+      final email = d.accountEmail ?? '';
+      final initial = nameOrEmail.isNotEmpty
+          ? nameOrEmail.characters.first.toUpperCase()
+          : 'G';
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          color: SK.isDark ? SK.pearl.withValues(alpha: 0.03) : SK.glassTint,
-          border: Border.all(color: SK.lilac.withValues(alpha: 0.3)),
+          color: SK.isDark ? SK.pearl.withValues(alpha: 0.04) : SK.glassTint,
+          border: Border.all(
+            color: signedIn
+                ? SK.candle.withValues(alpha: 0.45)
+                : SK.lilac.withValues(alpha: 0.34),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Ico('cloud', size: 22, color: SK.lilacSoft),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    L10n.tr(
-                      'نسخة على Google Drive (اختياري)',
-                      'Google Drive copy (optional)',
+            if (!signedIn) ...[
+              Row(
+                children: [
+                  const GoogleBadge(size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      L10n.tr(
+                        'حساب Google والمزامنة',
+                        'Google account & sync',
+                      ),
+                      style: SK.t(16, w: FontWeight.w500),
                     ),
-                    style: SK.t(16),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      color: SK.lilac.withValues(alpha: 0.14),
+                    ),
+                    child: Text(
+                      L10n.tr('اختياري', 'Optional'),
+                      style: SK.t(10.5, c: SK.lilacSoft),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                L10n.tr(
+                  'سجّل دخولك بحساب Google عشان تحفظ سجلّك ووردك وأذكارك في فولدر خاص ومخفي جوه Drive وتسترجعهم على أي جهاز.',
+                  'Sign in with Google to sync your prayer log, wird, and adhkar inside AWBAH’s private Drive folder.',
+                ),
+                style: SK.t(12.5, c: SK.text2, h: 1.55),
+              ),
+              if (d.error != null) ...[
+                const SizedBox(height: 8),
+                Text(d.error!, style: SK.t(11.5, c: SK.danger, h: 1.45)),
+              ],
+              const SizedBox(height: 14),
+              PressScale(
+                onTap: d.busy ? null : _googleSignIn,
+                child: Container(
+                  height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: SK.isDark
+                        ? SK.pearl.withValues(alpha: 0.08)
+                        : SK.surfaceSoft,
+                    border: Border.all(color: SK.lilac.withValues(alpha: 0.42)),
+                  ),
+                  child: Row(
+                    children: [
+                      const GoogleBadge(size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          d.busy
+                              ? L10n.tr(
+                                  'جارٍ الاتصال بـ Google…',
+                                  'Signing in with Google…',
+                                )
+                              : L10n.tr(
+                                  'تسجيل الدخول بحساب Google',
+                                  'Sign in with Google',
+                                ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SK.t(14, w: FontWeight.w500, c: SK.pearl),
+                        ),
+                      ),
+                      if (d.busy)
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 1.8),
+                        )
+                      else
+                        Ico('fwd', size: 15, color: SK.text3),
+                    ],
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 7),
-            Text(
-              L10n.tr(
-                'أوبة بتشوف فولدر خاص بيها بس ومخفي جوه Drive، ومش بتقدر تشوف أي ملف تاني عندك. مفيش سيرفر وسيط.',
-                'AWBAH only sees its own hidden folder in your Drive — never your other files. No server in between.',
               ),
-              style: SK.t(12.5, c: SK.text2, h: 1.6),
-            ),
-            if (d.linked && d.displayAccount.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(
-                L10n.tr(
-                  'الحساب المرتبط: ${d.displayAccount}${d.accountEmail != null && d.accountEmail != d.displayAccount ? ' (${d.accountEmail})' : ''}',
-                  'Signed in as ${d.displayAccount}${d.accountEmail != null && d.accountEmail != d.displayAccount ? ' (${d.accountEmail})' : ''}',
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: d.busy ? null : () => _drive(true),
+                  child: Text(
+                    L10n.tr('استرجاع نسخة من Drive', 'Restore from Drive'),
+                    style: SK.t(12, c: SK.lilacSoft),
+                  ),
                 ),
-                style: SK.t(12, w: FontWeight.w500, c: SK.candle),
               ),
-            ],
-            if (d.lastSync != null) ...[
-              const SizedBox(height: 6),
+            ] else ...[
+              Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: SK.candle.withValues(alpha: 0.18),
+                      border: Border.all(
+                        color: SK.candle.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: nameOrEmail.isEmpty
+                        ? const GoogleBadge(size: 18)
+                        : Text(
+                            initial,
+                            style: SK.t(16, w: FontWeight.w600, c: SK.candle),
+                          ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nameOrEmail.isNotEmpty
+                              ? nameOrEmail
+                              : L10n.tr('حساب Google مرتبط', 'Google connected'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SK.t(15, w: FontWeight.w600),
+                        ),
+                        if (email.isNotEmpty && email != nameOrEmail)
+                          Text(
+                            email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SK.t(11.5, c: SK.text2),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      color: SK.candle.withValues(alpha: 0.16),
+                    ),
+                    child: Text(
+                      L10n.tr('متصل ✓', 'Connected ✓'),
+                      style: SK.t(11, w: FontWeight.w600, c: SK.candle),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
               Text(
-                L10n.tr(
-                  'آخر مزامنة: ${_formatBackupDate(d.lastSync!)}',
-                  'Last sync: ${_formatBackupDate(d.lastSync!)}',
-                ),
+                d.lastSync != null
+                    ? L10n.tr(
+                        'آخر مزامنة مع Drive: ${_formatBackupDate(d.lastSync!)}',
+                        'Last Drive sync: ${_formatBackupDate(d.lastSync!)}',
+                      )
+                    : L10n.tr(
+                        'فولدر أوبة الخاص على Drive جاهز للمزامنة في أي وقت.',
+                        'AWBAH’s private Drive folder is ready whenever you want to sync.',
+                      ),
                 style: SK.t(11.5, c: SK.text3),
               ),
-            ],
-            if (d.error != null) ...[
-              const SizedBox(height: 5),
-              Text(d.error!, style: SK.t(11.5, c: SK.danger)),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: PearlButton(
-                    d.busy
-                        ? L10n.tr('لحظة…', 'Please wait…')
-                        : L10n.tr('احفظ على Drive', 'Back up to Drive'),
-                    onTap: d.busy ? null : () => _drive(false),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextButton(
-                    onPressed: d.busy ? null : () => _drive(true),
-                    child: Text(
-                      L10n.tr('استرجع من Drive', 'Restore from Drive'),
-                      textAlign: TextAlign.center,
-                      style: SK.t(12.5, c: SK.lilacSoft),
+              if (d.error != null) ...[
+                const SizedBox(height: 6),
+                Text(d.error!, style: SK.t(11.5, c: SK.danger, h: 1.45)),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: PearlButton(
+                      d.busy
+                          ? L10n.tr('جارٍ المزامنة…', 'Syncing…')
+                          : L10n.tr('مزامنة وحفظ الآن', 'Sync & Back up'),
+                      onTap: d.busy ? null : () => _drive(false),
                     ),
                   ),
-                ),
-              ],
-            ),
-            if (d.linked)
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextButton(
+                      onPressed: d.busy ? null : () => _drive(true),
+                      child: Text(
+                        L10n.tr('استرجع من Drive', 'Restore from Drive'),
+                        textAlign: TextAlign.center,
+                        style: SK.t(12.5, c: SK.lilacSoft),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
                   onPressed: d.busy ? null : d.unlink,
                   child: Text(
-                    L10n.tr('افصل حساب Google', 'Unlink Google account'),
+                    L10n.tr('تسجيل الخروج من Google', 'Sign out of Google'),
                     style: SK.t(12, c: SK.text3),
                   ),
                 ),
               ),
+            ],
           ],
         ),
       );
@@ -564,7 +725,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           Ico(icon, size: 15, color: SK.candle),
           const SizedBox(width: 10),
-          Text(label, style: SK.t(13.5, c: SK.text2)),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: SK.t(13.5, c: SK.text2),
+            ),
+          ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -993,7 +1161,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       _localBackupCard(),
                       if (DriveBackup.available) ...[
-                        const SizedBox(height: 10),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+                          child: Text(
+                            L10n.tr(
+                              'حساب Google والمزامنة',
+                              'Google account & sync',
+                            ),
+                            style: SK.t(12, c: SK.text3),
+                          ),
+                        ),
                         _driveCard(),
                       ],
                       Padding(

@@ -428,12 +428,12 @@ class _SkyPhase {
     );
   }
 
-  // --- Dark OLED Obsidian, Charcoal Slate & Misty Sage-Teal palettes (#000000 / #363946 / #696773 / #819595) ---
+  // --- Deep OLED Obsidian & Misty Sage-Teal palettes ---
   static const _nightDark = _SkyPhase(
     top: Color(0xFF000000),
-    mid: Color(0xFF1F212B),
-    horizon: Color(0xFF363946),
-    hill: Color(0xFF0E0F14),
+    mid: Color(0xFF06070B),
+    horizon: Color(0xFF12151D),
+    hill: Color(0xFF000000),
     orbColor: Color(0xFFE8EEEE),
     glowColor: Color(0xFF819595),
     isNight: true,
@@ -443,9 +443,9 @@ class _SkyPhase {
 
   static const _fajrDark = _SkyPhase(
     top: Color(0xFF000000),
-    mid: Color(0xFF363946),
-    horizon: Color(0xFF696773),
-    hill: Color(0xFF12131A),
+    mid: Color(0xFF0B0D12),
+    horizon: Color(0xFF1F232E),
+    hill: Color(0xFF020305),
     orbColor: Color(0xFFE8EEEE),
     glowColor: Color(0xFF819595),
     isNight: true,
@@ -454,10 +454,10 @@ class _SkyPhase {
   );
 
   static const _sunriseDark = _SkyPhase(
-    top: Color(0xFF0A0B0F),
-    mid: Color(0xFF363946),
-    horizon: Color(0xFF819595),
-    hill: Color(0xFF14161D),
+    top: Color(0xFF000000),
+    mid: Color(0xFF0F1218),
+    horizon: Color(0xFF2B383B),
+    hill: Color(0xFF030406),
     orbColor: Color(0xFFF2F5F5),
     glowColor: Color(0xFF819595),
     isNight: false,
@@ -467,9 +467,9 @@ class _SkyPhase {
 
   static const _dhuhrDark = _SkyPhase(
     top: Color(0xFF000000),
-    mid: Color(0xFF282B36),
-    horizon: Color(0xFF566668),
-    hill: Color(0xFF101218),
+    mid: Color(0xFF090B0F),
+    horizon: Color(0xFF1E282B),
+    hill: Color(0xFF020304),
     orbColor: Color(0xFFF2F5F5),
     glowColor: Color(0xFF819595),
     isNight: false,
@@ -479,9 +479,9 @@ class _SkyPhase {
 
   static const _asrDark = _SkyPhase(
     top: Color(0xFF000000),
-    mid: Color(0xFF363946),
-    horizon: Color(0xFF696773),
-    hill: Color(0xFF111319),
+    mid: Color(0xFF0C0E14),
+    horizon: Color(0xFF22252F),
+    hill: Color(0xFF030406),
     orbColor: Color(0xFFE8EEEE),
     glowColor: Color(0xFF819595),
     isNight: false,
@@ -491,9 +491,9 @@ class _SkyPhase {
 
   static const _maghribDark = _SkyPhase(
     top: Color(0xFF000000),
-    mid: Color(0xFF363946),
-    horizon: Color(0xFF696773),
-    hill: Color(0xFF0D0E13),
+    mid: Color(0xFF0A0C11),
+    horizon: Color(0xFF1D202A),
+    hill: Color(0xFF000000),
     orbColor: Color(0xFFE0E8E8),
     glowColor: Color(0xFF819595),
     isNight: false,

@@ -10,37 +10,27 @@
 
 | البند | القيمة |
 | :--- | :--- |
-| **الملف** | [`awbah-beta.apk`](awbah-beta.apk) (`77,200,511` بايت · `73.6 MiB`، R8 Minified Release) |
+| **الملف** | [`awbah-beta.apk`](awbah-beta.apk) (`77,331,583` بايت · `73.7 MiB`، R8 Minified Release) |
 | **الحزمة (`applicationId`)** | `app.awbah.app` (`AWBAH_LEGACY_TRACK=false`) |
-| **الإصدار الظاهر / `versionCode`** | `1.2.5.95-beta.6` · **`versionCode = 130`** *(يركّب مباشرة فوق `v1.2.5.1` [`versionCode=84`] و`beta.1–beta.5` بدون مسح بيانات)* |
+| **الإصدار الظاهر / `versionCode`** | `1.2.5.96-beta.7` · **`versionCode = 135`** *(يركّب مباشرة فوق `v1.2.5.1` [`versionCode=84`] و`beta.1–beta.6` بدون مسح بيانات)* |
 | **تاريخ البناء** | `2026-12-08` |
-| **حالة الشيفرة وقت البناء** | `flutter analyze` (**No issues found!**) · `flutter test` (**119/119 ناجح**) · `export_wear_adhkar` (**+1**) · Wear OS (`BUILD SUCCESSFUL`) |
+| **حالة الشيفرة وقت البناء** | `flutter analyze` (**No issues found!**) · `flutter test` (**123/123 ناجح**) · `Web Release` + `iOS Simulator` (`BUILD SUCCEEDED`) · Wear OS (`BUILD SUCCESSFUL`) |
 | **التوقيع والشهادة (`v2 + v3 rotation`)** | `CN=AWBAH, O=Morfi, C=EG` (`SHA-1: 821d39f937539ee595d6fe5e114df74e6c66cee9`) مع `lineage` من `9e1318fc…8dfe` |
-| **SHA-256 (`awbah-beta.apk`)** | `fe165318318e30d5464db1991460bf8b8ac5cc33cd6803301985e652b1f7ce20` |
+| **SHA-256 (`awbah-beta.apk`)** | `70e1acdafab0041ded44080139218fd2a1b362bdeb8973bef105f5067d3e79e2` |
 
 ---
 
-## الجديد في `1.2.5.95-beta.6` (`build 130`)
-1. **اسم السورة ورقم الآية وفضل الذكر في «نسمة ذكر» الجانبية:**
-   - إضافة `sideMeta` + `virtue` لكل عنصر في [`short_adhkar.dart`](../lib/data/short_adhkar.dart)، وعرض السطر الثاني أسفل النص داخل [`SideDhikr.kt`](../android/app/src/main/kotlin/app/sakina/app/SideDhikr.kt) ومعاينة [`side_dhikr_sheet.dart`](../lib/screens/side_dhikr_sheet.dart).
-2. **اكتمال بسملة البداية حتى نهايتها + بلور كامل للنوافذ المنبثقة (`Sheet`):**
-   - حفظ مرجع `chimePlayer` في `MainActivity.kt` و`_chimePlayer` في `audio.dart` لمنع قطع البسملة مع تحميل الواجهة الرئيسية، وإصلاح اقتصاص `_BandBackdrop` لحد السماء في `Sheet` بحيث تأخذ الشيتات المنبثقة (`خصّص نسمة الذكر` وغيرها) ضبابية زجاجية كاملة.
-2. **مزامنة «نسمة ذكر» (`١ د – ساعتين`) وتشغيلها من أول تثبيت:**
-   - مزامنة الفترات بدءاً من **`١ د`** بين [`customize.dart`](../lib/screens/customize.dart) و[`settings_screen.dart`](../lib/screens/settings_screen.dart) و[`side_dhikr_sheet.dart`](../lib/screens/side_dhikr_sheet.dart)، وتجديد الإذن وتفعيل الجدولة فور العودة من الإعدادات دون الحاجة للإغلاق وإعادة التشغيل.
-3. **حل ترقية البيتا مباشرة فوق `v1.2.5.1` و`beta.1–beta.4`:**
-   - `versionCode = 125` (أعلى من `84` في `v1.2.5.1`) مع تحديث `BUILD_NUMBER` في [`.github/workflows/build.yml`](../.github/workflows/build.yml#L89) ليبدأ من `100 + GITHUB_RUN_NUMBER`.
-4. **واجهة تسجيل الدخول الحقيقية مع بقاء Google اختيارياً (`T-42`):**
-   - تحويل الشاشة الأولى ([`WelcomeLocal`](../lib/screens/onboarding.dart#L776)) إلى شاشة دخول متكاملة: زر **تسجيل الدخول بحساب Google** («اختياري» — يجلب الاسم/البريد ويسترجع نسخة Drive تلقائياً لو وُجدت)، وحقل الاسم للدخول المحلي فوراً **بدون حساب Google**، واسترجاع JSON.
-3. **قناتا التحديث «مستقرة / بيتا» + نشر البيتا في GitHub Releases (`T-43`):**
-   - مفتاح اختيار القناة في **عن أوبة** و**إعدادات التنبيهات** لتبديل استقبال التحديثات بين **النسخة المستقرة فقط** أو **نسخ البيتا التجريبية** من GitHub Releases (`--prerelease`).
-4. **إصلاحات الويدجتس الحية على الهاتف الفعلي (`T-02` / `T-03`):**
-   - حل تعطل ويدجت **«الصلوات الخمس»** (`<View>` → `<FrameLayout>`)، ورسم ويدجت **«صلّيت؟»** ونصوص **«الصلاة القادمة»** على الكانفس مباشرة بـ `ThmanyahSans` + `<font-family>` لعداد `Chronometer`، وإضافة الأوجه التفاعلية في الليل والوِرد والآية.
-5. **استكمال الترجمة (`113/113` باباً لحصن المسلم)، إخفاء/إظهار بطاقات «اليوم» فردياً (`T-10`)، إصلاح `more.dart`، والتحصين الأمني (`T-09`).**
-
----
-
-## بنود يُرجى اختبارها فعلياً باليد على الهاتف (`fb2090390407`) وإفادتنا بها
-- شاشة تسجيل الدخول الجديدة (الدخول بحساب Google اختيارياً vs الدخول المحلي بالاسم/بدون حساب).
-- التبديل بين **مستقرة ↔ بيتا** من `عن أوبة` ← «تحقق من التحديثات».
-- ويدجت **«الصلوات الخمس»** و**«صلّيت؟»** و**«الصلاة القادمة»** (العمل بلا تعطل + خط `ThmanyahSans`).
-- سلاسة التمرير (`T-04`/`T-08`)، قوة الاهتزاز (`T-24`)، استرجاع الباك أب (`T-06`)، و`Play Protect` (`T-17`).
+## الجديد في `1.2.5.96-beta.7` (`build 135`)
+1. **واجهة تسجيل Google الحقيقية + معالجة جذرية لتدفق الدخول (`ProfileScreen` + `DriveBackup`):**
+   - تحويل كارت Drive في [`profile.dart`](../lib/screens/profile.dart) إلى كارت متكامل لـ **حساب Google والمزامنة** بشارة Google الحقيقية (`GoogleBadge` مشتركاً مع `WelcomeLocal`)، زر تسجيل دخول فعلي، عرض الاسم والبريد وشارة `متصل ✓`، ورسائل دقيقة لأخطاء OAuth.
+   - إصلاح `DriveBackup.backup()` و`restore()` في [`drive_backup.dart`](../lib/services/drive_backup.dart) لضمان مصادقة وحفظ بيانات الحساب عند البدء من البروفايل.
+   - تشخيص السبب الجذري لرفض الدخول على Google (`access_denied` على مشروع `awbah-516703` بسبب بقاء OAuth Consent Screen في وضع Testing) وفتح صفحات التحقق والاعتماد في متصفح Zen لاتخاذ إجراء **Publish App** النهائي.
+2. **فضائل الشهور الهجرية (الرئيسية + الإشعارات + «نسمة ذكر» الجانبية) وتوسيع الأذكار الجانبية:**
+   - إضافة قاعدة موثّقة لفضائل الأشهر الهجرية الفاضلة في [`hijri_virtues.dart`](../lib/data/hijri_virtues.dart)، وعرضها في بطاقة التاريخ بواجهة **اليوم** [`today.dart`](../lib/screens/today.dart) (للشهر الفاضل الحالي أو العدّ التنازلي لأقرب شهر فاضل قادم).
+   - جدولة تنبيهات ليلة الغرّة وأول يوم للشهر الفاضل في [`planner.dart`](../lib/services/planner.dart) طوال العام الهجري.
+   - إثراء [`short_adhkar.dart`](../lib/data/short_adhkar.dart) ليضم أكثر من 40 ذكراً وآية متنوعة متداخلة مع فضل الشهر الهجري الحالي/القادم في **نسمة ذكر**.
+3. **تعميق حدة اللون الأسود (OLED Obsidian Contrast) في كامل التطبيق والويدجتس:**
+   - استبدال درجات الرمادي الفاتح السابقة في [`theme.dart`](../lib/theme.dart) و[`living_bg.dart`](../lib/widgets/living_bg.dart) و[`mihrab_dock.dart`](../lib/widgets/mihrab_dock.dart) و`SideDhikr.kt` و`SakinaWidget.kt` و`wear/Ui.kt` بأسود عميق حاد والتباين الزجاجي المحدّد.
+4. **توحيد كامل للمميزات بين Android وiOS وWeb:**
+   - إنشاء [`SideDhikrHost`](../lib/widgets/side_dhikr_overlay.dart) لعرض وتشغيل **«نسمة ذكر» على جنب الشاشة** (مع التخصيص الكامل والتجربة الفورية) على **iOS وWeb** بنفس آلية أندرويد، وإتاحة **معرض الويدجتس الـ 13** في «المزيد» لجميع المنصات دون استثناء.
+5. **مضمّنات `beta.6` و`beta.5`:** اسم السورة/الآية وفضل الذكر في «نسمة ذكر»، اكتمال بسملة البداية، البلور الكامل للنوافذ المنبثقة (`Sheet`)، ومزامنة فترات `1m–2h`.

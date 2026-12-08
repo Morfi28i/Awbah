@@ -1055,23 +1055,28 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 ],
               ),
             ),
-            if (OS.android && s.effectiveDhikrEvery > 0)
+            if (s.effectiveDhikrEvery > 0)
               _switch(
                 L10n.tr(
                   '«نسمة ذكر» على جنب الشاشة بدل الإشعار',
                   '«Dhikr breeze» at the screen edge instead of a notification',
                 ),
-                L10n.tr(
-                  'تظهر ثواني فوق أي تطبيق وتختفي لوحدها · محتاجة إذن «الظهور فوق التطبيقات»',
-                  'Shows for a few seconds over any app, then fades · needs "Display over other apps"',
-                ),
+                OS.android
+                    ? L10n.tr(
+                        'تظهر ثواني فوق أي تطبيق وتختفي لوحدها · محتاجة إذن «الظهور فوق التطبيقات»',
+                        'Shows for a few seconds over any app, then fades · needs "Display over other apps"',
+                      )
+                    : L10n.tr(
+                        'تظهر ثواني على جنب الشاشة أثناء استخدام التطبيق وتختفي لوحدها',
+                        'Slides gently at the screen edge for a few seconds then fades',
+                      ),
                 s.dhikrFloat,
                 (v) async {
                   setState(() {
                     s.dhikrFloat = v;
                     _apply();
                   });
-                  if (v && !await AdhanNative.canDrawOverlays()) {
+                  if (OS.android && v && !await AdhanNative.canDrawOverlays()) {
                     await AdhanNative.overlayAccess();
                   }
                 },
@@ -1097,7 +1102,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                       )
                     : const SizedBox.shrink(),
               ),
-            if (OS.android && s.effectiveDhikrEvery > 0 && s.dhikrFloat)
+            if (s.effectiveDhikrEvery > 0 && s.dhikrFloat)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Row(
@@ -1120,7 +1125,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                       child: GlassButton(
                         L10n.tr('جرّب دلوقتي', 'Try now'),
                         onTap: () async {
-                          if (!await AdhanNative.canDrawOverlays()) {
+                          if (OS.android && !await AdhanNative.canDrawOverlays()) {
                             await AdhanNative.overlayAccess();
                             return;
                           }

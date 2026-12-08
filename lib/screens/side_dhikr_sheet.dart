@@ -336,7 +336,7 @@ class _PhonePreview extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF363946), Color(0xFF101218), Color(0xFF000000)],
+            colors: [Color(0xFF101218), Color(0xFF06070B), Color(0xFF000000)],
           ),
           border: Border.all(color: const Color(0x80AEC0C0), width: 0.8),
           borderRadius: left

@@ -52,8 +52,8 @@ class MihrabPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            const Color(0xFF363946).withValues(alpha: 0.62),
-            const Color(0xFF000000).withValues(alpha: 0.35),
+            const Color(0xFF0E1016).withValues(alpha: 0.84),
+            const Color(0xFF000000).withValues(alpha: 0.68),
           ],
         ).createShader(rect),
     );

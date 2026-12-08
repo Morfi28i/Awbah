@@ -149,7 +149,7 @@ object SideDhikr {
             setPadding(dp(14f).toInt(), dp(9f).toInt(), dp(16f).toInt(), dp(9f).toInt())
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFA242833.toInt(), 0xFC101218.toInt(), 0xFE04060A.toInt()),
+                intArrayOf(0xFC101218.toInt(), 0xFE06070A.toInt(), 0xFF000000.toInt()),
             ).apply {
                 cornerRadii = if (left) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
                 setStroke(dp(1f).toInt(), 0x80AEC0C0.toInt())

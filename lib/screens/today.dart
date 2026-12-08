@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/adhkar.dart';
+import '../data/hijri_virtues.dart';
 import '../data/short_adhkar.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
@@ -308,69 +309,143 @@ class _TodayTabState extends State<TodayTab> {
                   // together on the far side — not «‹ date ›».
                   child: Glass(
                     radius: 18,
-                    padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
-                    child: Row(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Ico('moon', size: 17, color: SK.candle),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() => dayOffset = 0),
+                        Row(
+                          children: [
+                            Ico('moon', size: 17, color: SK.candle),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => setState(() => dayOffset = 0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      uiHijriLabel(
+                                        viewDay,
+                                        adjust: s.hijriAdjust,
+                                      ),
+                                      style: SK.t(14.5, w: FontWeight.w600),
+                                    ),
+                                    Text(
+                                      sepAr(
+                                        '${uiWeekday(viewDay)} · ${uiGregorianFull(viewDay)}',
+                                      ),
+                                      style: SK.t(11.5, c: SK.text2),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (dayOffset != 0)
+                              PressScale(
+                                onTap: () => setState(() => dayOffset = 0),
+                                child: Container(
+                                  margin: const EdgeInsetsDirectional.only(
+                                    end: 6,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    color: SK.candle.withValues(alpha: 0.16),
+                                  ),
+                                  child: Text(
+                                    L10n.tr('النهارده', 'Today'),
+                                    style: SK.t(
+                                      11.5,
+                                      w: FontWeight.w600,
+                                      c: SK.candle,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: SK.sep),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _dayBtn('back', -1),
+                                  Container(width: 1, height: 18, color: SK.sep),
+                                  _dayBtn('fwd', 1),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (hijriMonthHighlight(viewDay, adjust: s.hijriAdjust)
+                            case final hi?) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              color: SK.candle.withValues(
+                                alpha: hi.isCurrent ? 0.10 : 0.05,
+                              ),
+                              border: Border.all(
+                                color: SK.candle.withValues(
+                                  alpha: hi.isCurrent ? 0.28 : 0.14,
+                                ),
+                              ),
+                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  uiHijriLabel(viewDay, adjust: s.hijriAdjust),
-                                  style: SK.t(14.5, w: FontWeight.w600),
+                                Row(
+                                  children: [
+                                    Ico('star', size: 12, color: SK.candle),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        hi.isCurrent
+                                            ? L10n.tr(
+                                                'فضل شهر ${hi.info.name}',
+                                                'Virtue of ${hi.info.name}',
+                                              )
+                                            : L10n.tr(
+                                                'الشهر الفاضل القادم: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
+                                                'Next blessed month: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
+                                              ),
+                                        style: SK.t(
+                                          11.5,
+                                          w: FontWeight.w600,
+                                          c: SK.candle,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      hi.info.badge,
+                                      style: SK.t(10.5, c: SK.text3),
+                                    ),
+                                  ],
                                 ),
+                                const SizedBox(height: 3),
                                 Text(
-                                  sepAr(
-                                    '${uiWeekday(viewDay)} · ${uiGregorianFull(viewDay)}',
-                                  ),
-                                  style: SK.t(11.5, c: SK.text2),
+                                  hi.info.virtue,
+                                  style: SK.t(11.5, c: SK.text2, h: 1.45),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  hi.nextBlessed != null
+                                      ? '${hi.info.source} · ${L10n.tr('الشهر الجاي: ${hi.nextBlessed!.name}', 'Next: ${hi.nextBlessed!.name}')}'
+                                      : hi.info.source,
+                                  style: SK.t(10, c: SK.text3),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                        if (dayOffset != 0)
-                          PressScale(
-                            onTap: () => setState(() => dayOffset = 0),
-                            child: Container(
-                              margin: const EdgeInsetsDirectional.only(end: 6),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                color: SK.candle.withValues(alpha: 0.16),
-                              ),
-                              child: Text(
-                                L10n.tr('النهارده', 'Today'),
-                                style: SK.t(
-                                  11.5,
-                                  w: FontWeight.w600,
-                                  c: SK.candle,
-                                ),
-                              ),
-                            ),
-                          ),
-                        Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: SK.sep),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _dayBtn('back', -1),
-                              Container(width: 1, height: 18, color: SK.sep),
-                              _dayBtn('fwd', 1),
-                            ],
-                          ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
