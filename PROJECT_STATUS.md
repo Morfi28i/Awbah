@@ -304,6 +304,22 @@
     3. **التحقق الفعلي:** اختبار ملموس على هاتف Android حقيقي للتأكد من قوة الاهتزاز وتدرجه الفعلي في اليد، وتأكيد استمرار تجاوز الويب بأمان (`kIsWeb`).
   - **2026-12-04 — اتنفّذ:** ✅ [`Buzz.kt`](android/app/src/main/kotlin/app/sakina/app/Buzz.kt) (`VibratorManager`/`Vibrator` + `createWaveform` بسعة حقيقية، `USAGE_MEDIA` عشان يتحس حتى لو «لمس النظام» مقفول، حدود أمان: ٨ مقاطع و٤٠٠ms إجمالي، كل قيمة متقصوصة) + قناة `buzz` على `sakina/adhan` في `MainActivity.kt` + [`haptics.dart`](lib/services/haptics.dart) (أندرويد ← المحرك مباشرة، iOS ← `HapticFeedback` = `UIImpactFeedbackGenerator`، الويب ← لا شيء، مفتاح `Settings.I.haptics` هو المتحكم الأساسي) + `Haptics.done()` نبضة مزدوجة في [`hisn.dart`](lib/screens/hisn.dart) عند إتمام الذكر. **اتحقق على `emulator-5554` بـ `dumpsys vibrator_manager`:** قبل = `Prebaked TEXTURE_TICK` (usage TOUCH)، بعد = `usage: MEDIA` `[40ms@0.75, 70ms off, 55ms@1.00]` عند الإتمام و`48ms@1.00` أول الذكر التالي. [`test/haptics_test.dart`](test/haptics_test.dart) (حدود القيم + المفتاح مقفول = صفر اهتزاز). **لسه:** الإحساس الفعلي في اليد على هاتف حقيقي.
 
+- [x] **`T-43` (`P1` — طلب المستخدم `2026-12-08`) — نشر نسخة البيتا في `GitHub Releases` + اختيار القناة («مستقرة» / «بيتا») داخل التطبيق**
+  - **المسمى الوظيفي (`Job Title`):** `Release Packaging & CI/CD Engineer`
+  - **تم التنفيذ (`2026-12-08`):**
+    1. إضافة [`Settings.updateChannel`](lib/data/settings.dart#L162) (`stable` افتراضياً أو `beta` محفوظ في JSON وداخل الباك أب).
+    2. ترقية [`UpdateChecker`](lib/services/updates.dart#L54) لدعم تيجان `-beta(.N)` (`pickBestRelease` + `compareVersions` بحيث تغلب المستقرة أي بيتا لها نفس الأساس، ولا ترى المستقرة أي `prerelease` مطلقاً)، وإظهار شارة «نسخة بيتا تجريبية» في [`showUpdateSheet`](lib/services/updates.dart#L451).
+    3. إضافة مفتاح اختيار القناة (**مستقرة / بيتا**) في [`AboutScreen`](lib/screens/about.dart#L507) و[`AlertsSettings`](lib/screens/settings_screen.dart#L1316) (للمسار الأساسي `AWBAH_LEGACY_TRACK=false`).
+    4. تحديث [`.github/workflows/build.yml`](.github/workflows/build.yml#L86) لقبول تيجان `vX.Y.Z(.W)-beta(.N)` ونشرها كـ `--prerelease` (`--latest=false`) مع أصول `awbah` والويب والـ iOS.
+    5. اختبارات [`adhan_voices_test.dart`](test/adhan_voices_test.dart#L183) تغطي مقارنة الإصدارات وترشيح القناتين، مع نشر أول Pre-release حيّ (`v1.2.5.92-beta.3`).
+
+- [x] **`T-42` (`P1` — طلب المستخدم `2026-12-08`) — تحويل شاشة الترحيب الأولى [`WelcomeLocal`](lib/screens/onboarding.dart#L776) إلى واجهة تسجيل دخول حقيقية مع إبقاء تسجيل Google اختيارياً**
+  - **المسمى الوظيفي (`Job Title`):** `Senior Product & Flutter Auth Engineer`
+  - **تم التنفيذ والتحقق (`2026-12-08`):**
+    1. إضافة [`DriveBackup.signIn`](lib/services/drive_backup.dart#L163) عبر `google_sign_in` (`authenticate` على Android/iOS و`authorizationHeaders` على Web) لحفظ هوية المستخدم محلياً (`drive.email`/`drive.name`)، وتعبئة اسم البروفايل تلقائياً عند فراغه، واسترجاع نسخة Drive إن وجدت بلا خطأ للحسابات الجديدة، وعرض الحساب المرتبط في [`ProfileScreen`](lib/screens/profile.dart#L272).
+    2. إعادة تصميم [`WelcomeLocal`](lib/screens/onboarding.dart#L776) كبطاقة `Liquid Glass` حقيقية: زر **تسجيل الدخول بحساب Google** مع شارة «اختياري»، قسم الدخول المحلي بحقل الاسم + زر **الدخول بدون حساب Google**، واسترجاع النسخة المحلية `JSON` مع تمرير آمن للوحة المفاتيح (`360×640` و`412×915`).
+    3. **التحقق:** `flutter analyze` (**No issues found!**)، [`test/welcome_auth_test.dart`](test/welcome_auth_test.dart) (عربي وإنجليزي على `360×640` دون overflow)، وتحديث [`test/shots/a_welcome_L.png`](test/shots/a_welcome_L.png) و[`test/shots/a_welcome_S.png`](test/shots/a_welcome_S.png)، واجتياز **`117/117`** اختباراً بالكامل (`TZ=Africa/Cairo flutter test --no-pub`).
+
 - [ ] **`T-12` (`P1`) — تفعيل Google Drive الاختياري (`appDataFolder`) + زر الاسترجاع في `onboarding.dart`**
   - 🔁 **(2026-12-05 ٦:١٠ م) المستخدم كرّر: «ومتنساش ربط جوجل»** → يتعمل بعد بطء الأداء (P0)؛ العائق لسه في Google Cloud Console (إضافة الـ origins `http://localhost:5180` و`https://awbah.pages.dev` لـ Web client ID — خطوة المستخدم)، وبعدها تجربة رفع/استرجاع/فصل حقيقية على الويب ثم أندرويد. ممنوع استخدام الـ client_secret.
   - **المسمى الوظيفي (`Job Title`):** `Flutter Cloud Auth & Storage Engineer`
