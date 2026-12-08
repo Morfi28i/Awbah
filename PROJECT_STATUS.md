@@ -4,7 +4,7 @@
 > **قاعدة تجميع التحديثات (إلزامي):** عندما تحتوي دفعة العمل على **أكثر من تاسك أو ميزة**، يجب تنفيذها واختبارها بالكامل معاً وإطلاقها في **تحديث واحد مجمّع (`One Unified Release`)**؛ **ممنوع إصدار تحديث منفصل لكل ميزة** ([`AGENTS.md §٣`](AGENTS.md)).
 > **قاعدة مجلد التجربة الحية `beta/` (جديد 2026-12-07 — إلزامي):** عند العمل على أي تحديث جديد، احتفظ بمجلد مخصص باسم [`beta/`](beta/) في جذر المشروع (معفى في [`.gitignore`](.gitignore) ومحفوظ محلياً وعلى **GitHub `main`**)، وأنتج بداخله كل فترة نسخة `APK` بيتا جاهزة وموقّعة ([`beta/awbah-beta.apk`](beta/awbah-beta.apk) + [`beta/README.md`](beta/README.md)) وارفعها لـ GitHub ليتمكن المستخدم من التجربة الفعلية أولاً بأول ([`AGENTS.md §٣`](AGENTS.md)).
 > **منهجية التنفيذ الموصى بها:** حدّد في كل مهمة **المسمى الوظيفي الدقيق (`Job Title`)** وطبق معاييره المهنية، واستنفد كل السبل المشروعة لإتمام كل مهمة 100% دون الإخلال بأي شرط ([`AGENTS.md §٦`](AGENTS.md))، وفعّل العمل المتوازي عبر **`@[plugin:swarm]` (`/swarm`)**، واستخدم **العصف الذهني (`Brainstorming`)** في الحوارات والقرارات التصميمية/المعمارية التي تحتاجه، وابحث واستخدم أفضل **البلاجنز والإكستنشنز و`MCP Servers` (سواء من المتجر أو المشاريع مفتوحة المصدر على GitHub والمجتمع)** بجانب **المكتبات والمشاريع مفتوحة المصدر** المناسبة لكل مهمة ([`AGENTS.md §٥`](AGENTS.md)).
-> آخر تحديث: 2026-12-07 (مراجعة شاملة من حيث انتهى الآخرون + تفعيل مجلد `beta/` للـ APK الحي + اجتياز `flutter analyze` `No issues` و`114/114` اختبار)
+> آخر تحديث: 2026-12-08 (دفعة Swarm + فحص الويدجتس والبيتا `beta.2` `versionCode=73`: إصلاح تعطل ويدجت الصلوات الخمس `<FrameLayout>` + رسم «صلّيت؟» و«الصلاة القادمة» بخط ثمانية الأصلي + تحديث 13 معاينة و`docs/widgets.jpg` + اختراق حي `emulator-5554` + `T-40` كاملة لجميع المنصات — `flutter analyze` `No issues`، **`116/116`** اختبار، وKotlin + Wear `BUILD SUCCESSFUL`)
 > قنوات Android الجاهزة للبناء:
 > - المسار الانتقالي الأخير للهوية القديمة (`legacy`): `app.sakina.app` · الإصدار الظاهر `1.2.1.1` (`versionCode = 19`) — آخر تحديث يصل لمستخدمي `1.2.0` وما قبله بنفس شهادة التوقيع لحفظ البيانات ثم تتوقف إشعارات التحديث اللاحقة لهذه الهوية.
 > - المسار الأساسي الدائم (`awbah`): `app.awbah.app` · الإصدار الحالي **`1.2.5.1`** (`versionCode = 20 + GITHUB_RUN_NUMBER` في CI) — موقّع بمفتاح release خاص (`821d39f9…`) بتدوير مفتاح v3 من المفتاح القديم (`9e1318fc…`) فالتحديث يركب فوق أي نسخة سابقة ببياناتها. الويب: <https://awbah.pages.dev> (Cloudflare Pages).
@@ -135,7 +135,7 @@
 - قاعدة: الالتزام بكل بنود `AGENTS.md` (P0→P1→P2، تسجيل فوري، SHORTCUTS، T-40، عدم النشر قبل المراجعة).
 
 ### 🚧 الدفعة المجمّعة الجارية (بدأت 2026-12-04 ومراجعة شاملة 2026-12-07 — تخرج كلها في تحديث واحد بعد بوابتي `T-08` و`T-09`)
-- **📦 مجلد التجربة الحية [`beta/`](beta/) (مُضاف 2026-12-07 على المحلي وGitHub):** يحمل [`beta/awbah-beta.apk`](beta/awbah-beta.apk) (نسخة Release موقّعة بتدوير v3 `821d39f9…` + lineage من `9e1318fc…` فتثبّت مباشرة فوق أي نسخة سابقة بلا مسح بيانات) و[`beta/README.md`](beta/README.md). ملفات الشيفرة المعدّلة (`176` ملفاً معدّلاً + جديداً على الديسك) محفوظة حالياً للمراجعة النهائية، ومُختبرة بـ `flutter analyze` (**No issues found!**) و`flutter test` (**114/114**).
+- **📦 مجلد التجربة الحية [`beta/`](beta/) (مُضاف ومحدّث 2026-12-08 على المحلي وGitHub):** يحمل [`beta/awbah-beta.apk`](beta/awbah-beta.apk) (`77,085,823` بايت، `1.2.5.91-beta.2`, `versionCode=73`، نسخة Release موقّعة بتدوير v3 `821d39f9…` + lineage من `9e1318fc…` فتثبّت مباشرة فوق أي نسخة سابقة بلا مسح بيانات) و[`beta/README.md`](beta/README.md). ملفات الشيفرة المعدّلة على الديسك محفوظة للمراجعة النهائية ومُختبرة بـ `flutter analyze` (**No issues found!**)، `flutter test` (**116/116**)، `export_wear_adhkar` (**+1**)، ويب PWA + `iOS Simulator` + `Wear Release`.
 - **قرارات المستخدم المحسومة (2026-12-04–06):**
   1. `T-22` اتجاه المصحف ← **زي المصحف الورقي** (السحب من الشمال لليمين = الصفحة التالية).
   2. `T-22` ملفا `docs/AWBAH_Architecture_Repo_and_Stack.{html,pdf}` ← **يُضافان للمستودع**.
@@ -210,13 +210,15 @@
 
 - [ ] **`T-02` (`P0`) — جعل بقية الويدجتس غير التفاعلية تفاعلية بالكامل باللمس والفيجوالز والأنيميشن (`SakinaWidget.kt`)**
   - **المسمى الوظيفي (`Job Title`):** `Senior Android AppWidget Engineer`
-  - **تم حتى الآن:** `TodayWidget` (`4×3` + ذكر كل ١٠ دقائق + لمس الصلاة والذكر) و`DhikrWidget` و`TasbihWidget` و`PrayedWidget` تفاعلية فقط.
-  - **المطلوب تنفيذه تحديداً:** ترقية الويدجتس غير التفاعلية حالياً ([`FivePrayersWidget`](android/app/src/main/kotlin/app/sakina/app/SakinaWidget.kt#L877), `SunPathWidget`, `HijriWidget`, `TransparentLineWidget`, `WirdWidget`, `SakinaWidget`، ومراجعة لمسات `AyahWidget` و`NightTimesWidget` و`QiblaWidget`) عبر طبقة `FrameLayout` شفافة فوق الكانفس بأوزان مطابقة لكل عنصر + `SakinaWidgets.signed()` (`PendingIntent` موقّع) + تعزيز الفيجوالز وحركة `ViewFlipper` (`phase 0f ↔ 1f`) و`Chronometer` الحي.
+  - **تم حتى الآن:** `TodayWidget` (`4×3` + ذكر كل ١٠ دقائق + لمس الصلاة والذكر)، `DhikrWidget`، `TasbihWidget`، `PrayedWidget`، `HijriWidget`، `TransparentLineWidget`، و`SakinaWidget` تفاعلية.
+  - **2026-12-07 / 2026-12-08 — اتنفّذ (`widgets-dev` #70/#91 + إصلاحات الهاتف الفعلي) + اتحقق بالكامل (`emulator-5554`):**
+    - ✅ **`FivePrayersWidget` (سبب التعطل على الهاتف الفعلي):** أُزيلت عناصر `<View>` الممنوعة داخل `RemoteViews` (`InflateException: Class not allowed android.view.View`) في [`widget_five_img.xml`](android/app/src/main/res/layout/widget_five_img.xml) (و[`sakina_widget.xml`](android/app/src/main/res/layout/sakina_widget.xml) و[`sakina_widget_prayed.xml`](android/app/src/main/res/layout/sakina_widget_prayed.xml)) واستُبدلت بـ `<FrameLayout>` بخلايا لمس صريحة، مع إصلاح `nextIdx` للفجر، احتياطي تخطي منتصف الليل `todayFive`، ومنبّه `RTC` كل 5د/عند الأذان.
+    - ✅ **خط ثمانية الأصلي (`SakinaWidget` + `PrayedWidget`):** حوّلت `PrayedWidget` وكافة نصوص/كبسولات `SakinaWidget` للرسم مباشرة على الكانفس بـ `ThmanyahSans` + تغليف `<font-family>` لـ `Chronometer` في [`thmanyah_font_bold.xml`](android/app/src/main/res/font/thmanyah_font_bold.xml) لمنع استبدال خط النظام/MIUI.
+    - ✅ **`NightTimesWidget` و`WirdWidget` و`AyahWidget` (`ACTION_CYCLE`):** أوجه تفاعلية كاملة + إصلاح `10:59 م` ومنع تسرّب أفعال غير موقّعة (مُختبر بـ `ACTION_CYCLE` موقّع وبدون توكن على `emulator-5554`). ⏭️ متبقي فقط المعاينة البصرية على هاتف المستخدم Redmi 9 (`beta/awbah-beta.apk` `build 73`).
 
-- [ ] **`T-03` (`P0`) — إعادة توليد المعاينات الـ ٩ القديمة (`widget_preview_*.png`) ولوحة `docs/widgets.jpg` بالأسود الحاد `#000000`**
+- [x] **`T-03` (`P0`) — إعادة توليد كل المعاينات الـ ١٣ (`widget_preview_*.png`)، `web/widgets/*.png`، ولوحة [`docs/widgets.jpg`](docs/widgets.jpg) بالأسود الحاد `#000000` (`2026-12-08`)**
   - **المسمى الوظيفي (`Job Title`):** `Android Widget Visual QA Engineer`
-  - **تم حتى الآن:** تحديث `drawLivingCard` للأسود `#000000` وإعادة توليد معاينات `Today 4×3` و`Ayah` و`NightTimes` و`Qibla` فقط؛ بينما الـ ٩ معاينات القديمة ما زالت بالرمادي الأفتح السابق.
-  - **المطلوب تنفيذه تحديداً:** تشغيل مولّد المعاينات الحقيقي (`--ez awbah.renderPreviews true`) لكل الـ ١٣ ويدجت، التأكد من استخدام `fitXY` في جميع ملفات `android/app/src/main/res/layout/widget_preview_*.xml` دون قص أو فراغ، وإعادة بناء لوحة [`docs/widgets.jpg`](docs/widgets.jpg) كاملة بالأسود `#000000`.
+  - **تم التنفيذ والتحقق البصري (`2026-12-08`):** شُغّل `--ez awbah.renderPreviews true` بعد تحديث `MainActivity.kt` (`prayed` على الكانفس و`next` مع `thmanyah_font_bold.xml` بلا `InflateException`)، وصُدّرت الـ 13 صورة إلى `drawable-nodpi/widget_preview_*.png` و`web/widgets/*.png` وأُعيد بناء [`docs/widgets.jpg`](docs/widgets.jpg) (`2400×4251`, `1.1MB`) وتمت مراجعتها بصرياً عبر `read_file`.
 
 - [ ] **`T-04` (`P0`) — التحقق الفعلي على هاتف Android متوسط حقيقي من السلاسة وسحب الإشعارات وسكرين شوت + إيقاف أي `Tickers` متبقية**
   - **المسمى الوظيفي (`Job Title`):** `Mobile Performance & GPU Rendering Engineer`
@@ -235,7 +237,7 @@
   - **تم حتى الآن:** اختبار آلي للوحدة فقط ([`test/backup_voices_test.dart`](test/backup_voices_test.dart)).
   - **المطلوب تنفيذه تحديداً:** دورة حية كاملة على هاتف فعلي: اختيار صوت أذان مخصص من الهاتف + صوت من الكتالوج ← تصدير JSON ← حذف التطبيق وتثبيته نظيفاً ← استعادة JSON ← تشغيل الصوت في المعاينة والتحقق من رنين منبّه الأذان الفعلي بالصوت المستعاد.
 
-- [ ] **`T-07` (`P0`) — سد الثغرات الأمنية المفتوحة في `MainActivity.kt` و`AndroidManifest.xml` و`build.gradle.kts`**
+- [x] **`T-07` (`P0`) — سد الثغرات الأمنية المفتوحة في `MainActivity.kt` و`AndroidManifest.xml` و`build.gradle.kts`** (`تم الكود + التفعيل + التحقق ضمن T-09` — انظر `L152` وتقرير [`security_audit_report.md`](docs/redesign/security_audit_report.md))
   - **المسمى الوظيفي (`Job Title`):** `Mobile Application Security Engineer (AppSec)`
   - **تم فحصه وتأكيده في الكود اليوم (`2026-12-04`):** تم سابقاً سد `_applyPrefs` وتوقيع broadcast الويدجتس وتدوير المفتاح، لكن الثغرات الأربع التالية ما زالت مفتوحة في الكود:
     1. إضافة تحقق `canonicalPath` داخل مسار التطبيق فقط في `soundUri` و`rawFile` ([`MainActivity.kt#L133-L152`](android/app/src/main/kotlin/app/sakina/app/MainActivity.kt#L133-L152)) لمنع **Path Traversal (`../`)**.
@@ -272,11 +274,13 @@
   - **المسمى الوظيفي (`Job Title`):** `Cross-Platform QA Lead`
   - **المطلوب تنفيذه تحديداً:** تنفيذ اختبار شامل وحل أي مشاكل أداء أو واجهة عبر: **Android Phone (`app.awbah.app`)**، **الـ 13 ويدجت**، **Wear OS Watch (`app.awbah.app`)**، **iOS**، و**Web PWA (`awbah.pages.dev`)** قبل إصدار التحديث الواحد المجمّع.
 
-- [ ] **`T-09` (`P0` — بوابة أمان وتكامل إلزامية قبل التحديث المجمّع الواحد) — فحص `Zero-Regression` + اختبار الاختراق الدفاعي (`Red-Team / Pentest Self-Audit`)**
+- [x] **`T-09` (`P0` — بوابة أمان وتكامل إلزامية قبل التحديث المجمّع الواحد) — فحص `Zero-Regression` + اختبار الاختراق الدفاعي (`Red-Team / Pentest Self-Audit`)**
   - **المسمى الوظيفي (`Job Title`):** `Red-Team Penetration Tester & AppSec Lead`
-  - **المطلوب تنفيذه تحديداً:**
-    1. التحقق من مصفوفة عدم التعارض (`Zero-Regression`): المصحف (`_FitPage` + الشاشة الكاملة) ↔ الزوم بإصبعين، السماء المتغيرة ↔ الأداء والويدجتس، النسخ المحلي ↔ Drive، «صلّيت؟» ↔ التطبيق والويدجتس والساعة.
-    2. اختبار اختراق عملي ضد APK النهائي ونسخة الويب: فحص الثنائي بـ `apktool` / `strings` لغياب أي أسرار، اختبار حقن Intent/Deep Links/JSON، تدقيق ترويسات `CSP` و**XSS/DOM Injection** على الويب، وتأمين `SYSTEM_ALERT_WINDOW` / OAuth إذا فُعّلا، مع توثيق كل محاولة هجوم وسدها باختبار آلي.
+  - **2026-12-07 / 2026-12-08 — اتنفّذ (`security-audit` #76) + اتحقق بالكامل حياً (`emulator-5554` + `beta/awbah-beta.apk`):**
+    - ✅ **تحصين القنوات والـ Deep Links:** [`WearSync.kt`](android/app/src/main/kotlin/app/sakina/app/WearSync.kt#L22) (`parsePrayedPayload` allowlist للصلوات الخمس + حد 16 بايت، `MAX_HELLO_BYTES = 64`)، [`AdhanService.kt`](android/app/src/main/kotlin/app/sakina/app/AdhanService.kt#L50) (`ownedSoundFile` داخل `filesDir`/`cacheDir`، `safeRawSound`، حد `MAX_INBOX = 100`، وحماية JSON)، [`local_backup.dart#L231`](lib/services/local_backup.dart#L231) (`_copyOwnedLegacyVoice` لمنع السيم لينك والمسار الخارجي)، و[`lib/main.dart#L100`](lib/main.dart#L100) (فحص `_route()` لحدود `tab:0..4`، الصلوات، و`quran:1..114:1..286`).
+    - ✅ **الاختبار الحي على المحاكي (`emulator-5554`):** هجمات `am start` (`quran:999`, `quran:1:999`, `tab:999`, `adhan:sunrise`, `javascript:alert(1)`) و`am broadcast` غير موقّعة (`WIDGET_CYCLE` / `WIDGET_PRAYED_TOGGLE` / `WIDGET_TASBIH`) كلها رُفضت بـ **0 أعطال (`ZERO CRASHES`)** و**0 تعديل حالة**، بينما `WIDGET_CYCLE` الموقّع بتوكن `awbah.k` عمل بنجاح.
+    - ✅ **فحص ثنائي الـ Beta (`beta/awbah-beta.apk` `build 73`) + التقرير:** [`docs/redesign/security_audit_report.md`](docs/redesign/security_audit_report.md) — 735 مدخلاً بـ `0` أسرار/مفاتيح، `v2 + v3 rotation` مُحقق، و`Zero-Regression`.
+    - ✅ **التحقق الشامل (`T-40` 2026-12-08):** `flutter analyze --no-pub --no-fatal-infos` ← **No issues found!**، `TZ=Africa/Cairo flutter test --no-pub` ← **116/116 ناجح** (بعد تحديث ذهبية `test/shots/f_more_S.png` وإصلاح overflow `more.dart`)، `export_wear_adhkar` ← **+1**، `flutter build web --release` (+ `build/web/sounds/`) ← **200 OK**، `flutter build ios --simulator --debug` ← **نجح**، وGradle `:wear:assembleAwbahRelease` + `assembleAwbahRelease` ← **BUILD SUCCESSFUL**.
 
 ---
 
@@ -378,11 +382,11 @@
 
 - [ ] **`T-23` (`P2` — بوابة الإطلاق الموحدة للدفعة الواحدة) — التغذية البصرية + فيديو موشن جرافيك `After Effects 2027` + صور `Figma & Canva` + إعلان نصي (`بصيغة إصدار أولي`)**
   - **المسمى الوظيفي (`Job Title`):** `Senior Motion Designer & Creative Brand Lead`
-  - **المطلوب تنفيذه تحديداً (تُنتج مرة واحدة لكل تحديث مجمّع مع إبراز «ليه يختار أَوْبَة عن غيرها»):**
-    1. **التغذية البصرية أولاً عبر متصفح الجهاز الأساسي:** تصفح **Pinterest** و**Instagram** (وBehance/Dribbble عند الحاجة) لدراسة أحدث أساليب الموشن جرافيك والموكابس الفاخرة البسيطة.
-    2. **فيديو موشن جرافيك موكاب على `/Applications/Adobe After Effects 2027` + `Adobe Media Encoder 2027`:** إنتاج الفيديو بهوية أوبة (OLED + Liquid Glass + سماء أوبة + `ThmanyahSans`) وحفظ ملف `.aep` وتصدير `MP4` بصيغة **إصدار أولي للتطبيق** لهذه الدفعة المجمّعة.
-    3. **صور وبوسترات إعلانية عبر `Figma` و`Canva` من متصفح المستخدم الأساسي:** تصدير باقة `1:1` و`4:5` و`9:16` و`16:9` جاهزة للنشر.
-    4. **الإعلان النصي المتكامل:** الصيغتان الرسمية والودودة المختصرة بالعربية والإنجليزية، بصيغة **إصدار أولي للتطبيق** في هذه الدفعة المجمّعة ثم تحديثات فيما بعدها.
+  - **2026-12-07 — اتجهّزت ملفات الحزمة في [`docs/marketing/`](docs/marketing/) (`launch-kit` #72):**
+    1. ✅ [`docs/marketing/launch_copy.md`](docs/marketing/launch_copy.md): إعلانات ثنائية اللغة (عربي + إنجليزي، الصيغتان الرسمية والودودة المختصرة بصيغة **First App Launch**) + سكريبت مشاهد فيديو 30 ثانية.
+    2. ✅ [`docs/marketing/visual_brief_figma_canva.md`](docs/marketing/visual_brief_figma_canva.md): مواصفات تصاميم `1:1` و`4:5` (كاروسيل 5 شرائح) و`9:16` و`16:9` بألوان `#000000`/`#363946`/`#819595`/`#AEC0C0`/`#F2F5F5` وخط `ThmanyahSans` والموكابس الحالية.
+    3. ✅ [`docs/marketing/build_awbah_promo.jsx`](docs/marketing/build_awbah_promo.jsx): سكربت ExtendScript ES3 لـ **Adobe After Effects 2027** (مفحوص نحوياً عبر `jsc` مع جاهزية جميع مسارات الأصول الـ 13) لبناء `AWBAH_First_Launch.aep` و3 كومبوزيشنات (`4K 16:9`، `9:16`، `1:1`).
+    4. ⏭️ **خطوات المستخدم التفاعلية المتبقية:** تثبيت خطوط `assets/fonts/ThmanyahSans-*.otf`، تشغيل `build_awbah_promo.jsx` داخل واجهة **Adobe After Effects 2027** (`File → Scripts → Run Script File…`) وتصدير الفيديو via **Media Encoder 2027**، وإتمام التغذية البصرية وتصدير البوسترات في `Figma`/`Canva` عبر المتصفح.
 
 ---
 
@@ -684,7 +688,7 @@
 - أنواع جديدة في شريط التصنيفات: التسبيح، البيت، الطعام، السفر، الناس، الحفظ، الشفاء، السماء، الحج (+ الأسماء الإنجليزية في `groupLabel`).
 - الصوت: `HisnAudio.urlFor` بيطابق بعنوان الباب، فالأبواب الجديدة بعناوينها الأصلية بتلاقي تسجيلها.
 - اتجرب: تصنيف «الصلاة» فيه ١٤ باب جديد، و«دعاء السجود» بيفتح بـ٧ أذكار. analyze = 0 errors، tests 105/105.
-- متبقّي: أسماء إنجليزية للأبواب الجديدة (حالياً بتظهر بالعربي في الواجهة الإنجليزية).
+- متبقّي ← **اتنفّذ (2026-12-07 `i18n-notify`):** إضافة خريطة `hisnMoreEn` في [`lib/data/hisn_more.dart#L1445`](lib/data/hisn_more.dart#L1445) (تغطية 113/113 باب جديد بالإنجليزية مع إبقاء `Chapter.title` بالعربية لصالح `HisnAudio.urlFor` والمفضلة و`test/quran_adhkar_test.dart`) + دالة `chapterTitle()` في [`lib/screens/hisn.dart#L23`](lib/screens/hisn.dart#L23) وتوصيلها بـ `hisn.dart` و`features.dart` (`L92`/`L206`) + تعريب عداد القارئ (`L547`) وسلايدر الخط (`uiDigits` `L1468`) وإشعارات `notify.dart` (`L448`/`L518`/`L966`/`L988`) و`about.dart` (`mailTo` `L70` والمصادر `L567`). اتحقق بـ `flutter analyze` (`No issues found!`) و`114/114` اختبار.
 
 ### 🔄 T-26 بند 9 (P0) — مقارنة حقيقية مع سكينة («لسا فيه تشابه») — In Progress
 - اتشغّلت سكينة الحقيقية (app.sakina.app 1.0.5) على الإيموليتر بس، وصوّرت: اليوم/القرآن/الأذكار/القبلة/المزيد/قارئ الأذكار/التسبيح/الإعدادات (`scratchpad/sk/sk_*.png`) مقابل أوبة (`aw_*.png`).
