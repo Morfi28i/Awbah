@@ -86,6 +86,22 @@ class AlertsSettings extends StatefulWidget {
 class _AlertsSettingsState extends State<AlertsSettings> {
   String open = 'fajr';
 
+  @override
+  void initState() {
+    super.initState();
+    Notify.resumeTick.addListener(_onResume);
+  }
+
+  @override
+  void dispose() {
+    Notify.resumeTick.removeListener(_onResume);
+    super.dispose();
+  }
+
+  void _onResume() {
+    if (mounted) setState(() {});
+  }
+
   static const _five = [
     Prayer.fajr,
     Prayer.dhuhr,
@@ -1016,27 +1032,30 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                     style: SK.t(11.5, c: SK.text3),
                   ),
                   const SizedBox(height: 10),
-                  _seg(
-                    L10n.isEn
-                        ? const ['Off', '5m', '15m', '30m', '1h', '2h']
-                        : const ['لأ', '٥ د', '١٥ د', '٣٠ د', 'ساعة', 'ساعتين'],
-                    const [
-                      0,
-                      5,
-                      15,
-                      30,
-                      60,
-                      120,
-                    ].indexOf(s.dhikrEvery).clamp(0, 5),
-                    (i) => setState(() {
-                      s.dhikrEvery = const [0, 5, 15, 30, 60, 120][i];
-                      _apply();
-                    }),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final m in Settings.dhikrIntervals)
+                        LiquidGlassPill(
+                          label: Notify.formatDhikrInterval(m),
+                          selected: s.effectiveDhikrEvery == m,
+                          fontSize: 12.5,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          onTap: () => setState(() {
+                            s.setSyncedDhikrEvery(m);
+                            _apply();
+                          }),
+                        ),
+                    ],
                   ),
                 ],
               ),
             ),
-            if (OS.android && s.dhikrEvery > 0)
+            if (OS.android && s.effectiveDhikrEvery > 0)
               _switch(
                 L10n.tr(
                   '«نسمة ذكر» على جنب الشاشة بدل الإشعار',
@@ -1048,18 +1067,18 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 ),
                 s.dhikrFloat,
                 (v) async {
-                  if (v && !await AdhanNative.canDrawOverlays()) {
-                    await AdhanNative.overlayAccess();
-                    if (!await AdhanNative.canDrawOverlays()) return;
-                  }
                   setState(() {
                     s.dhikrFloat = v;
                     _apply();
                   });
+                  if (v && !await AdhanNative.canDrawOverlays()) {
+                    await AdhanNative.overlayAccess();
+                  }
                 },
               ),
-            if (OS.android && s.dhikrEvery > 0 && s.dhikrFloat)
+            if (OS.android && s.effectiveDhikrEvery > 0 && s.dhikrFloat)
               FutureBuilder<bool>(
+                key: ValueKey('alerts_ov_${Notify.resumeTick.value}'),
                 future: AdhanNative.canDrawOverlays(),
                 builder: (context, snap) => snap.data == false
                     ? Padding(
@@ -1078,7 +1097,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                       )
                     : const SizedBox.shrink(),
               ),
-            if (OS.android && s.dhikrEvery > 0 && s.dhikrFloat)
+            if (OS.android && s.effectiveDhikrEvery > 0 && s.dhikrFloat)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Row(
@@ -1101,6 +1120,10 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                       child: GlassButton(
                         L10n.tr('جرّب دلوقتي', 'Try now'),
                         onTap: () async {
+                          if (!await AdhanNative.canDrawOverlays()) {
+                            await AdhanNative.overlayAccess();
+                            return;
+                          }
                           await AdhanNative.sideDhikr(on: true);
                           await AdhanNative.sideDhikrPreview();
                         },

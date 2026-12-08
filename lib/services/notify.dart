@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 
 import 'web_notify.dart';
 
@@ -141,6 +141,14 @@ class Notify {
   static final plugin = FlutterLocalNotificationsPlugin();
   static String? launchPayload;
   static void Function(String payload)? onOpen;
+  static final resumeTick = ValueNotifier<int>(0);
+
+  static String formatDhikrInterval(int m) => switch (m) {
+    0 => L10n.tr('لأ', 'Off'),
+    60 => L10n.tr('ساعة', '1h'),
+    120 => L10n.tr('ساعتين', '2h'),
+    _ => L10n.tr('${arabicDigits(m)} د', '${m}m'),
+  };
 
   static Future<void> init() async {
     // The time zone is needed on the web too: without it `tz.local` stays UTC
@@ -210,6 +218,10 @@ class Notify {
       await _android?.requestFullScreenIntentPermission() ?? false;
   static Future<bool> requestBattery() async =>
       (await Permission.ignoreBatteryOptimizations.request()).isGranted;
+  static Future<bool> requestOverlay() async {
+    await AdhanNative.overlayAccess();
+    return AdhanNative.canDrawOverlays();
+  }
   static Future<bool> batteryOk() async =>
       Permission.ignoreBatteryOptimizations.isGranted;
   static Future<bool> notificationsOk() async =>
@@ -560,9 +572,9 @@ class Notify {
         await _at(pid++, p.when, p.title, p.body, _ping(p), p.payload);
       }
     }
-    // T-39: the capsule may have its own interval even if reminders are off
+    // T-39: the capsule uses the synced dhikr interval
     await AdhanNative.sideDhikr(
-      on: floating && (ds.dhikrEvery > 0 || ds.sideEvery > 0),
+      on: floating && ds.effectiveDhikrEvery > 0,
     );
     await AdhanNative.schedule(_adhans);
     await _nextPrayerSurfaces();
@@ -1083,7 +1095,7 @@ class AdhanNative {
       await _ch.invokeMethod('sideDhikr', {
         'json': jsonEncode({
           'on': on,
-          'every': (s.sideEvery > 0 ? s.sideEvery : s.dhikrEvery) * 60,
+          'every': s.effectiveDhikrEvery * 60,
           'from': f.hour * 60 + f.minute + 30,
           'to': s.quietFrom >= 24 * 60 ? 24 * 60 - 1 : s.quietFrom,
           'pool': [for (final d in sideAdhkar) d.ar],

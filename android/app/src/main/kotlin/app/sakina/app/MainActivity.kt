@@ -24,6 +24,15 @@ class MainActivity : FlutterActivity() {
     }
 
     private var pendingRoute: String? = null
+    private var chimePlayer: MediaPlayer? = null
+
+    private fun stopChime() {
+        chimePlayer?.let { p ->
+            try { p.stop() } catch (_: Exception) {}
+            try { p.release() } catch (_: Exception) {}
+        }
+        chimePlayer = null
+    }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         pendingRoute = intent?.getStringExtra(Adhan.EXTRA_ROUTE)?.takeIf { it.isNotEmpty() }
@@ -99,6 +108,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        stopChime()
         wear = null
         adhanCh = null
         super.onDestroy()
@@ -219,12 +229,21 @@ class MainActivity : FlutterActivity() {
                         if (id == 0) {
                             result.success("missing")
                         } else {
+                            stopChime()
                             val mp = MediaPlayer()
-                            mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                            chimePlayer = mp
+                            mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                             resources.openRawResourceFd(id).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
-                            mp.setVolume(0.55f, 0.55f)
-                            mp.setOnCompletionListener { it.release() }
-                            mp.setOnErrorListener { player, _, _ -> player.release(); true }
+                            mp.setVolume(0.65f, 0.65f)
+                            mp.setOnCompletionListener {
+                                if (chimePlayer === it) chimePlayer = null
+                                try { it.release() } catch (_: Exception) {}
+                            }
+                            mp.setOnErrorListener { player, _, _ ->
+                                if (chimePlayer === player) chimePlayer = null
+                                try { player.release() } catch (_: Exception) {}
+                                true
+                            }
                             mp.prepare(); mp.start()
                             result.success("played")
                         }

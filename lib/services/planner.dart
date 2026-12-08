@@ -89,8 +89,9 @@ class Planner {
   }) {
     final s = settings ?? Settings.I;
     final out = <Ping>[];
-    if (s.dhikrEvery <= 0) return out;
-    final step = Duration(minutes: s.dhikrEvery);
+    final every = s.effectiveDhikrEvery;
+    if (every <= 0) return out;
+    final step = Duration(minutes: every);
     final end = now.add(Duration(hours: hours));
     var n =
         now.millisecondsSinceEpoch ~/

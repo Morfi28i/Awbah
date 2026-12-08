@@ -45,8 +45,20 @@ object SideDhikr {
     private const val MAX_CHARS = 160
 
     fun configure(ctx: Context, json: String) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("cfg", json).apply()
-        arm(ctx, first = true)
+        val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val old = cfg(ctx)
+        val wasOn = old?.optBoolean("on", false) ?: false
+        val prevEvery = old?.optLong("every", -1L) ?: -1L
+        val next = try { JSONObject(json) } catch (_: Exception) { null }
+        val nowOn = next?.optBoolean("on", false) ?: false
+        val newEvery = next?.optLong("every", 3600L) ?: 3600L
+        sp.edit().putString("cfg", json).commit()
+        val pendingAt = sp.getLong("next_at", 0L)
+        if (!nowOn) {
+            arm(ctx, first = false)
+        } else if (!wasOn || prevEvery != newEvery || pendingAt <= System.currentTimeMillis()) {
+            arm(ctx, first = true)
+        }
     }
 
     private fun cfg(ctx: Context): JSONObject? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -55,16 +67,20 @@ object SideDhikr {
     fun canDraw(ctx: Context) = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)
 
     fun arm(ctx: Context, first: Boolean = false) {
+        val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val am = ctx.getSystemService(AlarmManager::class.java)
         val pi = PendingIntent.getBroadcast(
             ctx, 7301, Intent(ctx, SideDhikrReceiver::class.java).setAction(ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         am.cancel(pi)
-        val c = cfg(ctx) ?: return
-        if (!c.optBoolean("on", false)) return
+        val c = cfg(ctx)
+        if (c == null || !c.optBoolean("on", false)) {
+            sp.edit().remove("next_at").apply()
+            return
+        }
         val every = c.optLong("every", 3600).coerceIn(60L, 24L * 3600) * 1000 // T-39: user may pick 1 min+
-        var at = System.currentTimeMillis() + if (first) 60_000 else every
+        var at = System.currentTimeMillis() + if (first) minOf(every, 60_000L) else every
         val from = c.optInt("from", 6 * 60).coerceIn(0, 24 * 60 - 1)
         val to = c.optInt("to", 23 * 60).coerceIn(0, 24 * 60 - 1)
         val cal = Calendar.getInstance().apply { timeInMillis = at }
@@ -75,7 +91,16 @@ object SideDhikr {
             if (cal.timeInMillis <= at) cal.add(Calendar.DAY_OF_YEAR, 1)
             at = cal.timeInMillis
         }
-        am.setAndAllowWhileIdle(AlarmManager.RTC, at, pi) // inexact: kind to the battery
+        sp.edit().putLong("next_at", at).apply()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } catch (_: SecurityException) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } else {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
     }
 
     private fun next(ctx: Context, c: JSONObject): String? {

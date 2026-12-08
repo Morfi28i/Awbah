@@ -26,6 +26,22 @@ class CustomizeScreen extends StatefulWidget {
 class _CustomizeScreenState extends State<CustomizeScreen> {
   final s = Settings.I;
 
+  @override
+  void initState() {
+    super.initState();
+    Notify.resumeTick.addListener(_onResume);
+  }
+
+  @override
+  void dispose() {
+    Notify.resumeTick.removeListener(_onResume);
+    super.dispose();
+  }
+
+  void _onResume() {
+    if (mounted) setState(() {});
+  }
+
   void _set(VoidCallback change) {
     Haptics.selectionClick();
     final accent0 = s.accent;
@@ -54,15 +70,16 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
     NativeFiles.widgetTheme(0);
   }
 
-  /// T-39: switching the capsule on needs «display over other apps».
+  /// T-39: enable the floating capsule and open Android's overlay permission if missing.
   void _sideOn() async {
+    _set(() {
+      s.dhikrFloat = true;
+      if (s.effectiveDhikrEvery == 0) s.setSyncedDhikrEvery(30);
+    });
+    Notify.rescheduleAll();
     if (!await AdhanNative.canDrawOverlays()) {
       await AdhanNative.overlayAccess();
-      if (!await AdhanNative.canDrawOverlays()) return;
     }
-    if (!mounted) return;
-    _set(() => s.dhikrFloat = true);
-    Notify.rescheduleAll();
   }
 
   Widget _chip(String label, bool on, VoidCallback onTap, {Color? dot}) =>
@@ -491,7 +508,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                     }),
                 ],
               ),
-              // T-39: the side-screen dhikr capsule, customised from here too
+              // T-39: the side-screen dhikr capsule — synced with Alert Settings
               if (OS.android)
                 _section(
                   'star',
@@ -500,16 +517,48 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                     'Dhikr breeze at the edge',
                   ),
                   L10n.tr(
-                    'كبسولة ذكر بتظهر ثواني فوق أي تطبيق — شغّالة افتراضياً وتقدر تقفلها',
-                    'A dhikr capsule over any app for a few seconds — on by default, yours to turn off',
+                    'كبسولة ذكر بتظهر ثواني فوق أي تطبيق — الفترة متزامنة مع إعدادات التنبيهات',
+                    'A dhikr capsule over any app for a few seconds — interval stays synced with Alerts',
                   ),
                   [
-                    _chip(L10n.tr('شغّالة', 'On'), s.dhikrFloat, _sideOn),
+                    _chip(
+                      L10n.tr('شغّالة', 'On'),
+                      s.dhikrFloat && s.effectiveDhikrEvery > 0,
+                      _sideOn,
+                    ),
                     _chip(L10n.tr('مقفولة', 'Off'), !s.dhikrFloat, () {
                       s.dhikrFloat = false;
                       Notify.rescheduleAll();
                     }),
-                    if (s.dhikrFloat) ...[
+                    if (s.dhikrFloat && s.effectiveDhikrEvery > 0)
+                      FutureBuilder<bool>(
+                        key: ValueKey('cust_ov_${Notify.resumeTick.value}'),
+                        future: AdhanNative.canDrawOverlays(),
+                        builder: (_, snap) => snap.data == false
+                            ? _chip(
+                                L10n.tr(
+                                  'اسمح لها تظهر فوق التطبيقات',
+                                  'Allow display over apps',
+                                ),
+                                false,
+                                () async {
+                                  await AdhanNative.overlayAccess();
+                                  Notify.rescheduleAll();
+                                },
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    for (final m in Settings.dhikrIntervals.where((m) => m > 0))
+                      _chip(
+                        Notify.formatDhikrInterval(m),
+                        s.effectiveDhikrEvery == m,
+                        () {
+                          s.setSyncedDhikrEvery(m);
+                          if (!s.dhikrFloat) s.dhikrFloat = true;
+                          Notify.rescheduleAll();
+                        },
+                      ),
+                    if (s.dhikrFloat && s.effectiveDhikrEvery > 0) ...[
                       _chip(
                         L10n.tr('خصّص شكلها ووقتها', 'Look & timing'),
                         false,
@@ -523,7 +572,11 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                           );
                         },
                       ),
-                      _chip(L10n.tr('جرّب', 'Try'), false, () async {
+                      _chip(L10n.tr('جرّب دلوقتي', 'Try now'), false, () async {
+                        if (!await AdhanNative.canDrawOverlays()) {
+                          await AdhanNative.overlayAccess();
+                          return;
+                        }
                         await AdhanNative.sideDhikr(on: true);
                         await AdhanNative.sideDhikrPreview();
                       }),

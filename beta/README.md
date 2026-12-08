@@ -10,20 +10,24 @@
 
 | البند | القيمة |
 | :--- | :--- |
-| **الملف** | [`awbah-beta.apk`](awbah-beta.apk) (`77,184,127` بايت · `73.6 MiB`، R8 Minified Release) |
+| **الملف** | [`awbah-beta.apk`](awbah-beta.apk) (`77,200,511` بايت · `73.6 MiB`، R8 Minified Release) |
 | **الحزمة (`applicationId`)** | `app.awbah.app` (`AWBAH_LEGACY_TRACK=false`) |
-| **الإصدار الظاهر / `versionCode`** | `1.2.5.93-beta.4` · **`versionCode = 120`** *(يركّب مباشرة فوق `v1.2.5.1` [`versionCode=84`] و`beta.1–beta.3` بدون مسح بيانات)* |
+| **الإصدار الظاهر / `versionCode`** | `1.2.5.94-beta.5` · **`versionCode = 125`** *(يركّب مباشرة فوق `v1.2.5.1` [`versionCode=84`] و`beta.1–beta.4` بدون مسح بيانات)* |
 | **تاريخ البناء** | `2026-12-08` |
-| **حالة الشيفرة وقت البناء** | `flutter analyze` (**No issues found!**) · `flutter test` (**117/117 ناجح**) · `export_wear_adhkar` (**+1**) · Wear OS (`BUILD SUCCESSFUL`) |
+| **حالة الشيفرة وقت البناء** | `flutter analyze` (**No issues found!**) · `flutter test` (**118/118 ناجح**) · `export_wear_adhkar` (**+1**) · Wear OS (`BUILD SUCCESSFUL`) |
 | **التوقيع والشهادة (`v2 + v3 rotation`)** | `CN=AWBAH, O=Morfi, C=EG` (`SHA-1: 821d39f937539ee595d6fe5e114df74e6c66cee9`) مع `lineage` من `9e1318fc…8dfe` |
-| **SHA-256 (`awbah-beta.apk`)** | `52285e91407ddcf1252b46656ff78e4419d8a567fc9b05e3379870ee5a25aa3a` |
+| **SHA-256 (`awbah-beta.apk`)** | `92b7dba5089a0478499fbc0f6767188566efd8b330e8800815c355c468d5dd56` |
 
 ---
 
-## الجديد في `1.2.5.93-beta.4` (`build 120`)
-1. **حل ترقية البيتا مباشرة فوق `v1.2.5.1` و`beta.1–beta.3`:**
-   - رفع `versionCode` إلى `120` (أعلى من `84` في `v1.2.5.1`) وتحديث `BUILD_NUMBER` في [`.github/workflows/build.yml`](../.github/workflows/build.yml#L89) ليبدأ من `100 + GITHUB_RUN_NUMBER`؛ تم التحقق على المحاكي بالترقية المباشرة من `v1.2.5.1 (84)` ← `v1.2.5.93 (120)` دون إلغاء التثبيت (`Success`).
-2. **واجهة تسجيل الدخول الحقيقية مع بقاء Google اختيارياً (`T-42`):**
+## الجديد في `1.2.5.94-beta.5` (`build 125`)
+1. **اكتمال بسملة البداية حتى نهايتها + بلور كامل للنوافذ المنبثقة (`Sheet`):**
+   - حفظ مرجع `chimePlayer` في `MainActivity.kt` و`_chimePlayer` في `audio.dart` لمنع قطع البسملة مع تحميل الواجهة الرئيسية، وإصلاح اقتصاص `_BandBackdrop` لحد السماء في `Sheet` بحيث تأخذ الشيتات المنبثقة (`خصّص نسمة الذكر` وغيرها) ضبابية زجاجية كاملة.
+2. **مزامنة «نسمة ذكر» (`١ د – ساعتين`) وتشغيلها من أول تثبيت:**
+   - مزامنة الفترات بدءاً من **`١ د`** بين [`customize.dart`](../lib/screens/customize.dart) و[`settings_screen.dart`](../lib/screens/settings_screen.dart) و[`side_dhikr_sheet.dart`](../lib/screens/side_dhikr_sheet.dart)، وتجديد الإذن وتفعيل الجدولة فور العودة من الإعدادات دون الحاجة للإغلاق وإعادة التشغيل.
+3. **حل ترقية البيتا مباشرة فوق `v1.2.5.1` و`beta.1–beta.4`:**
+   - `versionCode = 125` (أعلى من `84` في `v1.2.5.1`) مع تحديث `BUILD_NUMBER` في [`.github/workflows/build.yml`](../.github/workflows/build.yml#L89) ليبدأ من `100 + GITHUB_RUN_NUMBER`.
+4. **واجهة تسجيل الدخول الحقيقية مع بقاء Google اختيارياً (`T-42`):**
    - تحويل الشاشة الأولى ([`WelcomeLocal`](../lib/screens/onboarding.dart#L776)) إلى شاشة دخول متكاملة: زر **تسجيل الدخول بحساب Google** («اختياري» — يجلب الاسم/البريد ويسترجع نسخة Drive تلقائياً لو وُجدت)، وحقل الاسم للدخول المحلي فوراً **بدون حساب Google**، واسترجاع JSON.
 3. **قناتا التحديث «مستقرة / بيتا» + نشر البيتا في GitHub Releases (`T-43`):**
    - مفتاح اختيار القناة في **عن أوبة** و**إعدادات التنبيهات** لتبديل استقبال التحديثات بين **النسخة المستقرة فقط** أو **نسخ البيتا التجريبية** من GitHub Releases (`--prerelease`).

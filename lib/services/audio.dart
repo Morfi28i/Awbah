@@ -1431,6 +1431,9 @@ class NativeFiles {
     } catch (_) {}
   }
 
+  static AudioPlayer? _chimePlayer;
+  static StreamSubscription<void>? _chimeSub;
+
   /// The app-open basmala, Minshawi (res/raw/intro_basmala). The native side plays it only when the ringer is on.
   static Future<void> chime() async {
     String? nativeResult;
@@ -1442,7 +1445,11 @@ class NativeFiles {
 
     // The historical raw asset was absent from some builds. Cache Minshawi's first ayah once;
     // it is the basmala, and later app openings can play it without a network connection.
+    await _chimeSub?.cancel();
+    _chimeSub = null;
+    await _chimePlayer?.dispose();
     final player = AudioPlayer();
+    _chimePlayer = player;
     final file = File(
       '${(await getApplicationSupportDirectory()).path}/intro-basmala.mp3',
     );
@@ -1456,15 +1463,20 @@ class NativeFiles {
             )
             .timeout(const Duration(seconds: 8));
         if (response.statusCode != 200 || response.bodyBytes.length < 1024) {
+          if (identical(_chimePlayer, player)) _chimePlayer = null;
           await player.dispose();
           return;
         }
         await file.writeAsBytes(response.bodyBytes, flush: true);
       }
       await player.setReleaseMode(ReleaseMode.stop);
-      player.onPlayerComplete.listen((_) => player.dispose());
+      _chimeSub = player.onPlayerComplete.listen((_) {
+        if (identical(_chimePlayer, player)) _chimePlayer = null;
+        player.dispose();
+      });
       await player.play(DeviceFileSource(file.path));
     } catch (_) {
+      if (identical(_chimePlayer, player)) _chimePlayer = null;
       await player.dispose();
     }
   }

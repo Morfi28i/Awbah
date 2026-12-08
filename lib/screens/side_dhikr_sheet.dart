@@ -5,6 +5,7 @@ import '../data/quran.dart' show arabicDigits;
 import '../data/settings.dart';
 import '../services/haptics.dart';
 import '../services/notify.dart';
+import '../services/os.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
 
@@ -18,7 +19,6 @@ const sideFonts = <(String, String, String)>[
   ('Qalam', 'قلم', 'Qalam'),
 ];
 
-const _every = [0, 1, 2, 5, 10, 15, 30, 60, 120];
 const _secs = [0, 4, 6, 8, 12, 20];
 const _pos = [0.14, 0.30, 0.55, 0.74];
 
@@ -136,7 +136,9 @@ Future<void> showSideDhikrSheet(
             ),
           );
 
+          final activeEvery = s.effectiveDhikrEvery > 0 ? s.effectiveDhikrEvery : 30;
           final isDefault =
+              activeEvery == 30 &&
               s.sideEvery == 0 &&
               s.sideSecs == 0 &&
               s.sideFont == 'ThmanyahSans' &&
@@ -170,16 +172,13 @@ Future<void> showSideDhikrSheet(
                   label(
                     'الوقت بين كل ذكر والتاني',
                     'Time between each dhikr',
-                    s.sideEvery == 0
-                        ? L10n.tr('زي التذكير', 'as the reminder')
-                        : _everyText(s.sideEvery),
+                    Notify.formatDhikrInterval(activeEvery),
                   ),
                   chips<int>(
-                    _every,
-                    (v) =>
-                        v == 0 ? L10n.tr('زي التذكير', 'Same') : _everyText(v),
-                    (v) => s.sideEvery == v,
-                    (v) => s.sideEvery = v,
+                    Settings.dhikrIntervals.where((v) => v > 0).toList(),
+                    (v) => Notify.formatDhikrInterval(v),
+                    (v) => activeEvery == v,
+                    (v) => s.setSyncedDhikrEvery(v),
                   ),
                   label(
                     'مدة الظهور',
@@ -272,6 +271,10 @@ Future<void> showSideDhikrSheet(
                         child: GlassButton(
                           L10n.tr('جرّب دلوقتي', 'Try it now'),
                           onTap: () async {
+                            if (OS.android && !await AdhanNative.canDrawOverlays()) {
+                              await AdhanNative.overlayAccess();
+                              return;
+                            }
                             await AdhanNative.sideDhikr(on: true);
                             await AdhanNative.sideDhikrPreview();
                           },
@@ -281,7 +284,7 @@ Future<void> showSideDhikrSheet(
                         const SizedBox(width: 8),
                         GestureDetector(
                           onTap: () => apply(() {
-                            s.sideEvery = 0;
+                            s.setSyncedDhikrEvery(30);
                             s.sideSecs = 0;
                             s.sideFont = 'ThmanyahSans';
                             s.sideSize = 14.5;
@@ -314,13 +317,6 @@ Future<void> showSideDhikrSheet(
   ),
 );
 
-String _everyText(int m) => switch (m) {
-  60 => L10n.tr('ساعة', '1h'),
-  120 => L10n.tr('ساعتين', '2h'),
-  _ => L10n.tr('${arabicDigits(m)} د', '${m}m'),
-};
-
-/// A miniature phone with the capsule where it will really appear.
 class _PhonePreview extends StatelessWidget {
   const _PhonePreview({required this.s});
   final Settings s;

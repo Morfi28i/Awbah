@@ -82,12 +82,13 @@ class _Life extends WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      Notify.resumeTick.value++;
       Inbox.drain().then((changed) {
         if (changed) Wear.sync();
       });
       if (Settings.I.onboarded) {
         _resumeScheduleTimer?.cancel();
-        _resumeScheduleTimer = Timer(const Duration(seconds: 2), () {
+        _resumeScheduleTimer = Timer(const Duration(milliseconds: 300), () {
           if (Settings.I.onboarded) Notify.rescheduleAll().catchError((_) {});
         });
         UpdateChecker.check();

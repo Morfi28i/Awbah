@@ -59,4 +59,16 @@ void main() {
     expect(Settings.I.dhikrFloat, isTrue);
     expect(Settings.I.todayHidden, {'ayah'});
   });
+
+  test('synced interval helper updates reminders and migrates sideEvery', () async {
+    Settings.I.setSyncedDhikrEvery(1);
+    expect(Settings.I.dhikrEvery, 1);
+    expect(Settings.I.sideEvery, 0);
+    expect(Settings.I.effectiveDhikrEvery, 1);
+    expect(Planner.dhikrPings(now: DateTime(2026, 12, 4, 9)), isNotEmpty);
+
+    await Settings.I.save();
+    Settings.I.sideEvery = 2;
+    expect(Settings.I.effectiveDhikrEvery, 2);
+  });
 }

@@ -748,28 +748,38 @@ class _BandBackdrop extends SingleChildRenderObjectWidget {
     required this.sigma,
     this.backdropKey,
     this.frost,
+    this.bandOnly = true,
     super.child,
   });
   final double sigma;
   final BackdropKey? backdropKey;
   final SkyFrostSource? frost;
+  final bool bandOnly;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderBandBackdrop(sigma)
         ..backdropKey = backdropKey
-        ..frost = frost;
+        ..frost = frost
+        ..bandOnly = bandOnly;
 
   @override
   void updateRenderObject(BuildContext context, _RenderBandBackdrop r) => r
     ..sigma = sigma
     ..backdropKey = backdropKey
-    ..frost = frost;
+    ..frost = frost
+    ..bandOnly = bandOnly;
 }
 
 class _RenderBandBackdrop extends RenderProxyBox {
   _RenderBandBackdrop(this._sigma);
   double _sigma;
+  bool _bandOnly = true;
+  set bandOnly(bool v) {
+    if (v == _bandOnly) return;
+    _bandOnly = v;
+    markNeedsPaint();
+  }
 
   /// Shared with the page header's glass pills while the sheet is far below
   /// them (see TabPage): one screen capture serves both.
@@ -822,7 +832,7 @@ class _RenderBandBackdrop extends RenderProxyBox {
       // no sky measured yet → frost the whole sheet (the old behaviour)
       // AWBAH_FULLFROST (dev only): the old full-sheet blur, for A/B pixel checks
       const full = bool.fromEnvironment('AWBAH_FULLFROST');
-      final h = full || limit <= 0
+      final h = full || !_bandOnly || limit <= 0
           ? size.height
           : (limit - top).clamp(0.0, size.height);
       final f = _frost;
@@ -875,6 +885,9 @@ class Sheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = SK.isDark;
+    final frost = SkyFrostScope.of(context);
+    final isModal = backdropKey == null && frost == null;
+    final modalFallback = SK.blurScale == 0;
     // T-26: the sheet's top edge rises into a shallow mihrab crown with an
     // 8-point star at its apex (no rounded card + grab-pill).
     return ClipPath(
@@ -883,7 +896,8 @@ class Sheet extends StatelessWidget {
       child: _BandBackdrop(
         sigma: SK.debugNoSheetBlur ? 0 : 26 * SK.blurScale,
         backdropKey: backdropKey,
-        frost: SkyFrostScope.of(context),
+        frost: frost,
+        bandOnly: !isModal,
         child: RepaintBoundary(
           child: FrostedAbove(
             frosted: SK.blurScale > 0,
@@ -898,17 +912,41 @@ class Sheet extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: dark
-                        ? [
-                            const Color(0xFF363946).withValues(alpha: 0.34),
-                            SK.sheetTop,
-                            SK.sheetBottom,
-                          ]
-                        : [
-                            Colors.white.withValues(alpha: 0.72),
-                            SK.sheetTop,
-                            SK.sheetBottom,
-                          ],
+                    colors: isModal
+                        ? (dark
+                              ? [
+                                  Color(
+                                    0xFF282B36,
+                                  ).withValues(alpha: modalFallback ? 0.94 : 0.62),
+                                  Color(
+                                    0xFF1A1D26,
+                                  ).withValues(alpha: modalFallback ? 0.96 : 0.72),
+                                  Color(
+                                    0xFF0B0D14,
+                                  ).withValues(alpha: modalFallback ? 0.98 : 0.80),
+                                ]
+                              : [
+                                  Colors.white.withValues(
+                                    alpha: modalFallback ? 0.95 : 0.80,
+                                  ),
+                                  const Color(
+                                    0xFFF3F6F6,
+                                  ).withValues(alpha: modalFallback ? 0.96 : 0.78),
+                                  const Color(
+                                    0xFFE4EBEB,
+                                  ).withValues(alpha: modalFallback ? 0.97 : 0.84),
+                                ])
+                        : (dark
+                              ? [
+                                  const Color(0xFF363946).withValues(alpha: 0.34),
+                                  SK.sheetTop,
+                                  SK.sheetBottom,
+                                ]
+                              : [
+                                  Colors.white.withValues(alpha: 0.72),
+                                  SK.sheetTop,
+                                  SK.sheetBottom,
+                                ]),
                     stops: const [0.0, 0.38, 1.0],
                   ),
                   boxShadow: SK.debugNoShadows

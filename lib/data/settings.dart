@@ -141,6 +141,13 @@ class Settings extends ChangeNotifier {
   bool dhikrFloat = true; // T-11/T-28 (Android): side-screen «نسمة ذكر» capsule instead of a notification — default on, user can turn it off
   // T-39: «نسمة ذكر» look — defaults reproduce the original capsule exactly
   int sideEvery = 0; // minutes between capsules; 0 = same as dhikrEvery
+
+  static const dhikrIntervals = [0, 1, 2, 5, 10, 15, 30, 60, 120];
+  int get effectiveDhikrEvery => sideEvery > 0 ? sideEvery : dhikrEvery;
+  void setSyncedDhikrEvery(int minutes) {
+    dhikrEvery = minutes;
+    sideEvery = 0;
+  }
   int sideSecs = 0; // 0 = auto (reading pace), else fixed seconds 3–30
   String sideFont = 'ThmanyahSans';
   double sideSize = 14.5; // sp, 12–22
@@ -425,6 +432,10 @@ class Settings extends ChangeNotifier {
       if (df is String && SKFontsGuard.dhikr.contains(df)) dhikrFont = df;
       sideEvery = ((j['sideEvery'] ?? 0) as num).toInt();
       if (sideEvery != 0) sideEvery = sideEvery.clamp(1, 24 * 60);
+      if (sideEvery > 0) {
+        dhikrEvery = sideEvery;
+        sideEvery = 0;
+      }
       sideSecs = ((j['sideSecs'] ?? 0) as num).toInt();
       if (sideSecs != 0) sideSecs = sideSecs.clamp(3, 30);
       final sf = j['sideFont'];

@@ -32,9 +32,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   int step = 0; // 0 = Welcome, 1 = Location, 2 = Permissions
   String? locError;
   bool busy = false;
-  final granted = [false, false, false, false];
+  final granted = [false, false, false, false, false];
   // T-37: doors passed (opened or skipped) — the call's doors come one at a time
-  final passed = [false, false, false, false];
+  final passed = [false, false, false, false, false];
 
   static const imgs = [
     'assets/bg/welcome.jpg',
@@ -441,7 +441,16 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             ),
             Notify.requestBattery,
           ),
-        ].where((r) => OS.android || r.$1 == 'bell').toList(); // exact alarms, full-screen and battery are Android-only; iOS and the browser only have notifications
+          (
+            'star',
+            L10n.tr('نسمة ذكر فوق التطبيقات', 'Dhikr breeze over apps'),
+            L10n.tr(
+              'كبسولة ذكر هادية ثواني · وبدونه يوصلك إشعار',
+              'Calm dhikr capsule for seconds · otherwise as notification',
+            ),
+            Notify.requestOverlay,
+          ),
+        ].where((r) => OS.android || r.$1 == 'bell').toList(); // Android-only permissions vs web/iOS notifications
         final cur = [for (var i = 0; i < rows.length; i++) i]
             .firstWhere((i) => !passed[i], orElse: () => -1);
         final done = cur < 0;
@@ -574,7 +583,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                                   const SizedBox(height: 8),
                                   Text(
                                     L10n.tr(
-                                      'الباب ${'١٢٣٤'[cur]} من ${'١٢٣٤'[rows.length - 1]}',
+                                      'الباب ${'١٢٣٤٥'[cur]} من ${'١٢٣٤٥'[rows.length - 1]}',
                                       'Door ${cur + 1} of ${rows.length}',
                                     ),
                                     style: SK.t(11, c: SK.text3),
