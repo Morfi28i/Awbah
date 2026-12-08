@@ -1099,6 +1099,9 @@ class AdhanNative {
           'from': f.hour * 60 + f.minute + 30,
           'to': s.quietFrom >= 24 * 60 ? 24 * 60 - 1 : s.quietFrom,
           'pool': [for (final d in sideAdhkar) d.ar],
+          'items': [
+            for (final d in sideAdhkar) {'t': d.ar, 's': d.sideMeta},
+          ],
           // T-39: the user's look for the capsule (validated again natively)
           'secs': s.sideSecs,
           'font': s.sideFont,

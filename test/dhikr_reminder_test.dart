@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina/data/prayer.dart';
 import 'package:sakina/data/settings.dart';
+import 'package:sakina/data/short_adhkar.dart';
 import 'package:sakina/services/planner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -70,5 +71,17 @@ void main() {
     await Settings.I.save();
     Settings.I.sideEvery = 2;
     expect(Settings.I.effectiveDhikrEvery, 2);
+  });
+
+  test('sideAdhkar shows Surah/Ayah for verses and brief virtues for adhkar', () {
+    expect(sideAdhkar, isNotEmpty);
+    for (final d in sideAdhkar) {
+      expect(d.sideMeta.trim(), isNotEmpty);
+      if (d.src.contains(':')) {
+        expect(d.sideMeta, startsWith('سورة '));
+      } else {
+        expect(d.virtue?.trim(), isNotEmpty);
+      }
+    }
   });
 }

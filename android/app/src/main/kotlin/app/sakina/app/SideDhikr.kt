@@ -103,13 +103,22 @@ object SideDhikr {
         }
     }
 
-    private fun next(ctx: Context, c: JSONObject): String? {
-        val pool = c.optJSONArray("pool") ?: return null
-        if (pool.length() == 0) return null
+    private fun next(ctx: Context, c: JSONObject): Pair<String, String?>? {
+        val items = c.optJSONArray("items")
+        val pool = c.optJSONArray("pool")
+        val total = items?.length() ?: pool?.length() ?: 0
+        if (total == 0) return null
         val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val i = sp.getInt("i", 0) % pool.length()
+        val i = sp.getInt("i", 0) % total
         sp.edit().putInt("i", i + 1).apply()
-        return pool.optString(i).take(MAX_CHARS).ifBlank { null }
+        if (items != null) {
+            val obj = items.optJSONObject(i)
+            val t = obj?.optString("t").orEmpty().take(MAX_CHARS).ifBlank { return null }
+            val s = obj?.optString("s").orEmpty().take(MAX_CHARS).ifBlank { null }
+            return t to s
+        }
+        val t = pool?.optString(i).orEmpty().take(MAX_CHARS).ifBlank { return null }
+        return t to null
     }
 
     /** [force]: the in-app «try now» (works before the switch is on). */
@@ -118,7 +127,7 @@ object SideDhikr {
         val pm = ctx.getSystemService(PowerManager::class.java)
         val kg = ctx.getSystemService(KeyguardManager::class.java)
         if ((!force && !c.optBoolean("on", false)) || !pm.isInteractive || kg.isKeyguardLocked || !canDraw(ctx)) return
-        val text = next(ctx, c) ?: return
+        val (text, sub) = next(ctx, c) ?: return
         // T-39: user look — every value clamped / allow-listed here too
         val left = c.optBoolean("left", false)
         val size = c.optDouble("size", 14.5).toFloat().coerceIn(12f, 22f)
@@ -140,28 +149,46 @@ object SideDhikr {
             setPadding(dp(14f).toInt(), dp(9f).toInt(), dp(16f).toInt(), dp(9f).toInt())
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xF2363946.toInt(), 0xF5101218.toInt(), 0xF7000000.toInt()),
+                intArrayOf(0xFA242833.toInt(), 0xFC101218.toInt(), 0xFE04060A.toInt()),
             ).apply {
                 cornerRadii = if (left) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
                 setStroke(dp(1f).toInt(), 0x80AEC0C0.toInt())
             }
-            elevation = dp(8f)
             contentDescription = text
         }
         capsule.addView(Star(ctx, 0xFFAEC0C0.toInt()), LinearLayout.LayoutParams(dp(9f).toInt(), dp(9f).toInt()).apply {
             marginEnd = dp(10f).toInt()
         })
-        capsule.addView(TextView(ctx).apply {
-            this.text = text
-            setTextColor(0xFFF2F5F5.toInt()) // Pearl
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-            typeface = face(ctx, font)
-            setLineSpacing(0f, 1.2f)
-            textDirection = View.TEXT_DIRECTION_RTL
-            maxLines = lines
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            maxWidth = (dm.widthPixels * 0.62).toInt()
-        })
+        val face = face(ctx, font)
+        val body = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(ctx).apply {
+                this.text = text
+                setTextColor(0xFFF2F5F5.toInt()) // Pearl
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+                typeface = face
+                setLineSpacing(0f, 1.2f)
+                textDirection = View.TEXT_DIRECTION_RTL
+                maxLines = lines
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                maxWidth = (dm.widthPixels * 0.62).toInt()
+            })
+            if (sub != null) {
+                addView(TextView(ctx).apply {
+                    this.text = sub
+                    setTextColor(0xB8AEC0C0.toInt()) // muted sage-pearl subtitle
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, (size * 0.74f).coerceIn(10.5f, 14.5f))
+                    typeface = face
+                    setLineSpacing(0f, 1.15f)
+                    textDirection = View.TEXT_DIRECTION_RTL
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    maxWidth = (dm.widthPixels * 0.62).toInt()
+                    setPadding(0, dp(3f).toInt(), 0, 0)
+                })
+            }
+        }
+        capsule.addView(body)
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -189,7 +216,7 @@ object SideDhikr {
             wm.addView(capsule, lp)
             capsule.animate().translationX(0f).alpha(alpha).setDuration(420)
                 .setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start()
-            main.postDelayed(dismiss, if (secs > 0) secs.coerceIn(3, 30) * 1000L else readMs(text))
+            main.postDelayed(dismiss, if (secs > 0) secs.coerceIn(3, 30) * 1000L else readMs(if (sub != null) "$text $sub" else text))
         } catch (_: Exception) {}
     }
 

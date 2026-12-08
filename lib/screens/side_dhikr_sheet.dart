@@ -357,19 +357,39 @@ class _PhonePreview extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Flexible(
-              child: Text(
-                'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ',
-                textDirection: TextDirection.rtl,
-                maxLines: s.sideLines,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: s.sideFont,
-                  fontFamilyFallback: const [SK.naskh],
-                  // the phone is drawn at ~0.6 scale
-                  fontSize: s.sideSize * 0.62,
-                  height: 1.3,
-                  color: const Color(0xFFF2F5F5),
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ',
+                    textDirection: TextDirection.rtl,
+                    maxLines: s.sideLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: s.sideFont,
+                      fontFamilyFallback: const [SK.naskh],
+                      // the phone is drawn at ~0.6 scale
+                      fontSize: s.sideSize * 0.62,
+                      height: 1.3,
+                      color: const Color(0xFFF2F5F5),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'كلمتان خفيفتان على اللسان ثقيلتان في الميزان حبيبتان إلى الرحمن',
+                    textDirection: TextDirection.rtl,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: s.sideFont,
+                      fontFamilyFallback: const [SK.naskh],
+                      fontSize: (s.sideSize * 0.46).clamp(6.5, 9.5),
+                      height: 1.2,
+                      color: const Color(0xB8AEC0C0),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

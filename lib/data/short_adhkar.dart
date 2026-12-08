@@ -1,13 +1,36 @@
 /// T-29: short, authentic adhkar (Qur'an or sahih/hasan hadith), each with its
 /// source in the data. Used by the Today mihrab line, «نسمة ذكر» (the side
-/// capsule, which shows the text only) and the «أذكار قصيرة جامعة» chapter.
+/// capsule, with Surah/Ayah or concise virtue underneath) and the «أذكار قصيرة جامعة» chapter.
 class ShortDhikr {
-  const ShortDhikr(this.ar, this.en, this.src, this.srcEn, [this.count = 1]);
+  const ShortDhikr(
+    this.ar,
+    this.en,
+    this.src,
+    this.srcEn, [
+    this.count = 1,
+    this.virtue,
+  ]);
   final String ar;
   final String en;
   final String src;
   final String srcEn;
   final int count;
+  final String? virtue;
+
+  /// Subtitle shown underneath the side-capsule text:
+  /// - Qur'anic ayahs (`src` contains `:`) → `سورة <اسم السورة> · آية <الرقم>`
+  /// - Prophetic adhkar → brief authentic [virtue] (or source fallback).
+  String get sideMeta {
+    final colon = src.indexOf(':');
+    if (colon > 0) {
+      final surah = src.substring(0, colon).trim();
+      final ayah = src.substring(colon + 1).trim();
+      final kind =
+          ayah.contains('–') || ayah.contains('-') ? 'الآيتان' : 'آية';
+      return 'سورة $surah · $kind $ayah';
+    }
+    return (virtue != null && virtue!.trim().isNotEmpty) ? virtue! : src;
+  }
 }
 
 const shortAdhkar = <ShortDhikr>[
@@ -17,54 +40,71 @@ const shortAdhkar = <ShortDhikr>[
     'متفق عليه',
     'Bukhari & Muslim',
     100,
+    'من قالها مائة مرة حُطَّت خطاياه وإن كانت مثل زبد البحر',
   ),
   ShortDhikr(
     'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ',
     'Glory and praise be to Allah, glory be to Allah the Almighty',
     'متفق عليه',
     'Bukhari & Muslim',
+    1,
+    'كلمتان خفيفتان على اللسان ثقيلتان في الميزان حبيبتان إلى الرحمن',
   ),
   ShortDhikr(
     'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
     'There is no might nor power except with Allah',
     'متفق عليه',
     'Bukhari & Muslim',
+    1,
+    'كنز من كنوز الجنة',
   ),
   ShortDhikr(
     'سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ',
     'Glory be to Allah, praise be to Allah, none is worthy of worship but Allah, Allah is the Greatest',
     'صحيح مسلم',
     'Sahih Muslim',
+    1,
+    'أحبّ الكلام إلى الله وأثقل في الميزان',
   ),
   ShortDhikr(
     'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',
     'I seek Allah’s forgiveness and turn to Him in repentance',
     'صحيح البخاري',
     'Sahih al-Bukhari',
+    1,
+    'كان النبي ﷺ يستغفر ويتوب في اليوم أكثر من سبعين مرة',
   ),
   ShortDhikr(
     'لَا إِلَهَ إِلَّا اللَّهُ',
     'None is worthy of worship but Allah',
     'رواه الترمذي',
     'Jami at-Tirmidhi',
+    1,
+    'أفضل الذكر لا إله إلا الله',
   ),
   ShortDhikr(
     'الْحَمْدُ لِلَّهِ',
     'All praise is for Allah',
     'صحيح مسلم',
     'Sahih Muslim',
+    1,
+    'الحمد لله تملأ الميزان',
   ),
   ShortDhikr(
     'سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ',
     'Glory be to Allah, and praise be to Allah',
     'صحيح مسلم',
     'Sahih Muslim',
+    1,
+    'تملآن ما بين السماوات والأرض',
   ),
   ShortDhikr(
     'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
     'O Allah, send blessings and peace upon our Prophet Muhammad',
     'صحيح مسلم',
     'Sahih Muslim',
+    1,
+    'من صلّى عليّ واحدة صلّى الله عليه عشراً',
   ),
   ShortDhikr(
     'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ',
@@ -83,6 +123,8 @@ const shortAdhkar = <ShortDhikr>[
     'My Lord, forgive me and accept my repentance; You are the Accepting of repentance, the Merciful',
     'رواه أبو داود والترمذي',
     'Abu Dawud & at-Tirmidhi',
+    1,
+    'دعاء الاستغفار والتوبة كان النبي ﷺ يردّده في المجلس',
   ),
   ShortDhikr(
     'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
@@ -96,30 +138,39 @@ const shortAdhkar = <ShortDhikr>[
     'صحيح مسلم',
     'Sahih Muslim',
     3,
+    'تسبيح مضاعف الأجر أضعافاً كثيرة من أذكار الصباح',
   ),
   ShortDhikr(
     'اللَّهُ أَكْبَرُ كَبِيرًا، وَالْحَمْدُ لِلَّهِ كَثِيرًا، وَسُبْحَانَ اللَّهِ بُكْرَةً وَأَصِيلًا',
-    'Allah is the Greatest, much praise be to Allah, and glory be to Allah morning and evening',
+    'Allah is the Greatest, much praise to Allah, and glory be to Allah morning and evening',
     'صحيح مسلم',
     'Sahih Muslim',
+    1,
+    'كلمات عظيمة فُتحت لها أبواب السماء',
   ),
   ShortDhikr(
     'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ',
     'O Turner of hearts, keep my heart firm upon Your religion',
     'رواه الترمذي',
     'Jami at-Tirmidhi',
+    1,
+    'أكثر دعاء النبي ﷺ لثبات القلب على الإيمان',
   ),
   ShortDhikr(
-    'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي',
-    'O Allah, You are Pardoning and love to pardon, so pardon me',
-    'رواه الترمذي',
-    'Jami at-Tirmidhi',
+    'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ',
+    'O Allah, I seek refuge in You from worry and grief',
+    'صحيح البخاري',
+    'Sahih al-Bukhari',
+    1,
+    'دعاء تفريج الهمّ والحزن والكرب',
   ),
   ShortDhikr(
-    'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ',
-    'O Allah, help me to remember You, thank You and worship You well',
-    'رواه أبو داود والنسائي',
-    'Abu Dawud & an-Nasa’i',
+    'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى',
+    'O Allah, I ask You for guidance, piety, chastity and self-sufficiency',
+    'صحيح مسلم',
+    'Sahih Muslim',
+    1,
+    'دعاء جامع للهدى والتقى والعفاف والغنى',
   ),
   ShortDhikr(
     'رَبِّ زِدْنِي عِلْمًا',
@@ -134,10 +185,12 @@ const shortAdhkar = <ShortDhikr>[
     'Ta-Ha · 25–26',
   ),
   ShortDhikr(
-    'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى',
-    'O Allah, I ask You for guidance, piety, chastity and self-sufficiency',
+    'اللَّهُمَّ اغْفِرْ لِي وَارْحَمْنِي وَاهْدِنِي وَعَافِنِي وَارْزُقْنِي',
+    'O Allah, forgive me, have mercy on me, guide me, keep me well and provide for me',
     'صحيح مسلم',
     'Sahih Muslim',
+    1,
+    'كلمات تجمع خير الدنيا والآخرة',
   ),
   ShortDhikr(
     'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا',
@@ -146,22 +199,12 @@ const shortAdhkar = <ShortDhikr>[
     'Al ‘Imran · 8',
   ),
   ShortDhikr(
-    'اللَّهُمَّ اغْفِرْ لِي وَارْحَمْنِي وَاهْدِنِي وَعَافِنِي وَارْزُقْنِي',
-    'O Allah, forgive me, have mercy on me, guide me, keep me well and provide for me',
-    'صحيح مسلم',
-    'Sahih Muslim',
-  ),
-  ShortDhikr(
     'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا',
     'I am pleased with Allah as Lord, Islam as religion and Muhammad ﷺ as Prophet',
     'رواه أبو داود والترمذي',
     'Abu Dawud & at-Tirmidhi',
-  ),
-  ShortDhikr(
-    'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ',
-    'O Allah, I seek refuge in You from worry and grief',
-    'صحيح البخاري',
-    'Sahih al-Bukhari',
+    1,
+    'من قالها رضي الله عنه يوم القيامة',
   ),
   ShortDhikr(
     'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي',
@@ -180,6 +223,8 @@ const shortAdhkar = <ShortDhikr>[
     'O Allah, grant my soul its piety and purify it; You are the best to purify it',
     'صحيح مسلم',
     'Sahih Muslim',
+    1,
+    'دعاء صلاح النفس وتزكيتها',
   ),
   ShortDhikr(
     'سُبْحَانَ الْمَلِكِ الْقُدُّوسِ',
@@ -187,6 +232,7 @@ const shortAdhkar = <ShortDhikr>[
     'رواه أبو داود والنسائي',
     'Abu Dawud & an-Nasa’i',
     3,
+    'تسبيح النبي ﷺ بعد الوتر ثلاثاً',
   ),
   ShortDhikr(
     'إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ',
@@ -205,12 +251,16 @@ const shortAdhkar = <ShortDhikr>[
     'O Allah, guide me and keep me on the right course',
     'صحيح مسلم',
     'Sahih Muslim',
+    1,
+    'سؤال الهداية والاستقامة على الحق',
   ),
   ShortDhikr(
     'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ وَأَعُوذُ بِكَ مِنَ النَّارِ',
     'O Allah, I ask You for Paradise and seek refuge in You from the Fire',
     'رواه أبو داود',
     'Sunan Abi Dawud',
+    1,
+    'سؤال الجنة والاستعاذة من النار',
   ),
   ShortDhikr(
     'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ',
@@ -229,6 +279,8 @@ const shortAdhkar = <ShortDhikr>[
     'None is worthy of worship but Allah, the Almighty, the Forbearing',
     'متفق عليه',
     'Bukhari & Muslim',
+    1,
+    'دعاء الكرب عند الشدائد',
   ),
   ShortDhikr(
     'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ',
@@ -253,6 +305,24 @@ const shortAdhkar = <ShortDhikr>[
     'O Allah, I ask You for well-being in this world and the Hereafter',
     'رواه أبو داود وابن ماجه',
     'Abu Dawud & Ibn Majah',
+    1,
+    'سؤال العافية خير ما يُعطى العبد بعد اليقين',
+  ),
+  ShortDhikr(
+    'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي',
+    'O Allah, You are Pardoning and love to pardon, so pardon me',
+    'رواه الترمذي',
+    'Jami at-Tirmidhi',
+    1,
+    'دعاء ليلة القدر وسؤال العفو',
+  ),
+  ShortDhikr(
+    'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ',
+    'O Allah, help me to remember You, thank You and worship You well',
+    'رواه أبو داود والنسائي',
+    'Abu Dawud & an-Nasa’i',
+    1,
+    'وصية النبي ﷺ لمعاذ دبر كل صلاة',
   ),
 ];
 
