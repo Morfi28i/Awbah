@@ -13,11 +13,13 @@ import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
 import '../widgets/mihrab_frame.dart';
+import 'about.dart';
 import 'features.dart';
 import 'hisn.dart';
 import 'home.dart';
 import 'profile.dart';
 import 'quran_screens.dart';
+import 'settings_screen.dart';
 import 'sunnah_hub.dart';
 import 'customize.dart';
 import '../services/haptics.dart';
@@ -140,10 +142,22 @@ class _MoreTabState extends State<MoreTab> {
             () => push(const ProfileScreen()),
           ),
           (
+            'bell',
+            L10n.tr('التنبيهات والتحديثات', 'Alerts & updates'),
+            L10n.tr('الأذان · الأذكار · قناة البيتا · الاختبار', 'Adhan · adhkar · Beta · test'),
+            () => push(const AlertsSettings()),
+          ),
+          (
             'star',
             L10n.tr('تخصيص الواجهة والخشوع', 'Appearance & Khushoo'),
             L10n.tr('الألوان · السماء · الخطوط · الخشوع', 'Colors, sky, fonts & Khushoo'),
             () => push(const CustomizeScreen()),
+          ),
+          (
+            'info',
+            L10n.tr('عن أوبة وقناة التحديثات', 'About & update channel'),
+            L10n.tr('الإصدار · سجل المزايا · قناة البيتا', 'Version · changelog · Beta channel'),
+            () => push(const AboutScreen()),
           ),
         ],
       ),

@@ -218,6 +218,33 @@ void main() {
         ],
       },
     ];
+    final phoneBetaReleases = [
+      {
+        'tag_name': 'v1.2.5.98-beta.9',
+        'draft': false,
+        'prerelease': true,
+        'assets': [
+          {
+            'name': 'AWBAH-v1.2.5.98-beta.9-awbah-phone.apk',
+            'browser_download_url':
+                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.98-beta.9/AWBAH-v1.2.5.98-beta.9-awbah-phone.apk',
+          },
+          {
+            'name': 'AWBAH-v1.2.5.98-beta.9-awbah-watch-wearos.apk',
+            'browser_download_url':
+                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.98-beta.9/AWBAH-v1.2.5.98-beta.9-awbah-watch-wearos.apk',
+          },
+        ],
+      },
+    ];
+    expect(
+      UpdateChecker.pickBestRelease(
+        phoneBetaReleases,
+        localVersion: '1.2.5.97-beta.8',
+        channel: 'beta',
+      )?['tag_name'],
+      'v1.2.5.98-beta.9',
+    );
     expect(
       UpdateChecker.pickBestRelease(
         mockReleases,

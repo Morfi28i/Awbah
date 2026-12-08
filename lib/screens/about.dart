@@ -560,6 +560,7 @@ class AboutScreen extends StatelessWidget {
                                 final next = idx == 1 ? 'beta' : 'stable';
                                 if (Settings.I.updateChannel == next) return;
                                 Settings.I.updateChannel = next;
+                                Settings.I.updateChannelManual = true;
                                 UpdateChecker.resetCache();
                                 await Settings.I.save();
                                 final u = await UpdateChecker.check(

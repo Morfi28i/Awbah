@@ -160,14 +160,20 @@ class Settings extends ChangeNotifier {
   int quietFrom =
       23 *
       60; // minutes after midnight; nothing but the adhan from here until Fajr
-  int dailyCap = 4; // reminders a day at most (the adhan is never counted)
+  static const String _envAppVersion = String.fromEnvironment(
+    'AWBAH_APP_VERSION',
+  );
+  static bool get isBetaBuild => _envAppVersion.contains('-beta');
+
+  int dailyCap = 6; // reminders a day at most (the adhan is never counted)
   bool quietDuringPrayer =
       false; // auto-silent / vibrate after each adhan and restore afterwards
   int quietPrayerMode = 0; // 0 silent, 1 vibrate
   int quietPrayerAfter = 5; // minutes after adhan to enter quiet mode
   int quietPrayerDuration = 20; // minutes to stay quiet before restoring
   bool checkUpdates = true; // ask GitHub releases at most twice a day
-  String updateChannel = 'stable'; // stable | beta
+  String updateChannel = isBetaBuild ? 'beta' : 'stable'; // stable | beta
+  bool updateChannelManual = false;
   int lastUpdateCheck = 0; // epoch ms
   String dismissedVersion = '';
   bool openChime = true; // a soft chime when the app opens
@@ -397,7 +403,14 @@ class Settings extends ChangeNotifier {
       quietPrayerAfter = j['quietPrayerAfter'] ?? 5;
       quietPrayerDuration = j['quietPrayerDur'] ?? 20;
       checkUpdates = j['checkUpdates'] ?? true;
-      updateChannel = j['updateChannel'] == 'beta' ? 'beta' : 'stable';
+      updateChannelManual = j['updateChannelManual'] == true;
+      if (updateChannelManual) {
+        updateChannel = j['updateChannel'] == 'beta' ? 'beta' : 'stable';
+      } else {
+        updateChannel = isBetaBuild
+            ? 'beta'
+            : (j['updateChannel'] == 'beta' ? 'beta' : 'stable');
+      }
       lastUpdateCheck = j['lastUpdateCheck'] ?? 0;
       dismissedVersion = j['dismissedVer'] ?? '';
       openChime = j['chime'] ?? true;
@@ -602,6 +615,7 @@ class Settings extends ChangeNotifier {
         'quietPrayerDur': quietPrayerDuration,
         'checkUpdates': checkUpdates,
         'updateChannel': updateChannel,
+        'updateChannelManual': updateChannelManual,
         'lastUpdateCheck': lastUpdateCheck,
         'dismissedVer': dismissedVersion,
         'chime': openChime,

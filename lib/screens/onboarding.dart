@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
@@ -7,6 +9,7 @@ import '../services/drive_backup.dart';
 import '../services/local_backup.dart';
 import '../services/location.dart';
 import '../services/notify.dart';
+import '../services/updates.dart';
 import '../theme.dart';
 import '../widgets/google_badge.dart';
 import '../widgets/ico.dart';
@@ -134,6 +137,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       try {
         await Notify.rescheduleAll().timeout(const Duration(seconds: 6));
       } catch (_) {}
+      unawaited(UpdateChecker.check());
     }
     if (!mounted) return;
     // The feature tour comes right after registration, then Home.

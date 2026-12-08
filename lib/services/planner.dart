@@ -434,24 +434,32 @@ class Planner {
         ),
       );
     }
-    // Daily rotating reflection (Qur'an virtue, warning against forsaking it, Dhikr virtue)
-    // when high-frequency dhikr interval isn't already firing every hour.
-    if (s.effectiveDhikrEvery == 0) {
-      final ref = reflections[day.day % reflections.length];
-      c.add(
-        Ping(
-          PingKind.dhikr,
-          dhuhr.add(const Duration(minutes: 45)),
-          L10n.tr(ref.titleAr, ref.titleEn),
-          ref.body,
-          big: ref.proof,
-          payload: ref.payload,
-        ),
-      );
-    }
-
-    // Duha / morning charity & sacred day virtue reminders (Mon/Thu, Friday Salawat)
+    // Daily rotating reflections (Qur'an virtue, warning against forsaking it,
+    // Dhikr virtue, and public good) — always scheduled into notifications even
+    // when floating Side Dhikr overlay is active.
     final sunrise = t[Prayer.sunrise]!;
+    final refMorning = reflections[(day.day * 2) % reflections.length];
+    c.add(
+      Ping(
+        PingKind.dhikr,
+        sunrise.add(const Duration(minutes: 115)),
+        L10n.tr(refMorning.titleAr, refMorning.titleEn),
+        refMorning.body,
+        big: refMorning.proof,
+        payload: refMorning.payload,
+      ),
+    );
+    final refAfternoon = reflections[(day.day * 2 + 1) % reflections.length];
+    c.add(
+      Ping(
+        PingKind.dhikr,
+        asr.add(const Duration(minutes: 75)),
+        L10n.tr(refAfternoon.titleAr, refAfternoon.titleEn),
+        refAfternoon.body,
+        big: refAfternoon.proof,
+        payload: refAfternoon.payload,
+      ),
+    );
     if (day.weekday == DateTime.friday && s.occasionReminder) {
       c.add(
         Ping(

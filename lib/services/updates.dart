@@ -63,7 +63,7 @@ class UpdateChecker {
   static const _legacyEndpoint =
       'https://api.github.com/repos/Morfi28i/Awbah/releases/tags/v1.2.1.1';
   static const _releasesEndpoint =
-      'https://api.github.com/repos/Morfi28i/Awbah/releases?per_page=100';
+      'https://api.github.com/repos/Morfi28i/Awbah/releases?per_page=25';
   static const _minIntervalMs =
       2 * 60 * 60 * 1000; // check every 2 hours so users get updates promptly
   static const _notifiedKey = 'awbah.notified_update_version';
@@ -347,7 +347,11 @@ class UpdateChecker {
               name.endsWith('.apk')) {
             arm64 = dl;
           }
-          if (_isTrackUniversalAsset(item, expectedTrack)) universal = dl;
+          if (_isTrackUniversalAsset(item, expectedTrack)) {
+            if (universal == null || name.contains('universal')) {
+              universal = dl;
+            }
+          }
           if (_legacyTrack &&
               name.contains('legacy') &&
               name.contains('watch') &&
@@ -376,8 +380,8 @@ class UpdateChecker {
       if (notifyUser && s.checkUpdates) {
         final sp = await SharedPreferences.getInstance();
         if (sp.getString(_notifiedKey) != remote) {
-          await sp.setString(_notifiedKey, remote);
-          await Notify.notifyUpdate(remote, body);
+          final posted = await Notify.notifyUpdate(remote, body);
+          if (posted) await sp.setString(_notifiedKey, remote);
         }
       }
       return info;
@@ -413,8 +417,13 @@ class UpdateChecker {
     final name = (asset['name'] as String? ?? '').toLowerCase();
     final rawUrl = (asset['browser_download_url'] as String? ?? '').trim();
     final uri = Uri.tryParse(rawUrl);
+    final isMobileApk =
+        name.contains('universal') ||
+        (name.contains('phone') &&
+            !name.contains('watch') &&
+            !name.contains('wearos'));
     return name.contains(track) &&
-        name.contains('universal') &&
+        isMobileApk &&
         name.endsWith('.apk') &&
         uri != null &&
         uri.scheme == 'https' &&

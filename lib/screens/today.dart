@@ -86,6 +86,9 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
     Haptics.selectionClick();
     await Notify.fixDeliveryIssue(issue.kind);
     await _checkReminders();
+    if (issue.kind == DeliveryIssueKind.notifications) {
+      UpdateChecker.check();
+    }
   }
 
   void _share(DayTimes day) {

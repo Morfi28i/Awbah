@@ -248,8 +248,14 @@ class Notify {
   }
   static Future<bool> batteryOk() async =>
       Permission.ignoreBatteryOptimizations.isGranted;
-  static Future<bool> notificationsOk() async =>
-      await _android?.areNotificationsEnabled() ?? false;
+  static Future<bool> notificationsOk() async {
+    if (kIsWeb) return false;
+    if (OS.ios) {
+      final st = await Permission.notification.status;
+      return st.isGranted || st.isProvisional;
+    }
+    return await _android?.areNotificationsEnabled() ?? false;
+  }
   static Future<bool> exactOk() async =>
       await _android?.canScheduleExactNotifications() ?? false;
 
@@ -1191,9 +1197,16 @@ class Notify {
   );
 
   /// Dispatches a system notification whenever a new official Awbah release drops on GitHub.
-  static Future<void> notifyUpdate(String version, String notes) async {
+  /// Returns true only when permission is granted and the OS notification was submitted.
+  static Future<bool> notifyUpdate(String version, String notes) async {
     try {
+      if (kIsWeb) return false;
+      if ((OS.android || OS.ios) && !await notificationsOk()) return false;
       final cleanNotes = userNotes(notes, ar: !L10n.isEn);
+      final title = L10n.tr(
+        'نزل تحديث جديد لأوبة · v$version',
+        'A new AWBAH update · v$version',
+      );
       final summary = cleanNotes.isEmpty
           ? L10n.tr(
               'اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة',
@@ -1210,13 +1223,13 @@ class Notify {
         importance: Importance.high,
         priority: Priority.high,
         color: Color(0xFF819595),
+        styleInformation: cleanNotes.isEmpty
+            ? null
+            : BigTextStyleInformation(cleanNotes, contentTitle: title),
       );
       await plugin.show(
         id: 940,
-        title: L10n.tr(
-          'نزل تحديث جديد لأوبة · v$version',
-          'A new AWBAH update · v$version',
-        ),
+        title: title,
         body: summary,
         notificationDetails: NotificationDetails(
           android: android,
@@ -1224,7 +1237,10 @@ class Notify {
         ),
         payload: 'update',
       );
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }
 

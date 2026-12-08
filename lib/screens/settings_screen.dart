@@ -1296,6 +1296,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 (v) async {
                   setState(() {
                     s.updateChannel = v ? 'beta' : 'stable';
+                    s.updateChannelManual = true;
                     UpdateChecker.resetCache();
                   });
                   await s.save();
