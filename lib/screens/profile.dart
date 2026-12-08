@@ -16,10 +16,13 @@ import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import 'adhan_voices.dart';
 import '../data/quran.dart';
+import '../services/achievements.dart';
 import '../services/drive_backup.dart';
 import '../services/local_backup.dart';
 import '../services/updates.dart';
 import 'about.dart';
+import 'achievements_screen.dart';
+import 'customize.dart';
 import 'features.dart';
 import 'more.dart';
 import 'settings_screen.dart';
@@ -209,20 +212,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _googleSignIn() async {
     Haptics.selectionClick();
     final d = DriveBackup.I;
-    final ok = await d.signIn(restoreIfPresent: false);
+    final ok = await d.signIn(restoreIfPresent: true, backupIfMissing: true);
     if (!mounted) return;
+    final msg = !ok
+        ? (d.error ?? L10n.tr('ماحصلش حاجة.', 'Nothing changed.'))
+        : d.lastRestoreFoundBackup
+        ? L10n.tr(
+            'تم تسجيل الدخول ومزامنة الاسم وصورة البروفايل واسترجاع نسختك ✓',
+            'Signed in, synced name & photo, and restored your backup ✓',
+          )
+        : d.lastSync != null
+        ? L10n.tr(
+            'تم تسجيل الدخول ومزامنة الاسم وصورة البروفايل وحفظ نسختك ✓',
+            'Signed in, synced name & photo, and backed up your data ✓',
+          )
+        : L10n.tr(
+            'تم تسجيل الدخول بحساب Google ومزامنة الاسم والصورة ✓',
+            'Signed in with Google and synced profile info ✓',
+          );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: SK.plum,
-        content: Text(
-          ok
-              ? L10n.tr(
-                  'تم تسجيل الدخول بحساب Google ✓',
-                  'Signed in with Google ✓',
-                )
-              : (d.error ?? L10n.tr('ماحصلش حاجة.', 'Nothing changed.')),
-          style: SK.t(13),
-        ),
+        content: Text(msg, style: SK.t(13)),
       ),
     );
   }
@@ -380,24 +391,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ] else ...[
               Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: SK.candle.withValues(alpha: 0.18),
-                      border: Border.all(
-                        color: SK.candle.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: nameOrEmail.isEmpty
-                        ? const GoogleBadge(size: 18)
-                        : Text(
-                            initial,
-                            style: SK.t(16, w: FontWeight.w600, c: SK.candle),
-                          ),
-                  ),
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: SK.candle.withValues(alpha: 0.18),
+                                      border: Border.all(
+                                        color: SK.candle.withValues(alpha: 0.45),
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    clipBehavior: Clip.antiAlias,
+                                    child: (d.accountPhotoUrl ?? '').isNotEmpty
+                                        ? Image.network(
+                                            d.accountPhotoUrl!,
+                                            width: 38,
+                                            height: 38,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, _, _) =>
+                                                nameOrEmail.isEmpty
+                                                ? const GoogleBadge(size: 18)
+                                                : Text(
+                                                    initial,
+                                                    style: SK.t(
+                                                      16,
+                                                      w: FontWeight.w600,
+                                                      c: SK.candle,
+                                                    ),
+                                                  ),
+                                          )
+                                        : nameOrEmail.isEmpty
+                                        ? const GoogleBadge(size: 18)
+                                        : Text(
+                                            initial,
+                                            style: SK.t(
+                                              16,
+                                              w: FontWeight.w600,
+                                              c: SK.candle,
+                                            ),
+                                          ),
+                                  ),
                   const SizedBox(width: 11),
                   Expanded(
                     child: Column(
@@ -755,34 +789,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Widget row(String icon, String title, String sub, VoidCallback onTap) =>
         InkWell(
           onTap: onTap,
-          child: SizedBox(
-            height: 58,
-            child: Row(
-              children: [
-                LilacGlass(
-                  radius: 12,
-                  padding: const EdgeInsets.all(8),
-                  child: Ico(icon, size: 17, color: SK.lilacSoft),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(title, style: SK.t(15)),
-                      if (sub.isNotEmpty)
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 58),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  LilacGlass(
+                    radius: 12,
+                    padding: const EdgeInsets.all(8),
+                    child: Ico(icon, size: 17, color: SK.lilacSoft),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
                         Text(
-                          sub,
+                          title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: SK.t(11.5, c: SK.text3),
+                          style: SK.t(15),
                         ),
-                    ],
+                        if (sub.isNotEmpty)
+                          Text(
+                            sub,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SK.t(11.5, c: SK.text3),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                Ico('fwd', size: 16, color: SK.text3),
-              ],
+                  Ico('fwd', size: 16, color: SK.text3),
+                ],
+              ),
             ),
           ),
         );
@@ -816,7 +858,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               orbX: 0.8, // keep the Sun / Moon clear of the centred photo
             ),
           ),
-          if (!SK.isDark)
+          if (!SK.isDark && !LivingBackground.isSkyDarkNow())
             Positioned.fill(
               child: IgnorePointer(
                 child: DecoratedBox(
@@ -826,10 +868,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       end: Alignment.bottomCenter,
                       colors: [
                         SK.bg.withValues(alpha: 0.0),
-                        SK.bg.withValues(alpha: 0.72),
-                        SK.bg.withValues(alpha: 0.96),
+                        SK.bg.withValues(alpha: 0.65),
+                        SK.bg.withValues(alpha: 0.94),
                       ],
-                      stops: const [0.06, 0.20, 0.34],
+                      stops: const [0.34, 0.48, 0.62],
                     ),
                   ),
                 ),
@@ -876,6 +918,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         height: 118,
                                         fit: BoxFit.cover,
                                       )
+                                    : (DriveBackup.I.accountPhotoUrl ?? '')
+                                          .isNotEmpty
+                                    ? Image.network(
+                                        DriveBackup.I.accountPhotoUrl!,
+                                        width: 96,
+                                        height: 118,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) =>
+                                            const Padding(
+                                              padding: EdgeInsets.only(top: 14),
+                                              child: AwbahMark(
+                                                size: 56,
+                                                glow: 0.6,
+                                              ),
+                                            ),
+                                      )
                                     : s.name.isEmpty ||
                                           LocalBackup.I.profilePhoto != null
                                     ? const Padding(
@@ -886,7 +944,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         padding: const EdgeInsets.only(top: 14),
                                         child: Text(
                                           s.name.characters.first,
-                                          style: SK.t(40, w: FontWeight.w200),
+                                          style: SK.t(
+                                            40,
+                                            w: FontWeight.w200,
+                                            c: SK.isDark ||
+                                                    LivingBackground.isSkyDarkNow()
+                                                ? const Color(0xFFF2F5F5)
+                                                : SK.pearl,
+                                          ),
                                         ),
                                       ),
                               ),
@@ -896,53 +961,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      L10n.tr(
-                        'لمسة على الصورة تغيّرها',
-                        'Touch the picture to change it',
-                      ),
-                      style: SK.t(10.5, c: SK.text3),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(greet, style: SK.t(13, c: SK.lilac)),
-                    GestureDetector(
-                      onTap: _rename,
-                      child: Text(
-                        s.name.isEmpty
-                            ? L10n.tr('اسمك إيه؟', 'What’s your name?')
-                            : s.name,
-                        style: SK.t(28, w: FontWeight.w200),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      // T-37: the Hijri day between two small diamonds (not
-                      // a pin + city line) under the name
-                      children: [
-                        Transform.rotate(
-                          angle: 0.785398,
-                          child: Container(
-                            width: 4,
-                            height: 4,
-                            color: SK.candle.withValues(alpha: 0.7),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          uiHijriLabel(DateTime.now(), adjust: s.hijriAdjust),
-                          style: SK.t(12, c: SK.text3, ls: 0.3),
-                        ),
-                        const SizedBox(width: 8),
-                        Transform.rotate(
-                          angle: 0.785398,
-                          child: Container(
-                            width: 4,
-                            height: 4,
-                            color: SK.candle.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ],
+                    Builder(
+                      builder: (_) {
+                        final skyDark =
+                            SK.isDark || LivingBackground.isSkyDarkNow();
+                        final fg = skyDark ? const Color(0xFFF2F5F5) : SK.pearl;
+                        final sub = skyDark
+                            ? const Color(0xFFC2CECE)
+                            : SK.text3;
+                        final accent = skyDark
+                            ? const Color(0xFFAEC0C0)
+                            : SK.lilac;
+                        return Column(
+                          children: [
+                            Text(
+                              L10n.tr(
+                                'لمسة على الصورة تغيّرها',
+                                'Touch the picture to change it',
+                              ),
+                              style: SK.t(10.5, c: sub),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(greet, style: SK.t(13, c: accent)),
+                            GestureDetector(
+                              onTap: _rename,
+                              child: Text(
+                                s.name.isEmpty
+                                    ? L10n.tr('اسمك إيه؟', 'What’s your name?')
+                                    : s.name,
+                                style: SK.t(28, w: FontWeight.w200, c: fg),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Transform.rotate(
+                                  angle: 0.785398,
+                                  child: Container(
+                                    width: 4,
+                                    height: 4,
+                                    color: accent.withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  uiHijriLabel(
+                                    DateTime.now(),
+                                    adjust: s.hijriAdjust,
+                                  ),
+                                  style: SK.t(12, c: sub, ls: 0.3),
+                                ),
+                                const SizedBox(width: 8),
+                                Transform.rotate(
+                                  angle: 0.785398,
+                                  child: Container(
+                                    width: 4,
+                                    height: 4,
+                                    color: accent.withValues(alpha: 0.7),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 22),
                   ],
@@ -1153,58 +1236,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+                        padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
                         child: Text(
-                          L10n.tr('النسخة المحلية', 'Local backup'),
-                          style: SK.t(12, c: SK.text3),
-                        ),
-                      ),
-                      _localBackupCard(),
-                      if (DriveBackup.available) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-                          child: Text(
-                            L10n.tr(
-                              'حساب Google والمزامنة',
-                              'Google account & sync',
-                            ),
-                            style: SK.t(12, c: SK.text3),
+                          L10n.tr(
+                            'سجلّ العبادات والفوائت',
+                            'Worship log & missed prayers',
                           ),
-                        ),
-                        _driveCard(),
-                      ],
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-                        child: Text(
-                          L10n.tr('إعداداتك', 'Your settings'),
                           style: SK.t(12, c: SK.text3),
                         ),
                       ),
                       group([
                         row(
-                          'sound',
-                          L10n.tr('صوت النداء', 'The call’s voice'),
-                          s.voicesSummary,
-                          () => push(const AdhanVoicesScreen()),
+                          'star',
+                          L10n.tr(
+                            'سجلّ العبادات والإنجازات',
+                            'Worship & Achievement Log',
+                          ),
+                          Achievements.I.rankTitle,
+                          () => push(const ActivityLogScreen()),
                         ),
                         row(
-                          'bell',
-                          L10n.tr('تنبيهات الصلاة', 'Prayer alerts'),
+                          'loop',
+                          L10n.tr('قضاء الصلوات الفائتة', 'Missed prayers (qada)'),
                           L10n.tr(
-                            'قبل الأذان · الإقامة · الشروق',
-                            'Before adhan · iqama · sunrise',
+                            'فاضل ${s.qada.fold(0, (a, b) => a + b)}',
+                            '${s.qada.fold(0, (a, b) => a + b)} left',
+                          ),
+                          () => push(const QadaScreen()),
+                        ),
+                      ]),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+                        child: Text(
+                          L10n.tr(
+                            'النسخ الاحتياطي والمزامنة',
+                            'Backup & sync',
+                          ),
+                          style: SK.t(12, c: SK.text3),
+                        ),
+                      ),
+                      _localBackupCard(),
+                      if (DriveBackup.available) ...[
+                        const SizedBox(height: 10),
+                        _driveCard(),
+                      ],
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+                        child: Text(
+                          L10n.tr(
+                            'الصلاة والأذان والمواقيت',
+                            'Prayer, adhan & location',
+                          ),
+                          style: SK.t(12, c: SK.text3),
+                        ),
+                      ),
+                      group([
+                        row(
+                          'bell',
+                          L10n.tr('التنبيهات والأذكار ونسمة ذكر', 'Prayer & dhikr alerts'),
+                          L10n.tr(
+                            'الأذان · الإقامة · الأذكار · تشخيص الوصول',
+                            'Adhan · iqama · adhkar · delivery',
                           ),
                           () => push(const AlertsSettings()),
                         ),
                         row(
+                          'sound',
+                          L10n.tr('أصوات المؤذنين والنغمات', 'Muezzin voices & tones'),
+                          s.voicesSummary,
+                          () => push(const AdhanVoicesScreen()),
+                        ),
+                        row(
                           'sliders',
-                          L10n.tr('ضبط المواقيت', 'Tune the times'),
+                          L10n.tr('طريقة الحساب والمواقيت', 'Calculation method & offsets'),
                           methods[s.method] ?? '',
                           () => push(const CalcSettings()),
                         ),
                         row(
                           'pin',
-                          L10n.tr('مكانك', 'Your place'),
+                          L10n.tr('المدينة والموقع والإحداثيات', 'City, location & coordinates'),
                           L10n.city(s.city),
                           () => push(const LocationSettings()),
                         ),
@@ -1212,23 +1322,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
                         child: Text(
-                          L10n.tr('أكتر', 'More'),
+                          L10n.tr(
+                            'المظهر والخشوع وعن التطبيق',
+                            'Appearance, Khushoo & about',
+                          ),
                           style: SK.t(12, c: SK.text3),
                         ),
                       ),
                       group([
                         row(
-                          'loop',
-                          L10n.tr('قضاء الصلوات', 'Missed prayers (qada)'),
+                          'khushoo',
+                          L10n.tr('تخصيص الواجهة والخشوع والخطوط', 'Look, Khushoo & typography'),
                           L10n.tr(
-                            'فاضل ${s.qada.fold(0, (a, b) => a + b)}',
-                            '${s.qada.fold(0, (a, b) => a + b)} left',
+                            'الألوان · السماء · الخشوع التلقائي · الويدجتس',
+                            'Colors · sky · auto-Khushoo · widgets',
                           ),
-                          () => push(const QadaScreen()),
+                          () => push(const CustomizeScreen()),
                         ),
                         row(
                           'share',
-                          L10n.tr('شارك أوبة', 'Share AWBAH'),
+                          L10n.tr('مشاركة أوبة', 'Share AWBAH'),
                           L10n.tr(
                             'الدال على الخير كفاعله',
                             'Guiding to good is like doing it',
@@ -1237,9 +1350,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         row(
                           'info',
-                          L10n.tr('حكاية أوبة', 'AWBAH’s story'),
+                          L10n.tr('عن أوبة والمصادر والتحديثات', 'About AWBAH, sources & updates'),
                           L10n.tr(
-                            'المطوّر، والتواصل، والمصادر',
+                            'المطوّر، والتواصل، والمصادر العلمية',
                             'Developer, contact & sources',
                           ),
                           () => push(const AboutScreen()),

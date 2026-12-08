@@ -52,6 +52,7 @@ class DriveBackup extends ChangeNotifier {
   bool lastRestoreFoundBackup = false;
   String? accountEmail;
   String? accountName;
+  String? accountPhotoUrl;
   DateTime? lastSync;
   String? error;
   bool _ready = false;
@@ -81,6 +82,7 @@ class DriveBackup extends ChangeNotifier {
       linked = sp.getBool('drive.linked') ?? false;
       accountEmail = sp.getString('drive.email');
       accountName = sp.getString('drive.name');
+      accountPhotoUrl = sp.getString('drive.photo');
       final t = sp.getString('drive.last');
       lastSync = t == null ? null : DateTime.tryParse(t);
       notifyListeners();
@@ -134,22 +136,36 @@ class DriveBackup extends ChangeNotifier {
       }
     }
     if (acct != null) {
-      await _saveIdentity(email: acct.email, name: acct.displayName);
+      await _saveIdentity(
+        email: acct.email,
+        name: acct.displayName,
+        photoUrl: acct.photoUrl,
+      );
       if (Settings.I.name.trim().isEmpty &&
           (accountName ?? '').trim().isNotEmpty) {
         Settings.I.name = accountName!.trim();
         await Settings.I.save();
       }
+      await _syncGoogleAvatar(acct.photoUrl);
     }
   }
 
-  /// Uploads the current backup, replacing the previous Drive copy.
-  Future<bool> backup() => _run(() async {
-    await init();
-    if (!linked || (accountEmail ?? '').trim().isEmpty) {
-      await _authenticateAccount();
-    }
-    final h = await _headers(interactive: true);
+  Future<void> _syncGoogleAvatar(String? url) async {
+    if (kIsWeb || url == null || url.trim().isEmpty) return;
+    if ((LocalBackup.I.profilePhoto ?? '').isNotEmpty) return;
+    try {
+      final res = await http
+          .get(Uri.parse(url.trim()))
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200 &&
+          res.bodyBytes.isNotEmpty &&
+          res.bodyBytes.length <= 2 * 1024 * 1024) {
+        await LocalBackup.I.setProfilePhoto(res.bodyBytes, extension: 'jpg');
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _uploadBackupWithHeaders(Map<String, String> h) async {
     final payload = await LocalBackup.I.buildBackup();
     final id = await _findFile(h);
     const boundary = 'awbah-backup-boundary';
@@ -182,13 +198,26 @@ class DriveBackup extends ChangeNotifier {
                 : http.patch(uri, headers: headers, body: utf8.encode(body)))
             .timeout(const Duration(seconds: 60));
     _check(r);
+  }
+
+  /// Uploads the current backup, replacing the previous Drive copy.
+  Future<bool> backup() => _run(() async {
+    await init();
+    if (!linked || (accountEmail ?? '').trim().isEmpty) {
+      await _authenticateAccount();
+    }
+    final h = await _headers(interactive: true);
+    await _uploadBackupWithHeaders(h);
     await _mark();
     return true;
   });
 
-  /// Interactive sign-in with optional Google account + automatic cloud restore
-  /// if an existing backup lives in Drive `appDataFolder`.
-  Future<bool> signIn({bool restoreIfPresent = true}) => _run(() async {
+  /// One-tap Google Sign-In: authenticates Google account, syncs profile name & photo,
+  /// and automatically restores an existing Drive backup or uploads the current local data.
+  Future<bool> signIn({
+    bool restoreIfPresent = true,
+    bool backupIfMissing = true,
+  }) => _run(() async {
     await init();
     lastRestoreFoundBackup = false;
     await _authenticateAccount(includeDriveHint: restoreIfPresent);
@@ -202,6 +231,7 @@ class DriveBackup extends ChangeNotifier {
     try {
       final h = await _headers(interactive: restoreIfPresent);
       final id = await _findFile(h);
+      var synced = false;
       if (restoreIfPresent && id != null) {
         final r = await http
             .get(Uri.parse('$_api/drive/v3/files/$id?alt=media'), headers: h)
@@ -211,9 +241,13 @@ class DriveBackup extends ChangeNotifier {
         if (decoded is Map<String, dynamic> && decoded['app'] == 'AWBAH') {
           await LocalBackup.I.restoreBackup(decoded);
           lastRestoreFoundBackup = true;
+          synced = true;
         }
+      } else if (backupIfMissing) {
+        await _uploadBackupWithHeaders(h);
+        synced = true;
       }
-      await _mark(syncNow: lastRestoreFoundBackup);
+      await _mark(syncNow: synced);
     } on _NeedsConsent {
       if (!signedIn) rethrow;
     } on GoogleSignInException catch (e) {
@@ -264,16 +298,22 @@ class DriveBackup extends ChangeNotifier {
     await sp.remove('drive.last');
     await sp.remove('drive.email');
     await sp.remove('drive.name');
+    await sp.remove('drive.photo');
     linked = false;
     lastRestoreFoundBackup = false;
     accountEmail = null;
     accountName = null;
+    accountPhotoUrl = null;
     lastSync = null;
     error = null;
     notifyListeners();
   }
 
-  Future<void> _saveIdentity({String? email, String? name}) async {
+  Future<void> _saveIdentity({
+    String? email,
+    String? name,
+    String? photoUrl,
+  }) async {
     final sp = await SharedPreferences.getInstance();
     if (email != null && email.trim().isNotEmpty) {
       accountEmail = email.trim();
@@ -282,6 +322,10 @@ class DriveBackup extends ChangeNotifier {
     if (name != null && name.trim().isNotEmpty) {
       accountName = name.trim();
       await sp.setString('drive.name', accountName!);
+    }
+    if (photoUrl != null && photoUrl.trim().isNotEmpty) {
+      accountPhotoUrl = photoUrl.trim();
+      await sp.setString('drive.photo', accountPhotoUrl!);
     }
   }
 

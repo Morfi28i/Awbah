@@ -60,6 +60,31 @@ class LivingBackground extends StatefulWidget {
   /// ever grows (the most conservative line wins).
   static double frostLimitY = 0;
 
+  /// Decoupled real-time check: true when the living sky itself is nighttime
+  /// (regardless of whether Light or Dark theme is selected).
+  static bool isNightNow([DateTime? at]) {
+    final now = at ?? PrayerEngine.now();
+    try {
+      final t = PrayerEngine.forDate(now).times;
+      final rise = t[Prayer.sunrise]!, set = t[Prayer.maghrib]!;
+      return now.isBefore(rise) || !now.isBefore(set);
+    } catch (_) {
+      return _SkyPhase.now(dark: SK.isDark, at: now).isNight;
+    }
+  }
+
+  /// True when the painted upper sky gradient is dark enough that overlaid header
+  /// labels (such as Profile's name/greeting) need light foreground ink.
+  static bool isSkyDarkNow([DateTime? at]) {
+    if (Settings.I.skyStyle == 'oled') return SK.isDark;
+    final now = at ?? PrayerEngine.now();
+    final p = _SkyPhase.now(dark: true, at: now);
+    return isNightNow(now) ||
+        p.isNight ||
+        p.stars > 0.25 ||
+        p.mid.computeLuminance() < 0.22;
+  }
+
   @override
   State<LivingBackground> createState() => _LivingBackgroundState();
 }
@@ -94,7 +119,7 @@ class _LivingBackgroundState extends State<LivingBackground>
   MoonPhase _moonNow(DateTime now) {
     if (_moon == null ||
         _moonAt == null ||
-        now.difference(_moonAt!).inMinutes.abs() >= 1) {
+        now.difference(_moonAt!).inSeconds.abs() >= 30) {
       _moon = MoonPhase.at(now);
       _moonAt = now;
     }
@@ -272,41 +297,67 @@ class _LivingBackgroundState extends State<LivingBackground>
       return ColoredBox(color: SK.bg, child: const SizedBox.expand());
     }
     final viewSize = MediaQuery.sizeOf(context);
-    final timed = _SkyPhase.now(dark: dark, at: LivingBackground.debugNow);
-    // The orb follows the REAL sky, not the theme: the Sun from sunrise to
-    // Maghrib, the Moon (in its true phase) from Maghrib until sunrise.
+    // The orb and its surrounding celestial sky always render on the Dark
+    // sanctuary backdrop (even in Light UI theme), while foreground cards/sheets
+    // follow Light or Dark theme.
     final now = LivingBackground.debugNow ?? PrayerEngine.now();
+    final timed = _SkyPhase.now(dark: true, at: now);
     var night = dark;
     var sunWarm = 0.0; // 0 = high noon sun, 1 = sun on the horizon
     var sunDay = 0.5; // 0 = sunrise, 0.5 = zenith, 1 = Maghrib
+    var nightArc = 0.0; // 0 = Maghrib/Sunrise horizon, 1 = astronomical midnight peak
+    var sunPeakLift = 22.0;
     try {
       final t = PrayerEngine.forDate(now).times;
       final rise = t[Prayer.sunrise]!, set = t[Prayer.maghrib]!;
       night = now.isBefore(rise) || !now.isBefore(set);
+      sunPeakLift = 16.0 + 10.0 * solarNoonSine(now, Settings.I.lat);
       if (!night) {
-        final f =
-            now.difference(rise).inSeconds / set.difference(rise).inSeconds;
-        sunDay = f.clamp(0.0, 1.0);
-        sunWarm = math.pow(1 - math.sin(sunDay * math.pi), 1.6).toDouble();
+        final daySec = set.difference(rise).inSeconds;
+        if (daySec > 0) {
+          final f = now.difference(rise).inSeconds / daySec;
+          sunDay = f.clamp(0.0, 1.0);
+          sunWarm = math.pow(1 - math.sin(sunDay * math.pi), 1.6).toDouble();
+        } else {
+          sunDay = 0.5;
+          sunWarm = 0.7;
+        }
+      } else {
+        // Moon's nightly arc from Maghrib to next Sunrise (or yesterday's Maghrib to today's Sunrise).
+        DateTime nightStart;
+        DateTime nightEnd;
+        if (now.isBefore(rise)) {
+          nightEnd = rise;
+          nightStart = PrayerEngine.forDate(
+            now.subtract(const Duration(days: 1)),
+          ).times[Prayer.maghrib]!;
+        } else {
+          nightStart = set;
+          nightEnd = PrayerEngine.forDate(
+            now.add(const Duration(days: 1)),
+          ).times[Prayer.sunrise]!;
+        }
+        final nightSec = nightEnd.difference(nightStart).inSeconds;
+        if (nightSec > 0) {
+          final nf = (now.difference(nightStart).inSeconds / nightSec).clamp(0.0, 1.0);
+          nightArc = math.sin(nf * math.pi).clamp(0.0, 1.0);
+        }
       }
     } catch (_) {}
+    final moon = _moonNow(now);
+    final southern = Settings.I.lat < 0;
     final phase = _SkyPhase(
       top: timed.top,
       mid: timed.mid,
       horizon: timed.horizon,
       hill: timed.hill,
-      // real moonlight: warm ivory-silver (never the old flat slate disc)
-      orbColor: night
-          ? (dark ? const Color(0xFFEDEAE0) : const Color(0xFFF7F4EA))
-          : (dark ? const Color(0xFFF2F5F5) : const Color(0xFFFFFFFF)),
+      // real moonlight: warm ivory-silver on deep cosmos
+      orbColor: night ? const Color(0xFFEDEAE0) : const Color(0xFFF2F5F5),
       glowColor: timed.glowColor,
       isNight: night,
-      stars: night
-          ? (dark ? timed.stars.clamp(0.35, 1.0) : 0.28)
-          : (dark ? timed.stars : 0),
+      stars: night ? timed.stars.clamp(0.35, 1.0) : timed.stars,
       orbRise: timed.orbRise,
     );
-    final moon = _moonNow(now);
     final eclipse = _eclipseNow(now);
     return Stack(
       children: [
@@ -335,6 +386,9 @@ class _LivingBackgroundState extends State<LivingBackground>
                       orbXFrac: widget.orbX,
                       sunWarm: sunWarm,
                       sunDay: sunDay,
+                      sunPeakLift: sunPeakLift,
+                      nightArc: nightArc,
+                      southern: southern,
                       nearness: widget.nearness,
                       pulse: pulseScale,
                       moon: moon,
@@ -376,8 +430,8 @@ class _LivingBackgroundState extends State<LivingBackground>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      SK.bg.withValues(alpha: dark ? 0.55 : 0.25),
-                      SK.bg.withValues(alpha: 0),
+                      const Color(0xFF000000).withValues(alpha: 0.55),
+                      const Color(0xFF000000).withValues(alpha: 0),
                     ],
                   ),
                 ),
@@ -526,19 +580,6 @@ class _SkyPhase {
     orbRise: 0.12,
   );
 
-  static const _nightLight = _SkyPhase(
-    // a dusk-slate sky (not near-white) so a luminous ivory Moon stands out
-    top: Color(0xFF9DAFB2),
-    mid: Color(0xFFC3D0D1),
-    horizon: Color(0xFFE6ECEC),
-    hill: Color(0xFF455A5A),
-    orbColor: Color(0xFF4F6666),
-    glowColor: Color(0xFF819595),
-    isNight: true,
-    stars: 0.28,
-    orbRise: 0.15,
-  );
-
   static _SkyPhase now({required bool dark, DateTime? at}) {
     final now = at ?? DateTime.now();
     try {
@@ -556,12 +597,6 @@ class _SkyPhase {
         return (now.difference(a).inSeconds / span).clamp(0.0, 1.0);
       }
 
-      if (!dark) {
-        if (now.isBefore(sunrise) || !now.isBefore(isha)) return _nightLight;
-        if (now.isBefore(asr)) return _dayLight;
-        return lerp(_dayLight, _eveningLight, frac(asr, isha));
-      }
-
       if (now.isBefore(fajr)) {
         final pre = fajr.subtract(const Duration(minutes: 40));
         if (now.isAfter(pre)) {
@@ -570,7 +605,25 @@ class _SkyPhase {
         return _nightDark;
       }
       if (now.isBefore(sunrise)) {
-        return lerp(_fajrDark, _sunriseDark, frac(fajr, sunrise));
+        return lerp(
+          _fajrDark,
+          dark ? _sunriseDark : _dayLight,
+          frac(fajr, sunrise),
+        );
+      }
+      if (!dark) {
+        if (now.isBefore(asr)) return _dayLight;
+        if (now.isBefore(maghrib)) {
+          return lerp(_dayLight, _eveningLight, frac(asr, maghrib));
+        }
+        if (now.isBefore(isha)) {
+          return lerp(
+            _eveningLight,
+            _nightDark,
+            (frac(maghrib, isha) * 1.6).clamp(0.0, 1.0),
+          );
+        }
+        return _nightDark;
       }
       if (now.isBefore(dhuhr)) {
         return lerp(_sunriseDark, _dhuhrDark, frac(sunrise, dhuhr));
@@ -582,7 +635,11 @@ class _SkyPhase {
         return lerp(_asrDark, _maghribDark, frac(asr, maghrib));
       }
       if (now.isBefore(isha)) {
-        return lerp(_maghribDark, _nightDark, frac(maghrib, isha));
+        return lerp(
+          _maghribDark,
+          _nightDark,
+          (frac(maghrib, isha) * 1.6).clamp(0.0, 1.0),
+        );
       }
       return _nightDark;
     } catch (_) {
@@ -605,6 +662,9 @@ class _SkyPainter extends CustomPainter {
     this.orbXFrac = 0.5,
     this.sunWarm = 0,
     this.sunDay = 0.5,
+    this.sunPeakLift = 22,
+    this.nightArc = 0,
+    this.southern = false,
     this.moon,
     this.eclipse,
   });
@@ -612,6 +672,9 @@ class _SkyPainter extends CustomPainter {
   /// The Moon's real phase (drawn at night) and an eclipse happening right now.
   final MoonPhase? moon;
   final EclipseKind? eclipse;
+  final double sunPeakLift;
+  final double nightArc;
+  final bool southern;
 
   final _SkyPhase phase;
   final bool dark;
@@ -695,17 +758,20 @@ class _SkyPainter extends CustomPainter {
     );
 
     final orbX = w * orbXFrac + parallaxX * 1.4;
-    // by day the Sun also climbs with its real altitude: low and near the
-    // hill at sunrise / Maghrib, highest at the zenith
-    final sunLift = phase.isNight ? 0.0 : (1 - sunWarm) * 22 - sunWarm * 8;
+    // By day the Sun climbs with its seasonal noon elevation & solar altitude;
+    // by night the Moon traces a smooth arc from Maghrib to dawn.
+    final sunLift = phase.isNight
+        ? nightArc * 26.0
+        : (1 - sunWarm) * sunPeakLift - sunWarm * 8;
     final orbY = orbAt - phase.orbRise * 42 - sunLift + parallaxY * 0.8;
 
     // 2. Delicate slowly rotating geometric celestial mandala behind the orb
     canvas.save();
     canvas.translate(orbX, orbY);
     canvas.rotate(t * math.pi * 2 * 0.15);
+    final skyDark = phase.isNight || phase.stars > 0.25;
     final mandalaPaint = Paint()
-      ..color = phase.glowColor.withValues(alpha: dark ? 0.08 : 0.14)
+      ..color = phase.glowColor.withValues(alpha: skyDark ? 0.08 : 0.14)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
     const mr = 76.0;
@@ -732,7 +798,7 @@ class _SkyPainter extends CustomPainter {
         final tw = 0.42 + 0.58 * math.sin(t * math.pi * 4 + s.$4);
         final alpha = (phase.stars * tw * 0.78).clamp(0.0, 1.0);
         starPaint.color =
-            (dark ? const Color(0xFFE8EEEE) : const Color(0xFF4F6666))
+            (skyDark ? const Color(0xFFE8EEEE) : const Color(0xFF4F6666))
                 .withValues(alpha: alpha);
         canvas.drawCircle(
           Offset(
@@ -774,7 +840,7 @@ class _SkyPainter extends CustomPainter {
       (w * 0.20 + cloudShift) % (w + 180) - 90,
       155,
       26,
-      dark ? 0.08 : 0.22,
+      skyDark ? 0.08 : 0.22,
     );
     _drawCloud(
       canvas,
@@ -782,7 +848,7 @@ class _SkyPainter extends CustomPainter {
       (w * 0.74 - cloudShift * 0.7) % (w + 220) - 110,
       195,
       30,
-      dark ? 0.06 : 0.18,
+      skyDark ? 0.06 : 0.18,
     );
     _drawCloud(
       canvas,
@@ -790,7 +856,7 @@ class _SkyPainter extends CustomPainter {
       (w * 0.52 + cloudShift * 0.45) % (w + 160) - 80,
       125,
       20,
-      dark ? 0.05 : 0.15,
+      skyDark ? 0.05 : 0.15,
     );
 
     // 5. Breathing golden halo around the orb
@@ -800,10 +866,11 @@ class _SkyPainter extends CustomPainter {
       0.0,
       0.58,
     );
-    // daytime halo leans to real sunlight; night keeps the cool sage moonglow
+    // Sky canvas behind Sun/Moon always uses dark-cosmos ink even in Light theme.
+    final canvasDark = dark || phase.top.computeLuminance() < 0.15;
     final haloColor = phase.isNight
         ? Color.lerp(phase.glowColor, const Color(0xFFC9D3D6), 0.35)!
-        : Color.lerp(phase.glowColor, _sunTone.$3, dark ? 0.55 : 0.7)!;
+        : Color.lerp(phase.glowColor, _sunTone.$3, canvasDark ? 0.55 : 0.7)!;
     canvas.drawCircle(
       Offset(orbX, orbY),
       glowR,
@@ -874,7 +941,7 @@ class _SkyPainter extends CustomPainter {
       final my = (orbAt + 55) - prog * 130 + parallaxY * 0.5;
       final fade = math.sin(prog * math.pi);
       motePaint.color = phase.glowColor.withValues(
-        alpha: (fade * (dark ? 0.40 : 0.25)).clamp(0.0, 1.0),
+        alpha: (fade * (skyDark ? 0.40 : 0.25)).clamp(0.0, 1.0),
       );
       canvas.drawCircle(Offset(mx, my), m.$3, motePaint);
     }
@@ -895,7 +962,7 @@ class _SkyPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       backHill,
-      Paint()..color = phase.hill.withValues(alpha: dark ? 0.55 : 0.35),
+      Paint()..color = phase.hill.withValues(alpha: skyDark ? 0.55 : 0.35),
     );
 
     final frontHill = Path()
@@ -916,7 +983,10 @@ class _SkyPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [phase.hill, bg],
+          colors: [
+            phase.hill,
+            canvasDark && !dark ? const Color(0xFF04060A) : bg,
+          ],
           stops: const [0.0, 0.36],
         ).createShader(hillRect),
     );
@@ -949,7 +1019,8 @@ class _SkyPainter extends CustomPainter {
   /// grow in; at the zenith a smaller white-hot disc with long slim rays.
   void _drawSun(Canvas canvas, Offset c, double r) {
     final (core, rim, glow) = _sunTone;
-    final glowK = dark ? 1.0 : 0.85;
+    final canvasDark = dark || phase.top.computeLuminance() < 0.15;
+    final glowK = canvasDark ? 1.0 : 0.85;
     final low = sunWarm.clamp(0.0, 1.0); // 1 = on the horizon
     final high = 1 - low;
 
@@ -1080,6 +1151,7 @@ class _SkyPainter extends CustomPainter {
     Color color,
     MoonPhase m,
   ) {
+    final canvasDark = dark || phase.top.computeLuminance() < 0.15;
     final k = m.illumination.clamp(0.0, 1.0);
     // silvery moonglow, stronger the fuller the Moon
     final gr = r * 2.6;
@@ -1089,23 +1161,39 @@ class _SkyPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: [
-            const Color(0xFFE9ECEA)
-                .withValues(alpha: (0.10 + 0.22 * k) * (dark ? 1 : 0.8)),
+            const Color(0xFFE9ECEA).withValues(
+              alpha: (0.10 + 0.22 * k) * (canvasDark ? 1 : 0.8),
+            ),
             const Color(0xFFE9ECEA).withValues(alpha: 0),
           ],
           stops: const [0.35, 1.0],
         ).createShader(Rect.fromCircle(center: c, radius: gr)),
     );
-    // earthshine: the dark side stays faintly visible
+    // earthshine: the dark side stays faintly visible (even at New Moon / محاق)
     canvas.drawCircle(
       c,
       r,
       Paint()
-        ..color = (dark ? color : const Color(0xFF5E7274)).withValues(
-          alpha: dark ? 0.05 : 0.09,
+        ..color = (canvasDark ? color : const Color(0xFF5E7274)).withValues(
+          alpha: k < 0.02
+              ? (canvasDark ? 0.08 : 0.11)
+              : (canvasDark ? 0.05 : 0.09),
         ),
     );
-    if (k < 0.02) return;
+    if (k < 0.02) {
+      // Subtle veiled silver silhouette ring so New Moon (محاق) stays legible.
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.9
+          ..color = (canvasDark ? color : const Color(0xFF4F6666)).withValues(
+            alpha: canvasDark ? 0.22 : 0.26,
+          ),
+      );
+      return;
+    }
     final a = r * (1 - 2 * k).abs(); // terminator half-width
     final lit = Path()
       ..moveTo(c.dx, c.dy - r)
@@ -1123,7 +1211,10 @@ class _SkyPainter extends CustomPainter {
       )
       ..close();
     canvas.save();
-    if (!m.waxing) {
+    // Northern hemisphere: waxing lit on the right, waning on the left.
+    // Southern hemisphere: horizontally mirrored relative to observer.
+    final flipLit = southern ? m.waxing : !m.waxing;
+    if (flipLit) {
       canvas.translate(c.dx * 2, 0);
       canvas.scale(-1, 1);
     }
@@ -1175,7 +1266,7 @@ class _SkyPainter extends CustomPainter {
       );
     }
     canvas.restore();
-    if (!dark) {
+    if (!(dark || phase.top.computeLuminance() < 0.15)) {
       // a hairline slate rim separates the ivory Moon from a pale sky
       canvas.drawPath(
         lit,
@@ -1214,9 +1305,13 @@ class _SkyPainter extends CustomPainter {
       old.orbXFrac != orbXFrac ||
       old.sunWarm != sunWarm ||
       old.sunDay != sunDay ||
+      old.sunPeakLift != sunPeakLift ||
+      old.nightArc != nightArc ||
+      old.southern != southern ||
       old.nearness != nearness ||
       old.pulse != pulse ||
       old.moon?.illumination != moon?.illumination ||
+      old.moon?.waxing != moon?.waxing ||
       old.eclipse != eclipse ||
       old.phase.isNight != phase.isNight ||
       old.dark != dark ||
@@ -1296,6 +1391,11 @@ class SkyFrostSource extends ChangeNotifier {
       );
     }
     final band = Rect.fromLTWH(0, 0, _size.width, _size.height * 0.21);
+    final skyPainter = sky is _SkyPainter ? sky : null;
+    final canvasDark =
+        _dark ||
+        (skyPainter != null && skyPainter.phase.top.computeLuminance() < 0.15);
+    final veilColor = canvasDark ? const Color(0xFF000000) : _bg;
     c.drawRect(
       band,
       Paint()
@@ -1303,8 +1403,8 @@ class SkyFrostSource extends ChangeNotifier {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            _bg.withValues(alpha: _dark ? 0.55 : 0.25),
-            _bg.withValues(alpha: 0),
+            veilColor.withValues(alpha: canvasDark ? 0.55 : 0.25),
+            veilColor.withValues(alpha: 0),
           ],
         ).createShader(band),
     );

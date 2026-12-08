@@ -13,14 +13,12 @@ import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
 import '../widgets/mihrab_frame.dart';
-import 'about.dart';
-import 'adhan_voices.dart';
 import 'features.dart';
 import 'hisn.dart';
 import 'home.dart';
 import 'profile.dart';
 import 'quran_screens.dart';
-import 'settings_screen.dart';
+import 'sunnah_hub.dart';
 import 'customize.dart';
 import '../services/haptics.dart';
 
@@ -121,60 +119,31 @@ class _MoreTabState extends State<MoreTab> {
             L10n.tr('معاينة أشكال الويدجتس الـ ١٣', 'Preview all 13 widgets'),
             () => push(const WidgetsGalleryScreen()),
           ),
+          (
+            'star',
+            L10n.tr('واحة الخير والسُّنن', 'Sunnah Oasis'),
+            L10n.tr('٢٢ أداة ودليل يومي', '22 tools & guides'),
+            () => push(const SunnahHubScreen()),
+          ),
         ],
       ),
       (
-        L10n.tr('الإعدادات', 'Settings'),
+        L10n.tr('الحساب والإعدادات', 'Account & Settings'),
         [
           (
             'user',
-            L10n.tr('البروفايل', 'Profile'),
-            s.name.isEmpty
-                ? L10n.tr('بياناتك على الجهاز', 'Your local profile')
-                : s.name,
+            L10n.tr('الملف الشخصي والإعدادات الكاملة', 'Profile & All Settings'),
+            L10n.tr(
+              'المواقيت · الأذان · المظهر والخشوع · النسخ الاحتياطي',
+              'Times · Adhan · Look & Khushoo · Backup',
+            ),
             () => push(const ProfileScreen()),
           ),
           (
-            'sound',
-            L10n.tr('صوت النداء', 'The call’s voice'),
-            s.voicesSummary,
-            () => push(const AdhanVoicesScreen()),
-          ),
-          (
-            'bell',
-            L10n.tr('تنبيهات الصلاة', 'Prayer alerts'),
-            L10n.tr(
-              'قبل الأذان · الإقامة · الشروق',
-              'Before adhan · iqama · sunrise',
-            ),
-            () => push(const AlertsSettings()),
-          ),
-          (
-            'sliders',
-            L10n.tr('ضبط المواقيت', 'Tune the times'),
-            L10n.tr('طريقة الحساب ومذهب العصر', 'Method & Asr school'),
-            () => push(const CalcSettings()),
-          ),
-          (
-            'pin',
-            L10n.tr('مكانك', 'Your place'),
-            L10n.city(s.city),
-            () => push(const LocationSettings()),
-          ),
-          (
             'star',
-            L10n.tr('تخصيص الواجهة', 'Customize'),
-            L10n.tr(
-              'الألوان والسماء والزجاج والخط',
-              'Colors, sky, glass & text',
-            ),
+            L10n.tr('تخصيص الواجهة والخشوع', 'Appearance & Khushoo'),
+            L10n.tr('الألوان · السماء · الخطوط · الخشوع', 'Colors, sky, fonts & Khushoo'),
             () => push(const CustomizeScreen()),
-          ),
-          (
-            'info',
-            L10n.tr('حكاية أوبة', 'AWBAH’s story'),
-            L10n.tr('مين عملها وإزاي تكلّمه', 'Who made it & how to reach him'),
-            () => push(const AboutScreen()),
           ),
         ],
       ),

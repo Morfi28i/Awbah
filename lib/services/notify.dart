@@ -33,6 +33,29 @@ import 'release_notes.dart';
 /// Buttons pressed on a notification (phone or watch) while the app isn't running are handled in
 /// a background isolate. It can't touch the app's settings safely, so it drops a note in this inbox
 /// and the app applies it on its next start or resume. The watch app's Kotlin side writes here too.
+enum DeliveryIssueKind {
+  notifications,
+  exactAlarm,
+  battery,
+  floatingOverlay,
+  webNotifications,
+}
+
+/// One actionable delivery/permission blocker surfaced on TodayScreen with a 1-tap fix button.
+class DeliveryIssue {
+  const DeliveryIssue({
+    required this.kind,
+    required this.title,
+    required this.detail,
+    required this.fixLabel,
+  });
+
+  final DeliveryIssueKind kind;
+  final String title;
+  final String detail;
+  final String fixLabel;
+}
+
 class Inbox {
   static const _key = 'sakina.inbox';
   static const _wear = 'sakina.inbox.wear';
@@ -229,6 +252,147 @@ class Notify {
       await _android?.areNotificationsEnabled() ?? false;
   static Future<bool> exactOk() async =>
       await _android?.canScheduleExactNotifications() ?? false;
+
+  /// Checks every platform delivery prerequisite for adhan, notifications, and floating adhkar.
+  static Future<List<DeliveryIssue>> diagnoseDelivery() async {
+    final s = Settings.I;
+    final issues = <DeliveryIssue>[];
+    if (kIsWeb) {
+      if (WebNotify.supported && WebNotify.permission != 'granted') {
+        issues.add(
+          DeliveryIssue(
+            kind: DeliveryIssueKind.webNotifications,
+            title: L10n.tr(
+              'إشعارات المتصفح مش مفعّلة',
+              'Browser notifications are off',
+            ),
+            detail: WebNotify.permission == 'denied'
+                ? L10n.tr(
+                    'المتصفح مانع الإشعارات؛ اسمح بها من أيقونة القفل جنب الرابط.',
+                    'Notifications are blocked in browser site settings.',
+                  )
+                : L10n.tr(
+                    'اسمح بالإشعارات عشان الأذان والتذكيرات توصل في وقتها.',
+                    'Allow notifications so adhan and reminders arrive on time.',
+                  ),
+            fixLabel: L10n.tr('فعّل الإشعارات', 'Enable'),
+          ),
+        );
+      }
+      return issues;
+    }
+
+    if (OS.android) {
+      if (!await notificationsOk()) {
+        issues.add(
+          DeliveryIssue(
+            kind: DeliveryIssueKind.notifications,
+            title: L10n.tr(
+              'إذن الإشعارات مقفول',
+              'Notifications permission is off',
+            ),
+            detail: L10n.tr(
+              'من غيره الأذان وتنبيهات الأذكار والصلوات مش هتوصلك.',
+              'Without it, adhan alerts and reminders cannot arrive.',
+            ),
+            fixLabel: L10n.tr('اسمح بالإشعارات', 'Allow'),
+          ),
+        );
+      }
+      if (!await exactOk()) {
+        issues.add(
+          DeliveryIssue(
+            kind: DeliveryIssueKind.exactAlarm,
+            title: L10n.tr(
+              'إذن المنبّهات الدقيقة مقفول',
+              'Exact alarms permission is off',
+            ),
+            detail: L10n.tr(
+              'النظام ممكن يأخّر الأذان و«نسمة ذكر» عن وقتها.',
+              'Android may delay adhan alarms and floating adhkar.',
+            ),
+            fixLabel: L10n.tr('فعّل المنبّهات', 'Fix alarm'),
+          ),
+        );
+      }
+      if (!await batteryOk()) {
+        issues.add(
+          DeliveryIssue(
+            kind: DeliveryIssueKind.battery,
+            title: L10n.tr(
+              'توفير البطارية ممكن يوقف الأوبة في الخلفية',
+              'Battery optimization may stop alerts in background',
+            ),
+            detail: L10n.tr(
+              'استثنِ أوبة من توفير البطارية عشان الأذان والتذكيرات تشتغل دائماً.',
+              'Exclude AWBAH from battery restrictions so alerts stay reliable.',
+            ),
+            fixLabel: L10n.tr('استثنِ أوبة', 'Fix battery'),
+          ),
+        );
+      }
+      if (s.dhikrFloat &&
+          s.effectiveDhikrEvery > 0 &&
+          !await AdhanNative.canDrawOverlays()) {
+        issues.add(
+          DeliveryIssue(
+            kind: DeliveryIssueKind.floatingOverlay,
+            title: L10n.tr(
+              'الأذكار العائمة محتاجة إذن الظهور فوق التطبيقات',
+              'Floating dhikr needs "Display over other apps"',
+            ),
+            detail: L10n.tr(
+              '«نسمة ذكر» متفعّلة بس مش هتظهر برّه التطبيق غير بعد منح الإذن.',
+              'Dhikr breeze is enabled, but cannot float over apps until allowed.',
+            ),
+            fixLabel: L10n.tr('امنح الإذن', 'Grant permission'),
+          ),
+        );
+      }
+      return issues;
+    }
+
+    if (OS.ios) {
+      final st = await Permission.notification.status;
+      if (!st.isGranted && !st.isProvisional) {
+        issues.add(
+          DeliveryIssue(
+            kind: DeliveryIssueKind.notifications,
+            title: L10n.tr(
+              'إذن الإشعارات مقفول على الآيفون',
+              'iPhone notifications are turned off',
+            ),
+            detail: L10n.tr(
+              'فعّل الإشعارات عشان الأذان وتنبيهات الأذكار توصل.',
+              'Enable notifications so adhan and dhikr reminders arrive.',
+            ),
+            fixLabel: L10n.tr('فعّل الإشعارات', 'Enable'),
+          ),
+        );
+      }
+    }
+    return issues;
+  }
+
+  /// Attempts the exact 1-tap OS resolution for [kind], falling back to app settings if blocked.
+  static Future<void> fixDeliveryIssue(DeliveryIssueKind kind) async {
+    switch (kind) {
+      case DeliveryIssueKind.notifications:
+        final ok = await requestNotifications();
+        if (!ok) await openAppSettings();
+      case DeliveryIssueKind.exactAlarm:
+        final ok = await requestExactAlarms();
+        if (!ok) await openAppSettings();
+      case DeliveryIssueKind.battery:
+        final ok = await requestBattery();
+        if (!ok && !await batteryOk()) await openAppSettings();
+      case DeliveryIssueKind.floatingOverlay:
+        await requestOverlay();
+      case DeliveryIssueKind.webNotifications:
+        await WebNotify.request();
+    }
+    await rescheduleAll();
+  }
 
   /// Older builds made one channel per sound; the adhan now plays from AdhanService, so remove them.
   static Future<void> _dropOldChannels() async {

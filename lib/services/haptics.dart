@@ -29,7 +29,9 @@ abstract final class Haptics {
         }
       } catch (_) {}
     }
-    if (!kIsWeb) await fallback();
+    try {
+      if (!kIsWeb) await fallback();
+    } catch (_) {}
   }
 
   static Future<void> selectionClick() =>

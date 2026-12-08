@@ -25,10 +25,10 @@ class SK {
 
   // --- Core surface & ink palette (adaptive Dark / Light) ---
   static Color get bg =>
-      _dark ? const Color(0xFF000000) : const Color(0xFFF3F5F5);
+      _dark ? const Color(0xFF000000) : const Color(0xFFF4F7F7);
   static Color get plum => _dark
       ? const Color(0xFF0E1015)
-      : const Color(0xFFE5E9E9); // deep OLED obsidian surface
+      : const Color(0xFFE8EFEF); // deep OLED obsidian / clean Light frost
   static Color get pearl => _dark
       ? const Color(0xFFF2F5F5)
       : const Color(0xFF101218); // crisp primary text / foreground
@@ -125,36 +125,36 @@ class SK {
     _ => 1.0,
   };
   static Color get text2 =>
-      _dark ? const Color(0xDEF2F5F5) : const Color(0xE0101218);
+      _dark ? const Color(0xDEF2F5F5) : const Color(0xE0141A1D);
   static Color get text3 => _dark
       ? const Color(0xFF9C9AA6)
       : const Color(
-          0xFF55535F,
-        ); // Smoky Slate subtext (deeper for daylight contrast)
+          0xFF556266,
+        ); // High-contrast muted slate for light porcelain
   static Color get sep =>
-      _dark ? const Color(0x47454852) : const Color(0x26696773);
+      _dark ? const Color(0x47454852) : const Color(0x223A4A4A);
 
-  // Semantic helpers for Liquid Glass surfaces (deep OLED obsidian Dark, crisp Light)
+  // Semantic helpers for Liquid Glass surfaces (deep OLED obsidian Dark, crisp Porcelain Light)
   static Color get sheetTop =>
-      _dark ? const Color(0x8A0A0C10) : const Color(0xA8FFFFFF);
+      _dark ? const Color(0x8A0A0C10) : const Color(0xECFFFFFF);
   static Color get sheetBottom =>
-      _dark ? const Color(0xC2000000) : const Color(0xB8EAF0F0);
+      _dark ? const Color(0xC2000000) : const Color(0xF6EDF3F3);
   static Color get sheetFill =>
-      _dark ? const Color(0xC2000000) : const Color(0xB8EAF0F0);
+      _dark ? const Color(0xC2000000) : const Color(0xF6EDF3F3);
   static Color get dockBg =>
-      _dark ? const Color(0x9E040507) : const Color(0xA3FFFFFF);
+      _dark ? const Color(0x9E040507) : const Color(0xE8FFFFFF);
   static Color get chipTint =>
-      _dark ? const Color(0x850B0D12) : const Color(0xADFFFFFF);
+      _dark ? const Color(0x850B0D12) : const Color(0xEBFFFFFF);
   static Color get glassTint =>
-      _dark ? const Color(0x8F07090D) : const Color(0xA6FFFFFF);
+      _dark ? const Color(0x8F07090D) : const Color(0xE6FFFFFF);
   static Color get glassBorder =>
-      _dark ? const Color(0x99C4D6D6) : const Color(0x7A101218);
+      _dark ? const Color(0x99C4D6D6) : const Color(0x552E3C3C);
   static Color get track =>
-      _dark ? const Color(0x661C1E26) : const Color(0x29696773);
+      _dark ? const Color(0x661C1E26) : const Color(0x293A4A4A);
   static Color get surfaceSoft =>
-      _dark ? const Color(0x8F090B0F) : const Color(0x94FFFFFF);
+      _dark ? const Color(0x8F090B0F) : const Color(0xDCFFFFFF);
   static Color get subtleBorder =>
-      _dark ? const Color(0x73AEC4C4) : const Color(0x4D101218);
+      _dark ? const Color(0x73AEC4C4) : const Color(0x382E3C3C);
   static Color get danger =>
       _dark ? const Color(0xFFFF8A8A) : const Color(0xFFC62828);
 
@@ -410,12 +410,12 @@ class LiquidRimPainter extends CustomPainter {
             const Color(0xFF819595).withValues(alpha: accent ? 0.72 : 0.58),
           ]
         : [
-            Colors.white.withValues(alpha: 0.96),
-            const Color(0xFF819595).withValues(alpha: accent ? 0.70 : 0.56),
-            (border ?? const Color(0xFF101218)).withValues(
-              alpha: accent ? 0.40 : 0.30,
+            Colors.white.withValues(alpha: 0.98),
+            SK.lilac.withValues(alpha: accent ? 0.62 : 0.44),
+            (border ?? const Color(0xFF283436)).withValues(
+              alpha: accent ? 0.28 : 0.18,
             ),
-            const Color(0xFF2A2C36).withValues(alpha: accent ? 0.52 : 0.40),
+            SK.lilac.withValues(alpha: accent ? 0.55 : 0.40),
           ];
 
     final stroke = Paint()
@@ -524,9 +524,9 @@ class Glass extends StatelessWidget {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Colors.white.withValues(alpha: 0.72),
-                          const Color(0xFFF3F8F8).withValues(alpha: 0.62),
-                          const Color(0xFFDFECEC).withValues(alpha: 0.56),
+                          Colors.white.withValues(alpha: 0.94),
+                          const Color(0xFFF6FAFA).withValues(alpha: 0.88),
+                          const Color(0xFFECF3F3).withValues(alpha: 0.84),
                         ],
                         stops: const [0.0, 0.55, 1.0],
                       )),
@@ -927,14 +927,14 @@ class Sheet extends StatelessWidget {
                                 ]
                               : [
                                   Colors.white.withValues(
-                                    alpha: modalFallback ? 0.95 : 0.80,
+                                    alpha: modalFallback ? 0.98 : 0.94,
                                   ),
                                   const Color(
-                                    0xFFF3F6F6,
-                                  ).withValues(alpha: modalFallback ? 0.96 : 0.78),
+                                    0xFFF7FAFA,
+                                  ).withValues(alpha: modalFallback ? 0.98 : 0.93),
                                   const Color(
-                                    0xFFE4EBEB,
-                                  ).withValues(alpha: modalFallback ? 0.97 : 0.84),
+                                    0xFFEDF3F3,
+                                  ).withValues(alpha: modalFallback ? 0.99 : 0.95),
                                 ])
                         : (dark
                               ? [
@@ -943,7 +943,7 @@ class Sheet extends StatelessWidget {
                                   SK.sheetBottom,
                                 ]
                               : [
-                                  Colors.white.withValues(alpha: 0.72),
+                                  Colors.white.withValues(alpha: 0.93),
                                   SK.sheetTop,
                                   SK.sheetBottom,
                                 ]),
@@ -1042,9 +1042,9 @@ class LiquidGlassPill extends StatelessWidget {
                           const Color(0xFF687C7C).withValues(alpha: 0.88),
                         ]
                       : [
-                          const Color(0xFF5D7676).withValues(alpha: 0.92),
-                          const Color(0xFF4F6666).withValues(alpha: 0.88),
-                          const Color(0xFF3A4E4E).withValues(alpha: 0.92),
+                          SK.lilacSoft,
+                          SK.lilac,
+                          SK.lilacDeep,
                         ],
                 )
               : LinearGradient(
@@ -1056,8 +1056,8 @@ class LiquidGlassPill extends StatelessWidget {
                           const Color(0xFF07080B).withValues(alpha: 0.78),
                         ]
                       : [
-                          Colors.white.withValues(alpha: 0.72),
-                          const Color(0xFFE6F0F0).withValues(alpha: 0.58),
+                          Colors.white.withValues(alpha: 0.92),
+                          const Color(0xFFEEF5F5).withValues(alpha: 0.84),
                         ],
                 ),
         ),
@@ -1375,9 +1375,9 @@ class PearlButton extends StatelessWidget {
                       const Color(0xFF687C7C),
                     ]
                   : [
-                      const Color(0xFF5D7676),
-                      const Color(0xFF4F6666),
-                      const Color(0xFF3A4E4E),
+                      SK.lilacSoft,
+                      SK.lilac,
+                      SK.lilacDeep,
                     ],
             ),
             border: Border.all(

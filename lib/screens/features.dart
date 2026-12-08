@@ -873,6 +873,25 @@ class KhatmaDoneScreen extends StatelessWidget {
               pulse: 1,
             ),
           ),
+          if (!SK.isDark)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        SK.bg.withValues(alpha: 0),
+                        SK.bg.withValues(alpha: 0.88),
+                        SK.bg.withValues(alpha: 0.97),
+                      ],
+                      stops: const [0.38, 0.62, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Positioned.fill(
             child: SafeArea(
               child: Padding(

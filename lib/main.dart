@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/adhkar.dart';
 import 'data/l10n.dart';
+import 'data/quran.dart';
 import 'data/settings.dart';
 import 'screens/adhan_screen.dart';
 import 'screens/features.dart';
@@ -24,6 +25,7 @@ import 'services/updates.dart';
 import 'services/wear.dart';
 import 'theme.dart';
 import 'widgets/awbah_scrollbar.dart';
+import 'widgets/celebration_overlay.dart';
 import 'widgets/side_dhikr_overlay.dart';
 import 'services/web_routes.dart';
 
@@ -146,11 +148,22 @@ void _route(String payload) {
     if (s == null || s < 1 || s > 114) return;
     final a = parts.length == 2 ? int.tryParse(parts[1]) : null;
     if (parts.length == 2 && (a == null || a < 1 || a > 286)) return;
-    nav.push(
-      MaterialPageRoute(
-        builder: (_) => SurahReader(n: s, ayah: a),
-      ),
-    );
+    QuranMeta.load().then((_) {
+      if (Settings.I.quranMushafMode) {
+        final pg = QuranMeta.pageOf(s, a ?? 1);
+        nav.push(
+          MaterialPageRoute(
+            builder: (_) => MushafReader(
+              page: pg,
+              highlightSurah: s,
+              highlightAyah: a,
+            ),
+          ),
+        );
+      } else {
+        nav.push(MaterialPageRoute(builder: (_) => SurahReader(n: s, ayah: a)));
+      }
+    });
   }
 }
 
@@ -285,7 +298,9 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
                 textDirection: effectiveLocale.languageCode == 'ar'
                     ? TextDirection.rtl
                     : TextDirection.ltr,
-                child: SideDhikrHost(child: child!),
+                child: SideDhikrHost(
+                  child: CelebrationHost(navigatorKey: navKey, child: child!),
+                ),
               ),
             );
             if (!wide) return app;

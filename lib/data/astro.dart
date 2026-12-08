@@ -134,6 +134,15 @@ class _Eq {
   final double ra, dec;
 }
 
+/// Sine of the Sun's true astronomical noon altitude at latitude [lat] on [when],
+/// clamped to [0.15, 1.0]. Higher in local summer, lower in local winter.
+double solarNoonSine(DateTime when, double lat) {
+  final t = (julianDay(when) - 2451545.0) / 36525;
+  final eq = _toEq(_sun(t), t);
+  final zen = (lat - eq.dec).abs().clamp(0.0, 90.0);
+  return _cos(zen).clamp(0.15, 1.0);
+}
+
 _Eq _toEq(_Ecl p, double t) {
   final eps = 23.439291 - 0.0130042 * t + 0.00256 * _cos(125.04 - 1934.136 * t);
   final ra =

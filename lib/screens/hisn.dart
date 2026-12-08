@@ -8,10 +8,13 @@ import '../data/hisn_more.dart' show hisnMoreEn;
 import '../data/l10n.dart';
 import '../data/quran.dart' show arabicDigits, uiDigits;
 import '../data/settings.dart';
+import '../services/achievements.dart';
 import '../services/audio.dart';
+import '../services/khushoo.dart';
 import '../services/notify.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
+import '../widgets/khushoo_chrome.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
 import '../widgets/mihrab_frame.dart';
@@ -71,7 +74,87 @@ class _HisnTabState extends State<HisnTab> {
           // T-26: one «now» gate that knows the hour (morning / evening / sleep),
           // with the other two as quiet links — not twin morning/evening cards.
           MotionReveal(index: 0, child: _nowGate()),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          MotionReveal(
+            index: 1,
+            child: PressScale(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const TasbihScreen()),
+              ).then((_) => mounted ? setState(() {}) : null),
+              child: Glass(
+                radius: 20,
+                border: SK.candle.withValues(alpha: 0.32),
+                padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: SK.candle.withValues(alpha: 0.14),
+                        border: Border.all(
+                          color: SK.candle.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Center(
+                        child: Ico('beads', size: 19, color: SK.candle),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L10n.tr('المِسْبَحة الإلكترونية', 'Digital Misbaha'),
+                            style: SK.t(15, w: FontWeight.w600),
+                          ),
+                          Text(
+                            L10n.tr(
+                              '${uiDigits(Settings.I.tasbihTotal)} تسبيحة النهارده · اضغط للعدّ أو وضع الخشوع',
+                              '${Settings.I.tasbihTotal} today · tap to open beads & Khushoo',
+                            ),
+                            style: SK.t(11, c: SK.text3),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () {
+                        Haptics.selectionClick();
+                        setState(() => Settings.I.tasbihTotal++);
+                        if (Settings.I.tasbihTotal % 5 == 0) Settings.I.save();
+                        Achievements.I
+                            .recordTasbih(Settings.I.tasbihTotal)
+                            .catchError((_) {});
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: SK.candle.withValues(alpha: 0.18),
+                          border: Border.all(
+                            color: SK.candle.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Text(
+                          L10n.tr('+١ سبّح', '+1'),
+                          style: SK.t(12, w: FontWeight.w700, c: SK.candle),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
           // categories as a text ribbon marked by a small 8-point star (no pills)
           MotionReveal(
             index: 1,
@@ -442,6 +525,19 @@ class _AdhkarReaderState extends State<AdhkarReader>
     duration: const Duration(milliseconds: 420),
   );
 
+  @override
+  void initState() {
+    super.initState();
+    KhushooMode.I.addListener(_onKhushooChanged);
+    if (Settings.I.autoKhushoo) {
+      KhushooMode.I.enter('adhkar');
+    }
+  }
+
+  void _onKhushooChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// Graduated haptics: strongest at the start of a dhikr's count AND at the start
   /// of the chapter, easing down as both near completion.
   void _countHaptic(Dhikr d) {
@@ -481,6 +577,14 @@ class _AdhkarReaderState extends State<AdhkarReader>
         if (w != null && !Settings.I.adhkarRead(w)) {
           Settings.I.markAdhkar(w);
           Notify.rescheduleAll().catchError((_) {});
+        } else if (w == null) {
+          Achievements.I
+              .recordAdhkar(
+                'hisn_${widget.chapter.title}',
+                widget.chapter.title,
+                chapterTitle(widget.chapter),
+              )
+              .catchError((_) {});
         }
       }
       if (i < widget.chapter.items.length - 1) {
@@ -499,18 +603,25 @@ class _AdhkarReaderState extends State<AdhkarReader>
     final d = widget.chapter.items[i];
     final done = counts[i] >= d.count;
     final allDone = i == widget.chapter.items.length - 1 && done;
+    final khushoo = KhushooMode.I.active;
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: LivingBackground(
-              image: 'assets/bg/adhkar.jpg',
-              pulse: taps,
-              orbAt: top + 95,
+      body: KhushooFocusChrome(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: LivingBackground(
+                image: 'assets/bg/adhkar.jpg',
+                pulse: taps,
+                orbAt: top + 95,
+              ),
             ),
-          ),
-          Positioned.fill(
-            top: top + 150,
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              top: top + (khushoo ? 54 : 150),
+              left: 0,
+              right: 0,
+              bottom: 0,
             child: AnimatedBuilder(
               animation: _shake,
               // damped sine: 3 swings that settle (≈8px → 0)
@@ -830,17 +941,33 @@ class _AdhkarReaderState extends State<AdhkarReader>
               ),
             ),
           ),
-          Positioned(
-            top: top + 10,
-            left: 16,
-            right: 16,
-            child: Row(
-              children: [
-                HeaderChip(
-                  onTap: () => Navigator.pop(context),
-                  child: const Ico('back', size: 18),
-                ),
-                const Spacer(),
+          if (!khushoo)
+            Positioned(
+              top: top + 10,
+              left: 16,
+              right: 16,
+              child: Row(
+                children: [
+                  HeaderChip(
+                    onTap: () => Navigator.pop(context),
+                    child: const Ico('back', size: 18),
+                  ),
+                  const Spacer(),
+                  HeaderChip(
+                    onTap: () => KhushooMode.I.toggle('adhkar'),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Ico('khushoo', size: 16, color: SK.candle),
+                        const SizedBox(width: 5),
+                        Text(
+                          L10n.tr('خشوع', 'Khushoo'),
+                          style: SK.t(12.5, c: SK.candle, w: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                 if (widget.chapter.audio)
                   ValueListenableBuilder<String?>(
                     valueListenable: Listen.now,
@@ -909,6 +1036,7 @@ class _AdhkarReaderState extends State<AdhkarReader>
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -945,6 +1073,8 @@ class _AdhkarReaderState extends State<AdhkarReader>
 
   @override
   void dispose() {
+    KhushooMode.I.removeListener(_onKhushooChanged);
+    KhushooMode.I.exit();
     _shake.dispose();
     if (Listen.now.value?.startsWith('hisn:') ?? false) Listen.stop();
     super.dispose();
@@ -959,7 +1089,7 @@ class TasbihScreen extends StatefulWidget {
 }
 
 class _TasbihScreenState extends State<TasbihScreen> {
-  static const presets = [
+  static const _basePresets = [
     'سُبْحَانَ اللهِ',
     'الْحَمْدُ لِلَّهِ',
     'اللهُ أَكْبَرُ',
@@ -967,7 +1097,65 @@ class _TasbihScreenState extends State<TasbihScreen> {
     'أَسْتَغْفِرُ اللهَ',
     'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ',
   ];
+  List<String> get presets => [..._basePresets, ...Settings.I.customTasbih];
   int p = 0, n = 0, target = 33;
+
+  Future<void> _addCustomPhrase() async {
+    final ctl = TextEditingController();
+    final added = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: SK.plum,
+        title: Text(L10n.tr('إضافة ذكر للتسبيح', 'Add custom dhikr')),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          style: SK.t(15),
+          decoration: InputDecoration(
+            hintText: L10n.tr('اكتب الذكر هنا…', 'Type dhikr here…'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L10n.tr('إلغاء', 'Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
+            child: Text(L10n.tr('إضافة', 'Add')),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+    if (added == null || added.isEmpty || !mounted) return;
+    setState(() {
+      Settings.I.customTasbih.add(added);
+      p = presets.length - 1;
+      n = 0;
+    });
+    Settings.I.save();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    KhushooMode.I.addListener(_onKhushooChanged);
+    if (Settings.I.autoKhushoo) {
+      KhushooMode.I.enter('tasbih');
+    }
+  }
+
+  void _onKhushooChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    KhushooMode.I.removeListener(_onKhushooChanged);
+    KhushooMode.I.exit();
+    super.dispose();
+  }
 
   void tap() {
     setState(() => n++);
@@ -978,6 +1166,9 @@ class _TasbihScreenState extends State<TasbihScreen> {
       Haptics.selectionClick();
     }
     if (n % 10 == 0) Settings.I.save();
+    Achievements.I
+        .recordTasbih(Settings.I.tasbihTotal, phraseAr: presets[p])
+        .catchError((_) {});
   }
 
   void _pick(int i) {
@@ -993,87 +1184,119 @@ class _TasbihScreenState extends State<TasbihScreen> {
     final top = MediaQuery.paddingOf(context).top;
     final inRound = n == 0 ? 0 : ((n - 1) % target) + 1;
     final round = n == 0 ? 1 : ((n - 1) ~/ target) + 1;
+    final khushoo = KhushooMode.I.active;
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: LivingBackground(
-              image: 'assets/bg/adhkar.jpg',
-              pulse: n,
-              orbAt: top + 95,
-            ),
-          ),
-          Positioned.fill(
-            top: top + 150,
-            child: Sheet(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                10,
-                16,
-                16 + MediaQuery.paddingOf(context).bottom,
+      body: KhushooFocusChrome(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: LivingBackground(
+                image: 'assets/bg/adhkar.jpg',
+                pulse: n,
+                orbAt: top + 95,
               ),
-              child: Expanded(
-                child: Column(
-                  children: [
-                    // T-26: title + today's total, actions in one glass capsule
-                    Row(
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              top: top + (khushoo ? 54 : 150),
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Sheet(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  10,
+                  16,
+                  16 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Expanded(
+                  child: Column(
+                    children: [
+                      if (!khushoo) ...[
+                        // T-26: title + today's total, actions in one glass capsule
+                        Row(
                           children: [
-                            Text(
-                              L10n.tr('المِسْبَحة', 'Misbaha'),
-                              style: SK.t(22, w: FontWeight.w600),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  L10n.tr('المِسْبَحة', 'Misbaha'),
+                                  style: SK.t(22, w: FontWeight.w600),
+                                ),
+                                Text(
+                                  L10n.tr(
+                                    '${uiDigits(Settings.I.tasbihTotal)} تسبيحة النهارده',
+                                    '${Settings.I.tasbihTotal} today',
+                                  ),
+                                  style: SK.t(11.5, c: SK.text3),
+                                ),
+                              ],
                             ),
-                            Text(
-                              L10n.tr(
-                                '${uiDigits(Settings.I.tasbihTotal)} تسبيحة النهارده',
-                                '${Settings.I.tasbihTotal} today',
+                            const Spacer(),
+                            Glass(
+                              radius: 999,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
                               ),
-                              style: SK.t(11.5, c: SK.text3),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _capAction(
+                                    Ico('khushoo', size: 17, color: SK.candle),
+                                    L10n.tr('وضع الخشوع', 'Khushoo mode'),
+                                    () => KhushooMode.I.toggle('tasbih'),
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 18,
+                                    color: SK.glassBorder,
+                                  ),
+                                  _capAction(
+                                    Ico('plus', size: 17, color: SK.candle),
+                                    L10n.tr('إضافة ذكر', 'Add dhikr'),
+                                    _addCustomPhrase,
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 18,
+                                    color: SK.glassBorder,
+                                  ),
+                                  _capAction(
+                                    Text(
+                                      uiDigits(target),
+                                      style: SK.t(
+                                        13,
+                                        w: FontWeight.w700,
+                                        c: SK.lilac,
+                                      ),
+                                    ),
+                                    L10n.tr('الهدف', 'Goal'),
+                                    () => setState(
+                                      () => target = target == 33
+                                          ? 99
+                                          : (target == 99 ? 100 : 33),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 18,
+                                    color: SK.glassBorder,
+                                  ),
+                                  _capAction(
+                                    const Ico('loop', size: 17),
+                                    L10n.tr('صفّر', 'Reset'),
+                                    () => setState(() => n = 0),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
-                        const Spacer(),
-                        Glass(
-                          radius: 999,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 2,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _capAction(
-                                Text(
-                                  uiDigits(target),
-                                  style: SK.t(
-                                    13,
-                                    w: FontWeight.w700,
-                                    c: SK.lilac,
-                                  ),
-                                ),
-                                L10n.tr('الهدف', 'Goal'),
-                                () => setState(
-                                  () => target = target == 33 ? 100 : 33,
-                                ),
-                              ),
-                              Container(
-                                width: 1,
-                                height: 18,
-                                color: SK.glassBorder,
-                              ),
-                              _capAction(
-                                const Ico('loop', size: 17),
-                                L10n.tr('صفّر', 'Reset'),
-                                () => setState(() => n = 0),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
+                        const SizedBox(height: 14),
+                      ] else
+                        const SizedBox(height: 8),
                     // the dhikr itself: swipe or use the arrows, stars mark the set
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
@@ -1198,16 +1421,18 @@ class _TasbihScreenState extends State<TasbihScreen> {
               ),
             ),
           ),
-          Positioned(
-            top: top + 10,
-            right: 16,
-            child: HeaderChip(
-              onTap: () => Navigator.pop(context),
-              child: const Ico('back', size: 18),
+          if (!khushoo)
+            Positioned(
+              top: top + 10,
+              right: 16,
+              child: HeaderChip(
+                onTap: () => Navigator.pop(context),
+                child: const Ico('back', size: 18),
+              ),
             ),
-          ),
         ],
       ),
+    ),
     );
   }
 

@@ -175,11 +175,17 @@ class MihrabDock extends StatelessWidget {
                   end: Alignment.bottomRight,
                   // a glass drop: clear when idle, sage-tinted glass when on
                   colors: on
-                      ? const [
-                          Color(0xCCD6E2E2),
-                          Color(0x99819595),
-                          Color(0xB3AEC0C0),
-                        ]
+                      ? (SK.isDark
+                            ? const [
+                                Color(0xCCD6E2E2),
+                                Color(0x99819595),
+                                Color(0xB3AEC0C0),
+                              ]
+                            : [
+                                SK.lilacSoft,
+                                SK.lilac,
+                                SK.lilacDeep,
+                              ])
                       : SK.isDark
                       ? const [
                           Color(0x2EF2F5F5),
@@ -187,9 +193,9 @@ class MihrabDock extends StatelessWidget {
                           Color(0x70000000),
                         ]
                       : const [
-                          Color(0xE6FFFFFF),
-                          Color(0x80E2ECEC),
-                          Color(0xB3FFFFFF),
+                          Color(0xF5FFFFFF),
+                          Color(0xE8EFF5F5),
+                          Color(0xF0FFFFFF),
                         ],
                 ),
                 shadows: [
@@ -206,7 +212,7 @@ class MihrabDock extends StatelessWidget {
                   tabs[centre].$1,
                   size: 22,
                   color: on
-                      ? const Color(0xFF0E1018)
+                      ? (SK.isDark ? const Color(0xFF0E1018) : Colors.white)
                       : (SK.isDark ? SK.pearl : SK.lilac),
                 ),
               ),
@@ -310,9 +316,9 @@ class _DockPainter extends CustomPainter {
                   const Color(0xFF000000).withValues(alpha: 0.84),
                 ]
               : [
-                  Colors.white.withValues(alpha: 0.55),
-                  const Color(0xFFF0F6F6).withValues(alpha: 0.38),
-                  const Color(0xFFE2ECEC).withValues(alpha: 0.42),
+                  Colors.white.withValues(alpha: 0.92),
+                  const Color(0xFFF5F9F9).withValues(alpha: 0.86),
+                  const Color(0xFFEBF2F2).withValues(alpha: 0.90),
                 ],
           stops: const [0, 0.45, 1],
         ).createShader(rect),

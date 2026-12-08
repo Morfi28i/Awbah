@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/achievements.dart';
 import 'l10n.dart';
 import 'settings.dart';
 
@@ -422,12 +423,16 @@ class KhatmaPlan {
     if (celebrated) return;
     celebrated = true;
     completed++;
+    final daysTaken = DateTime.now().difference(started).inDays + 1;
     history.insert(0, {
       'at': DateTime.now().millisecondsSinceEpoch,
-      'days': DateTime.now().difference(started).inDays + 1,
+      'days': daysTaken,
       'intent': intent,
     });
     await save();
+    await Achievements.I
+        .recordKhatma(completed, daysTaken: daysTaken)
+        .catchError((_) {});
   }
 
   int readToday(int page) => (page - dayStartPage).clamp(0, pages);

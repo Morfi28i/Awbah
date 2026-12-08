@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../data/short_adhkar.dart';
+import '../services/khushoo.dart';
 import '../services/os.dart';
 import '../theme.dart';
 
@@ -47,6 +48,7 @@ class SideDhikrOverlay extends ChangeNotifier {
   void showNext({bool bypassQuiet = false}) {
     final s = Settings.I;
     if (!bypassQuiet) {
+      if (KhushooMode.I.active) return;
       if (!s.dhikrFloat || s.effectiveDhikrEvery <= 0) return;
       final now = DateTime.now();
       final nowMin = now.hour * 60 + now.minute;

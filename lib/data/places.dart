@@ -36,10 +36,17 @@ class Places {
         if (l.isNotEmpty && !l.startsWith('#'))
           l.split('\t')[0]: l.split('\t')[1],
     };
-    return compute(parse, raw);
+    final countriesSnapshot = Map<String, String>.from(_countriesEn);
+    return compute(_parseWithCountries, (raw, countriesSnapshot));
   }();
 
-  static List<Place> parse(String raw) {
+  static List<Place> _parseWithCountries((String, Map<String, String>) arg) =>
+      parse(arg.$1, countriesEn: arg.$2);
+
+  static List<Place> parse(
+    String raw, {
+    Map<String, String> countriesEn = const {},
+  }) {
     final out = <Place>[];
     for (final l in raw.split('\n')) {
       if (l.isEmpty || l.startsWith('#')) continue;
@@ -47,8 +54,19 @@ class Places {
       if (c.length < 6) continue;
       final lat = double.tryParse(c[3]), lng = double.tryParse(c[4]);
       if (lat == null || lng == null) continue;
+      final cc = c[2];
+      final cAr = _countriesAr[cc] ?? '';
+      final cEn = countriesEn[cc] ?? _countriesEn[cc] ?? '';
       out.add(
-        Place(c[0], c[1], c[2], lat, lng, c[5], '${fold(c[0])}|${fold(c[1])}'),
+        Place(
+          c[0],
+          c[1],
+          cc,
+          lat,
+          lng,
+          c[5],
+          '${fold(c[0])}|${fold(c[1])}|${fold(cAr)}|${fold(cEn)}',
+        ),
       );
     }
     return out;
@@ -151,16 +169,17 @@ class Places {
   /// Default calculation method for a country (only used when the user
   /// keeps «automatic method» on — see [Loc.setCity]).
   static String methodFor(String cc) => switch (cc) {
-    'EG' || 'SD' || 'SS' || 'LY' => 'egyptian',
-    'SA' || 'YE' => 'umm_al_qura',
+    'EG' || 'SD' || 'SS' || 'LY' || 'PS' || 'JO' || 'LB' || 'SY' || 'IQ' =>
+      'egyptian',
+    'SA' || 'YE' || 'BH' || 'OM' => 'umm_al_qura',
     'AE' => 'dubai',
     'KW' => 'kuwait',
     'QA' => 'qatar',
-    'TR' => 'turkey',
+    'TR' || 'AZ' || 'XK' || 'BA' || 'AL' || 'MK' => 'turkey',
     'IR' => 'tehran',
-    'PK' || 'IN' || 'BD' || 'AF' => 'karachi',
-    'MY' || 'SG' || 'ID' || 'BN' => 'singapore',
-    'US' || 'CA' => 'north_america',
+    'PK' || 'IN' || 'BD' || 'AF' || 'LK' => 'karachi',
+    'MY' || 'SG' || 'ID' || 'BN' || 'TH' || 'PH' => 'singapore',
+    'US' || 'CA' || 'MX' => 'north_america',
     _ => 'muslim_world_league',
   };
 

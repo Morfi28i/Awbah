@@ -636,7 +636,7 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
     var loading = false;
     return StatefulBuilder(
       builder: (ctx, setS) {
-        if (q.length >= 2 && world == null && !loading) {
+        if (world == null && !loading) {
           loading = true;
           Places.load().then((w) {
             if (ctx.mounted) setS(() => world = w);
@@ -646,19 +646,19 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
             .where(
               (c) =>
                   q.isEmpty ||
-                  c.name.toLowerCase().contains(q.toLowerCase()) ||
-                  L10n.city(c.name).toLowerCase().contains(q.toLowerCase()),
+                  Places.fold(c.name).contains(Places.fold(q)) ||
+                  Places.fold(L10n.city(c.name)).contains(Places.fold(q)),
             )
             .toList();
         // towns beyond the hand-picked list, minus the ones it already has
-        final more = world == null || q.length < 2
+        final more = world == null || q.isEmpty
             ? const <Place>[]
             : Places.search(world!, q)
                   .where(
                     (p) => !filtered.any(
                       (c) =>
-                          (c.lat - p.lat).abs() < 0.15 &&
-                          (c.lng - p.lng).abs() < 0.15,
+                          (c.lat - p.lat).abs() < 0.08 &&
+                          (c.lng - p.lng).abs() < 0.08,
                     ),
                   )
                   .toList();
@@ -666,7 +666,7 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
           for (final c in filtered) (c, null),
           for (final p in more) (p.toCity(), p.country),
         ];
-        final searching = q.length >= 2 && world == null;
+        final searching = q.isNotEmpty && world == null;
         return AnimatedPadding(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
@@ -707,8 +707,8 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
                         decoration: InputDecoration(
                           border: InputBorder.none,
                           hintText: L10n.tr(
-                            'مدينتك أو قريتك، في أي بلد…',
-                            'Your city or town, anywhere…',
+                            'اكتب اسم مدينتك أو قريتك أو دولتك (+٣٣ ألف موقع)…',
+                            'Search any city, town, or country (33,000+ places)…',
                           ),
                           hintStyle: SK.t(13.5, c: SK.text3),
                         ),

@@ -768,74 +768,9 @@ class _AlertsSettingsState extends State<AlertsSettings> {
               ),
           ]),
           _label(
-            L10n.tr(
-              'المظهر واللغة وعلى الشاشة',
-              'Appearance, Language & Display',
-            ),
+            L10n.tr('الإشعار الدائم ونمط الصوت', 'Ongoing alert & audio mode'),
           ),
           _group([
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(L10n.tr('مظهر التطبيق', 'App Theme'), style: SK.t(15)),
-                  Text(
-                    L10n.tr(
-                      'شبه الجهاز بيتغيّر تلقائياً مع وضع موبايلك',
-                      'System matches your device Dark/Light mode automatically',
-                    ),
-                    style: SK.t(11.5, c: SK.text3),
-                  ),
-                  const SizedBox(height: 10),
-                  _seg(
-                    [
-                      L10n.tr('شبه الجهاز', 'System'),
-                      L10n.tr('داكن', 'Dark'),
-                      L10n.tr('فاتح', 'Light'),
-                    ],
-                    const [
-                      'system',
-                      'dark',
-                      'light',
-                    ].indexOf(s.themeMode).clamp(0, 2),
-                    (i) => setState(() {
-                      s.themeMode = const ['system', 'dark', 'light'][i];
-                      s.save();
-                    }),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(L10n.tr('لغة التطبيق', 'App Language'), style: SK.t(15)),
-                  Text(
-                    L10n.tr(
-                      'شبه الجهاز بيتعرف على لغة موبايلك تلقائياً',
-                      'System detects your device language automatically',
-                    ),
-                    style: SK.t(11.5, c: SK.text3),
-                  ),
-                  const SizedBox(height: 10),
-                  _seg(
-                    [L10n.tr('شبه الجهاز', 'System'), 'العربية', 'English'],
-                    const [
-                      'system',
-                      'ar',
-                      'en',
-                    ].indexOf(s.appLocale).clamp(0, 2),
-                    (i) => setState(() {
-                      s.appLocale = const ['system', 'ar', 'en'][i];
-                      s.save();
-                    }),
-                  ),
-                ],
-              ),
-            ),
             _switch(
               L10n.tr(
                 'عدّاد الصلاة القادمة في الإشعارات',
@@ -862,7 +797,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 iconColor: SK.text3,
                 collapsedIconColor: SK.text3,
                 title: Text(
-                  L10n.tr('إعدادات متقدمة', 'Advanced settings'),
+                  L10n.tr('إعدادات صوت متقدمة', 'Advanced audio stream'),
                   style: SK.t(13, c: SK.text3),
                 ),
                 children: [
@@ -922,7 +857,9 @@ class _AlertsSettingsState extends State<AlertsSettings> {
               ),
             ]),
           ],
-          _label(L10n.tr('التذكيرات', 'Reminders')),
+          _label(
+            L10n.tr('تذكيرات الأذكار والمناسبات', 'Adhkar & occasion reminders'),
+          ),
           _group([
             _switch(
               L10n.tr('أذكار الصباح', 'Morning adhkar'),
@@ -1138,7 +1075,9 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 ),
               ),
           ]),
-          _label(L10n.tr('الهدوء', 'Quiet')),
+          _label(
+            L10n.tr('أوقات الهدوء ومنع الإزعاج', 'Quiet hours & Do Not Disturb'),
+          ),
           _group([
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1316,6 +1255,11 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                   ],
                 ),
               ),
+          ]),
+          _label(
+            L10n.tr('التطبيق والتحديثات وقناة البيتا', 'App audio & updates'),
+          ),
+          _group([
             _switch(
               L10n.tr('بسملة على الفتح', 'A basmala as AWBAH opens'),
               L10n.tr(

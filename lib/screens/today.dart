@@ -11,9 +11,8 @@ import '../data/hijri_virtues.dart';
 import '../data/short_adhkar.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
-import '../data/quran.dart' show sepAr;
+import '../data/quran.dart' show sepAr, uiDigits;
 import '../data/settings.dart';
-import '../services/os.dart';
 import '../services/notify.dart';
 import '../services/updates.dart';
 import '../theme.dart';
@@ -37,16 +36,18 @@ class TodayTab extends StatefulWidget {
   State<TodayTab> createState() => _TodayTabState();
 }
 
-class _TodayTabState extends State<TodayTab> {
+class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
   Timer? timer;
   DateTime now = PrayerEngine.now();
   int dayOffset = 0; // browse other days with the arrows
-  bool remindersOk = true;
+  int _virtueShift = 0;
+  List<DeliveryIssue> _issues = const [];
   UpdateInfo? update;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkReminders();
     _checkUpdate();
     // the page itself only rebuilds once a minute; the seconds tick inside [_Countdown]
@@ -56,6 +57,11 @@ class _TodayTabState extends State<TodayTab> {
     });
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkReminders();
+  }
+
   Future<void> _checkUpdate() async {
     final u = await UpdateChecker.check();
     if (mounted && u != null) setState(() => update = u);
@@ -63,23 +69,23 @@ class _TodayTabState extends State<TodayTab> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     timer?.cancel();
     super.dispose();
   }
 
-  /// Like WeMuslim's "fix problems for prayer reminder": warn when Android may delay the adhan.
+  /// Checks notification, exact alarm, battery optimization, and floating-dhikr permissions.
   Future<void> _checkReminders() async {
-    if (!OS.android) return; // battery/exact-alarm limits exist only on Android
     try {
-      final ok = await Notify.batteryOk() && await Notify.exactOk();
-      if (mounted) setState(() => remindersOk = ok);
+      final issues = await Notify.diagnoseDelivery();
+      if (mounted) setState(() => _issues = issues);
     } catch (_) {}
   }
 
-  Future<void> _fixReminders() async {
-    await Notify.requestBattery();
+  Future<void> _fixIssue(DeliveryIssue issue) async {
+    Haptics.selectionClick();
+    await Notify.fixDeliveryIssue(issue.kind);
     await _checkReminders();
-    if (!remindersOk && mounted) _push(const AlertsSettings());
   }
 
   void _share(DayTimes day) {
@@ -99,7 +105,8 @@ class _TodayTabState extends State<TodayTab> {
   }
 
   void _push(Widget w) =>
-      Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+      Navigator.push(context, MaterialPageRoute(builder: (_) => w))
+          .then((_) => _checkReminders());
 
   @override
   Widget build(BuildContext context) {
@@ -258,39 +265,83 @@ class _TodayTabState extends State<TodayTab> {
                 style: SK.t(12, c: SK.candle),
               ),
             ),
-          if (!remindersOk) ...[
+          if (_issues.isNotEmpty) ...[
             const SizedBox(height: 10),
-            GestureDetector(
-              onTap: _fixReminders,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  color: SK.candle.withValues(alpha: 0.10),
-                  border: Border.all(color: SK.candle.withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  children: [
-                    Ico('alarm', size: 18, color: SK.candle),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        L10n.tr(
-                          'الأذان ممكن يتأخر على موبايلك',
-                          'The adhan may be late on your phone',
+            Glass(
+              radius: 20,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              border: SK.candle.withValues(alpha: 0.45),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Ico('alarm', size: 17, color: SK.candle),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          L10n.tr(
+                            'مشاكل بتمنع وصول الإشعارات أو نسمة ذكر',
+                            'Issues blocking alerts or floating adhkar',
+                          ),
+                          style: SK.t(13, w: FontWeight.w600, c: SK.candle),
                         ),
-                        style: SK.t(13.5, c: SK.pearl),
                       ),
-                    ),
-                    Text(
-                      L10n.tr('ظبّطها', 'Fix it'),
-                      style: SK.t(13, w: FontWeight.w600, c: SK.candle),
+                    ],
+                  ),
+                  for (var i = 0; i < _issues.length; i++) ...[
+                    if (i > 0)
+                      Container(
+                        height: 1,
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        color: SK.sep,
+                      )
+                    else
+                      const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _issues[i].title,
+                                style: SK.t(13, w: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _issues[i].detail,
+                                style: SK.t(11.5, c: SK.text2, h: 1.4),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        PressScale(
+                          onTap: () => _fixIssue(_issues[i]),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              color: SK.candle.withValues(alpha: 0.18),
+                              border: Border.all(
+                                color: SK.candle.withValues(alpha: 0.48),
+                              ),
+                            ),
+                            child: Text(
+                              _issues[i].fixLabel,
+                              style: SK.t(11.5, w: FontWeight.w600, c: SK.candle),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
+                ],
               ),
             ),
           ],
@@ -382,67 +433,168 @@ class _TodayTabState extends State<TodayTab> {
                             ),
                           ],
                         ),
-                        if (hijriMonthHighlight(viewDay, adjust: s.hijriAdjust)
+                        if (hijriMonthHighlight(
+                              viewDay,
+                              adjust: s.hijriAdjust,
+                              shift: _virtueShift,
+                            )
                             case final hi?) ...[
                           const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              color: SK.candle.withValues(
-                                alpha: hi.isCurrent ? 0.10 : 0.05,
-                              ),
-                              border: Border.all(
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: hi.info.entries.length > 1
+                                ? () {
+                                    Haptics.selectionClick();
+                                    setState(() => _virtueShift++);
+                                  }
+                                : null,
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
                                 color: SK.candle.withValues(
-                                  alpha: hi.isCurrent ? 0.28 : 0.14,
+                                  alpha: hi.isCurrent ? 0.10 : 0.05,
+                                ),
+                                border: Border.all(
+                                  color: SK.candle.withValues(
+                                    alpha: hi.isCurrent ? 0.28 : 0.14,
+                                  ),
                                 ),
                               ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Ico('star', size: 12, color: SK.candle),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        hi.isCurrent
-                                            ? L10n.tr(
-                                                'فضل شهر ${hi.info.name}',
-                                                'Virtue of ${hi.info.name}',
-                                              )
-                                            : L10n.tr(
-                                                'الشهر الفاضل القادم: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
-                                                'Next blessed month: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
-                                              ),
-                                        style: SK.t(
-                                          11.5,
-                                          w: FontWeight.w600,
-                                          c: SK.candle,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Ico('star', size: 12, color: SK.candle),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          hi.isCurrent
+                                              ? L10n.tr(
+                                                  'فضل شهر ${hi.info.name}',
+                                                  'Virtue of ${hi.info.name}',
+                                                )
+                                              : L10n.tr(
+                                                  'الشهر الفاضل القادم: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
+                                                  'Next blessed month: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
+                                                ),
+                                          style: SK.t(
+                                            11.5,
+                                            w: FontWeight.w600,
+                                            c: SK.candle,
+                                          ),
                                         ),
                                       ),
+                                      if (hi.info.entries.length > 1) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                            color: SK.candle.withValues(
+                                              alpha: 0.14,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            L10n.tr(
+                                              'دليل ${uiDigits(hi.entryIndex + 1)}/${uiDigits(hi.info.entries.length)} ↻',
+                                              '${hi.entryIndex + 1}/${hi.info.entries.length} ↻',
+                                            ),
+                                            style: SK.t(
+                                              9.5,
+                                              w: FontWeight.w600,
+                                              c: SK.candle,
+                                            ),
+                                          ),
+                                        ),
+                                      ] else ...[
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          hi.info.badge,
+                                          style: SK.t(10.5, c: SK.text3),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    hi.entry.virtue,
+                                    style: SK.t(11.5, c: SK.text2, h: 1.45),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    hi.entry.proof,
+                                    style: TextStyle(
+                                      fontFamily: Settings.I.dhikrFont,
+                                      fontFamilyFallback: const [SK.naskh],
+                                      fontSize: 13.5,
+                                      height: 1.6,
+                                      color: SK.pearl,
                                     ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      hi.info.badge,
-                                      style: SK.t(10.5, c: SK.text3),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  hi.info.virtue,
-                                  style: SK.t(11.5, c: SK.text2, h: 1.45),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  hi.nextBlessed != null
-                                      ? '${hi.info.source} · ${L10n.tr('الشهر الجاي: ${hi.nextBlessed!.name}', 'Next: ${hi.nextBlessed!.name}')}'
-                                      : hi.info.source,
-                                  style: SK.t(10, c: SK.text3),
-                                ),
-                              ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    hi.nextBlessed != null
+                                        ? '${hi.entry.source} · ${L10n.tr('الشهر الجاي: ${hi.nextBlessed!.name}', 'Next: ${hi.nextBlessed!.name}')}'
+                                        : hi.entry.source,
+                                    style: SK.t(10, c: SK.text3),
+                                  ),
+                                  Builder(
+                                    builder: (_) {
+                                      final dayList = dayAndTimeVirtues(
+                                        viewDay,
+                                        adjust: s.hijriAdjust,
+                                      );
+                                      if (dayList.isEmpty) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      final pick =
+                                          dayList[_virtueShift % dayList.length];
+                                      return Padding(
+                                        padding: const EdgeInsets.only(top: 6),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            borderRadius:
+                                                BorderRadius.circular(9),
+                                            color: SK.surfaceSoft,
+                                          ),
+                                          child: Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Ico(
+                                                'khushoo',
+                                                size: 12,
+                                                color: SK.lilac,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Expanded(
+                                                child: Text(
+                                                  '${L10n.tr(pick.tagAr, pick.tagEn)} · ${pick.entry.virtue} (${pick.entry.source})',
+                                                  style: SK.t(
+                                                    10.5,
+                                                    c: SK.text2,
+                                                    h: 1.45,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],

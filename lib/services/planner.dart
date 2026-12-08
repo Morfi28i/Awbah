@@ -78,10 +78,101 @@ class Planner {
     'رب اغفر لي وتب عليّ، إنك أنت التواب الرحيم',
   ];
 
-  /// T-11: a short dhikr every [Settings.dhikrEvery] minutes, from half an hour after
-  /// Fajr until quiet hours, never within 10 minutes of an adhan. Not counted in the
-  /// daily cap: the user asked for this rhythm explicitly. [max] keeps the OS queue
-  /// small (iOS holds 64 pending notifications in all).
+  /// Diversified spiritual reminders: Qur'an virtues, warning against forsaking
+  /// the Qur'an, virtues of Dhikr, and sending Salawat — each with verified proof.
+  static const List<({
+    String titleAr,
+    String titleEn,
+    String body,
+    String proof,
+    String payload,
+  })> reflections = [
+    (
+      titleAr: 'فضل قراءة القرآن',
+      titleEn: 'Virtue of reading the Qur’an',
+      body: '«اقرءوا القرآن فإنه يأتي يوم القيامة شفيعاً لأصحابه»',
+      proof:
+          '«اقْرَءُوا الْقُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ»\nرواه مسلم (٨٠٤) · افتح وردك ولو صفحة واحدة اليوم',
+      payload: 'quran',
+    ),
+    (
+      titleAr: 'تنبيه: لا تهجر القرآن',
+      titleEn: 'Reminder: Do not forsake the Qur’an',
+      body: '﴿وَقَالَ الرَّسُولُ يَا رَبِّ إِنَّ قَوْمِي اتَّخَذُوا هَٰذَا الْقُرْآنَ مَهْجُورًا﴾',
+      proof:
+          '﴿وَقَالَ الرَّسُولُ يَا رَبِّ إِنَّ قَوْمِي اتَّخَذُوا هَٰذَا الْقُرْآنَ مَهْجُورًا﴾ [الفرقان: ٣٠]\n«تَعَاهَدُوا الْقُرْآنَ، فَوَالَّذِي نَفْسِي بِيَدِهِ لَهُوَ أَشَدُّ تَفَصِّيًا مِنَ الْإِبِلِ فِي عُقُلِهَا» (متفق عليه)',
+      payload: 'quran',
+    ),
+    (
+      titleAr: 'فضل الذكر وثوابه',
+      titleEn: 'Virtue of remembering Allah',
+      body: '«مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ»',
+      proof:
+          '«مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ»\nصحيح البخاري (٦٤٠٧) · رطّب لسانك بالذكر الآن',
+      payload: 'adhkar',
+    ),
+    (
+      titleAr: 'أجر الحرف الواحد من القرآن',
+      titleEn: 'Reward of every letter of the Qur’an',
+      body: '«مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا»',
+      proof:
+          '«مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا»\nرواه الترمذي (٢٩١٠، حديث حسن صحيح)',
+      payload: 'quran',
+    ),
+    (
+      titleAr: 'خطر الغفلة وهجر التلاوة',
+      titleEn: 'Guard your heart from neglecting the Qur’an',
+      body: '«الْمَاهِرُ بِالْقُرْآنِ مَعَ السَّفَرَةِ الْكِرَامِ الْبَرَرَةِ»',
+      proof:
+          '«الْمَاهِرُ بِالْقُرْآنِ مَعَ السَّفَرَةِ الْكِرَامِ الْبَرَرَةِ، وَالَّذِي يَقْرَأُ الْقُرْآنَ وَيَتَتَعْتَعُ فِيهِ وَهُوَ عَلَيْهِ شَاقٌّ لَهُ أَجْرَانِ»\nمتفق عليه: البخاري (٤٩٣٧) ومسلم (٧٩٨)',
+      payload: 'quran',
+    ),
+    (
+      titleAr: 'فضل التسبيح المائة',
+      titleEn: 'Virtue of SubhanAllah wa bihamdihi',
+      body: '«مَنْ قَالَ سُبْحَانَ اللَّهِ وَبِحَمْدِهِ مِائَةَ مَرَّةٍ حُطَّتْ خَطَايَاهُ»',
+      proof:
+          '«مَنْ قَالَ سُبْحَانَ اللَّهِ وَبِحَمْدِهِ فِي يَوْمٍ مِائَةَ مَرَّةٍ حُطَّتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ»\nمتفق عليه: البخاري (٦٤٠٥) ومسلم (٢٦٩١)',
+      payload: 'adhkar',
+    ),
+    (
+      titleAr: 'فضل الصلاة على النبي ﷺ',
+      titleEn: 'Virtue of sending Salawat upon the Prophet ﷺ',
+      body: '«مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»',
+      proof:
+          '«مَنْ صَلَّى عَلَيَّ صَلَاةً وَاحِدَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»\nصحيح مسلم (٤٠٨) · اللهم صلِّ وسلِّم على نبينا محمد',
+      payload: 'adhkar',
+    ),
+    (
+      titleAr: 'السابقون بالذكر',
+      titleEn: 'The foremost in remembrance',
+      body: '«سَبَقَ الْمُفَرِّدُونَ: الذَّاكِرُونَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتُ»',
+      proof:
+          '«سَبَقَ الْمُفَرِّدُونَ: الذَّاكِرُونَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتُ»\nصحيح مسلم (٢٦٧٦) · ﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
+      payload: 'adhkar',
+    ),
+    (
+      titleAr: 'الصالح العام وإماطة الأذى',
+      titleEn: 'Public care & removing harm',
+      body: '«الْإِيمَانُ بِضْعٌ وَسَبْعُونَ شُعْبَةً... وَأَدْنَاهَا إِمَاطَةُ الْأَذَى عَنِ الطَّرِيقِ»',
+      proof:
+          '«الْإِيمَانُ بِضْعٌ وَسَبْعُونَ شُعْبَةً... وَأَدْنَاهَا إِمَاطَةُ الْأَذَى عَنِ الطَّرِيقِ»\nصحيح مسلم (٣٥) · احفظ نظافة بيتك وطريقك والناس من حولك',
+      payload: 'adhkar',
+    ),
+    (
+      titleAr: 'برّ الوالدين وجبر الخواطر',
+      titleEn: 'Honoring parents & helping people',
+      body: '﴿وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا﴾',
+      proof:
+          '﴿وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا﴾ [الإسراء: ٢٤]\nوتفقّد والديك وجيرانك بالكلمة الطيبة والدعاء بظهر الغيب',
+      payload: 'dua',
+    ),
+  ];
+
+  /// T-11: a short dhikr or spiritual reflection every [Settings.dhikrEvery] minutes,
+  /// from half an hour after Fajr until quiet hours, never within 10 minutes of an adhan.
+  /// Not counted in the daily cap: the user asked for this rhythm explicitly. [max] keeps
+  /// the OS queue small (iOS holds 64 pending notifications in all).
   static List<Ping> dhikrPings({
     required DateTime now,
     Settings? settings,
@@ -119,17 +210,32 @@ class Planner {
       ) {
         if (!w.isAfter(now) || w.isAfter(end)) continue;
         if (adhans.any((a) => w.difference(a).inMinutes.abs() < 10)) continue;
-        final text = dhikrPool[n++ % dhikrPool.length];
-        out.add(
-          Ping(
-            PingKind.dhikr,
-            w,
-            L10n.tr('ذكر', 'Dhikr'),
-            text,
-            big: text,
-            payload: 'adhkar',
-          ),
-        );
+        final slot = n++;
+        if (slot.isOdd) {
+          final r = reflections[(slot ~/ 2) % reflections.length];
+          out.add(
+            Ping(
+              PingKind.dhikr,
+              w,
+              L10n.tr(r.titleAr, r.titleEn),
+              r.body,
+              big: r.proof,
+              payload: r.payload,
+            ),
+          );
+        } else {
+          final text = dhikrPool[(slot ~/ 2) % dhikrPool.length];
+          out.add(
+            Ping(
+              PingKind.dhikr,
+              w,
+              L10n.tr('ذكر', 'Dhikr'),
+              text,
+              big: text,
+              payload: 'adhkar',
+            ),
+          );
+        }
       }
     }
     return out;
@@ -328,6 +434,72 @@ class Planner {
         ),
       );
     }
+    // Daily rotating reflection (Qur'an virtue, warning against forsaking it, Dhikr virtue)
+    // when high-frequency dhikr interval isn't already firing every hour.
+    if (s.effectiveDhikrEvery == 0) {
+      final ref = reflections[day.day % reflections.length];
+      c.add(
+        Ping(
+          PingKind.dhikr,
+          dhuhr.add(const Duration(minutes: 45)),
+          L10n.tr(ref.titleAr, ref.titleEn),
+          ref.body,
+          big: ref.proof,
+          payload: ref.payload,
+        ),
+      );
+    }
+
+    // Duha / morning charity & sacred day virtue reminders (Mon/Thu, Friday Salawat)
+    final sunrise = t[Prayer.sunrise]!;
+    if (day.weekday == DateTime.friday && s.occasionReminder) {
+      c.add(
+        Ping(
+          PingKind.occasion,
+          sunrise.add(const Duration(minutes: 45)),
+          L10n.tr('فضل يوم الجمعة والصلاة على النبي ﷺ', 'Friday · Salawat'),
+          L10n.tr(
+            'أكثر اليوم من الصلاة على النبي ﷺ وقراءة سورة الكهف',
+            'Increase blessings upon the Prophet ﷺ and read Al-Kahf',
+          ),
+          big: '«أَكْثِرُوا الصَّلَاةَ عَلَيَّ فِيهِ، فَإِنَّ صَلَاتَكُمْ مَعْرُوضَةٌ عَلَيَّ»\nأبو داود (١٠٤٧ · صحيح)',
+          payload: 'adhkar',
+        ),
+      );
+    }
+    if ((day.weekday == DateTime.monday || day.weekday == DateTime.thursday) &&
+        s.occasionReminder) {
+      final dAr = day.weekday == DateTime.monday ? 'الإثنين' : 'الخميس';
+      final dEn = day.weekday == DateTime.monday ? 'Monday' : 'Thursday';
+      c.add(
+        Ping(
+          PingKind.occasion,
+          fajr.add(const Duration(minutes: 90)),
+          L10n.tr('فضل يوم $dAr وعرض الأعمال', '$dEn · Deeds raised'),
+          L10n.tr(
+            'يوم تُعرض فيه الأعمال وتُفتح أبواب الجنة، بارك يومك بالطاعة أو الصيام',
+            'A day deeds are presented and Paradise gates open',
+          ),
+          big: '«تُعْرَضُ الْأَعْمَالُ يَوْمَ الاِثْنَيْنِ وَالْخَمِيسِ، فَأُحِبُّ أَنْ يُعْرَضَ عَمَلِي وَأَنَا صَائِمٌ»\nالترمذي (٧٤٧) وصحيح مسلم (٢٥٦٥)',
+          payload: 'adhkar',
+        ),
+      );
+    }
+    if (s.occasionReminder && day.weekday != DateTime.friday) {
+      c.add(
+        Ping(
+          PingKind.dhikr,
+          sunrise.add(const Duration(minutes: 55)),
+          L10n.tr('وقت صلاة الضحى والأوابين', 'Duha · Prayer of the penitent'),
+          L10n.tr(
+            'ركعتان تجزئ عن صدقة كل مفصل في جسدك',
+            'Two rak‘ahs count as charity for every joint',
+          ),
+          big: '«يُصْبِحُ عَلَى كُلِّ سُلَامَى مِنْ أَحَدِكُمْ صَدَقَةٌ... وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى»\nصحيح مسلم (٧٢٠)',
+          payload: 'pray',
+        ),
+      );
+    }
 
     // quiet hours: from quietFrom until this day's Fajr, and before Fajr itself
     final quietStart = DateTime(
@@ -484,18 +656,20 @@ class Planner {
     // Blessed Hijri month arrival eve & morning reminders across the full Hijri year
     final nextMonth = blessedHijriMonths[tomorrow.hMonth];
     if (tomorrow.hDay == 1 && nextMonth != null) {
+      final ev = nextMonth.entryFor(day.add(const Duration(days: 1)));
       add(
         eve,
         L10n.tr(
           'الليلة غرّة شهر ${nextMonth.nameAr}',
           'Tonight begins the month of ${nextMonth.nameEn}',
         ),
-        nextMonth.badge,
-        '${nextMonth.virtue}\n${nextMonth.source}',
+        ev.virtue,
+        '${ev.virtue}\n${ev.proof}\n${ev.source}',
       );
     }
     final curMonth = blessedHijriMonths[m];
     if (curMonth != null) {
+      final ev = curMonth.entryFor(day);
       if (d == 1 && m != 9 && m != 12 && m != 10) {
         add(
           morning,
@@ -503,15 +677,25 @@ class Planner {
             'أول أيام شهر ${curMonth.nameAr} · ${curMonth.badgeAr}',
             'First of ${curMonth.nameEn} · ${curMonth.badgeEn}',
           ),
-          curMonth.virtue,
-          '${curMonth.virtue}\n${curMonth.source}',
+          ev.virtue,
+          '${ev.virtue}\n${ev.proof}\n${ev.source}',
         );
       } else if (m == 10 && d == 2) {
         add(
           morning,
           L10n.tr('ستّ من شوّال', 'Six days of Shawwal'),
-          curMonth.virtue,
-          '${curMonth.virtue}\n${curMonth.source}',
+          ev.virtue,
+          '${ev.virtue}\n${ev.proof}\n${ev.source}',
+        );
+      } else if (d == 10 || d == 15) {
+        add(
+          morning,
+          L10n.tr(
+            'من فضائل شهر ${curMonth.nameAr}',
+            'Virtue of ${curMonth.nameEn}',
+          ),
+          ev.virtue,
+          '${ev.virtue}\n${ev.proof}\n${ev.source}',
         );
       }
     }

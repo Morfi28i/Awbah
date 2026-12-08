@@ -13,9 +13,11 @@ import '../data/l10n.dart';
 import '../data/quran.dart';
 import '../data/settings.dart';
 import '../services/audio.dart';
+import '../services/khushoo.dart';
 import '../services/shamarly_fonts.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
+import '../widgets/khushoo_chrome.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
 import '../widgets/quran_share.dart';
@@ -721,7 +723,44 @@ class BarIcon extends StatelessWidget {
   }
 }
 
-/// Luxury Mushaf Edition & Text Size Sheet: choose by actual Mushaf name with live calligraphic Bismillah preview.
+({Color paper, Color ink, Color accent}) _mushafPalette(String theme) {
+  switch (theme) {
+    case 'cream':
+      return (
+        paper: const Color(0xFFF8F2E4),
+        ink: const Color(0xFF231B12),
+        accent: const Color(0xFF9C6D24),
+      );
+    case 'night':
+      return (
+        paper: const Color(0xFF0A0C12),
+        ink: const Color(0xFFF2EFE9),
+        accent: const Color(0xFFD6AE68),
+      );
+    case 'sage':
+      return (
+        paper: const Color(0xFFEBF3EE),
+        ink: const Color(0xFF152820),
+        accent: const Color(0xFF2D7057),
+      );
+    case 'sepia':
+      return (
+        paper: const Color(0xFFEFE4CF),
+        ink: const Color(0xFF2B2014),
+        accent: const Color(0xFF8B5E27),
+      );
+    default:
+      final dark = SK.isDark;
+      return (
+        paper: dark ? const Color(0xFF0E1016) : const Color(0xFFFAFBF9),
+        ink: SK.pearl,
+        accent: SK.candle,
+      );
+  }
+}
+
+/// Streamlined, pro-grade «خصصها» customization sheet for Mushaf paper theme, script,
+/// font size, line spacing, natural Mushaf page mode, and automatic Khushoo mode.
 Future<void> showSizeSheet(
   BuildContext context,
   double value,
@@ -737,305 +776,379 @@ Future<void> showSizeSheet(
   builder: (_) {
     var v = value.clamp(min, max);
     var font = Settings.I.quranFont;
+    var paper = Settings.I.quranPaperTheme;
+    var lineH = Settings.I.quranLineHeight;
+    var autoKhushoo = Settings.I.autoKhushoo;
+    final themes = <(String id, String ar, String en, Color dot)>[
+      ('auto', 'تلقائي', 'Auto', SK.isDark ? const Color(0xFF161A24) : const Color(0xFFFAFBF9)),
+      ('cream', 'كريمي', 'Cream', const Color(0xFFF8F2E4)),
+      ('night', 'ليلي', 'Night', const Color(0xFF0A0C12)),
+      ('sage', 'هادئ', 'Sage', const Color(0xFFEBF3EE)),
+      ('sepia', 'عتيق', 'Sepia', const Color(0xFFEFE4CF)),
+    ];
+    final spacings = <(double h, String ar, String en)>[
+      (1.78, 'مدمج', 'Compact'),
+      (2.05, 'متوازن', 'Balanced'),
+      (2.35, 'مريح', 'Spacious'),
+    ];
     return StatefulBuilder(
-      builder: (ctx, set) => ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.86,
-        ),
-        child: Sheet(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
-          child: Flexible(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Ico('quran', size: 18, color: SK.candle),
-                      const SizedBox(width: 8),
-                      Text(
-                        L10n.tr(
-                          'اختيار المصحف وحجم القراءة',
-                          'Mushaf & reading size',
+      builder: (ctx, set) {
+        final pal = _mushafPalette(paper);
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+          ),
+          child: Sheet(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+            child: Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Ico('sliders', size: 18, color: SK.candle),
+                        const SizedBox(width: 8),
+                        Text(
+                          L10n.tr('خصصها · المصحف', 'Customize · Mushaf'),
+                          style: SK.t(18, w: FontWeight.w600),
                         ),
-                        style: SK.t(18, w: FontWeight.w500),
+                        const Spacer(),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: Ico('close', size: 17, color: SK.text3),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
                       ),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: Ico('close', size: 17, color: SK.text3),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        color: pal.paper,
+                        border: Border.all(
+                          color: pal.accent.withValues(alpha: 0.42),
+                        ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    L10n.tr('ترتيب عرض الآيات', 'How ayahs are shown'),
-                    style: SK.t(12.5, w: FontWeight.w500, c: SK.text2),
-                  ),
-                  const SizedBox(height: 7),
-                  LiquidGlassOptionGroup(
-                    radius: 18,
-                    children: [
-                      for (final (isMushaf, title, subtitle) in [
-                        (
-                          true,
-                          L10n.tr('ترتيب صفحات المصحف', 'Mushaf pages'),
-                          L10n.tr(
-                            '٦٠٤ صفحة · بالخط المختار',
-                            '604 pages · in the chosen script',
+                      child: Column(
+                        children: [
+                          Text(
+                            SK.mushafShortName(font),
+                            style: SK.t(11, w: FontWeight.w600, c: pal.accent),
                           ),
-                        ),
-                        (
-                          false,
-                          L10n.tr('السورة متصلة', 'Continuous surah'),
-                          L10n.tr(
-                            'قراءة متتابعة بالترتيب القرآني',
-                            'One flowing read in Qur’anic order',
-                          ),
-                        ),
-                      ])
-                        InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () {
-                            if (isMushaf != mushafLayout) {
-                              Navigator.pop(ctx);
-                              onLayoutSelected(isMushaf);
-                            }
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            margin: const EdgeInsets.symmetric(vertical: 3),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                              horizontal: 12,
+                          const SizedBox(height: 4),
+                          Text(
+                            '﴿ ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ ﴾',
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                            style: SK.q(
+                              v,
+                              font: font == 'Shamarly' && ShamarlyFonts.isLoaded(1)
+                                  ? ShamarlyFonts.family(1)
+                                  : font,
+                              c: pal.ink,
+                              h: lineH,
                             ),
-                            decoration: BoxDecoration(
-                              color: isMushaf == mushafLayout
-                                  ? SK.candle.withValues(alpha: 0.16)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: isMushaf == mushafLayout
-                                    ? SK.candle.withValues(alpha: 0.9)
-                                    : SK.glassBorder.withValues(alpha: 0.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      L10n.tr('ثيم ورق المصحف', 'Mushaf paper theme'),
+                      style: SK.t(12.5, w: FontWeight.w600, c: SK.text2),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        for (final (id, ar, en, dot) in themes)
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                Haptics.selectionClick();
+                                set(() => paper = id);
+                                Settings.I.quranPaperTheme = id;
+                                Settings.I.save();
+                              },
+                              child: Column(
+                                children: [
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: dot,
+                                      border: Border.all(
+                                        color: paper == id
+                                            ? SK.candle
+                                            : SK.glassBorder,
+                                        width: paper == id ? 2.4 : 1.0,
+                                      ),
+                                    ),
+                                    child: paper == id
+                                        ? Center(
+                                            child: Ico(
+                                              'check',
+                                              size: 16,
+                                              color: id == 'night' ||
+                                                      (id == 'auto' && SK.isDark)
+                                                  ? Colors.white
+                                                  : const Color(0xFF1F2229),
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    L10n.tr(ar, en),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: SK.t(
+                                      10.5,
+                                      w: paper == id
+                                          ? FontWeight.w700
+                                          : FontWeight.w400,
+                                      c: paper == id ? SK.candle : SK.text3,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        title,
-                                        style: SK.t(
-                                          13.5,
-                                          w: FontWeight.w600,
-                                          c: isMushaf == mushafLayout
-                                              ? SK.candle
-                                              : SK.pearl,
-                                        ),
-                                      ),
-                                      Text(
-                                        subtitle,
-                                        style: SK.t(11, c: SK.text3),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (isMushaf == mushafLayout)
-                                  Ico('check', size: 16, color: SK.candle),
-                              ],
-                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Glass(
-                    radius: 20,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 14,
+                      ],
                     ),
-                    child: Column(
+                    const SizedBox(height: 14),
+                    Text(
+                      L10n.tr('ترتيب الصفحات والتركيز', 'Page layout & focus'),
+                      style: SK.t(12.5, w: FontWeight.w600, c: SK.text2),
+                    ),
+                    const SizedBox(height: 7),
+                    LiquidGlassSegment(
+                      labels: [
+                        L10n.tr('صفحات المصحف الطبيعي', 'Printed Mushaf pages'),
+                        L10n.tr('سورة متصلة', 'Continuous surah'),
+                      ],
+                      selected: mushafLayout ? 0 : 1,
+                      height: 38,
+                      radius: 14,
+                      onChanged: (idx) {
+                        final wantMushaf = idx == 0;
+                        Settings.I.quranMushafMode = wantMushaf;
+                        Settings.I.save();
+                        if (wantMushaf != mushafLayout) {
+                          Navigator.pop(ctx);
+                          onLayoutSelected(wantMushaf);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    LiquidGlassOptionGroup(
+                      radius: 16,
                       children: [
-                        Text(
-                          SK.mushafShortName(font),
-                          style: SK.t(11.5, w: FontWeight.w600, c: SK.candle),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '﴿ ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ ﴾',
-                          textAlign: TextAlign.center,
-                          style: SK.q(
-                            v,
-                            font:
-                                font == 'Shamarly' && ShamarlyFonts.isLoaded(1)
-                                ? ShamarlyFonts.family(1)
-                                : font,
-                            h: 1.85,
+                        SizedBox(
+                          height: 50,
+                          child: Row(
+                            children: [
+                              Ico('khushoo', size: 17, color: SK.candle),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  L10n.tr(
+                                    'وضع الخشوع التلقائي عند الفتح',
+                                    'Auto-enter Khushoo focus mode',
+                                  ),
+                                  style: SK.t(13, w: FontWeight.w500),
+                                ),
+                              ),
+                              Switch(
+                                value: autoKhushoo,
+                                onChanged: (x) {
+                                  Haptics.selectionClick();
+                                  set(() => autoKhushoo = x);
+                                  Settings.I.autoKhushoo = x;
+                                  Settings.I.save();
+                                },
+                                activeTrackColor: SK.lilacDeep,
+                                activeThumbColor: Colors.white,
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Text(L10n.tr('أ', 'A'), style: SK.t(14, c: SK.text3)),
-                      Expanded(
-                        child: Slider(
-                          value: v,
-                          min: min,
-                          max: max,
-                          divisions: ((max - min) / 2).round(),
-                          activeColor: SK.candle,
-                          inactiveColor: SK.glassBorder,
-                          onChanged: (x) {
-                            set(() => v = x);
-                            onChanged(x);
-                          },
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Text(
+                          L10n.tr('الحجم والتباعد', 'Size & spacing'),
+                          style: SK.t(12.5, w: FontWeight.w600, c: SK.text2),
                         ),
-                      ),
-                      Text(L10n.tr('أ', 'A'), style: SK.t(22, c: SK.text3)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    L10n.tr('اختر خط القراءة', 'Choose the reading script'),
-                    style: SK.t(12.5, w: FontWeight.w500, c: SK.text2),
-                  ),
-                  const SizedBox(height: 8),
-                  LiquidGlassOptionGroup(
-                    radius: 22,
-                    children: [
-                      for (final (id, name, note) in SK.quranFonts)
-                        InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () async {
-                            Haptics.selectionClick();
-                            set(() => font = id);
-                            Settings.I.quranFont = id;
-                            Settings.I.save();
-                            if (id == 'Shamarly' &&
-                                await ShamarlyFonts.loadPage(1) &&
-                                context.mounted) {
-                              set(() {});
-                            }
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            curve: Curves.easeOutCubic,
-                            margin: const EdgeInsets.symmetric(vertical: 3),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 11,
-                              horizontal: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: font == id
-                                  ? SK.candle.withValues(alpha: 0.16)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: font == id
-                                    ? SK.candle.withValues(alpha: 0.9)
-                                    : SK.glassBorder.withValues(alpha: 0.5),
-                                width: font == id ? 1.3 : 0.7,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            name,
-                                            style: SK.t(
-                                              14.5,
-                                              w: font == id
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                              c: font == id
-                                                  ? SK.candle
-                                                  : SK.pearl,
-                                            ),
-                                          ),
-                                          Text(
-                                            note,
-                                            style: SK.t(11, c: SK.text3),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (font == id)
-                                      Container(
-                                        decoration: BoxDecoration(
-                                          color: SK.candle,
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 5,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Ico(
-                                              'check',
-                                              size: 13,
-                                              color: SK.ink,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              L10n.tr(
-                                                'تم الاختيار',
-                                                'Selected',
-                                              ),
-                                              style: SK.t(
-                                                10.5,
-                                                w: FontWeight.w700,
-                                                c: SK.ink,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  bismillah,
-                                  textDirection: TextDirection.rtl,
-                                  textAlign: TextAlign.right,
-                                  style: SK.q(
-                                    19,
-                                    font: id,
-                                    c: font == id ? SK.pearl : SK.text2,
-                                    h: 1.65,
-                                  ),
-                                ),
-                              ],
-                            ),
+                        const Spacer(),
+                        Text(
+                          L10n.tr(
+                            '${arabicDigits(v.round())} pt',
+                            '${v.round()} pt',
+                          ),
+                          style: SK.t(11.5, c: SK.candle, w: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Text(L10n.tr('أ', 'A'), style: SK.t(13, c: SK.text3)),
+                        Expanded(
+                          child: Slider(
+                            value: v,
+                            min: min,
+                            max: max,
+                            divisions: ((max - min) / 2).round(),
+                            activeColor: SK.candle,
+                            inactiveColor: SK.glassBorder,
+                            onChanged: (x) {
+                              set(() => v = x);
+                              onChanged(x);
+                            },
                           ),
                         ),
-                    ],
-                  ),
-                ],
+                        Text(L10n.tr('أ', 'A'), style: SK.t(21, c: SK.text3)),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < spacings.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                Haptics.selectionClick();
+                                final hVal = spacings[i].$1;
+                                set(() => lineH = hVal);
+                                Settings.I.quranLineHeight = hVal;
+                                Settings.I.save();
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  color: (lineH - spacings[i].$1).abs() < 0.12
+                                      ? SK.candle.withValues(alpha: 0.16)
+                                      : SK.surfaceSoft,
+                                  border: Border.all(
+                                    color: (lineH - spacings[i].$1).abs() < 0.12
+                                        ? SK.candle.withValues(alpha: 0.6)
+                                        : SK.glassBorder,
+                                  ),
+                                ),
+                                child: Text(
+                                  L10n.tr(spacings[i].$2, spacings[i].$3),
+                                  textAlign: TextAlign.center,
+                                  style: SK.t(
+                                    11.5,
+                                    w: (lineH - spacings[i].$1).abs() < 0.12
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                                    c: (lineH - spacings[i].$1).abs() < 0.12
+                                        ? SK.candle
+                                        : SK.text2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      L10n.tr('خطوط المصحف والطبعات', 'Mushaf script'),
+                      style: SK.t(12.5, w: FontWeight.w600, c: SK.text2),
+                    ),
+                    const SizedBox(height: 8),
+                    LiquidGlassOptionGroup(
+                      radius: 20,
+                      children: [
+                        for (final (id, name, note) in SK.quranFonts)
+                          InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () async {
+                              Haptics.selectionClick();
+                              set(() => font = id);
+                              Settings.I.quranFont = id;
+                              Settings.I.save();
+                              if (id == 'Shamarly' &&
+                                  await ShamarlyFonts.loadPage(1) &&
+                                  context.mounted) {
+                                set(() {});
+                              }
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              margin: const EdgeInsets.symmetric(vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 9,
+                                horizontal: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: font == id
+                                    ? SK.candle.withValues(alpha: 0.15)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: font == id
+                                      ? SK.candle.withValues(alpha: 0.85)
+                                      : SK.glassBorder.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          name,
+                                          style: SK.t(
+                                            13.5,
+                                            w: font == id
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            c: font == id
+                                                ? SK.candle
+                                                : SK.pearl,
+                                          ),
+                                        ),
+                                        Text(
+                                          note,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: SK.t(10.5, c: SK.text3),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (font == id)
+                                    Ico('check', size: 16, color: SK.candle),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   },
 );
@@ -1077,20 +1190,21 @@ class RoyalMushafPageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = SK.isDark;
+    final pal = _mushafPalette(Settings.I.quranPaperTheme);
+    final custom = Settings.I.quranPaperTheme != 'auto';
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
-        color: dark ? const Color(0xFF0E1016) : const Color(0xFFFAFBF9),
+        color: pal.paper,
         border: Border.all(
-          color: SK.candle.withValues(alpha: dark ? 0.44 : 0.46),
+          color: pal.accent.withValues(alpha: dark ? 0.44 : 0.46),
           width: 1.25,
         ),
         boxShadow: [
           BoxShadow(
-            color: (dark ? Colors.black : const Color(0xFF363946)).withValues(
-              alpha: dark ? 0.65 : 0.08,
-            ),
+            color: (dark && !custom ? Colors.black : const Color(0xFF363946))
+                .withValues(alpha: dark ? 0.65 : 0.08),
             blurRadius: 26,
             offset: const Offset(0, 8),
           ),
@@ -1098,14 +1212,14 @@ class RoyalMushafPageFrame extends StatelessWidget {
       ),
       child: CustomPaint(
         foregroundPainter: _MushafCornersPainter(
-          SK.candle.withValues(alpha: dark ? 0.55 : 0.48),
+          pal.accent.withValues(alpha: dark ? 0.55 : 0.48),
         ),
         child: Container(
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(21),
             border: Border.all(
-              color: SK.candle.withValues(alpha: dark ? 0.20 : 0.25),
+              color: pal.accent.withValues(alpha: dark ? 0.20 : 0.25),
               width: 0.85,
             ),
           ),
@@ -1124,20 +1238,20 @@ class RoyalMushafPageFrame extends StatelessWidget {
                     children: [
                       Text(
                         rightHeader,
-                        style: SK.t(11, w: FontWeight.w500, c: SK.candle),
+                        style: SK.t(11, w: FontWeight.w500, c: pal.accent),
                       ),
                       const Spacer(),
                       Text(
                         '✦',
                         style: TextStyle(
                           fontSize: 10,
-                          color: SK.candle.withValues(alpha: 0.65),
+                          color: pal.accent.withValues(alpha: 0.65),
                         ),
                       ),
                       const Spacer(),
                       Text(
                         leftHeader,
-                        style: SK.t(11, w: FontWeight.w500, c: SK.candle),
+                        style: SK.t(11, w: FontWeight.w500, c: pal.accent),
                       ),
                     ],
                   ),
@@ -3026,6 +3140,10 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
     super.initState();
     QuranMeta.load().then((_) => mounted ? setState(() {}) : null);
     Recitation.I.addListener(_onRecite);
+    if (Settings.I.autoKhushoo) {
+      chrome = false;
+      KhushooMode.I.enter('quran');
+    }
     ReadMark.load().then((m) {
       if (!mounted) return;
       final target = widget.ayah ?? (m != null && m.s == widget.n ? m.a : null);
@@ -3064,6 +3182,7 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
   @override
   void dispose() {
     _zoomHudTimer?.cancel();
+    KhushooMode.I.exit();
     Recitation.I.removeListener(_onRecite);
     Recitation.I.stop(); // no player is left running with no way to stop it
     for (final r in _tap.values) {
@@ -3248,7 +3367,11 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
     final surah = s;
     final meta = QuranMeta.pages.isNotEmpty && surah != null;
     return Scaffold(
-      body: Listener(
+      body: KhushooFocusChrome(
+        onExit: () {
+          if (mounted) setState(() => chrome = true);
+        },
+        child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: _ayahTap.down,
         onPointerMove: (e) {
@@ -3273,7 +3396,7 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                   behavior: HitTestBehavior.translucent,
                   onTap: () => selected != null
                       ? setState(() => selected = null)
-                      : toggleChrome(),
+                      : (KhushooMode.I.active ? null : toggleChrome()),
                   child: _TwoFingerPinchZoom(
                     value: size,
                     min: 22.0,
@@ -3497,6 +3620,15 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                     actions: [
                       if (surah != null)
                         BarIcon(
+                          'khushoo',
+                          tip: L10n.tr('وضع الخشوع', 'Khushoo mode'),
+                          onTap: () {
+                            setState(() => chrome = false);
+                            KhushooMode.I.enter('quran');
+                          },
+                        ),
+                      if (surah != null)
+                        BarIcon(
                           'book',
                           tip: L10n.tr('المصحف', 'Mushaf'),
                           onTap: () => Navigator.pushReplacement(
@@ -3530,7 +3662,7 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                                 ),
                         ),
                       LiquidGlassPill(
-                        label: SK.mushafShortName(),
+                        label: L10n.tr('خصصها', 'Customize'),
                         selected: false,
                         accentOutline: true,
                         fontSize: 11,
@@ -3643,6 +3775,7 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
           ],
         ),
       ),
+    ),
     );
   }
 }
@@ -3650,8 +3783,15 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
 // ---------- mushaf (604 pages, swipe like the printed mushaf) ----------
 
 class MushafReader extends StatefulWidget {
-  const MushafReader({super.key, this.page = 1});
+  const MushafReader({
+    super.key,
+    this.page = 1,
+    this.highlightSurah,
+    this.highlightAyah,
+  });
   final int page;
+  final int? highlightSurah;
+  final int? highlightAyah;
   @override
   State<MushafReader> createState() => _MushafReaderState();
 }
@@ -3680,6 +3820,9 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
   void initState() {
     super.initState();
     page = widget.page;
+    if (widget.highlightSurah != null && widget.highlightAyah != null) {
+      selected = (widget.highlightSurah!, widget.highlightAyah!);
+    }
     Future.wait([Quran.load(), QuranMeta.load()])
         .then((v) => setState(() => all = v[0] as List<Surah>));
     ReadMark.load().then(
@@ -3713,6 +3856,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
   @override
   void dispose() {
     _zoomHudTimer?.cancel();
+    KhushooMode.I.exit();
     Recitation.I.removeListener(_follow);
     Recitation.I.stop();
     for (final r in _tap.values) {
@@ -3793,6 +3937,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
       builder: (_, _) {
         final cur = Recitation.I.current;
         final selectedFont = Settings.I.quranFont;
+        final pal = _mushafPalette(Settings.I.quranPaperTheme);
         final pageFont = selectedFont == 'Shamarly'
             ? (ShamarlyFonts.isLoaded(p) ? ShamarlyFonts.family(p) : SK.quran)
             : selectedFont;
@@ -3805,7 +3950,12 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
               TextSpan(children: spans),
               textAlign: TextAlign.justify,
               textDirection: TextDirection.rtl,
-              style: SK.q(size, h: 2.08, font: pageFont),
+              style: SK.q(
+                size,
+                c: pal.ink,
+                h: Settings.I.quranLineHeight,
+                font: pageFont,
+              ),
             ),
           );
           spans = [];
@@ -3905,7 +4055,11 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
     final sel = selected;
     return Scaffold(
       backgroundColor: SK.bg,
-      body: Listener(
+      body: KhushooFocusChrome(
+        onExit: () {
+          if (mounted) setState(() => chrome = true);
+        },
+        child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: _ayahTap.down,
         onPointerMove: (e) {
@@ -3926,7 +4080,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                         behavior: HitTestBehavior.translucent,
                         onTap: () => selected != null
                             ? setState(() => selected = null)
-                            : toggleChrome(),
+                            : (KhushooMode.I.active ? null : toggleChrome()),
                         child: _TwoFingerPinchZoom(
                           value: size,
                           min: 20.0,
@@ -3981,6 +4135,14 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                           ),
                     actions: [
                       BarIcon(
+                        'khushoo',
+                        tip: L10n.tr('وضع الخشوع', 'Khushoo mode'),
+                        onTap: () {
+                          setState(() => chrome = false);
+                          KhushooMode.I.enter('mushaf');
+                        },
+                      ),
+                      BarIcon(
                         _showPlayer && !Recitation.I.playing
                             ? 'close'
                             : 'headphones',
@@ -4020,7 +4182,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                         },
                       ),
                       LiquidGlassPill(
-                        label: SK.mushafShortName(),
+                        label: L10n.tr('خصصها', 'Customize'),
                         selected: false,
                         accentOutline: true,
                         fontSize: 11,
@@ -4148,6 +4310,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
           ],
         ),
       ),
+    ),
     );
   }
 }

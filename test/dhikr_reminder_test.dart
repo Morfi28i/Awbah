@@ -5,6 +5,8 @@ import 'package:sakina/data/prayer.dart';
 import 'package:sakina/data/settings.dart';
 import 'package:sakina/data/short_adhkar.dart';
 import 'package:sakina/services/planner.dart';
+import 'package:sakina/theme.dart';
+import 'package:sakina/widgets/living_bg.dart';
 import 'package:sakina/widgets/side_dhikr_overlay.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,8 +42,20 @@ void main() {
       for (final a in [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha].map((p) => t[p]!)) {
         expect(p.when.difference(a).inMinutes.abs() >= 10, isTrue, reason: '${p.when} vs adhan $a');
       }
-      expect(Planner.dhikrPool, contains(p.body));
+      final allowed = <String>{
+        ...Planner.dhikrPool,
+        for (final r in Planner.reflections) r.body,
+      };
+      expect(allowed, contains(p.body));
     }
+    expect(
+      pings.any((p) => p.title.contains('القرآن') || p.title.contains('الذكر')),
+      isTrue,
+    );
+    expect(
+      Planner.reflections.any((r) => r.body.contains('مَهْجُورًا')),
+      isTrue,
+    );
     for (var i = 1; i < pings.length; i++) {
       expect(pings[i].when.difference(pings[i - 1].when).inMinutes >= 60, isTrue);
     }
@@ -104,8 +118,21 @@ void main() {
 
     final rajabPool = sideAdhkarFor(DateTime(2026, 12, 11));
     expect(rajabPool.any((d) => d.ar.contains('شهر رجب')), isTrue);
-    final seasonal = rajabPool.firstWhere((d) => d.ar.contains('شهر رجب'));
-    expect(seasonal.sideMeta, contains('الأشهر الحُرُم'));
+    final seasonal = rajabPool.where((d) => d.ar.contains('شهر رجب')).toList();
+    expect(seasonal.length, greaterThanOrEqualTo(2));
+    expect(seasonal.first.sideMeta, isNotEmpty);
+
+    for (final m in blessedHijriMonths.values) {
+      expect(m.entries.length, greaterThanOrEqualTo(2));
+      for (final e in m.entries) {
+        expect(e.virtueAr, isNotEmpty);
+        expect(e.proofAr, isNotEmpty);
+        expect(e.sourceAr, isNotEmpty);
+      }
+      final first = m.entryFor(DateTime(2026, 12, 1), shift: 0);
+      final second = m.entryFor(DateTime(2026, 12, 1), shift: 1);
+      expect(second.proofAr, isNot(equals(first.proofAr)));
+    }
   });
 
   test('Planner schedules eve and day-1 notifications for blessed Hijri months', () {
@@ -131,5 +158,30 @@ void main() {
     expect(find.text(SideDhikrOverlay.I.current!.ar), findsOneWidget);
     SideDhikrOverlay.I.dismiss();
     await tester.pump(const Duration(milliseconds: 350));
+  });
+
+  test('LivingBackground keeps dark celestial backdrop in Light Mode while tracking day Sun vs night Moon', () {
+    SK.sync(Brightness.light);
+    expect(LivingBackground.isNightNow(DateTime(2026, 12, 8, 22, 0)), isTrue);
+    expect(LivingBackground.isSkyDarkNow(DateTime(2026, 12, 8, 22, 0)), isTrue);
+    expect(LivingBackground.isNightNow(DateTime(2026, 12, 8, 12, 0)), isFalse);
+    expect(LivingBackground.isSkyDarkNow(DateTime(2026, 12, 8, 12, 0)), isTrue);
+    SK.sync(Brightness.dark);
+  });
+
+  test('Day and time virtues enrich Today, Side Adhkar, and Planner reminders', () {
+    // 2026-12-11 is Friday morning (Duha hour)
+    final friMorning = DateTime(2026, 12, 11, 8, 30);
+    final friVirtues = dayAndTimeVirtues(friMorning);
+    expect(friVirtues.any((v) => v.tagAr.contains('الجمعة')), isTrue);
+    expect(friVirtues.any((v) => v.tagAr.contains('الضحى')), isTrue);
+
+    final sideFri = sideAdhkarFor(friMorning);
+    expect(sideFri.any((d) => d.ar.contains('هجر القرآن')), isTrue);
+
+    // 2026-12-10 is Thursday
+    final thu = DateTime(2026, 12, 10, 4, 0);
+    final thuPlan = Planner.plan(now: thu, days: 2);
+    expect(thuPlan.any((p) => p.title.contains('الخميس') || p.title.contains('الجمعة')), isTrue);
   });
 }

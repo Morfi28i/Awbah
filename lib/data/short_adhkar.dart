@@ -469,31 +469,67 @@ const shortAdhkar = <ShortDhikr>[
 /// virtues of the current or upcoming blessed Hijri month.
 List<ShortDhikr> get sideAdhkar => sideAdhkarFor(DateTime.now());
 
-/// Diversified side-capsule pool interleaved with current/upcoming blessed Hijri month virtue.
+/// Diversified side-capsule pool interleaved with blessed Hijri months, sacred
+/// days/times (Friday, Mon/Thu, White Days, Duha), and Qur'an/Dhikr reminders.
 List<ShortDhikr> sideAdhkarFor(DateTime date, {int adjust = 0}) {
   final base = <ShortDhikr>[
     for (final d in shortAdhkar)
       if (d.ar.length <= 68) d,
   ];
-  final hi = hijriMonthHighlight(date, adjust: adjust);
-  if (hi == null) return base;
-  final m = hi.info;
-  final title = hi.isCurrent
-      ? 'شهر ${m.nameAr} · ${m.badgeAr}'
-      : 'قريباً شهر ${m.nameAr} · ${m.badgeAr}';
-  final seasonal = ShortDhikr(
-    title,
-    hi.isCurrent
-        ? '${m.nameEn} · ${m.badgeEn}'
-        : '${m.nameEn} soon · ${m.badgeEn}',
-    m.sourceAr,
-    m.sourceEn,
-    1,
-    '${m.virtueAr} (${m.sourceAr})',
-  );
-  // Place seasonal card near the front and repeat cleanly mid-cycle for visibility.
   final out = <ShortDhikr>[...base];
-  out.insert(out.length > 2 ? 2 : out.length, seasonal);
-  if (out.length > 20) out.insert(out.length ~/ 2, seasonal);
+  final extra = <ShortDhikr>[];
+
+  final hi = hijriMonthHighlight(date, adjust: adjust);
+  if (hi != null) {
+    final m = hi.info;
+    for (final e in m.entries) {
+      extra.add(
+        ShortDhikr(
+          hi.isCurrent
+              ? 'شهر ${m.nameAr} · ${e.proofAr}'
+              : 'قريباً شهر ${m.nameAr} · ${e.proofAr}',
+          hi.isCurrent
+              ? '${m.nameEn} · ${e.proofEn}'
+              : '${m.nameEn} soon · ${e.proofEn}',
+          e.sourceAr,
+          e.sourceEn,
+          1,
+          '${e.virtueAr} (${e.sourceAr})',
+        ),
+      );
+    }
+  }
+
+  for (final dt in dayAndTimeVirtues(date, adjust: adjust)) {
+    extra.add(
+      ShortDhikr(
+        '${dt.tagAr} · ${dt.entry.proofAr}',
+        '${dt.tagEn} · ${dt.entry.proofEn}',
+        dt.entry.sourceAr,
+        dt.entry.sourceEn,
+        1,
+        '${dt.entry.virtueAr} (${dt.entry.sourceAr})',
+      ),
+    );
+  }
+
+  // Qur'an & avoiding neglect reminders for floating Side Dhikr
+  extra.add(
+    const ShortDhikr(
+      'احذر هجر القرآن · ﴿وَقَالَ الرَّسُولُ يَا رَبِّ إِنَّ قَوْمِي اتَّخَذُوا هَٰذَا الْقُرْآنَ مَهْجُورًا﴾',
+      'Do not forsake the Qur’an · “My Lord, indeed my people took this Qur’an as neglected.”',
+      'سورة الفرقان: ٣٠',
+      'Al-Furqan 30',
+      1,
+      'افتح وردك ولو آيات قليلة · الفرقان: ٣٠',
+    ),
+  );
+
+  for (var i = 0; i < extra.length; i++) {
+    final pos = i == 0
+        ? (out.length > 2 ? 2 : out.length)
+        : ((i * (out.length ~/ (extra.length + 1))) + 3).clamp(0, out.length);
+    out.insert(pos, extra[i]);
+  }
   return out;
 }

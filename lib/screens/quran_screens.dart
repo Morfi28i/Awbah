@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
 import '../data/quran.dart';
+import '../data/settings.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
 import '../widgets/motion.dart';
@@ -96,12 +97,31 @@ class _ArchBadge extends CustomPainter {
   bool shouldRepaint(_ArchBadge o) => o.isDark != isDark;
 }
 
-void openSurah(BuildContext context, int n, {int? ayah}) => Navigator.push(
-  context,
-  MaterialPageRoute(
-    builder: (_) => SurahReader(n: n, ayah: ayah),
-  ),
-).then((_) => ReadMark.load());
+Future<void> openSurah(BuildContext context, int n, {int? ayah}) async {
+  await QuranMeta.load();
+  if (!context.mounted) return;
+  if (Settings.I.quranMushafMode) {
+    final pg = QuranMeta.pageOf(n, ayah ?? 1);
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MushafReader(
+          page: pg,
+          highlightSurah: n,
+          highlightAyah: ayah,
+        ),
+      ),
+    );
+  } else {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SurahReader(n: n, ayah: ayah),
+      ),
+    );
+  }
+  await ReadMark.load();
+}
 
 class QuranTab extends StatefulWidget {
   const QuranTab({super.key});
@@ -204,12 +224,19 @@ class _QuranTabState extends State<QuranTab> {
                           ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(14),
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFAEC0C0), Color(0xFF819595)],
+                            gradient: LinearGradient(
+                              colors: SK.isDark
+                                  ? const [
+                                      Color(0xFFAEC0C0),
+                                      Color(0xFF819595),
+                                    ]
+                                  : [SK.lilac, SK.lilacDeep],
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFAEC0C0)
+                                color: (SK.isDark
+                                        ? const Color(0xFFAEC0C0)
+                                        : SK.lilac)
                                     .withValues(alpha: 0.30),
                                 blurRadius: 16,
                               ),
@@ -221,7 +248,7 @@ class _QuranTabState extends State<QuranTab> {
                               Ico(
                                 'book',
                                 size: 18,
-                                color: const Color(0xFF0E1018),
+                                color: SK.ink,
                               ),
                               const SizedBox(width: 8),
                               Text(
@@ -229,7 +256,7 @@ class _QuranTabState extends State<QuranTab> {
                                 style: SK.t(
                                   15,
                                   w: FontWeight.w700,
-                                  c: const Color(0xFF0E1018),
+                                  c: SK.ink,
                                 ),
                               ),
                             ],

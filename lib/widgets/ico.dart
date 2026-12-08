@@ -84,6 +84,8 @@ class Ico extends StatelessWidget {
     'cloud':
         'M7 19h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 10.2 4.5 4.5 0 0 0 7 19z',
     'logout': 'M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 8l-4 4 4 4M6 12h10',
+    'crown': 'M3 18h18M4.5 15l-1.5-8 5 4 4-6 4 6 5-4-1.5 8z',
+    'khushoo': 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9zM19 3v4M17 5h4',
   };
 
   @override

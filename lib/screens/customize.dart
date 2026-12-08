@@ -61,6 +61,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
       s.startTab = 0;
       s.dockLabels = true;
       s.reduceMotion = false;
+      s.autoKhushoo = false;
       s.widgetTheme = 0;
       s.digits = 'auto';
       s.haptics = true;
@@ -649,6 +650,26 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                     L10n.tr('حركة أقل', 'Reduce motion'),
                     s.reduceMotion,
                     () => s.reduceMotion = true,
+                  ),
+                ],
+              ),
+              _section(
+                'khushoo',
+                L10n.tr('وضع الخشوع التلقائي', 'Automatic Khushoo mode'),
+                L10n.tr(
+                  'إخفاء الأشرطة والإشعارات الجانبية وإبقاء الشاشة مضاءة تلقائياً في القرآن والأذكار والتسبيح',
+                  'Automatically enter distraction-free focus with screen awake in Qur’an, Adhkar, and Tasbih',
+                ),
+                [
+                  _chip(
+                    L10n.tr('يدوي من الشريط', 'Manual toggle'),
+                    !s.autoKhushoo,
+                    () => s.autoKhushoo = false,
+                  ),
+                  _chip(
+                    L10n.tr('تلقائي دائماً', 'Auto-enter'),
+                    s.autoKhushoo,
+                    () => s.autoKhushoo = true,
                   ),
                 ],
               ),

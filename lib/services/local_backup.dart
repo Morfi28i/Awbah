@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/quran.dart';
 import '../data/l10n.dart';
 import '../data/settings.dart';
+import 'achievements.dart';
 import 'audio.dart';
 import 'notify.dart';
 
@@ -438,6 +439,7 @@ class LocalBackup extends ChangeNotifier {
     await Settings.I.load();
     await ReadMark.load();
     await KhatmaPlan.load();
+    await Achievements.I.reload();
     try {
       await Notify.rescheduleAll();
     } catch (_) {}

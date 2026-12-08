@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/achievements.dart';
 import 'l10n.dart';
 
 /// The five obligatory prayers, plus sunrise for display only.
@@ -180,6 +181,10 @@ class Settings extends ChangeNotifier {
   // reading & appearance
   String reciter = 'mishary-alafasy/r1';
   String quranFont = 'Hafs'; // Mushaf/read fonts: Hafs, AmiriQuran, UthmanTN, Naskh, KA Hand Swash, Thmanyah
+  bool quranMushafMode = true; // default: printed Mushaf page order (604 pages)
+  String quranPaperTheme = 'auto'; // auto | cream | night | sage | sepia
+  double quranLineHeight = 2.05; // 1.78 | 2.05 | 2.35
+  List<String> customTasbih = []; // user-added custom tasbih phrases
   String themeMode = 'system'; // system | dark | light
   // ── Customization hub ──
   String accent = 'sage'; // sage | emerald | sky | sand | mono
@@ -193,6 +198,8 @@ class Settings extends ChangeNotifier {
       0; // home-screen widgets: 0 OLED · 1 Crystal · 2 Clear · 3 Sky
   bool reduceMotion =
       false; // calmer UI: no sky drift / shimmer / big transitions
+  bool autoKhushoo =
+      false; // automatically enter distraction-free Khushoo mode in Qur'an, Adhkar, Tasbih
   String digits = 'auto'; // auto | arabic (٠١٢) | latin (012)
   bool haptics = true; // gentle vibration on taps and counters
   static const todayCards = [
@@ -351,6 +358,7 @@ class Settings extends ChangeNotifier {
       dockLabels = j['dockLabels'] ?? true;
       widgetTheme = ((j['widgetTheme'] ?? 0) as num).toInt().clamp(0, 3);
       reduceMotion = j['reduceMotion'] ?? false;
+      autoKhushoo = j['autoKhushoo'] ?? false;
       digits = const ['auto', 'arabic', 'latin'].contains(j['digits'])
           ? j['digits'] as String
           : 'auto';
@@ -423,6 +431,17 @@ class Settings extends ChangeNotifier {
       if (!voiceAvailable(fajrVoice)) fajrVoice = 'fajr_jazi';
       reciter = j['reciter'] ?? reciter;
       quranFont = j['quranFont'] ?? quranFont;
+      quranMushafMode = j['quranMushafMode'] is bool
+          ? j['quranMushafMode'] as bool
+          : true;
+      quranPaperTheme = const ['auto', 'cream', 'night', 'sage', 'sepia']
+              .contains(j['quranPaperTheme'])
+          ? j['quranPaperTheme'] as String
+          : 'auto';
+      quranLineHeight = ((j['quranLineHeight'] ?? 2.05) as num)
+          .toDouble()
+          .clamp(1.65, 2.55);
+      customTasbih = List<String>.from(j['customTasbih'] ?? const []);
       themeMode = j['themeMode'] ?? themeMode;
       appLocale = j['appLocale'] ?? appLocale;
       muezzinSort = j['muezzinSort'] ?? muezzinSort;
@@ -483,6 +502,9 @@ class Settings extends ChangeNotifier {
     if (v && !was) totalPrayed++;
     if (!v && was && totalPrayed > 0) totalPrayed--;
     save().then((_) => onPrayed?.call());
+    if (v && !was) {
+      Achievements.I.recordPrayer(p, done: true).catchError((_) {});
+    }
   }
 
   static String dayKey([DateTime? d]) =>
@@ -491,8 +513,19 @@ class Settings extends ChangeNotifier {
   /// Morning / evening adhkar finished today (from the app or the «قريت ✓» button on the watch).
   bool adhkarRead(String which) => adhkarDone[which] == dayKey();
   void markAdhkar(String which) {
+    final already = adhkarDone[which] == dayKey();
     adhkarDone[which] = dayKey();
     save();
+    if (!already) {
+      final isMorning = which == 'morning';
+      Achievements.I
+          .recordAdhkar(
+            which,
+            isMorning ? 'أذكار الصباح' : 'أذكار المساء',
+            isMorning ? 'Morning Adhkar' : 'Evening Adhkar',
+          )
+          .catchError((_) {});
+    }
   }
 
   /// Forget the in-memory copy and read what other isolates (notification buttons, the watch) wrote.
@@ -550,6 +583,7 @@ class Settings extends ChangeNotifier {
         'dockLabels': dockLabels,
         'widgetTheme': widgetTheme,
         'reduceMotion': reduceMotion,
+        'autoKhushoo': autoKhushoo,
         'digits': digits,
         'haptics': haptics,
         'todayOrder': todayOrder,
@@ -577,6 +611,10 @@ class Settings extends ChangeNotifier {
         'customVoices': [for (final v in customVoices) v.toJson()],
         'reciter': reciter,
         'quranFont': quranFont,
+        'quranMushafMode': quranMushafMode,
+        'quranPaperTheme': quranPaperTheme,
+        'quranLineHeight': quranLineHeight,
+        'customTasbih': customTasbih,
         'themeMode': themeMode,
         'appLocale': appLocale,
         'muezzinSort': muezzinSort,
@@ -697,6 +735,7 @@ class City {
 }
 
 const cities = [
+  // مصر (جميع المحافظات والمدن الكبرى)
   City('القاهرة', 30.0444, 31.2357),
   City('الجيزة', 30.0131, 31.2089),
   City('البدرشين', 29.8520, 31.2770),
@@ -707,6 +746,11 @@ const cities = [
   City('بورسعيد', 31.2653, 32.3019),
   City('السويس', 29.9668, 32.5498),
   City('الإسماعيلية', 30.5965, 32.2715),
+  City('دمياط', 31.4175, 31.8144),
+  City('كفر الشيخ', 31.1107, 30.9388),
+  City('دمنهور', 31.0341, 30.4682),
+  City('بنها', 30.4660, 31.1848),
+  City('شبين الكوم', 30.5503, 31.0106),
   City('الفيوم', 29.3084, 30.8428),
   City('بني سويف', 29.0661, 31.0994),
   City('المنيا', 28.1099, 30.7503),
@@ -717,48 +761,78 @@ const cities = [
   City('أسوان', 24.0889, 32.8998),
   City('الغردقة', 27.2579, 33.8116),
   City('شرم الشيخ', 27.9158, 34.3300),
+  City('العريش', 31.1321, 33.8033),
+  City('مرسى مطروح', 31.3543, 27.2373),
+  City('الخارجة', 25.4390, 30.5586),
+  // السعودية والخليج والعراق والشام
   City('مكة المكرمة', 21.4225, 39.8262, 'umm_al_qura', 'Asia/Riyadh'),
   City('المدينة المنورة', 24.4672, 39.6111, 'umm_al_qura', 'Asia/Riyadh'),
   City('الرياض', 24.7136, 46.6753, 'umm_al_qura', 'Asia/Riyadh'),
   City('جدة', 21.4858, 39.1925, 'umm_al_qura', 'Asia/Riyadh'),
+  City('الدمام', 26.4207, 50.0888, 'umm_al_qura', 'Asia/Riyadh'),
+  City('الطائف', 21.2854, 40.4262, 'umm_al_qura', 'Asia/Riyadh'),
+  City('أبها', 18.2164, 42.5053, 'umm_al_qura', 'Asia/Riyadh'),
+  City('تبوك', 28.3835, 36.5662, 'umm_al_qura', 'Asia/Riyadh'),
   City('دبي', 25.2048, 55.2708, 'dubai', 'Asia/Dubai'),
   City('أبوظبي', 24.4539, 54.3773, 'dubai', 'Asia/Dubai'),
+  City('الشارقة', 25.3463, 55.4209, 'dubai', 'Asia/Dubai'),
   City('الكويت', 29.3759, 47.9774, 'kuwait', 'Asia/Kuwait'),
   City('الدوحة', 25.2854, 51.5310, 'qatar', 'Asia/Qatar'),
-  City('عمّان', 31.9454, 35.9284, 'muslim_world_league', 'Asia/Amman'),
-  City('القدس', 31.7683, 35.2137, 'muslim_world_league', 'Asia/Jerusalem'),
-  City('بيروت', 33.8938, 35.5018, 'muslim_world_league', 'Asia/Beirut'),
-  City('بغداد', 33.3152, 44.3661, 'muslim_world_league', 'Asia/Baghdad'),
+  City('المنامة', 26.2285, 50.5860, 'umm_al_qura', 'Asia/Bahrain'),
+  City('مسقط', 23.5880, 58.3829, 'umm_al_qura', 'Asia/Muscat'),
+  City('صنعاء', 15.3694, 44.1910, 'umm_al_qura', 'Asia/Aden'),
+  City('عدن', 12.7855, 45.0187, 'umm_al_qura', 'Asia/Aden'),
+  City('عمّان', 31.9454, 35.9284, 'egyptian', 'Asia/Amman'),
+  City('القدس', 31.7683, 35.2137, 'egyptian', 'Asia/Jerusalem'),
+  City('غزة', 31.5017, 34.4668, 'egyptian', 'Asia/Gaza'),
+  City('دمشق', 33.5138, 36.2765, 'egyptian', 'Asia/Damascus'),
+  City('حلب', 36.2021, 37.1343, 'egyptian', 'Asia/Damascus'),
+  City('بيروت', 33.8938, 35.5018, 'egyptian', 'Asia/Beirut'),
+  City('بغداد', 33.3152, 44.3661, 'egyptian', 'Asia/Baghdad'),
+  City('البصرة', 30.5085, 47.7804, 'egyptian', 'Asia/Baghdad'),
+  City('أربيل', 36.1911, 44.0092, 'egyptian', 'Asia/Baghdad'),
+  // شمال أفريقيا والسودان والقرن الأفريقي
   City('الخرطوم', 15.5007, 32.5599, 'egyptian', 'Africa/Khartoum'),
   City('طرابلس', 32.8872, 13.1913, 'egyptian', 'Africa/Tripoli'),
+  City('بنغازي', 32.1194, 20.0868, 'egyptian', 'Africa/Tripoli'),
   City('تونس', 36.8065, 10.1815, 'muslim_world_league', 'Africa/Tunis'),
   City('الجزائر', 36.7538, 3.0588, 'muslim_world_league', 'Africa/Algiers'),
-  City(
-    'الدار البيضاء',
-    33.5731,
-    -7.5898,
-    'muslim_world_league',
-    'Africa/Casablanca',
-  ),
+  City('الرباط', 34.0209, -6.8416, 'muslim_world_league', 'Africa/Casablanca'),
+  City('الدار البيضاء', 33.5731, -7.5898, 'muslim_world_league', 'Africa/Casablanca'),
+  City('نواكشوط', 18.0735, -15.9582, 'muslim_world_league', 'Africa/Nouakchott'),
+  City('مقديشو', 2.0469, 45.3182, 'muslim_world_league', 'Africa/Mogadishu'),
+  // العالم الإسلامي والعالم
   City('إسطنبول', 41.0082, 28.9784, 'turkey', 'Europe/Istanbul'),
+  City('أنقرة', 39.9334, 32.8597, 'turkey', 'Europe/Istanbul'),
+  City('جاكرتا', -6.2088, 106.8456, 'singapore', 'Asia/Jakarta'),
+  City('كوالالمبور', 3.1390, 101.6869, 'singapore', 'Asia/Kuala_Lumpur'),
+  City('سنغافورة', 1.3521, 103.8198, 'singapore', 'Asia/Singapore'),
+  City('إسلام آباد', 33.6844, 73.0479, 'karachi', 'Asia/Karachi'),
+  City('كراتشي', 24.8607, 67.0011, 'karachi', 'Asia/Karachi'),
+  City('دكا', 23.8103, 90.4125, 'karachi', 'Asia/Dhaka'),
   City('لندن', 51.5072, -0.1276, 'muslim_world_league', 'Europe/London'),
   City('باريس', 48.8566, 2.3522, 'muslim_world_league', 'Europe/Paris'),
+  City('برلين', 52.5200, 13.4050, 'muslim_world_league', 'Europe/Berlin'),
+  City('مدريد', 40.4168, -3.7038, 'muslim_world_league', 'Europe/Madrid'),
   City('نيويورك', 40.7128, -74.0060, 'north_america', 'America/New_York'),
+  City('شيكاغو', 41.8781, -87.6298, 'north_america', 'America/Chicago'),
+  City('تورونتو', 43.6532, -79.3832, 'north_america', 'America/Toronto'),
+  City('سيدني', -33.8688, 151.2093, 'muslim_world_league', 'Australia/Sydney'),
 ];
 
 /// Picks the calculation method most countries' mosques follow, from coordinates (rough boxes).
 String methodFor(double lat, double lng) {
   bool box(double a, double b, double c, double d) =>
       lat >= a && lat <= b && lng >= c && lng <= d;
-  if (box(22, 31.7, 24.7, 36.9)) return 'egyptian'; // Egypt
-  if (box(16, 32.2, 34.5, 55.7)) return 'umm_al_qura'; // Saudi Arabia
-  if (box(22.6, 26.1, 51.5, 56.4)) return 'dubai'; // UAE
+  if (box(10, 37.5, 24.5, 48.8)) return 'egyptian'; // Egypt, Levant, Iraq, Sudan
+  if (box(12, 32.2, 34.5, 59.9)) return 'umm_al_qura'; // Saudi Arabia, Yemen, Bahrain, Oman
+  if (box(22.6, 26.4, 51.5, 56.4)) return 'dubai'; // UAE
   if (box(28.5, 30.1, 46.5, 48.5)) return 'kuwait';
   if (box(24.4, 26.2, 50.7, 51.7)) return 'qatar';
   if (box(35.8, 42.2, 25.6, 44.8)) return 'turkey';
   if (box(24, 40, 44, 63.5)) return 'tehran';
-  if (box(23.5, 37.1, 60.8, 77.9)) return 'karachi';
-  if (box(-11, 7.5, 95, 141)) return 'singapore';
+  if (box(6, 37.1, 60.8, 93.0)) return 'karachi';
+  if (box(-11, 20.5, 95, 141)) return 'singapore';
   if (box(14, 72, -170, -50)) return 'north_america';
   return 'muslim_world_league';
 }

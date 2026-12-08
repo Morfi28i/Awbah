@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// T-01/T-26: AWBAH's mihrab arch (frosted charcoal body, specular rim and an
-/// inner sage outline). Shared by the Today hero and the Quran hero.
+import '../theme.dart';
+
+/// T-01/T-26: AWBAH's mihrab arch (frosted obsidian body in Dark Mode, crisp
+/// frosted porcelain crystal in Light Mode, with specular rim and sage hairline).
 class MihrabPainter extends CustomPainter {
   const MihrabPainter({required this.rise});
   final double rise;
@@ -42,19 +44,25 @@ class MihrabPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final dark = SK.isDark;
     final outer = _arch(size, 0.75);
     final rect = Offset.zero & size;
-    // frosted charcoal body fading into the OLED sky
+    // Adaptive crystal fill: deep obsidian in Dark Mode, pure porcelain glass in Light Mode.
     canvas.drawPath(
       outer,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            const Color(0xFF0E1016).withValues(alpha: 0.84),
-            const Color(0xFF000000).withValues(alpha: 0.68),
-          ],
+          colors: dark
+              ? [
+                  const Color(0xFF0E1016).withValues(alpha: 0.84),
+                  const Color(0xFF000000).withValues(alpha: 0.68),
+                ]
+              : [
+                  Colors.white.withValues(alpha: 0.96),
+                  const Color(0xFFF2F7F7).withValues(alpha: 0.90),
+                ],
         ).createShader(rect),
     );
     // specular diagonal rim
@@ -63,16 +71,23 @@ class MihrabPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xCCF2F5F5),
-            Color(0x66AEC0C0),
-            Color(0x33696773),
-            Color(0x88AEC0C0),
-          ],
-          stops: [0, 0.35, 0.7, 1],
+          colors: dark
+              ? const [
+                  Color(0xCCF2F5F5),
+                  Color(0x66AEC0C0),
+                  Color(0x33696773),
+                  Color(0x88AEC0C0),
+                ]
+              : [
+                  Colors.white.withValues(alpha: 0.98),
+                  SK.lilac.withValues(alpha: 0.48),
+                  const Color(0x24354646),
+                  SK.lilac.withValues(alpha: 0.52),
+                ],
+          stops: const [0, 0.35, 0.7, 1],
         ).createShader(rect),
     );
     // inner mihrab outline
@@ -81,7 +96,9 @@ class MihrabPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = const Color(0xFF819595).withValues(alpha: 0.28),
+        ..color = (dark ? const Color(0xFF819595) : SK.lilac).withValues(
+          alpha: dark ? 0.28 : 0.32,
+        ),
     );
   }
 
@@ -105,7 +122,9 @@ class NicheMark extends CustomPainter {
       ..cubicTo(cx + 3, 2, w - 1, w * 0.2, w - 1, w * 0.55)
       ..lineTo(w - 1, h - 1)
       ..close();
-    final sage = const Color(0xFFAEC0C0);
+    final dark = SK.isDark;
+    final hi = dark ? const Color(0xFFAEC0C0) : SK.lilac;
+    final lo = dark ? const Color(0xFF819595) : SK.lilacDeep;
     if (v > 0.01) {
       c.save();
       c.clipPath(arch);
@@ -115,7 +134,7 @@ class NicheMark extends CustomPainter {
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [sage, const Color(0xFF819595)],
+            colors: [hi, lo],
           ).createShader(Offset.zero & s),
       );
       c.restore();
@@ -126,8 +145,8 @@ class NicheMark extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.3
         ..color = Color.lerp(
-          sage.withValues(alpha: 0.45),
-          sage,
+          hi.withValues(alpha: dark ? 0.45 : 0.55),
+          hi,
           v.clamp(0.0, 1.0),
         )!,
     );
@@ -140,7 +159,10 @@ class NicheMark extends CustomPainter {
         final p = Offset(cx + rr * math.cos(a), h * 0.62 + rr * math.sin(a));
         k == 0 ? star.moveTo(p.dx, p.dy) : star.lineTo(p.dx, p.dy);
       }
-      c.drawPath(star..close(), Paint()..color = const Color(0xFF0B0D12));
+      c.drawPath(
+        star..close(),
+        Paint()..color = dark ? const Color(0xFF0B0D12) : Colors.white,
+      );
     }
   }
 
