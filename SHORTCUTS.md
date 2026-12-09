@@ -319,3 +319,4 @@
 | عُدّة المسلم (كروت أفقية) + ختم الوعود | [lib/screens/more.dart](lib/screens/more.dart#L564) | `_toolCard` (`L564`), `_promiseSeal` (`L610`) | شريط بيتسحب أفقياً + شريط «بلا إعلانات ✦ بلا تتبّع ✦ بياناتك عندك». |
 | Drive API متقفلة vs موافقة ناقصة | [lib/services/drive_backup.dart](lib/services/drive_backup.dart#L425) | `_DriveDisabled` (`L425`) | 403 accessNotConfigured ← رسالة واضحة. |
 | صفحات الخصوصية والشروط (ستاتيك) | [web/privacy.html](web/privacy.html) · [web/terms.html](web/terms.html) · [web/legal.js](web/legal.js) | `python3 -I tool/build_legal.py web` | لازمين لـ Branding في Google Cloud قبل Publish. |
+| استضافة Firebase (Branding في Google) | [firebase.json](firebase.json) · [.firebaserc](.firebaserc) · [hosting/public/](hosting/public/) | `firebase deploy --only hosting --project awbah-516703` | انسخ privacy/terms/legal.js من `web/` لـ `hosting/public/` بعد أي تعديل. Live: https://awbah-516703.web.app |
