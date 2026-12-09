@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:T;src:url(ThmanyahSans-Light.otf);font-weight:300}
+@font-face{font-family:T;src:url(ThmanyahSans-Medium.otf);font-weight:500}
+@font-face{font-family:T;src:url(ThmanyahSans-Bold.otf);font-weight:700}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1350px;background:#000;overflow:hidden}
+body{font-family:T,sans-serif;color:#F2F5F5;position:relative}
+.sky{position:absolute;inset:0;background:
+  radial-gradient(55% 30% at 50% 0%,rgba(129,149,149,.26),transparent 70%),
+  radial-gradient(130% 55% at 50% 112%,#0E1015,#000 62%)}
+.star{position:absolute;border-radius:50%;background:#AEC0C0}
+.oct{position:absolute;left:50%;top:-40px;transform:translateX(-50%);opacity:.16}
+.wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:0 70px}
+.logo{margin-top:80px;width:150px;height:150px;border-radius:38px;
+  box-shadow:0 0 0 1.5px rgba(174,192,192,.35),0 30px 90px rgba(129,149,149,.35)}
+.name{margin-top:30px;font-weight:700;font-size:92px;line-height:1}
+.brand{margin-top:14px;letter-spacing:.5em;font-weight:500;font-size:26px;color:#AEC0C0;padding-left:.5em}
+.tag{margin-top:26px;font-weight:300;font-size:38px;color:#AEC0C0;text-align:center}
+.grid{margin-top:44px;width:100%;display:grid;grid-template-columns:1fr 1fr;border-radius:34px;overflow:hidden;
+  border:1.5px solid rgba(174,192,192,.28);
+  background:linear-gradient(160deg,rgba(54,57,70,.55),rgba(14,16,21,.75));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.cell{padding:26px 32px;border-color:rgba(105,103,115,.45);border-style:solid;border-width:0}
+.cell:nth-child(odd){border-inline-end-width:1.5px}
+.cell:nth-child(-n+4){border-bottom-width:1.5px}
+.cell b{display:block;font-weight:700;font-size:33px}
+.cell span{display:block;margin-top:8px;font-weight:300;font-size:25px;color:#AEC0C0;line-height:1.35}
+.chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:40px}
+.chip{font-size:25px;font-weight:500;padding:10px 24px;border-radius:999px;border:1.5px solid #696773;
+  background:rgba(54,57,70,.4)}
+.dl{margin-top:38px;font-weight:500;font-size:31px;color:#F2F5F5;padding:18px 40px;border-radius:999px;background:linear-gradient(180deg,#AEC0C0,#819595);color:#06070B}
+.foot{position:absolute;bottom:34px;width:100%;text-align:center;font-size:27px;color:#819595;letter-spacing:.04em;direction:ltr}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<svg class="oct" width="760" height="760" viewBox="-100 -100 200 200" fill="none" stroke="#AEC0C0" stroke-width=".5">
+  <rect x="-60" y="-60" width="120" height="120"/><rect x="-60" y="-60" width="120" height="120" transform="rotate(45)"/>
+  <circle r="84"/><circle r="42"/>
+</svg>
+<div class="wrap" id="w"></div>
+<div class="foot">awbah.pages.dev</div>
+<script>
+const en=new URLSearchParams(location.search).get('l')==='en';
+document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
+const T=en?{
+ name:'AWBAH',tag:'Prayer, Qur’an and dhikr — calmly',
+ f:[['Adhan on time','Accurate times for your city, 160+ muezzins'],
+    ['The full Mushaf','604 pages, 55 great reciters'],
+    ['Hisn al-Muslim','Sourced adhkar, tasbih and du’a'],
+    ['Qibla & living sky','Real sun and moon, to the minute'],
+    ['13 widgets','Interactive, on your home screen'],
+    ['Dhikr breeze','A gentle reminder through your day']],
+ dl:'Free download — link in the message',
+ c:['No ads','No tracking','No forced account','Android · iPhone · Web · Wear OS']}
+:{
+ name:'أَوْبَة',tag:'الصلاة والقرآن والأذكار، بهدوء',
+ f:[['الأذان في وقته','مواقيت دقيقة لمدينتك و+١٦٠ مؤذن'],
+    ['المصحف كامل','٦٠٤ صفحة بأصوات ٥٥ قارئ'],
+    ['حصن المسلم','أذكار بمصادرها وسبحة وأدعية'],
+    ['القبلة والسماء الحية','شمس وقمر حقيقيين بالدقيقة'],
+    ['١٣ ويدجت','تفاعلية على الشاشة الرئيسية'],
+    ['نسمة ذكر','تذكير لطيف طول اليوم']],
+ dl:'حمّلها مجاناً من اللينك اللي في الرسالة',
+ c:['بلا إعلانات','بلا تتبّع','بلا حساب إجباري','أندرويد · آيفون · ويب · ساعة']};
+document.getElementById('w').innerHTML=
+ `<img class="logo" src="icon.png"><div class="name">${T.name}</div>`+
+ `<div class="brand">${en?'أَوْبَة':'AWBAH'}</div><div class="tag">${T.tag}</div>`+
+ `<div class="grid">${T.f.map(([b,s])=>`<div class="cell"><b>${b}</b><span>${s}</span></div>`).join('')}</div>`+
+ `<div class="chips">${T.c.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`+
+ `<div class="dl">${T.dl}</div>`;
+for(let i=0;i<46;i++){const s=document.createElement('div');s.className='star';const z=Math.random()*2.4+1;
+ Object.assign(s.style,{width:z+'px',height:z+'px',left:Math.random()*1080+'px',top:Math.random()*560+'px',opacity:(Math.random()*.5+.15).toFixed(2)});document.body.appendChild(s);}
+</script>
+</body>
+</html>

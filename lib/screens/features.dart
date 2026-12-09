@@ -1,7 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,8 +63,29 @@ String shareAppText() => L10n.tr(
   '“The one who guides to good is like the one who does it.”',
 );
 
-Future<void> shareApp() =>
-    SharePlus.instance.share(ShareParams(text: shareAppText()));
+/// Shares the AWBAH card (features at a glance, in the app's language)
+/// together with [shareAppText] and its always-latest download links.
+Future<void> shareApp() async {
+  final text = shareAppText();
+  try {
+    final name = 'awbah_share_${L10n.isEn ? 'en' : 'ar'}.jpg';
+    final bytes = (await rootBundle.load('assets/share/$name'))
+        .buffer
+        .asUint8List();
+    final XFile file;
+    if (kIsWeb) {
+      file = XFile.fromData(bytes, mimeType: 'image/jpeg', name: name);
+    } else {
+      final f = File('${(await getTemporaryDirectory()).path}/$name');
+      await f.writeAsBytes(bytes, flush: true);
+      file = XFile(f.path, mimeType: 'image/jpeg', name: name);
+    }
+    await SharePlus.instance.share(ShareParams(text: text, files: [file]));
+  } catch (_) {
+    // No image (or the platform refused files): the text and links alone.
+    await SharePlus.instance.share(ShareParams(text: text));
+  }
+}
 
 /// T-37: «أدعية لكل حال» — AWBAH's own layout: the khatm du'a as a tall
 /// mihrab, then each state as a niche tile (arch, icon, title, count) in a
