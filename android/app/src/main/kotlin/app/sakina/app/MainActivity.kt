@@ -145,6 +145,8 @@ class MainActivity : FlutterActivity() {
                             result.success(true)
                         }
                         "launchRoute" -> { result.success(pendingRoute); pendingRoute = null }
+                        // background update check (UpdateWatch.kt): settings in, last notified version out
+                        "updateWatch" -> result.success(UpdateWatch.configure(this, call.argument<String>("json") ?: "{}"))
                         // T-11: floating dhikr pill (opt-in, see SideDhikr.kt)
                         "sideDhikr" -> { SideDhikr.configure(this, call.argument<String>("json") ?: "{}"); result.success(true) }
                         "sideDhikrPreview" -> { SideDhikr.show(this, force = true); result.success(null) }

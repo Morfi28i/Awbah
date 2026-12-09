@@ -64,6 +64,22 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.6.3': [
+    (
+      'bell',
+      'التحديث بيوصلك لوحده',
+      'Updates find you',
+      'على أندرويد، أوبة بتشيّك على التحديثات كل ٦ ساعات في الخلفية وتبعتلك إشعار، حتى لو مفتحتهاش.',
+      'On Android, AWBAH checks for updates every 6 hours in the background and notifies you, even if you haven\'t opened it.',
+    ),
+    (
+      'share',
+      'شارك أوبة بصورة',
+      'Share AWBAH with a card',
+      '«شارك أوبة» بتبعت صورة فيها أهم المميزات ولينكات تنزيل مباشر لأحدث إصدار.',
+      '«Share AWBAH» sends a card with the key features and direct download links to the latest release.',
+    ),
+  ],
   '1.2.6.1': [
     (
       'download',
@@ -254,10 +270,11 @@ List<Slide>? showcaseFor(Settings s, {String version = appVersion}) {
 /// [from] (the last version they opened) up to [to], newest first — so
 /// jumping from an old build shows everything that changed in between.
 List<Slide>? whatsNewSince(String from, String to) {
-  final keys = whatsNew.keys
-      .where((k) => UpdateChecker.isNewer(k, from) && _atLeast(to, k))
-      .toList()
-    ..sort((a, b) => UpdateChecker.compareVersions(b, a));
+  final keys =
+      whatsNew.keys
+          .where((k) => UpdateChecker.isNewer(k, from) && _atLeast(to, k))
+          .toList()
+        ..sort((a, b) => UpdateChecker.compareVersions(b, a));
   final out = [for (final k in keys) ...whatsNew[k]!];
   return out.isEmpty ? null : out;
 }

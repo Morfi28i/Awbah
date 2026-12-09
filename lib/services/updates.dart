@@ -203,6 +203,37 @@ class UpdateChecker {
       await _files.invokeMethod<bool>('installApk', {'path': file.path}) ??
       false;
 
+  static const _watch = MethodChannel('awbah/adhan');
+
+  /// Android: hands the update settings to the background check (UpdateWatch.kt), which asks
+  /// GitHub every ~6 h even when AWBAH is closed. Returns the version that job already
+  /// notified about, so the app never posts the same update twice.
+  static Future<String> syncBackgroundCheck() async {
+    if (!OS.android || _legacyTrack) return '';
+    try {
+      final s = Settings.I;
+      final sp = await SharedPreferences.getInstance();
+      final notified = await _watch.invokeMethod<String>('updateWatch', {
+        'json': jsonEncode({
+          'enabled': s.checkUpdates,
+          'version': appVersion,
+          'channel': s.updateChannel,
+          'dismissed': s.dismissedVersion,
+          'notified': sp.getString(_notifiedKey) ?? '',
+          'lang': L10n.isEn ? 'en' : 'ar',
+        }),
+      });
+      if (notified != null &&
+          notified.isNotEmpty &&
+          isNewer(notified, sp.getString(_notifiedKey) ?? '0')) {
+        await sp.setString(_notifiedKey, notified);
+      }
+      return notified ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   static bool get isBetaChannel =>
       !_legacyTrack && Settings.I.updateChannel == 'beta';
 
@@ -219,30 +250,30 @@ class UpdateChecker {
     required String channel,
   }) {
     final allowBeta = channel == 'beta';
-    final candidates = decoded.whereType<Map<String, dynamic>>().where((release) {
-      if (release['draft'] == true) return false;
-      if (!allowBeta && release['prerelease'] == true) return false;
-      final candidate = _cleanVersion(
-        (release['tag_name'] as String? ?? '').trim(),
-        allowPrerelease: allowBeta,
-      );
-      return candidate.isNotEmpty &&
-          !isNewer(_awbahFirstVersion, candidate) &&
-          isNewer(candidate, localVersion) &&
-          _hasTrackUniversal(release, 'awbah');
-    }).toList()
-      ..sort(
-        (a, b) => compareVersions(
-          _cleanVersion(
-            (b['tag_name'] as String? ?? '').trim(),
+    final candidates =
+        decoded.whereType<Map<String, dynamic>>().where((release) {
+          if (release['draft'] == true) return false;
+          if (!allowBeta && release['prerelease'] == true) return false;
+          final candidate = _cleanVersion(
+            (release['tag_name'] as String? ?? '').trim(),
             allowPrerelease: allowBeta,
+          );
+          return candidate.isNotEmpty &&
+              !isNewer(_awbahFirstVersion, candidate) &&
+              isNewer(candidate, localVersion) &&
+              _hasTrackUniversal(release, 'awbah');
+        }).toList()..sort(
+          (a, b) => compareVersions(
+            _cleanVersion(
+              (b['tag_name'] as String? ?? '').trim(),
+              allowPrerelease: allowBeta,
+            ),
+            _cleanVersion(
+              (a['tag_name'] as String? ?? '').trim(),
+              allowPrerelease: allowBeta,
+            ),
           ),
-          _cleanVersion(
-            (a['tag_name'] as String? ?? '').trim(),
-            allowPrerelease: allowBeta,
-          ),
-        ),
-      );
+        );
     return candidates.isEmpty ? null : candidates.first;
   }
 
@@ -281,9 +312,11 @@ class UpdateChecker {
       var text = body;
       if (a != null || e != null) {
         final pick = (ar ? a : e) ?? (ar ? e : a)!;
-        final ends = [a, e, RegExp(r'<!--\s*DEV').firstMatch(body)]
-            .where((m) => m != null && m.start > pick.start)
-            .map((m) => m!.start);
+        final ends = [
+          a,
+          e,
+          RegExp(r'<!--\s*DEV').firstMatch(body),
+        ].where((m) => m != null && m.start > pick.start).map((m) => m!.start);
         text = body.substring(
           pick.end,
           ends.isEmpty ? body.length : ends.reduce((x, y) => x < y ? x : y),
@@ -330,6 +363,7 @@ class UpdateChecker {
     required bool notifyUser,
   }) async {
     final s = Settings.I;
+    await syncBackgroundCheck();
     if (!force && !s.checkUpdates) return null;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     // Throttle only inside this running process. A cold launch must always check once,
@@ -431,7 +465,9 @@ class UpdateChecker {
               name.endsWith('.apk')) {
             watch = dl;
           }
-          if (!_legacyTrack && name.contains('awbah') && name.endsWith('.ipa')) {
+          if (!_legacyTrack &&
+              name.contains('awbah') &&
+              name.endsWith('.ipa')) {
             ipa = dl;
           }
         }
@@ -468,6 +504,7 @@ class UpdateChecker {
     _cached = null;
     latest.value = null;
     await Settings.I.save();
+    await syncBackgroundCheck();
   }
 
   static String _cleanVersion(String tag, {bool allowPrerelease = false}) {

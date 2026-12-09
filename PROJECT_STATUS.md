@@ -35,6 +35,14 @@
 
 ## 🔄 ١. تاسكات شغالين عليها حالياً (In Progress — مهام قيد التنفيذ الفعلي الآن)
 
+- ✅ **P0 (٢٠٢٦-١٢-٠٩) «التحديثات المستقرة الأخيرة موصلتش للإصدارات القديمة»:**
+  1. ✅ تشخيص فعلي على emulator-5554: نزّلت APKs `v1.2.2.0` و`v1.2.5.1` و`v1.2.5.99-beta.11` من GitHub وثبّتها نظيفة؛ **التلاتة شافوا `v1.2.6.2`** (كارت «New AWBAH version» + إشعار «نزل تحديث جديد لأوبة · v1.2.6.2» في `dumpsys notification`). منطق `UpdateChecker` القديم سليم (`releases?per_page=100`، `awbah`+`universal`، `AWBAH_LEGACY_TRACK=false`). ملحوظة اختبار: `am force-stop` بيمسح إشعارات التطبيق.
+  2. ✅ **السبب الحقيقي:** الفحص كان بيحصل بس لما التطبيق يتفتح (`main.dart` / `today.dart`)، فاللي مش بيفتح أوبة عمره ما بيجيله إشعار. **الحل:** [`UpdateWatch.kt`](android/app/src/main/kotlin/app/sakina/app/UpdateWatch.kt) — JobScheduler دوري كل ٦ ساعات (بشرط نت، persisted) بيسأل GitHub Releases بنفس قواعد `pickBestRelease` (قناة stable/beta، `awbah`+`universal|phone`، ≥ `1.2.2.0`) ويبعت نفس الإشعار (channel `awbah_updates`، id 940، route `update` بيفتح شيت التحديث). Dart بيبعتله الإعدادات في `UpdateChecker.syncBackgroundCheck()` ([`updates.dart`](lib/services/updates.dart)) مع كل فحص وعند «تجاهل» وعند تغيير «فحص التحديثات» في الإعدادات، والمتزامن `notified` بين الاتنين عشان الإشعار ميتكررش. صلاحية `ACCESS_NETWORK_STATE` (عادية، من غير سؤال) في الـ Manifest. نص الإعداد في `settings_screen.dart` اتعدّل («وعلى أندرويد كمان كل ٦ ساعات في الخلفية»).
+  3. ✅ اتأكد على emulator-5554 (release build بيتظاهر إنه 1.2.6.1): الجوب اتسجّل (`JOB #…/94001 UpdateWatchJob`)، والتطبيق مقفول (process مش شغال) `cmd jobscheduler run -f app.awbah.app 94001` بعت «A new AWBAH update · v1.2.6.2» بأول ميزة كنص، والضغط عليه (cold start بـ `sakina_route=update`) فتح شيت «New Update Available · v1.2.6.2». ملحوظة: `force-stop` بيلغي الجوب لحد ما التطبيق يتفتح تاني (سلوك أندرويد).
+  4. ✅ ملاحظات الإصدار بقت مقروءة في النسخ القديمة: `docs/releases/v1.2.6.3.md` بيبدأ بسطرين عادي (عربي/إنجليزي) بدل `# AWBAH v…` (النسخ قبل 1.2.6.1 بتعرض أول ٣ سطور خام في الكارت) وشيلنا عناوين `###` جوه أقسام اللغات (النسخ القديمة كانت بتحط «What's new in AWBAH» كنص الإشعار). اتأكد بـ `userNotes` القديم (v1.2.5.1) والحالي.
+  5. ✅ «ما الجديد» `1.2.6.3` في [`showcase.dart`](lib/screens/showcase.dart): «التحديث بيوصلك لوحده» + «شارك أوبة بصورة».
+  6. ✅ البوابات: analyze نظيف، 140/140، wear export، web، iOS simulator، gradle (awbah/legacy/wear). يتشحن مع `v1.2.6.3` (build 201).
+
 - ✅ **P0 (٢٠٢٦-١٢-٠٩) «شارك أوبة» تبعت كمان صورة مختصرة فيها أهم المميزات وأوبة + النص + اللينكات (تنزيل مباشر لأحدث إصدار):**
   1. صورة مشاركة بهوية أوبة (أسود OLED، Sage-Teal، خط ثمانية، المحراب) عربي وإنجليزي: `assets/share/awbah_share_ar.jpg` و`awbah_share_en.jpg`، مصدرها `docs/share/src/share.html` (تتولّد بـ chrome-headless-shell زي كيت الإطلاق).
   2. `shareApp()` في `lib/screens/features.dart` تبعت الصورة (`XFile.fromData`) + `shareAppText()` في نفس المشاركة، على Android/iOS/Web.

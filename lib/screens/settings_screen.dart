@@ -857,7 +857,10 @@ class _AlertsSettingsState extends State<AlertsSettings> {
             ]),
           ],
           _label(
-            L10n.tr('تذكيرات الأذكار والمناسبات', 'Adhkar & occasion reminders'),
+            L10n.tr(
+              'تذكيرات الأذكار والمناسبات',
+              'Adhkar & occasion reminders',
+            ),
           ),
           _group([
             _switch(
@@ -1061,7 +1064,8 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                       child: GlassButton(
                         L10n.tr('جرّب دلوقتي', 'Try now'),
                         onTap: () async {
-                          if (OS.android && !await AdhanNative.canDrawOverlays()) {
+                          if (OS.android &&
+                              !await AdhanNative.canDrawOverlays()) {
                             await AdhanNative.overlayAccess();
                             return;
                           }
@@ -1075,7 +1079,10 @@ class _AlertsSettingsState extends State<AlertsSettings> {
               ),
           ]),
           _label(
-            L10n.tr('أوقات الهدوء ومنع الإزعاج', 'Quiet hours & Do Not Disturb'),
+            L10n.tr(
+              'أوقات الهدوء ومنع الإزعاج',
+              'Quiet hours & Do Not Disturb',
+            ),
           ),
           _group([
             Padding(
@@ -1275,18 +1282,21 @@ class _AlertsSettingsState extends State<AlertsSettings> {
             _switch(
               L10n.tr('إشعار بالتحديثات', 'Update notifications'),
               L10n.tr(
-                'بيفحص آخر نسخة كل ساعتين عند فتح أوبة أو الرجوع لها، من غير ما يبعت أي بيانات عنك',
-                'Checks for a new version every two hours when you open AWBAH, without sending any data about you',
+                'بيفحص آخر نسخة لما تفتح أوبة، وعلى أندرويد كمان كل ٦ ساعات في الخلفية، من غير ما يبعت أي بيانات عنك',
+                'Checks for a new version when you open AWBAH, and on Android every 6 hours in the background, without sending any data about you',
               ),
               s.checkUpdates,
               (v) => setState(() {
                 s.checkUpdates = v;
-                s.save();
+                s.save().then((_) => UpdateChecker.syncBackgroundCheck());
               }),
             ),
             if (!UpdateChecker.isLegacyTrack)
               _switch(
-                L10n.tr('قناة التحديثات التجريبية (Beta)', 'Beta release channel'),
+                L10n.tr(
+                  'قناة التحديثات التجريبية (Beta)',
+                  'Beta release channel',
+                ),
                 L10n.tr(
                   'استقبال نسخ البيتا من GitHub Releases بدلاً من النسخة المستقرة فقط',
                   'Receive Beta prereleases from GitHub Releases in addition to Stable',
