@@ -261,6 +261,42 @@ void main() {
       )?['tag_name'],
       'v1.2.5.92-beta.3',
     );
+
+    // v1.2.6.0 Stable must reach stable users AND beta users on beta.11.
+    Map<String, dynamic> rel(String tag, {bool pre = false}) => {
+          'tag_name': tag,
+          'prerelease': pre,
+          'draft': false,
+          'assets': [
+            {
+              'name': 'AWBAH-$tag-awbah-mobile-universal.apk',
+              'browser_download_url':
+                  'https://github.com/Morfi28i/Awbah/releases/download/$tag/AWBAH-$tag-awbah-mobile-universal.apk',
+            },
+          ],
+        };
+    final stableDrop = [
+      rel('v1.2.6.0'),
+      rel('v1.2.5.99-beta.11', pre: true),
+      rel('v1.2.5.1'),
+    ];
+    for (final c in const ['stable', 'beta']) {
+      expect(
+        UpdateChecker.pickBestRelease(stableDrop,
+            localVersion: '1.2.5.1', channel: c)?['tag_name'],
+        'v1.2.6.0',
+      );
+    }
+    expect(
+      UpdateChecker.pickBestRelease(stableDrop,
+          localVersion: '1.2.5.99-beta.11', channel: 'beta')?['tag_name'],
+      'v1.2.6.0',
+    );
+    expect(
+      UpdateChecker.pickBestRelease(stableDrop,
+          localVersion: '1.2.6.0', channel: 'beta'),
+      isNull,
+    );
   });
 
   test('adhanCatalog has unique IDs/URLs and rich muezzin coverage', () {

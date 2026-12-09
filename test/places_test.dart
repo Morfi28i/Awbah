@@ -35,9 +35,24 @@ void main() {
 
   test('English search ignores case and accents', () {
     expect(Places.search(all, 'istanbul').first.cc, 'TR');
-    expect(Places.search(all, 'MUNCHEN').isEmpty, isTrue); // en is «Munich»
+    // «München» has no exact match (en is «Munich»); the spelling fallback
+    // may only offer German towns written «…Muenchen».
+    expect(Places.search(all, 'MUNCHEN').every((p) => p.cc == 'DE'), isTrue);
     expect(Places.search(all, 'munich').first.cc, 'DE');
     expect(Places.search(all, 'zagazig').first.cc, 'EG');
+  });
+
+  test('other spellings of a town still find it', () {
+    for (final q in const ['Bilbays', 'bilbis', 'Belbeis']) {
+      expect(
+        Places.search(all, q).any((p) => p.en == 'Bilbeis'),
+        isTrue,
+        reason: q,
+      );
+    }
+    expect(Places.search(all, 'Ismailiya').first.en, 'Ismailia');
+    // a real name still ranks above a skeleton look-alike
+    expect(Places.search(all, 'bilbeis').first.en, 'Bilbeis');
   });
 
   test('one letter is not a search, and results are capped', () {

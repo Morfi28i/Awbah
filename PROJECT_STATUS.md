@@ -439,6 +439,17 @@
 
 ## ✅ ٣. تاسكات خلصت بالكامل (Done — تم تنفيذها والتحقق منها)
 
+- ✅ **(٢٠٢٦-١٢-٠٩) Beta `v1.2.5.99-beta.11` (build 197) + Stable `v1.2.6.0` (build 198)** — بأمر المستخدم الصريح «انشر الـ Stable دلوقتي … شوف لو فيه مشاكل من أي جهة»:
+  - Firebase login (remote flow) ← `firebase deploy --only hosting` ← awbah-516703.web.app (/، /privacy، /terms = 200 + CSP/HSTS/X-Frame DENY).
+  - Google OAuth: Branding اتحفظ (روابط web.app + authorized domain، من غير لوجو) ← Audience **In production**.
+  - Beta 197: توقيع apksigner (old debug key ← next-signer `awbah-release.jks` + `awbah.lineage`، rotation-min-sdk 28؛ الباسورد بـ `--ks-pass file:` من غير قراءة) ← v2+v3، SHA-1 `821d39f9…` + lineage من `9e1318fc…`. `beta/` اترفع. CI run 48278185429 كله success، Prerelease فيه `-awbah-mobile-universal.apk` + watch + ipa + web zip، وملاحظات `docs/releases/v1.2.5.99-beta.11.md`.
+  - تحقق حي (emulator-5554): beta.10 (196) لقت beta.11 + بعد الـ onboarding اتبعت إشعار تحديث على `awbah_updates` (`numPostedByApp=6`) ← 197 اتركبت فوقها Success.
+  - فحص ما قبل Stable: تست جديد في `test/adhan_voices_test.dart` إن `v1.2.6.0` بتوصل لقناة stable وbeta (من 1.2.5.1 ومن beta.11)؛ مراجعة أمنية للفرق من beta.10 (مفيش تغييرات Android/iOS/Web native، ٠ أسرار، صفحات قانونية سكريبت خارجي واحد تحت CSP، روابط التحديث مقفولة على github.com/Morfi28i/Awbah).
+  - P2 ✅ بحث المدن بالتهجئات البديلة: `Places.skeleton` + fallback في `Places.search` (`lib/data/places.dart`) — Bilbays/bilbis/Belbeis ← Bilbeis، Ismailiya ← Ismailia، كلمات كاملة بس والاسم الكامل الأول؛ تستات في `test/places_test.dart`.
+  - Gates: analyze نظيف، test 134/134، wear export، web release، iOS simulator، gradle compiles.
+  - Stable: `docs/releases/v1.2.6.0.md` (AR/EN) + `version: 1.2.6+198` ← tag `v1.2.6.0` (CI بينشره `--latest`).
+  - ⏭️ باقي على المستخدم: تجربة تسجيل Google بحساب مش test user على تليفون حقيقي؛ تستات اللمس على الموبايل (محتاجة «USB debugging (Security settings)»).
+
 ### أعمال مكتملة ومنقولة من القائمة بعد المراجعة (`2026-12-03` – `2026-12-04`)
 - [x] **P1 — إضافة القارئين «أحمد ديبان» و«حسام الأجاوي» ([`lib/services/audio.dart`](lib/services/audio.dart)):** `ahmad-deeban/r1` (١١٤ سورة حفص من `cdn.mp3quran.net`) و`hossam-agawy/r1` (١٨ سورة من `archive.org` مع خريطة `files` للأسماء غير المنتظمة) — كل الروابط ردّت `HTTP 206 audio/mpeg`، وتحديث العداد في `README.md` إلى `55` قارئاً + اختبار آلي في [`test/adhan_voices_test.dart`](test/adhan_voices_test.dart).
 - [x] **P1 — المصحف شاشة كاملة + إخفاء المشغّل السفلي خلف أيقونة + `_FitPage` لاحتواء الصفحة بدون سحب ([`lib/screens/quran_reader.dart`](lib/screens/quran_reader.dart)):** المشغّل مخفي افتراضياً خلف أيقونة السماعة (يعود بالضغط لإخفائه/تشغيله)، الحشوة السفلية تظهر وقت فتح المشغّل فقط، `_FitPage` يعيد رصّ السطور بعرض كامل ثم يصغّر (`≥ 0.72`) حتى تسع الصفحة كاملة في أصغر خط بدون سحب. **✅ اتجرب فعلياً على المحاكي (صفحة ٧) وiOS Simulator (صفحة ١ و٢).**

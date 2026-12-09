@@ -163,7 +163,57 @@ class Places {
       (atWord ? starts : inside).add(p);
       if (starts.length >= max) break;
     }
-    return [...starts, ...inside].take(max).toList();
+    final found = [...starts, ...inside];
+    // Spelling variants (Bilbays → Bilbeis, Ismailiya → Ismailia): for Latin
+    // queries, fall back to the consonant skeleton of the English name, so a
+    // different transliteration still finds the town. Whole words only (so
+    // «München» doesn't land on Mönchengladbach), whole names first.
+    if (found.length < max && _latin.hasMatch(f)) {
+      final sq = skeleton(f);
+      if (sq.length >= 3) {
+        final seen = found.toSet();
+        final whole = <Place>[], word = <Place>[];
+        for (final p in all) {
+          if (seen.contains(p)) continue;
+          final s = _skel[p] ??= skeleton(p.key.split('|')[1]);
+          if (s == sq) {
+            whole.add(p);
+            continue;
+          }
+          final i = s.indexOf(sq);
+          final end = i + sq.length;
+          if (i >= 0 &&
+              (i == 0 || s[i - 1] == ' ') &&
+              (end == s.length || s[end] == ' ')) {
+            word.add(p);
+          }
+        }
+        found
+          ..addAll(whole)
+          ..addAll(word);
+      }
+    }
+    return found.take(max).toList();
+  }
+
+  static final _latin = RegExp(r'^[a-z ]+$');
+  static final _skel = Expando<String>('skeleton');
+
+  /// Consonant skeleton of a folded Latin name: vowels (and y/h/w glides)
+  /// dropped, q→k, doubled letters collapsed — «bilbays» and «bilbeis» are
+  /// both «blbs».
+  static String skeleton(String folded) {
+    final b = StringBuffer();
+    var last = '';
+    for (final r in folded.runes) {
+      var c = String.fromCharCode(r);
+      if ('aeiouyhw'.contains(c)) continue;
+      if (c == 'q') c = 'k';
+      if (c == last) continue;
+      b.write(c);
+      last = c;
+    }
+    return b.toString();
   }
 
   /// Default calculation method for a country (only used when the user

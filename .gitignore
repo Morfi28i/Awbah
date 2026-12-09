@@ -69,3 +69,6 @@ ios/Runner.xcworkspace/xcshareddata/swiftpm/
 # Dedicated rolling beta APK folder (MUST remain tracked locally and on GitHub)
 !beta/
 !beta/**
+
+# Firebase CLI cache
+.firebase/
