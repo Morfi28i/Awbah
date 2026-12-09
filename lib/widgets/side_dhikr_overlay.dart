@@ -7,6 +7,7 @@ import '../data/settings.dart';
 import '../data/short_adhkar.dart';
 import '../services/khushoo.dart';
 import '../services/os.dart';
+import '../services/web_notify.dart';
 import '../theme.dart';
 
 /// In-app floating «نسمة ذكر» capsule controller for iOS & Web (parity with Android's SideDhikr.kt).
@@ -61,6 +62,19 @@ class SideDhikrOverlay extends ChangeNotifier {
     if (list.isEmpty) return;
     final item = list[_cursor % list.length];
     _cursor = (_cursor + 1) % list.length;
+
+    // Web: while AWBAH isn't the page in front (another app, another tab,
+    // screen off), the capsule becomes a quiet system notification so it
+    // still reaches the phone, not only the web page.
+    if (OS.web && WebNotify.pageHidden) {
+      WebNotify.show(
+        item.ar,
+        item.sideMeta,
+        'dhikr',
+        silent: true,
+      );
+      return;
+    }
 
     _hideTimer?.cancel();
     current = item;

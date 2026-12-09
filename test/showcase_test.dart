@@ -22,11 +22,20 @@ void main() {
 
   test('later updates show only what is new, once', () async {
     final s = Settings.I..onboarded = true..showcaseSeen = '1.2.3.0'..lastSeenVersion = '1.2.2.0';
-    expect(showcaseFor(s, version: '1.2.3.0'), same(whatsNew['1.2.3.0']));
+    expect(showcaseFor(s, version: '1.2.3.0'), equals(whatsNew['1.2.3.0']));
+    // skipped versions: everything between, newest first
+    final jump = whatsNewSince('1.2.3.0', '1.2.6.0')!;
+    expect(jump.first, whatsNew['1.2.6.0']!.first);
+    expect(jump, containsAll([...whatsNew['1.2.5.1']!, ...whatsNew['1.2.4.0']!]));
+    expect(jump, isNot(contains(whatsNew['1.2.3.0']!.first)));
+    expect(whatsNewSince('1.2.6.0', '1.2.6.0'), isNull);
     await markShowcaseSeen(s, version: '1.2.3.0');
     expect(showcaseFor(s, version: '1.2.3.0'), isNull);
-    // a version without written notes shows nothing
-    expect(showcaseFor(s, version: '9.9.9.9'), isNull);
+    // a version without its own cards still shows the ones skipped on the way
+    expect(showcaseFor(s, version: '9.9.9.9'), isNotEmpty);
+    // …and with nothing skipped, nothing shows
+    s.lastSeenVersion = '1.2.6.1';
+    expect(showcaseFor(s, version: '1.2.6.2'), isNull);
   });
 
   test('older builds keep their flow', () {

@@ -35,6 +35,11 @@
 
 ## 🔄 ١. تاسكات شغالين عليها حالياً (In Progress — مهام قيد التنفيذ الفعلي الآن)
 
+- ✅ **P0 (٢٠٢٦-١٢-٠٩) ٣ طلبات جديدة بعد Stable `v1.2.6.0` ← اتشحنت في `v1.2.6.1` (build 199):**
+  1. «مفيش بسملة في الويب»: السبب في `lib/services/audio.dart` `NativeFiles.chime()` كان بيعمل `if (kIsWeb) return;` (المتصفح بيمنع الصوت قبل أول لمسة). الحل: `_webChimeOnFirstGesture()` بتشغل البسملة (المنشاوي) مع أول لمسة، من ملف على الموقع نفسه `web/sounds/intro_basmala.mp3` (CSP `media-src 'self'`). ✅ اتنفذ (analyze/test نظيف).
+  2. «ما الجديد» تراكمي: لو اليوزر على إصدار قديم وفيه كذا إصدار في النص، يظهر له كل التغييرات بتاعة الإصدارات اللي فاتته (من الأحدث للأقدم، كل إصدار بعنوانه، بلغة التطبيق)، في شيت التحديث وصفحة «عن أوبة» والإشعار. الملفات: `lib/services/updates.dart` (`_check` / `pickBestRelease`)، `lib/services/release_notes.dart`. القاعدة: قناة stable = الإصدارات المستقرة بس؛ beta = كل اللي في النص. ✅ `UpdateChecker.cumulativeNotes` (شيت التحديث + الإشعار) + `whatsNewSince` في `lib/screens/showcase.dart` (كروت «ما الجديد» بعد التحديث تجمع كل الإصدارات اللي فاتت) + `test/cumulative_notes_test.dart` + `test/showcase_test.dart`.
+  3. الويب: الإشعارات والأذكار الجانبية تظهر على التليفون كله كإشعارات نظام (مش جوه صفحة الويب بس). الملفات: خدمة الإشعارات على الويب + `SideDhikrHost` (`lib/widgets/side_dhikr_overlay.dart`). ✅ السبب: `new Notification()` بيترفض على Android Chrome («Illegal constructor») فإشعارات الويب مكانتش بتوصل للموبايل خالص. الحل: `web/sw.js` (Service Worker للإشعارات بس، من غير كاش) + `WebNotify.show` عن طريق `ServiceWorkerRegistration.showNotification` + «نسمة ذكر» بتتحول لإشعار نظام صامت لما صفحة أوبة مش قدام (`document.hidden`). اتأكد حي على Chrome في emulator-5554: الـ constructor فشل، والإشعار «اختبار أوبة» ظهر في إشعارات النظام (`pkg=com.android.chrome`). ⚠️ حدود المتصفح: مفيش رسم فوق التطبيقات التانية، والإشعارات وأوبة مقفولة خالص محتاجة Push server (مش موجود)؛ على iPhone لازم تضاف للشاشة الرئيسية (iOS 16.4+).
+
 ### 🔄 2026-12-08 — طلب المستخدم (P0): «راجع كل بنود الفحص والحماية… وكمل التاسك لحد آخره… وصلتلك التليفون… خلّص كل حاجة على البابلش النهائي» + «كمل بناءً على اللي مكتوب في التاسكات»
 - الحالة عند البداية: HEAD `42bf4c8` (beta.10، versionCode 196)، الموبايل `fb2090390407` (Redmi 9) + `emulator-5554` متوصلين. آخر Stable `v1.2.5.1`.
 - الخطة (بالترتيب المكتوب هنا، P0 → P1 → P2):

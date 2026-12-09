@@ -246,6 +246,68 @@ class UpdateChecker {
     return candidates.isEmpty ? null : candidates.first;
   }
 
+  /// «What's new» for everyone who skipped versions: the notes of every
+  /// release newer than [localVersion] up to [remote] (newest first), each
+  /// under its own version heading, kept per language so [userNotes] still
+  /// picks Arabic or English. Stable users only see stable releases (whose
+  /// notes already sum up the betas); beta users see every release between.
+  static String cumulativeNotes(
+    List<dynamic> releases, {
+    required String localVersion,
+    required String remote,
+    required String channel,
+  }) {
+    final allowBeta = channel == 'beta';
+    final picked = <(String, String)>[];
+    for (final r in releases.whereType<Map<String, dynamic>>()) {
+      if (r['draft'] == true) continue;
+      if (!allowBeta && r['prerelease'] == true) continue;
+      final v = _cleanVersion(
+        (r['tag_name'] as String? ?? '').trim(),
+        allowPrerelease: allowBeta,
+      );
+      if (v.isEmpty || isNewer(_awbahFirstVersion, v)) continue;
+      if (!isNewer(v, localVersion) || isNewer(v, remote)) continue;
+      picked.add((v, (r['body'] as String? ?? '').replaceAll('\r\n', '\n')));
+    }
+    picked.sort((a, b) => compareVersions(b.$1, a.$1));
+    if (picked.length <= 1) return picked.isEmpty ? '' : picked.first.$2;
+    String section(String body, bool ar) {
+      final arTag = RegExp(r'<!--\s*LANG:AR\s*-->', caseSensitive: false);
+      final enTag = RegExp(r'<!--\s*LANG:EN\s*-->', caseSensitive: false);
+      final a = arTag.firstMatch(body), e = enTag.firstMatch(body);
+      var text = body;
+      if (a != null || e != null) {
+        final pick = (ar ? a : e) ?? (ar ? e : a)!;
+        final ends = [a, e, RegExp(r'<!--\s*DEV').firstMatch(body)]
+            .where((m) => m != null && m.start > pick.start)
+            .map((m) => m!.start);
+        text = body.substring(
+          pick.end,
+          ends.isEmpty ? body.length : ends.reduce((x, y) => x < y ? x : y),
+        );
+      }
+      // the version heading replaces each release's own «What's new» title
+      return text
+          .split('\n')
+          .where((l) => !l.trimLeft().startsWith('#'))
+          .join('\n')
+          .trim();
+    }
+
+    final b = StringBuffer();
+    for (final ar in const [true, false]) {
+      b.writeln(ar ? '<!-- LANG:AR -->' : '<!-- LANG:EN -->');
+      for (final (v, body) in picked) {
+        b
+          ..writeln('### v$v')
+          ..writeln(section(body, ar))
+          ..writeln();
+      }
+    }
+    return b.toString().trim();
+  }
+
   /// Checks for a new release and sends a system push notification once per new version.
   static Future<UpdateInfo?> check({
     bool force = false,
@@ -328,7 +390,16 @@ class UpdateChecker {
           (j['html_url'] as String? ??
                   'https://github.com/Morfi28i/Awbah/releases')
               .trim();
-      final body = (j['body'] as String? ?? '').trim();
+      var body = (j['body'] as String? ?? '').trim();
+      if (!_legacyTrack && decoded is List) {
+        final all = cumulativeNotes(
+          decoded,
+          localVersion: appVersion,
+          remote: remote,
+          channel: s.updateChannel,
+        );
+        if (all.isNotEmpty) body = all;
+      }
 
       String? arm64;
       String? universal;

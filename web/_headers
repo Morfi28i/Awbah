@@ -10,6 +10,8 @@
   Cache-Control: no-cache
 /flutter_service_worker.js
   Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
 /version.json
   Cache-Control: no-cache
 /assets/*

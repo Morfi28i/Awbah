@@ -64,6 +64,22 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.6.1': [
+    (
+      'download',
+      'كل اللي فاتك في تحديث واحد',
+      'Everything you missed, in one update',
+      'لو اتنقلت من إصدار قديم، هتشوف كل الجديد في الإصدارات اللي فاتتك، كل إصدار باسمه.',
+      'Coming from an older version? You now see what changed in every release you skipped, each under its own version.',
+    ),
+    (
+      'bell',
+      'الأذان والذكر على تليفونك من الويب',
+      'Adhan and dhikr on your phone, from the web',
+      'أوبة على الويب بقت تبعت الإشعارات ونسمة الذكر لإشعارات التليفون نفسه، والبسملة بتسمعها مع أول لمسة.',
+      'AWBAH on the web now sends alerts and the dhikr capsule to your phone\'s own notifications, and the basmala plays on your first tap.',
+    ),
+  ],
   '1.2.6.0': [
     (
       'moon',
@@ -229,9 +245,21 @@ List<Slide>? showcaseFor(Settings s, {String version = appVersion}) {
     return null; // brand-new users before 1.2.3.0 keep the old flow
   }
   if (s.lastSeenVersion.isNotEmpty && s.lastSeenVersion != version) {
-    return whatsNew[version];
+    return whatsNewSince(s.lastSeenVersion, version);
   }
   return null;
+}
+
+/// Every «what's new» card from the releases a user skipped: newer than
+/// [from] (the last version they opened) up to [to], newest first — so
+/// jumping from an old build shows everything that changed in between.
+List<Slide>? whatsNewSince(String from, String to) {
+  final keys = whatsNew.keys
+      .where((k) => UpdateChecker.isNewer(k, from) && _atLeast(to, k))
+      .toList()
+    ..sort((a, b) => UpdateChecker.compareVersions(b, a));
+  final out = [for (final k in keys) ...whatsNew[k]!];
+  return out.isEmpty ? null : out;
 }
 
 /// Records that this launch's tour / what's-new has been seen.

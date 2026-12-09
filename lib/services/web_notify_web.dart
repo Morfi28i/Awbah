@@ -8,6 +8,7 @@ import 'web_notify.dart';
 
 abstract final class WebNotify {
   static final _timers = <Timer>[];
+  static Future<web.ServiceWorkerRegistration?>? _reg;
 
   static bool get supported => web.window.has('Notification');
 
@@ -15,12 +16,32 @@ abstract final class WebNotify {
   static String get permission =>
       supported ? web.Notification.permission : 'unsupported';
 
+  /// True while the AWBAH tab is in the background (another app or tab is in
+  /// front, or the phone screen is off).
+  static bool get pageHidden => web.document.hidden;
+
   /// Must be called from a user gesture (a tap), as browsers require.
   static Future<bool> request() async {
     if (!supported) return false;
     final r = await web.Notification.requestPermission().toDart;
+    unawaited(_registration());
     return r.toDart == 'granted';
   }
+
+  /// Phones (Android Chrome, iOS home-screen apps) only show notifications
+  /// through a service worker — `new Notification()` is refused there — and
+  /// that is also what puts them in the phone's own notification shade.
+  static Future<web.ServiceWorkerRegistration?> _registration() =>
+      _reg ??= () async {
+        try {
+          if (!web.window.navigator.has('serviceWorker')) return null;
+          final sw = web.window.navigator.serviceWorker;
+          await sw.register('/sw.js'.toJS).toDart;
+          return await sw.ready.toDart;
+        } catch (_) {
+          return null;
+        }
+      }();
 
   static void schedule(List<WebPing> pings) {
     for (final t in _timers) {
@@ -28,26 +49,42 @@ abstract final class WebNotify {
     }
     _timers.clear();
     if (permission != 'granted') return;
+    unawaited(_registration());
     final now = DateTime.now();
     for (final p in pings) {
       final d = p.when.difference(now);
       if (d.isNegative || d > const Duration(hours: 36)) continue;
-      _timers.add(Timer(d, () => _show(p)));
+      _timers.add(Timer(d, () => show(p.title, p.body, p.tag)));
     }
   }
 
-  static void _show(WebPing p) {
+  /// Posts one system notification now (no-op without permission).
+  static Future<void> show(
+    String title,
+    String body,
+    String tag, {
+    bool silent = false,
+  }) async {
+    if (permission != 'granted') return;
+    final opts = web.NotificationOptions(
+      body: body,
+      tag: tag,
+      icon: '/icons/Icon-192.png',
+      badge: '/icons/Icon-192.png',
+      lang: 'ar',
+      dir: 'auto',
+      silent: silent,
+      requireInteraction: tag.startsWith('adhan'),
+    );
+    final reg = await _registration();
     try {
-      web.Notification(
-        p.title,
-        web.NotificationOptions(
-          body: p.body,
-          tag: p.tag,
-          icon: 'icons/Icon-192.png',
-          lang: 'ar',
-          requireInteraction: p.tag.startsWith('adhan'),
-        ),
-      );
+      if (reg != null) {
+        await reg.showNotification(title, opts).toDart;
+        return;
+      }
+    } catch (_) {}
+    try {
+      web.Notification(title, opts); // desktop browsers without a worker
     } catch (_) {}
   }
 }

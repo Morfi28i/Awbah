@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -1433,6 +1434,27 @@ class NativeFiles {
 
   static AudioPlayer? _chimePlayer;
   static StreamSubscription<void>? _chimeSub;
+  static bool _webChimeArmed = false;
+
+  static void _webChimeOnFirstGesture() {
+    if (_webChimeArmed) return;
+    _webChimeArmed = true;
+    late final PointerRoute route;
+    route = (PointerEvent e) {
+      if (e is! PointerDownEvent) return;
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(route);
+      final player = AudioPlayer();
+      _chimePlayer = player;
+      _chimeSub = player.onPlayerComplete.listen((_) {
+        if (identical(_chimePlayer, player)) _chimePlayer = null;
+        player.dispose();
+      });
+      player
+          .play(UrlSource('/sounds/intro_basmala.mp3'), volume: 0.85)
+          .catchError((_) {});
+    };
+    GestureBinding.instance.pointerRouter.addGlobalRoute(route);
+  }
 
   /// The app-open basmala, Minshawi (res/raw/intro_basmala). The native side plays it only when the ringer is on.
   static Future<void> chime() async {
@@ -1441,7 +1463,12 @@ class NativeFiles {
       nativeResult = await _ch.invokeMethod<String>('chime');
     } catch (_) {}
     if (nativeResult == 'played' || nativeResult == 'silent') return;
-    if (kIsWeb) return; // browsers block sound before the first tap; no intro chime on the web
+    if (kIsWeb) {
+      // Browsers block sound until the user interacts, so on the web the
+      // opening basmala waits for the first tap or key (self-hosted file).
+      _webChimeOnFirstGesture();
+      return;
+    }
 
     // The historical raw asset was absent from some builds. Cache Minshawi's first ayah once;
     // it is the basmala, and later app openings can play it without a network connection.
