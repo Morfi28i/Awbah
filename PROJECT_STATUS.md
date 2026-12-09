@@ -39,6 +39,7 @@
   1. ✅ `shareAppText()` + `shareApp()` في [`lib/screens/features.dart`](lib/screens/features.dart): تعريف قصير بأوبة (عربي/إنجليزي حسب لغة التطبيق) + ٣ لينكات ثابتة: `releases/latest/download/AWBAH-Android.apk` و`…/AWBAH-iPhone.ipa` و`https://awbah.pages.dev`. نفس الدالة مستخدمة في «عن أوبة» (`about.dart`) و«البروفايل» (`profile.dart`).
   2. ✅ CI ([`.github/workflows/build.yml`](.github/workflows/build.yml) job `publish-release`): كل إصدار Stable بيترفع معاه نسختين بأسماء ثابتة `AWBAH-Android.apk` و`AWBAH-iPhone.ipa`، فلينك `latest/download` بيجيب أحدث إصدار تلقائي (البيتا مش بتأثر عليه).
   3. ✅ المحدّث جوه التطبيق بيتجاهل `AWBAH-Android.apk` (مفيهاش `universal`/`phone`) — تست في `test/adhan_voices_test.dart` + `test/share_app_test.dart`.
+  - ✅ **`v1.2.6.2` (build 200) اتنشر Latest** (CI run 48297251116 كله success). اتأكد على emulator-5554: نسخة 1.2.6.1 جالها «A new AWBAH update · v1.2.6.2»، والتثبيت فوقها نجح (`versionCode=200`)، وعناوين «ما الجديد» بقت كاملة. SHA-256 للـ APK: `9da7dfb3…`.
   4. ⏭️ رفع النسختين يدوياً على `v1.2.6.2` بعد ما الـ CI يخلص عشان اللينكات تشتغل من دلوقتي؛ والتغيير في نص المشاركة يتشحن في الإصدار الجاي.
 
 - ✅ **P0 (٢٠٢٦-١٢-٠٩) «ودوّر في البروجكت كله شوف إيه اللي ناقص واعمله»:** مراجعة شاملة للباكلوج (`T-01..T-25`) والكود (TODO/FIXME، تكافؤ المنصات، ملفات غير متتبعة، توثيق) وتنفيذ كل اللي ممكن يتعمل من غير جهاز حقيقي أو قرار من المستخدم، وتحديث حالة البنود القديمة اللي اتعملت فعلاً. النتيجة في «🧭 مراجعة شاملة» أول قسم ٢.
