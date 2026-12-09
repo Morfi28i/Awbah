@@ -261,13 +261,15 @@ class UpdateChecker {
     final picked = <(String, String)>[];
     for (final r in releases.whereType<Map<String, dynamic>>()) {
       if (r['draft'] == true) continue;
-      if (!allowBeta && r['prerelease'] == true) continue;
+      // Betas count for stable users too: a new Stable's «what's new» carries
+      // every beta released between the user's version and that Stable.
       final v = _cleanVersion(
         (r['tag_name'] as String? ?? '').trim(),
-        allowPrerelease: allowBeta,
+        allowPrerelease: true,
       );
       if (v.isEmpty || isNewer(_awbahFirstVersion, v)) continue;
       if (!isNewer(v, localVersion) || isNewer(v, remote)) continue;
+      if (!allowBeta && v.contains('-beta') && !isNewer(remote, v)) continue;
       picked.add((v, (r['body'] as String? ?? '').replaceAll('\r\n', '\n')));
     }
     picked.sort((a, b) => compareVersions(b.$1, a.$1));

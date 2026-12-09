@@ -19,7 +19,7 @@ void main() {
     rel('v1.2.5.0', 'قديم', 'Old'),
   ];
 
-  test('a stable user who skipped versions sees every stable release between',
+  test('a stable user sees every release between, betas before the new Stable included',
       () {
     final body = UpdateChecker.cumulativeNotes(releases,
         localVersion: '1.2.5.0', remote: '1.2.6.0', channel: 'stable');
@@ -28,7 +28,7 @@ void main() {
     expect(ar, contains('المصحف أولاً'));
     expect(ar, contains('v1.2.5.1'));
     expect(ar, contains('إصلاح الويدجتس'));
-    expect(ar, isNot(contains('عقد الاختصارات'))); // betas stay out of stable
+    expect(ar, contains('عقد الاختصارات')); // the betas that led up to this Stable
     expect(ar, isNot(contains('قديم'))); // the version they already have
     expect(ar, isNot(contains('Mushaf first'))); // one language only
     expect(ar.indexOf('v1.2.6.0'), lessThan(ar.indexOf('v1.2.5.1'))); // newest first
@@ -36,6 +36,18 @@ void main() {
     expect(en, contains('Mushaf first'));
     expect(en, contains('Widget fix'));
     expect(en, isNot(contains('sha256')));
+  });
+
+  test('a stable user is never offered notes of a beta newer than the Stable', () {
+    final withNewerBeta = [
+      rel('v1.2.6.1-beta.1', 'تجربة جديدة', 'Fresh beta', pre: true),
+      ...releases,
+    ];
+    final body = UpdateChecker.cumulativeNotes(withNewerBeta,
+        localVersion: '1.2.5.1', remote: '1.2.6.0', channel: 'stable');
+    final ar = userNotes(body, ar: true);
+    expect(ar, contains('عقد الاختصارات'));
+    expect(ar, isNot(contains('تجربة جديدة')));
   });
 
   test('a beta user sees betas too', () {
