@@ -14,6 +14,7 @@ import '../data/prayer.dart';
 import '../data/quran.dart' show sepAr, uiDigits;
 import '../data/settings.dart';
 import '../services/notify.dart';
+import '../services/release_notes.dart';
 import '../services/updates.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
@@ -216,10 +217,10 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
-                  if (update!.notes.isNotEmpty) ...[
+                  if (userNotes(update!.notes, ar: !L10n.isEn).isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(
-                      update!.notes,
+                      userNotes(update!.notes, ar: !L10n.isEn),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: SK.t(12, c: SK.text2, h: 1.5),

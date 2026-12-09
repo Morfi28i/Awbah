@@ -67,15 +67,15 @@ const whatsNew = <String, List<Slide>>{
   '1.2.6.1': [
     (
       'download',
-      'كل اللي فاتك في تحديث واحد',
-      'Everything you missed, in one update',
+      'كل اللي فاتك مع بعض',
+      'All you missed, together',
       'لو اتنقلت من إصدار قديم، هتشوف كل الجديد في الإصدارات اللي فاتتك، كل إصدار باسمه.',
       'Coming from an older version? You now see what changed in every release you skipped, each under its own version.',
     ),
     (
       'bell',
-      'الأذان والذكر على تليفونك من الويب',
-      'Adhan and dhikr on your phone, from the web',
+      'إشعارات الويب على تليفونك',
+      'Web alerts on your phone',
       'أوبة على الويب بقت تبعت الإشعارات ونسمة الذكر لإشعارات التليفون نفسه، والبسملة بتسمعها مع أول لمسة.',
       'AWBAH on the web now sends alerts and the dhikr capsule to your phone\'s own notifications, and the basmala plays on your first tap.',
     ),
