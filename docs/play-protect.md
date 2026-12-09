@@ -18,10 +18,14 @@ Play Protect بيفحص أي APK متثبّت من برّه Google Play. لو ج
 1. **للمستخدم دلوقتي:** يدوس **Scan app**. الفحص بيعدّي، والتثبيت بيكمل. كل فحص بيعرّف جوجل بالنسخة.
 2. **طلب مراجعة من جوجل (Appeal):** [نموذج Play Protect Appeals](https://support.google.com/googleplay/android-developer/contact/protectappeals)، ويتملى بحساب Google بتاع المطوّر:
    - اسم الحزمة: `app.awbah.app`
-   - SHA-256 للـ APK (أحدث إصدار `v1.2.6.2` · `AWBAH-v1.2.6.2-awbah-mobile-universal.apk`): `9da7dfb35b421f25de2f2206f63a8e2b4c9ad30206db78e43f22a4c0b20070c8`
+   - SHA-256 للـ APK (أحدث إصدار `v1.2.6.3` · `AWBAH-v1.2.6.3-awbah-mobile-universal.apk`): `39fccd3dbf656a2c081c7a950919eecb3286e728d6acdbefb9a78149bd620c32`
    - (القديم `v1.2.6.1`: `f4509d9af3a2587fd8df77c884d33718ed970aaec769856d7521b9f7b79f25e5`)
    - شهادة التوقيع SHA-256: `c0d300826480649fcbd68ecaadbb0cbf2a8e00a6061af74b58d72dc9ffdf345d` (`CN=AWBAH, O=Morfi, C=EG`)
    - رابط التحميل: https://github.com/Morfi28i/Awbah/releases/latest
    - ملحوظة: جوجل بيقول إن القرار نهائي ومش بيرد، والطلب بيغطي نسخة واحدة (بصمة واحدة).
 3. **تسجيل المطوّر (Android Developer Verification):** جوجل بيطلب من 2026–2027 إن كل تطبيق برّه المتجر يكون من مطوّر متحقق منه (اسم، عنوان، تليفون، وإثبات ملكية الحزمة ومفتاح التوقيع). ده محتاج بيانات المطوّر الشخصية فلازم صاحب الحساب يعمله بنفسه. ([Android Authority](https://www.androidauthority.com/android-developer-verification-requirements-3590911/))
 4. **النشر على Google Play (حتى Internal testing):** الحل الوحيد اللي بيشيل الرسالة نهائياً. محتاج حساب Play Console (رسوم مرة واحدة)، وهيتطلب مراجعة لصلاحيات `REQUEST_INSTALL_PACKAGES` (ممنوعة تقريباً في نسخة المتجر، فنسخة Play هتتحدّث من المتجر نفسه) و`USE_EXACT_ALARM`.
+
+## لو التحديث بيقول «App not installed» / «التطبيق لم يتم تثبيته»
+
+ده معناه إن النسخة اللي على الموبايل متوقّعة بمفتاح تاني (مثلاً نسخة تجربة متوقّعة بمفتاح Debug). أندرويد مبيسمحش بتحديث فوق توقيع مختلف. الحل مرة واحدة: من «البروفايل» اعمل **نسخة احتياطية محلية**، امسح أوبة، نزّل `AWBAH-Android.apk` من الرابط الدائم، واسترجع النسخة الاحتياطية. بعد كده كل التحديثات بتتثبت فوق بعض عادي.
