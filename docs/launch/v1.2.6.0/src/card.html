@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Plex;src:url(IBMPlexSansArabic-Light.ttf);font-weight:300}
+@font-face{font-family:Plex;src:url(IBMPlexSansArabic-SemiBold.ttf);font-weight:600}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:var(--w);height:var(--h);background:#000;overflow:hidden}
+body{font-family:Plex,sans-serif;color:#F2F5F5;position:relative}
+/* living sky */
+.sky{position:absolute;inset:0;background:
+  radial-gradient(60% 38% at 50% 0%,rgba(129,149,149,.22),transparent 70%),
+  radial-gradient(120% 60% at 50% 110%,#0E1015,#000 60%)}
+.star{position:absolute;width:3px;height:3px;border-radius:50%;background:#AEC0C0;opacity:.5}
+.oct{position:absolute;left:50%;transform:translateX(-50%);opacity:.18}
+.wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center}
+.brand{letter-spacing:.42em;font-weight:600;font-size:26px;color:#AEC0C0;margin-top:var(--top)}
+.ver{margin-top:14px;font-size:22px;color:#819595;letter-spacing:.08em;direction:ltr}
+h1{font-weight:600;font-size:var(--h1);line-height:1.25;text-align:center;margin-top:28px}
+h1 em{font-style:normal;color:#AEC0C0}
+.sub{font-weight:300;font-size:var(--sub);color:#AEC0C0;text-align:center;margin-top:14px;max-width:86%}
+.phone{margin-top:var(--pg);width:var(--pw);border-radius:56px;padding:12px;
+  background:linear-gradient(145deg,rgba(242,245,245,.35),rgba(105,103,115,.25) 30%,rgba(54,57,70,.5));
+  box-shadow:0 40px 120px rgba(129,149,149,.25),inset 0 1px 0 rgba(255,255,255,.4)}
+.phone img{display:block;width:100%;border-radius:46px}
+.chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:var(--cg);max-width:90%}
+.chip{font-size:var(--chip);padding:10px 22px;border-radius:999px;border:1px solid #696773;
+  background:rgba(54,57,70,.35);color:#F2F5F5}
+.feat{margin-top:48px;display:grid;gap:18px;font-size:32px;font-weight:300;color:#F2F5F5}
+.feat b{color:#819595;font-weight:600;margin-left:14px}
+.foot{position:absolute;bottom:var(--fb);width:100%;text-align:center;font-size:20px;color:#819595;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<svg class="oct" style="top:calc(var(--top) - 70px)" width="520" height="520" viewBox="-100 -100 200 200" fill="none" stroke="#AEC0C0" stroke-width=".6">
+  <rect x="-60" y="-60" width="120" height="120"/><rect x="-60" y="-60" width="120" height="120" transform="rotate(45)"/>
+  <circle r="84"/><circle r="40"/>
+</svg>
+<div class="wrap">
+  <div class="brand">AWBAH · أَوْبَة</div>
+  <div class="ver">v1.2.6.0</div>
+  <h1>رجوع هادي لله<br><em>خمس مرات في اليوم</em></h1>
+  <div class="sub">المصحف أولاً · وضع الخشوع · واحة الخير والسُّنن · تسجيل Google بضغطة</div>
+  <div class="phone"><img src="today.png" alt=""></div>
+  <div class="feat" hidden>
+    <div><b>✦</b> المصحف بصفحاته الـ ٦٠٤ وقائمة «خصصها»</div>
+    <div><b>✦</b> وضع الخشوع: ملء شاشة هادي من غير مشتتات</div>
+    <div><b>✦</b> أكتر من ٣٥ أداة للخير والسُّنن</div>
+    <div><b>✦</b> تشخيص التنبيهات وإصلاحها بضغطة</div>
+  </div>
+  <div class="chips">
+    <span class="chip">بلا إعلانات</span><span class="chip">بلا تتبّع</span><span class="chip">بلا حساب إجباري</span>
+    <span class="chip">Android · iOS · Web · Wear OS</span>
+  </div>
+</div>
+<div class="foot">awbah.pages.dev · github.com/Morfi28i/Awbah</div>
+<script>
+const q=new URLSearchParams(location.search);const story=q.get('f')==='story';
+const v=story?{w:'1080px',h:'1920px',top:'120px',h1:'78px',sub:'30px',pg:'56px',pw:'600px',cg:'56px',chip:'26px',fb:'64px'}
+             :{w:'1080px',h:'1080px',top:'56px',h1:'54px',sub:'24px',pg:'26px',pw:'330px',cg:'24px',chip:'20px',fb:'24px'};
+for(const k in v)document.documentElement.style.setProperty('--'+k,v[k]);
+if(story){document.querySelector('.feat').hidden=false;document.querySelector('.phone').style.cssText+='height:700px;overflow:hidden';}
+if(!story){document.querySelector('.phone').style.cssText+='height:420px;overflow:hidden';}
+for(let i=0;i<40;i++){const s=document.createElement('i');s.className='star';s.style.left=(Math.random()*100)+'%';s.style.top=(Math.random()*(story?40:35))+'%';s.style.opacity=(.15+Math.random()*.5).toFixed(2);document.body.prepend(s)}
+document.querySelector('.sky').after(...document.querySelectorAll('.star'));
+</script>
+</body>
+</html>

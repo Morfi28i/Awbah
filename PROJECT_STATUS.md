@@ -448,6 +448,7 @@
   - P2 ✅ بحث المدن بالتهجئات البديلة: `Places.skeleton` + fallback في `Places.search` (`lib/data/places.dart`) — Bilbays/bilbis/Belbeis ← Bilbeis، Ismailiya ← Ismailia، كلمات كاملة بس والاسم الكامل الأول؛ تستات في `test/places_test.dart`.
   - Gates: analyze نظيف، test 134/134، wear export، web release، iOS simulator، gradle compiles.
   - Stable: `docs/releases/v1.2.6.0.md` (AR/EN) + `version: 1.2.6+198` ← tag `v1.2.6.0` (CI بينشره `--latest`).
+  - T-23 Launch Kit ✅ `docs/launch/v1.2.6.0/`: بوست 1080×1080 + ستوري 1080×1920 (سكرين حقيقي من الإيموليتر، ألوان أوبة، IBM Plex Sans Arabic؛ المصدر `src/card.html` بيترندر بـ headless Chromium) + ريل 8 ثواني `awbah-v1.2.6.0-reel.mp4` (H.264 yuv420p bt709 + صوت صامت) + `announcement.md` عربي/إنجليزي + نسخ قصيرة. (فيديو After Effects كامل لسه اختياري.)
   - ⏭️ باقي على المستخدم: تجربة تسجيل Google بحساب مش test user على تليفون حقيقي؛ تستات اللمس على الموبايل (محتاجة «USB debugging (Security settings)»).
 
 ### أعمال مكتملة ومنقولة من القائمة بعد المراجعة (`2026-12-03` – `2026-12-04`)
