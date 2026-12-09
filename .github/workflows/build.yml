@@ -309,6 +309,18 @@ jobs:
             esac
             ASSETS+=("$f")
           done
+          # Fixed-name copies on every Stable, so «Share AWBAH» links
+          # (releases/latest/download/AWBAH-Android.apk / AWBAH-iPhone.ipa)
+          # always serve the newest build. The in-app updater ignores them
+          # (no "universal"/"phone" in the APK name).
+          if [[ "$IS_BETA" == false && "$TAG" != "v1.2.1.1" ]]; then
+            for f in "${ASSETS[@]}"; do
+              case "$f" in
+                *-awbah-mobile-universal.apk) cp "$f" release-assets/AWBAH-Android.apk; ASSETS+=(release-assets/AWBAH-Android.apk) ;;
+                *-ios-unsigned.ipa) cp "$f" release-assets/AWBAH-iPhone.ipa; ASSETS+=(release-assets/AWBAH-iPhone.ipa) ;;
+              esac
+            done
+          fi
           FLAGS=(--latest)
           if [[ "$IS_BETA" == true ]]; then
             FLAGS=(--latest=false --prerelease)

@@ -36,14 +36,31 @@ class Store {
   }
 }
 
-Future<void> shareApp() => SharePlus.instance.share(
-  ShareParams(
-    text: L10n.tr(
-      'أَوْبَة (AWBAH): مواقيت الصلاة بالدقيقة، والأذان بأصوات كبار المؤذنين، وحصن المسلم والقرآن بأصوات كبار القرّاء. من غير إعلانات.\n"الدال على الخير كفاعله"',
-      'AWBAH: prayer times to the minute, the adhan by great muezzins, Hisn al-Muslim and the Qur’an by great reciters. No ads.\n“The one who guides to good is like the one who does it.”',
-    ),
-  ),
+/// Links that always point at the newest Stable (CI attaches fixed-name
+/// copies to every Stable release).
+const shareAndroidUrl =
+    'https://github.com/Morfi28i/Awbah/releases/latest/download/AWBAH-Android.apk';
+const shareIphoneUrl =
+    'https://github.com/Morfi28i/Awbah/releases/latest/download/AWBAH-iPhone.ipa';
+const shareWebUrl = 'https://awbah.pages.dev';
+
+String shareAppText() => L10n.tr(
+  'أَوْبَة · AWBAH\n'
+  'تطبيق هادئ للصلاة والقرآن والأذكار: مواقيت دقيقة لمدينتك، الأذان بأصوات كبار المؤذنين، المصحف كامل بصوت كبار القرّاء، حصن المسلم، القبلة، وويدجتس للشاشة الرئيسية. مجاني، من غير إعلانات ولا تتبّع ولا حساب إجباري.\n\n'
+  '📱 أندرويد (أحدث إصدار): $shareAndroidUrl\n'
+  '🍎 آيفون (IPA): $shareIphoneUrl\n'
+  '🌐 الويب: $shareWebUrl\n\n'
+  '«الدال على الخير كفاعله»',
+  'AWBAH · أَوْبَة\n'
+  'A calm app for prayer, Qur’an and dhikr: accurate prayer times for your city, the adhan by great muezzins, the full Mushaf with great reciters, Hisn al-Muslim, Qibla and home-screen widgets. Free, with no ads, no tracking and no forced account.\n\n'
+  '📱 Android (latest): $shareAndroidUrl\n'
+  '🍎 iPhone (IPA): $shareIphoneUrl\n'
+  '🌐 Web: $shareWebUrl\n\n'
+  '“The one who guides to good is like the one who does it.”',
 );
+
+Future<void> shareApp() =>
+    SharePlus.instance.share(ShareParams(text: shareAppText()));
 
 /// T-37: «أدعية لكل حال» — AWBAH's own layout: the khatm du'a as a tall
 /// mihrab, then each state as a niche tile (arch, icon, title, count) in a

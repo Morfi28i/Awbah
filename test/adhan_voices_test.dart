@@ -297,6 +297,26 @@ void main() {
           localVersion: '1.2.6.0', channel: 'beta'),
       isNull,
     );
+    // «Share AWBAH» fixed-name copies must never be taken as the update APK.
+    final onlyShareCopy = [
+      {
+        'tag_name': 'v1.2.7.0',
+        'prerelease': false,
+        'draft': false,
+        'assets': [
+          {
+            'name': 'AWBAH-Android.apk',
+            'browser_download_url':
+                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.7.0/AWBAH-Android.apk',
+          },
+        ],
+      },
+    ];
+    expect(
+      UpdateChecker.pickBestRelease(onlyShareCopy,
+          localVersion: '1.2.6.0', channel: 'stable'),
+      isNull,
+    );
   });
 
   test('adhanCatalog has unique IDs/URLs and rich muezzin coverage', () {
