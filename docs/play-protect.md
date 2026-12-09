@@ -1,0 +1,26 @@
+# رسالة Google Play Protect «App scan recommended» — السبب والحلول
+
+## السبب
+Play Protect بيفحص أي APK متثبّت من برّه Google Play. لو جوجل «مشافش التطبيق قبل كده» وفيه صلاحيات حساسة، بيطلب فحص قبل التثبيت ([إرشادات جوجل للمطورين](https://developers.google.com/android/play-protect/warning-dev-guidance)).
+دي مش علامة إن فيه مشكلة في أوبة، وهتظهر مع كل إصدار جديد ليه بصمة (SHA-256) جديدة لحد ما جوجل يعرفها.
+
+صلاحيات أوبة اللي جوجل بيعتبرها حساسة، وكل واحدة ليها سبب:
+| الصلاحية | ليه موجودة |
+| :--- | :--- |
+| `REQUEST_INSTALL_PACKAGES` | التحديث من جوه التطبيق |
+| `SYSTEM_ALERT_WINDOW` | «نسمة ذكر» فوق التطبيقات (اختيارية) |
+| `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` | الأذان في وقته بالظبط |
+| `USE_FULL_SCREEN_INTENT` | شاشة الأذان |
+| `ACCESS_FINE_LOCATION` | تحديد المدينة بالـ GPS مرة واحدة |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | إن الأذان ميتأخرش بسبب توفير البطارية |
+
+## الحلول (من الأسرع للأقوى)
+1. **للمستخدم دلوقتي:** يدوس **Scan app**. الفحص بيعدّي، والتثبيت بيكمل. كل فحص بيعرّف جوجل بالنسخة.
+2. **طلب مراجعة من جوجل (Appeal):** [نموذج Play Protect Appeals](https://support.google.com/googleplay/android-developer/contact/protectappeals)، ويتملى بحساب Google بتاع المطوّر:
+   - اسم الحزمة: `app.awbah.app`
+   - SHA-256 للـ APK (`v1.2.6.1` · `AWBAH-v1.2.6.1-awbah-mobile-universal.apk`): `f4509d9af3a2587fd8df77c884d33718ed970aaec769856d7521b9f7b79f25e5`
+   - شهادة التوقيع SHA-256: `c0d300826480649fcbd68ecaadbb0cbf2a8e00a6061af74b58d72dc9ffdf345d` (`CN=AWBAH, O=Morfi, C=EG`)
+   - رابط التحميل: https://github.com/Morfi28i/Awbah/releases/latest
+   - ملحوظة: جوجل بيقول إن القرار نهائي ومش بيرد، والطلب بيغطي نسخة واحدة (بصمة واحدة).
+3. **تسجيل المطوّر (Android Developer Verification):** جوجل بيطلب من 2026–2027 إن كل تطبيق برّه المتجر يكون من مطوّر متحقق منه (اسم، عنوان، تليفون، وإثبات ملكية الحزمة ومفتاح التوقيع). ده محتاج بيانات المطوّر الشخصية فلازم صاحب الحساب يعمله بنفسه. ([Android Authority](https://www.androidauthority.com/android-developer-verification-requirements-3590911/))
+4. **النشر على Google Play (حتى Internal testing):** الحل الوحيد اللي بيشيل الرسالة نهائياً. محتاج حساب Play Console (رسوم مرة واحدة)، وهيتطلب مراجعة لصلاحيات `REQUEST_INSTALL_PACKAGES` (ممنوعة تقريباً في نسخة المتجر، فنسخة Play هتتحدّث من المتجر نفسه) و`USE_EXACT_ALARM`.
