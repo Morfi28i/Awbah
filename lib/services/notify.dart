@@ -1068,7 +1068,10 @@ class Notify {
       String body,
       AndroidNotificationDetails d,
       String payload,
-    ) => plugin.show(
+    ) => kIsWeb
+        // Browser: a real system notification through the service worker.
+        ? WebNotify.show(title, body, 'preview-$payload')
+        : plugin.show(
       id: id,
       title: title,
       body: body,
@@ -1183,7 +1186,22 @@ class Notify {
     }
   }
 
-  static Future<void> testAdhan() => AdhanNative.fireNow(
+  static Future<void> testAdhan() async {
+    if (kIsWeb) {
+      await WebNotify.show(
+        L10n.tr('نداء تجريبي من أوبة', 'AWBAH test call'),
+        L10n.tr(
+          'لو وصلك ده، هيوصلك الأذان في وقت كل صلاة',
+          'If this reached you, the adhan will reach you at every prayer',
+        ),
+        'adhan-test',
+      );
+      return;
+    }
+    await _testAdhanNative();
+  }
+
+  static Future<void> _testAdhanNative() => AdhanNative.fireNow(
     adhanItem(
       DateTime.now(),
       'maghrib',

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أَوْبَة · AWBAH — دراسة فصل المستودع وأفضل التقنيات</title>
+<style>
+  @font-face {
+    font-family: 'ThmanyahSans';
+    src: url('../assets/fonts/ThmanyahSans-Light.otf') format('opentype');
+    font-weight: 300;
+  }
+  @font-face {
+    font-family: 'ThmanyahSans';
+    src: url('../assets/fonts/ThmanyahSans-Regular.otf') format('opentype');
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: 'ThmanyahSans';
+    src: url('../assets/fonts/ThmanyahSans-Medium.otf') format('opentype');
+    font-weight: 500;
+  }
+  @font-face {
+    font-family: 'ThmanyahSans';
+    src: url('../assets/fonts/ThmanyahSans-Bold.otf') format('opentype');
+    font-weight: 700;
+  }
+
+  :root {
+    --bg: #000000;
+    --slate: #363946;
+    --smoky: #696773;
+    --sage: #819595;
+    --sage-soft: #AEC0C0;
+    --pearl: #F2F5F5;
+    --text2: #D7E1E1;
+    --muted: #9C9AA6;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #000000;
+    color: var(--pearl);
+    font-family: 'ThmanyahSans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 1.72;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 86% 6%, rgba(129,149,149,0.20) 0%, rgba(129,149,149,0.04) 32%, transparent 56%),
+      radial-gradient(circle at 12% 90%, rgba(54,57,70,0.36) 0%, transparent 50%),
+      #000000;
+    min-height: 100vh;
+  }
+
+  .wrap {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+  }
+
+  .action-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border-radius: 18px;
+    background: rgba(34, 38, 49, 0.62);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(174,192,192,0.28), rgba(54,57,70,0.72));
+    border: 1.2px solid rgba(255,255,255,0.52);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 18px;
+    color: #FFFFFF;
+    box-shadow: 0 4px 18px rgba(129,149,149,0.22);
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: #C7D4D4;
+  }
+
+  .bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--sage-soft);
+    background: rgba(54, 57, 70, 0.56);
+    border: 1px solid rgba(174, 192, 192, 0.42);
+  }
+
+  .btn-print {
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: #000000;
+    background: #F2F5F5;
+    border: none;
+    border-radius: 999px;
+    padding: 7px 15px;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+
+  .btn-print:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+  }
+
+  .hero {
+    background: linear-gradient(145deg, rgba(255,255,255,0.10) 0%, rgba(54,57,70,0.42) 45%, rgba(11,13,20,0.88) 100%);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1.4px solid rgba(255,255,255,0.38);
+    border-radius: 22px;
+    padding: 22px 24px;
+    margin-bottom: 22px;
+  }
+
+  .hero h1 {
+    margin: 0 0 8px 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1.45;
+  }
+
+  .hero p {
+    margin: 0;
+    font-size: 13.8px;
+    color: var(--text2);
+  }
+
+  .sec-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin: 24px 0 12px 0;
+  }
+
+  .sec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--sage);
+    box-shadow: 0 0 12px var(--sage-soft);
+    flex-shrink: 0;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 760px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .glass-card {
+    background: linear-gradient(155deg, rgba(255,255,255,0.08) 0%, rgba(54,57,70,0.34) 48%, rgba(12,14,20,0.84) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(174,192,192,0.36);
+    border-radius: 18px;
+    padding: 16px 18px;
+    break-inside: avoid;
+  }
+
+  .glass-card.accent {
+    border-color: rgba(255,255,255,0.48);
+    background: linear-gradient(155deg, rgba(129,149,149,0.20) 0%, rgba(54,57,70,0.44) 52%, rgba(10,12,17,0.90) 100%);
+  }
+
+  .glass-card.warn {
+    border-color: rgba(255,170,130,0.36);
+    background: linear-gradient(155deg, rgba(120,75,65,0.16) 0%, rgba(36,30,36,0.46) 55%, rgba(10,10,14,0.90) 100%);
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+
+  .tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(129,149,149,0.28);
+    border: 1px solid rgba(174,192,192,0.52);
+    color: #F2F5F5;
+    white-space: nowrap;
+  }
+
+  .tag.warn {
+    background: rgba(220,130,100,0.22);
+    border-color: rgba(255,170,140,0.48);
+    color: #FFD9CC;
+  }
+
+  ul {
+    margin: 0;
+    padding-right: 18px;
+    padding-left: 0;
+  }
+
+  li {
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #E2E8E8;
+  }
+
+  li strong {
+    color: #FFFFFF;
+  }
+
+  .sub-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--sage-soft);
+    margin: 9px 0 5px 0;
+  }
+
+  .sub-label.con {
+    color: #F3B3A3;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 16px;
+    border: 1px solid rgba(174,192,192,0.36);
+    background: rgba(20, 23, 31, 0.78);
+    break-inside: avoid;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 560px;
+  }
+
+  th, td {
+    padding: 10px 12px;
+    font-size: 12.6px;
+    text-align: right;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    vertical-align: top;
+  }
+
+  th {
+    background: rgba(54, 57, 70, 0.74);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  .callout {
+    background: linear-gradient(135deg, rgba(129,149,149,0.22), rgba(25,28,36,0.92));
+    border: 1px solid rgba(255,255,255,0.42);
+    border-radius: 16px;
+    padding: 13px 16px;
+    margin-top: 14px;
+    font-size: 13.2px;
+    color: #F2F5F5;
+    break-inside: avoid;
+  }
+
+  .stack-box {
+    background: rgba(18, 21, 28, 0.86);
+    border: 1px solid rgba(129,149,149,0.38);
+    border-radius: 16px;
+    padding: 13px 16px;
+    margin-bottom: 12px;
+    break-inside: avoid;
+  }
+
+  .stack-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+
+  .stack-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+
+  .code-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--sage-soft);
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(174,192,192,0.3);
+    padding: 1px 7px;
+    border-radius: 6px;
+    direction: ltr;
+    display: inline-block;
+  }
+
+  .page-footer {
+    margin-top: 28px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(129,149,149,0.24);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  @media print {
+    .btn-print { display: none; }
+    .wrap { padding: 12mm; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="action-bar">
+    <div class="brand">
+      <div class="brand-badge">أ</div>
+      <div>
+        <div class="brand-title">أَوْبَة · AWBAH — المعمارية وتقنيات الويب والتطبيق</div>
+        <div class="brand-sub">دراسة فصل المستودعات (Multi-Repo vs Monorepo) + أفضل حزمة تقنية للموبايل والساعة والويب</div>
+      </div>
+    </div>
+    <div class="bar-actions">
+      <span class="pill">الإصدار المرجعي v1.2.2.0 · 2026-12-03</span>
+      <button class="btn-print" type="button" onclick="window.print()">حفظ كـ PDF / طباعة</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>هل نفصل الموقع والتطبيق أم نبقيهما في مستودع واحد؟ وما أفضل تقنية نعتمدها؟</h1>
+    <p>
+      يضم مشروع <strong>Morfi28i/Awbah</strong> حالياً ٤ منتجات مترابطة: تطبيق أندرويد بمساريه (<span class="code-pill">app.sakina.app</span> الانتقالي و<span class="code-pill">app.awbah.app</span> الأساسي)، تطبيق الآيفون <span class="code-pill">iOS</span>، تطبيق الساعة <span class="code-pill">Wear OS</span>، ومستقبلاً <strong>تطبيق الويب الكامل والموقع</strong>. يوضح هذا التقرير المزايا والعيوب والنتائج الفعلية لكل قرار، ثم يحدد أنسب التقنيات القابلة للإضافة.
+    </p>
+  </section>
+
+  <h2 class="sec-title"><span class="sec-dot"></span> ١. مقارنة فصل الريبو (Multi-Repo) مقابل المستودع الموحّد (Monorepo)</h2>
+
+  <div class="grid-2">
+    <article class="glass-card accent">
+      <div class="card-head">
+        <span class="card-title">الخيار الأول: ريبو واحد (Monorepo)</span>
+        <span class="tag">مُوصى به لـ AWBAH</span>
+      </div>
+      <div class="sub-label">المميزات والأسباب:</div>
+      <ul>
+        <li><strong>مصدر حقيقة واحد:</strong> كود حساب المواقيت، الأذكار (<span class="code-pill">adhkar.dart</span>)، الـ٥٣ قارئاً، الـ٢٣٧+ أذاناً، الثيم <span class="code-pill">OLED</span>، واللغات تخدم Android وiOS والويب والساعة من نفس الملفات بلا تكرار.</li>
+        <li><strong>حماية التحديث التلقائي للقدامى:</strong> نسخ <span class="code-pill">&lt;= 1.2.0</span> المثبّتة تستعلم عن <span class="code-pill">Awbah/releases/latest</span>، وبقاؤها في نفس الريبو يضمن وصول <span class="code-pill">v1.2.1.1</span> بدون تعقيد.</li>
+        <li><strong>اقتران الساعة Wear OS:</strong> مشاركة أداة تصدير الأذكار وشهادة التوقيع وتوحيد <span class="code-pill">app.awbah.app</span> بين الهاتف والساعة داخل CI واحد.</li>
+        <li><strong>تكامل أسرع:</strong> أي إصلاح أمني أو بصري (مثل <span class="code-pill">Liquid Glass</span>) يُختبر ويُبنى لكل المنصات في التزام واحد.</li>
+      </ul>
+      <div class="sub-label con">العيوب:</div>
+      <ul>
+        <li>وجود <span class="code-pill">v1.2.1.1 (Latest)</span> مؤقتاً مع <span class="code-pill">v1.2.2.0+</span> في نفس صفحة Releases حتى يحدث القدامى.</li>
+        <li>كبر حجم المستودع وملفات الـ CI بمرور الوقت (يُعالج عبر فهارس <span class="code-pill">SHORTCUTS.md</span> و<span class="code-pill">PROJECT_STATUS.md</span>).</li>
+      </ul>
+    </article>
+
+    <article class="glass-card warn">
+      <div class="card-head">
+        <span class="card-title">الخيار الثاني: فصل المستودعات (Multi-Repo)</span>
+        <span class="tag warn">مكلف لـ Web App</span>
+      </div>
+      <div class="sub-label">المميزات والأسباب:</div>
+      <ul>
+        <li><strong>واجهة GitHub نظيفة منفصلة:</strong> صفحة Releases مخصصة لكل منتج (مثلاً ريبو للموقع التسويقي وريبو للتطبيق) بدون اختلاط التاجات القديمة.</li>
+        <li><strong>استقلال النشر والفرق:</strong> إمكانية منح صلاحيات مطور ويب دون كشف مفاتيح أو ملفات بناء أندرويد وiOS، مع CI أقصر لكل مستودع.</li>
+        <li><strong>مفيد فقط</strong> إذا كان الموقع صفحة تعريفية بحتة بتقنية مختلفة تماماً (<span class="code-pill">Astro / Next.js</span>) ولا يشارك منطق التطبيق.</li>
+      </ul>
+      <div class="sub-label con">العيوب والنتائج السلبية لو فُصل التطبيق أو Web App:</div>
+      <ul>
+        <li><strong>ازدواجية الكود والأخطاء:</strong> أي تعديل في القراء أو الأذان أو مواقيت الصلاة أو المصحف يلزم نسخه يدوياً بين الريبوهين وإلا اختلفت البيانات.</li>
+        <li><strong>تعقيد مزامنة الساعة والتوقيع:</strong> فصل <span class="code-pill">Wear OS</span> أو المسار الأساسي يصعّب مطابقة <span class="code-pill">applicationId</span> والـ CI.</li>
+        <li><strong>فقدان زخم المستودع:</strong> نقل التطبيق لريبو جديد يُفقدك روابط <span class="code-pill">Morfi28i/Awbah</span> ونجومه وتاريخ التحديثات المباشر.</li>
+      </ul>
+    </article>
+  </div>
+
+  <h2 class="sec-title"><span class="sec-dot"></span> ٢. الخلاصة السريعة حسب السيناريو</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 28%;">السيناريو / المكوّن</th>
+          <th style="width: 24%;">القرار الأنسب</th>
+          <th style="width: 48%;">النتيجة المباشرة على المشروع والمستخدمين</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>الموبايل + الساعة + iOS + Web App</strong></td>
+          <td><strong>ريبو واحد (Monorepo)</strong></td>
+          <td>تطوير ٩٥٪ من الميزات مرة واحدة في Flutter (<span class="code-pill">lib/</span>)، صفر تكرار في القرآن والمواقيت والأذكار، ومزامنة مضمونة مع الساعة.</td>
+        </tr>
+        <tr>
+          <td><strong>صفحة تعريفية للتحميل + SEO</strong></td>
+          <td><strong>مجلد مستقل أو ريبو فرعي خفيف</strong></td>
+          <td>يمكن وضعها داخل <span class="code-pill">website/</span> بنفس الريبو (أو ريبو <span class="code-pill">awbah-site</span> مستقبلاً) مع جلب آخر رابط APK/IPA تلقائياً من GitHub API.</td>
+        </tr>
+        <tr>
+          <td><strong>المسار القديم (v1.2.1.1) vs الأساسي</strong></td>
+          <td><strong>نفس الريبو حالياً</strong></td>
+          <td>يستلم المثبّتون مسبقاً (<span class="code-pill">&lt;=1.2.0</span>) تحديثهم الأخير <span class="code-pill">v1.2.1.1</span>، وبعد انتقالهم تُنقل إشارة <span class="code-pill">Latest</span> نهائياً لـ <span class="code-pill">app.awbah.app</span>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <strong>الخلاصة التنفيذية:</strong> أبقِ <strong>التطبيق (Android / iOS / Wear OS) وتطبيق الويب (Flutter Web PWA)</strong> في مستودع واحد (<span class="code-pill">Morfi28i/Awbah</span>). وإذا أردت مستقبلاً موقعاً تسويقياً متصدراً لمحركات البحث (Landing Page + SEO)، افصل واجهته البرمجية فقط أو اعزله في مجلد <span class="code-pill">website/</span> مربوط بـ GitHub Releases.
+  </div>
+
+  <h2 class="sec-title"><span class="sec-dot"></span> ٣. أفضل تقنيات لتحسين تطبيق الموبايل والساعة (Android · iOS · Wear OS)</h2>
+
+  <div class="stack-box">
+    <div class="stack-head">
+      <span class="stack-name">١) الأداء وسلاسة الزجاج السائل: Impeller + Shader Caching + RepaintBoundary</span>
+      <span class="code-pill">Flutter 3.x Rendering</span>
+    </div>
+    <ul>
+      <li><strong>تقليل ضغط <span class="code-pill">BackdropFilter</span> على GPU:</strong> عزل البطاقات المتحركة والخلفيات بـ <span class="code-pill">RepaintBoundary</span>، وتقليل عدد طبقات Blur المتراكبة وقت التمرير، مع استبدال مؤقتات إعادة بناء الشاشة الكاملة (<span class="code-pill">TodayScreen 1s</span>) بـ <span class="code-pill">ValueListenableBuilder</span> يحدّث نص العدّاد فقط.</li>
+      <li><strong>مُصرّف Impeller الجاهز:</strong> تشغيله افتراضياً يتجنب تقطيع تجميع الشيدرز (<span class="code-pill">Shader Jank</span>) مع حركات <span class="code-pill">Liquid Glass</span> وسماء أوبة على أجهزة الفئة المتوسطة.</li>
+    </ul>
+  </div>
+
+  <div class="stack-box">
+    <div class="stack-head">
+      <span class="stack-name">٢) قاعدة البيانات المحلية والنسخ الاحتياطي: Drift (SQLite) + Portable JSON</span>
+      <span class="code-pill">drift · sqlite3 · json</span>
+    </div>
+    <ul>
+      <li>استبدال تخزين السجلات الكبيرة تدريجياً بـ <strong>Drift (SQLite)</strong> لسرعة الاستعلام والبحث (علامات التوقف، الإحصائيات، القضاء، الختمة)، مع الإبقاء على تصدير واستيراد <strong>JSON شامل لمسارات الصوت</strong> عبر <span class="code-pill">LocalBackup</span> لتفادي بطء تهيئة الإعدادات أو ضياع الملفات.</li>
+    </ul>
+  </div>
+
+  <div class="stack-box">
+    <div class="stack-head">
+      <span class="stack-name">٣) الصوتيات في الخلفية والوصول السريع للقرآن: audio_service + Adaptive Cache</span>
+      <span class="code-pill">just_audio · audio_service</span>
+    </div>
+    <ul>
+      <li>توحيد تشغيل التلاوة والأذان مع تحكم شاشة القفل، السماعة، والسيارة عبر <strong><span class="code-pill">audio_service</span></strong> (مع إدارة حجم الكاش الأقصى للـ٥٣ قارئاً وتنزيل الأذان تلقائياً بعد استعادة النسخ الاحتياطية).</li>
+      <li>توحيد <span class="code-pill">applicationId = app.awbah.app</span> في <span class="code-pill">Wear OS</span> (Jetpack Compose + Glance/Tiles) لتفعيل المزامنة الفورية مع الساعة عبر <span class="code-pill">Wearable Data Layer</span>.</li>
+    </ul>
+  </div>
+
+  <h2 class="sec-title"><span class="sec-dot"></span> ٤. أفضل تقنية لبناء الموقع وتطبيق الويب (Web App + Website)</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">الهدف على الويب</th>
+          <th style="width: 26%;">أفضل تقنية مقترحة</th>
+          <th style="width: 50%;">لماذا هي الأفضل لمشروع أَوْبَة تحديداً؟</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>تطبيق الويب الكامل<br>(AWBAH Web App)</strong></td>
+          <td><strong>Flutter Web + Wasm (<span class="code-pill">skwasm</span>) + PWA Service Worker</strong></td>
+          <td>يشغّل نفس شاشات المصحف الـ٦٠٤ والـ٦ خطوط والأذكار والمواقيت والتلاوات داخل المتصفح بمظهر أوبة الحرفي، ويعمل <strong>أوفلاين</strong> كـ PWA يُثبّت على الموبايل والكمبيوتر، مع حفظ محلي عبر <span class="code-pill">IndexedDB</span> و<span class="code-pill">Web Audio API</span>.</td>
+        </tr>
+        <tr>
+          <td><strong>الموقع التعريفي وصفحة التحميل (SEO)</strong></td>
+          <td><strong>Astro</strong> (أو <strong>Next.js Static</strong>)</td>
+          <td>صفحات HTML فائقة السرعة ممتازة لمحركات البحث Google، تعرض مميزات أوبة والموكابس وتجلب أحدث روابط <span class="code-pill">APK / Wear / IPA</span> من GitHub API تلقائياً، وتوجّه زر «افتح الويب» إلى <span class="code-pill">Flutter Web PWA</span>.</td>
+        </tr>
+        <tr>
+          <td><strong>الاستضافة والنشر التلقائي (0$ تكلفة)</strong></td>
+          <td><strong>Cloudflare Pages</strong> (أو <strong>GitHub Pages</strong>)</td>
+          <td>CDN عالمي سريع جداً في العالم العربي، يدعم <span class="code-pill">COOP/COEP</span> اللازمين لتسريع <span class="code-pill">Flutter Wasm</span>، بدون سيرفر خلفي أو تتبع مع شهادة SSL مجانية.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="sec-title"><span class="sec-dot"></span> ٥. خارطة التنفيذ العملية المقترحة (الأمثل للأداء والتكلفة)</h2>
+
+  <article class="glass-card accent">
+    <ul>
+      <li><strong>الخطوة ١ (فوراً في نفس الريبو):</strong> حل مشاكل الأداء (Profiling + تقليل <span class="code-pill">BackdropFilter</span> وعزل عدّاد <span class="code-pill">TodayScreen</span>)، ثم إصلاح استعادة أصوات النسخ الاحتياطي، وإتمام مهام المصحف (الشاشة الكاملة وأصغر خط) والأذكار وتفاعلية الويدجتس و<span class="code-pill">Today 4×3</span> وربط <span class="code-pill">Wear OS</span> على <span class="code-pill">app.awbah.app</span>.</li>
+      <li><strong>الخطوة ٢ (طبقة الويب PWA داخل <span class="code-pill">lib/</span> + <span class="code-pill">web/</span>):</strong> عزل دوال <span class="code-pill">dart:io</span> خلف واجهة <span class="code-pill">PlatformAdapter</span> موحدة (ملفات الصوت ← <span class="code-pill">just_audio Web</span>، النسخ الاحتياطي ← تنزيل/رفع من المتصفح + <span class="code-pill">IndexedDB</span>) وبناء <span class="code-pill">flutter build web --wasm</span>.</li>
+      <li><strong>الخطوة ٣ (الواجهة التسويقية SEO):</strong> إضافة مجلد <span class="code-pill">website/</span> مبني بـ <strong>Astro</strong> على النطاق الرئيسي (<span class="code-pill">awbah.app</span>) بينما يعمل تطبيق أوبة التفاعلي كاملاً على <span class="code-pill">app.awbah.app</span> من نفس المستودع <strong><span class="code-pill">Morfi28i/Awbah</span></strong> وبـ CI واحد.</li>
+    </ul>
+  </article>
+
+  <footer class="page-footer">
+    <span>أَوْبَة · AWBAH · دراسة البنية المعمارية والتقنيات</span>
+    <span style="direction:ltr;">github.com/Morfi28i/Awbah</span>
+  </footer>
+</main>
+</body>
+</html>

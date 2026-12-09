@@ -72,3 +72,6 @@ ios/Runner.xcworkspace/xcshareddata/swiftpm/
 
 # Firebase CLI cache
 .firebase/
+
+# Local release downloads (kept on disk, not in Git)
+dist/

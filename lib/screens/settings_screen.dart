@@ -1,5 +1,4 @@
 import 'package:audioplayers/audioplayers.dart' show AssetSource;
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
@@ -621,7 +620,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                   setState(() => s.alertTone = key);
                   _apply();
                   if (key == 'system') {
-                    if (!kIsWeb) await Notify.preview('pre');
+                    await Notify.preview('pre');
                   } else {
                     await Listen.stop();
                     await Listen.player.play(

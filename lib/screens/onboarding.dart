@@ -138,6 +138,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         await Notify.rescheduleAll().timeout(const Duration(seconds: 6));
       } catch (_) {}
       unawaited(UpdateChecker.check());
+    } else {
+      // Web: arm the in-browser adhan/reminder timers now, without waiting.
+      unawaited(Notify.rescheduleAll().catchError((_) {}));
     }
     if (!mounted) return;
     // The feature tour comes right after registration, then Home.
