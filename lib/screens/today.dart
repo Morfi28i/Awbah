@@ -107,9 +107,10 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
     );
   }
 
-  void _push(Widget w) =>
-      Navigator.push(context, MaterialPageRoute(builder: (_) => w))
-          .then((_) => _checkReminders());
+  void _push(Widget w) => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => w),
+  ).then((_) => _checkReminders());
 
   @override
   Widget build(BuildContext context) {
@@ -337,7 +338,11 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                             ),
                             child: Text(
                               _issues[i].fixLabel,
-                              style: SK.t(11.5, w: FontWeight.w600, c: SK.candle),
+                              style: SK.t(
+                                11.5,
+                                w: FontWeight.w600,
+                                c: SK.candle,
+                              ),
                             ),
                           ),
                         ),
@@ -429,7 +434,11 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   _dayBtn('back', -1),
-                                  Container(width: 1, height: 18, color: SK.sep),
+                                  Container(
+                                    width: 1,
+                                    height: 18,
+                                    color: SK.sep,
+                                  ),
                                   _dayBtn('fwd', 1),
                                 ],
                               ),
@@ -497,8 +506,9 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                                             vertical: 2,
                                           ),
                                           decoration: BoxDecoration(
-                                            borderRadius:
-                                                BorderRadius.circular(999),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
                                             color: SK.candle.withValues(
                                               alpha: 0.14,
                                             ),
@@ -557,7 +567,8 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                                         return const SizedBox.shrink();
                                       }
                                       final pick =
-                                          dayList[_virtueShift % dayList.length];
+                                          dayList[_virtueShift %
+                                              dayList.length];
                                       return Padding(
                                         padding: const EdgeInsets.only(top: 6),
                                         child: Container(
@@ -566,8 +577,9 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                                             vertical: 5,
                                           ),
                                           decoration: BoxDecoration(
-                                            borderRadius:
-                                                BorderRadius.circular(9),
+                                            borderRadius: BorderRadius.circular(
+                                              9,
+                                            ),
                                             color: SK.surfaceSoft,
                                           ),
                                           child: Row(
@@ -663,60 +675,41 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
               ],
               'features' => [
                 const SizedBox(height: 14),
-                // AlMosaly-style feature grid, in AWBAH's glass
+                // «عِقد» — the daily shortcuts strung as pearls on one thread.
+                // Only what the bottom bar doesn't already offer (no Adhkar /
+                // Qibla / More twice). Painted once: no tickers, no blur.
                 MotionReveal(
                   index: 4,
                   child: Glass(
                     radius: 26,
-                    padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
-                    child: GridView.count(
-                      crossAxisCount: 4,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      childAspectRatio: 0.86,
-                      children: [
-                        _feat(
-                          'quran',
-                          L10n.tr('المصحف', 'Mushaf'),
-                          () => openMushaf(context),
-                        ),
-                        _feat(
-                          'shield',
-                          L10n.tr('الأذكار', 'Adhkar'),
-                          () => widget.onGo(2),
-                        ),
-                        _feat(
-                          'beads',
-                          L10n.tr('السبحة', 'Tasbih'),
-                          () => _push(const TasbihScreen()),
-                        ),
-                        _feat(
-                          'qibla',
-                          L10n.tr('القبلة', 'Qibla'),
-                          () => widget.onGo(3),
-                        ),
-                        _feat(
-                          'hands',
-                          L10n.tr('أدعية', 'Du’as'),
-                          () => _push(const DuaScreen()),
-                        ),
-                        _feat(
-                          'book',
-                          L10n.tr('الختمة', 'Khatma'),
-                          () => _push(const KhatmaScreen()),
-                        ),
-                        _feat(
-                          'check',
-                          L10n.tr('الطاعات', 'Deeds'),
-                          () => _push(const DeedsScreen()),
-                        ),
-                        _feat(
-                          'grid',
-                          L10n.tr('المزيد', 'More'),
-                          () => widget.onGo(4),
-                        ),
-                      ],
-                    ),
+                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
+                    child: _strand([
+                      (
+                        'quran',
+                        L10n.tr('المصحف', 'Mushaf'),
+                        () => openMushaf(context),
+                      ),
+                      (
+                        'beads',
+                        L10n.tr('السبحة', 'Tasbih'),
+                        () => _push(const TasbihScreen()),
+                      ),
+                      (
+                        'hands',
+                        L10n.tr('أدعية', 'Du’as'),
+                        () => _push(const DuaScreen()),
+                      ),
+                      (
+                        'book',
+                        L10n.tr('الختمة', 'Khatma'),
+                        () => _push(const KhatmaScreen()),
+                      ),
+                      (
+                        'check',
+                        L10n.tr('الطاعات', 'Deeds'),
+                        () => _push(const DeedsScreen()),
+                      ),
+                    ]),
                   ),
                 ),
               ],
@@ -811,31 +804,107 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _feat(String icon, String label, VoidCallback onTap) => PressScale(
-    scale: 0.94,
-    onTap: () {
-      Haptics.selectionClick();
-      onTap();
+  /// A thread that sags gently across the card; each shortcut is a glass pearl
+  /// resting on it, with tiny beads between — the misbaha, not a grid.
+  Widget _strand(List<(String, String, VoidCallback)> items) => LayoutBuilder(
+    builder: (context, c) {
+      final w = c.maxWidth, n = items.length;
+      const pearl = 50.0, sag = 20.0, top = 32.0;
+      double yAt(double t) => top + sag * (1 - math.pow(2 * t - 1, 2));
+      return SizedBox(
+        height: top + sag + pearl / 2 + 34,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _ThreadPainter(
+                  top: top,
+                  sag: sag,
+                  pearls: n,
+                  color: SK.lilacSoft,
+                  dark: SK.isDark,
+                ),
+              ),
+            ),
+            for (var i = 0; i < n; i++)
+              Positioned(
+                left: (w * (i + .5) / n) - 36,
+                top: yAt((i + .5) / n) - pearl / 2,
+                width: 72,
+                child: _pearl(items[i].$1, items[i].$2, items[i].$3, pearl),
+              ),
+          ],
+        ),
+      );
     },
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        LilacGlass(
-          radius: 16,
-          padding: const EdgeInsets.all(12),
-          child: Ico(icon, size: 22, color: SK.lilacSoft),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: SK.t(11.5),
-        ),
-      ],
-    ),
   );
+
+  Widget _pearl(String icon, String label, VoidCallback onTap, double d) =>
+      Semantics(
+        button: true,
+        label: label,
+        child: PressScale(
+          scale: 0.9,
+          onTap: () {
+            Haptics.selectionClick();
+            onTap();
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: d,
+                height: d,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    center: const Alignment(-.35, -.4),
+                    radius: .95,
+                    colors: SK.isDark
+                        ? [
+                            Colors.white.withValues(alpha: .16),
+                            SK.lilac.withValues(alpha: .10),
+                            Colors.black.withValues(alpha: .55),
+                          ]
+                        : [
+                            Colors.white,
+                            Colors.white.withValues(alpha: .92),
+                            SK.lilac.withValues(alpha: .22),
+                          ],
+                    stops: const [0, .55, 1],
+                  ),
+                  border: Border.all(
+                    color: SK.lilacSoft.withValues(alpha: SK.isDark ? .45 : .6),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: SK.lilac.withValues(alpha: SK.isDark ? .22 : .18),
+                      blurRadius: 14,
+                      spreadRadius: -2,
+                    ),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Ico(
+                  icon,
+                  size: 21,
+                  color: SK.isDark ? SK.pearl : SK.lilacDeep,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SK.t(11.5),
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _row(Prayer p, DayTimes day, Prayer next, DateTime nextAt) {
     final s = Settings.I;
@@ -1539,4 +1608,56 @@ class _Leader extends CustomPainter {
 
   @override
   bool shouldRepaint(_Leader old) => old.color != color;
+}
+
+/// The thread of the «عِقد»: a soft parabola with small beads between pearls,
+/// so the shortcuts read as one strand rather than a grid.
+class _ThreadPainter extends CustomPainter {
+  const _ThreadPainter({
+    required this.top,
+    required this.sag,
+    required this.pearls,
+    required this.color,
+    required this.dark,
+  });
+  final double top, sag;
+  final int pearls;
+  final Color color;
+  final bool dark;
+
+  double _y(double t) => top + sag * (1 - math.pow(2 * t - 1, 2));
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final path = Path()..moveTo(0, _y(0));
+    for (var i = 1; i <= 48; i++) {
+      final t = i / 48;
+      path.lineTo(w * t, _y(t));
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..shader = LinearGradient(
+          colors: [
+            color.withValues(alpha: 0),
+            color.withValues(alpha: dark ? .55 : .7),
+            color.withValues(alpha: 0),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    final bead = Paint()..color = color.withValues(alpha: dark ? .7 : .85);
+    for (var i = 0; i < pearls - 1; i++) {
+      for (final f in const [.36, .5, .64]) {
+        final t = (i + .5 + f) / pearls;
+        canvas.drawCircle(Offset(w * t, _y(t)), f == .5 ? 2.2 : 1.4, bead);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ThreadPainter o) =>
+      o.color != color || o.dark != dark || o.pearls != pearls;
 }

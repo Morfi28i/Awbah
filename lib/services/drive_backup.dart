@@ -346,6 +346,12 @@ class DriveBackup extends ChangeNotifier {
     notifyListeners();
     try {
       return await job();
+    } on _DriveDisabled {
+      error = L10n.tr(
+        'خدمة Drive لسه بتتفعّل لأوبة، جرّب كمان شوية.',
+        'Drive is still being switched on for AWBAH. Try again shortly.',
+      );
+      return false;
     } on _NeedsConsent {
       error = L10n.tr(
         'محتاج توافق على الوصول لـ Drive الأول.',
@@ -398,6 +404,11 @@ class DriveBackup extends ChangeNotifier {
   }
 
   static void _check(http.Response r) {
+    if (r.statusCode == 403 &&
+        (r.body.contains('accessNotConfigured') ||
+            r.body.contains('SERVICE_DISABLED'))) {
+      throw const _DriveDisabled();
+    }
     if (r.statusCode == 401 || r.statusCode == 403) throw const _NeedsConsent();
     if (r.statusCode < 200 || r.statusCode >= 300) {
       throw http.ClientException('Drive ${r.statusCode}');
@@ -407,4 +418,10 @@ class DriveBackup extends ChangeNotifier {
 
 class _NeedsConsent implements Exception {
   const _NeedsConsent();
+}
+
+/// Drive API switched off for the Cloud project (403 accessNotConfigured):
+/// the user can't fix this by granting access, so say what is really wrong.
+class _DriveDisabled implements Exception {
+  const _DriveDisabled();
 }

@@ -134,7 +134,10 @@ class _MoreTabState extends State<MoreTab> {
         [
           (
             'user',
-            L10n.tr('الملف الشخصي والإعدادات الكاملة', 'Profile & All Settings'),
+            L10n.tr(
+              'الملف الشخصي والإعدادات الكاملة',
+              'Profile & All Settings',
+            ),
             L10n.tr(
               'المواقيت · الأذان · المظهر والخشوع · النسخ الاحتياطي',
               'Times · Adhan · Look & Khushoo · Backup',
@@ -144,19 +147,28 @@ class _MoreTabState extends State<MoreTab> {
           (
             'bell',
             L10n.tr('التنبيهات والتحديثات', 'Alerts & updates'),
-            L10n.tr('الأذان · الأذكار · قناة البيتا · الاختبار', 'Adhan · adhkar · Beta · test'),
+            L10n.tr(
+              'الأذان · الأذكار · قناة البيتا · الاختبار',
+              'Adhan · adhkar · Beta · test',
+            ),
             () => push(const AlertsSettings()),
           ),
           (
             'star',
             L10n.tr('تخصيص الواجهة والخشوع', 'Appearance & Khushoo'),
-            L10n.tr('الألوان · السماء · الخطوط · الخشوع', 'Colors, sky, fonts & Khushoo'),
+            L10n.tr(
+              'الألوان · السماء · الخطوط · الخشوع',
+              'Colors, sky, fonts & Khushoo',
+            ),
             () => push(const CustomizeScreen()),
           ),
           (
             'info',
             L10n.tr('عن أوبة وقناة التحديثات', 'About & update channel'),
-            L10n.tr('الإصدار · سجل المزايا · قناة البيتا', 'Version · changelog · Beta channel'),
+            L10n.tr(
+              'الإصدار · سجل المزايا · قناة البيتا',
+              'Version · changelog · Beta channel',
+            ),
             () => push(const AboutScreen()),
           ),
         ],
@@ -321,24 +333,38 @@ class _MoreTabState extends State<MoreTab> {
                 ],
               ),
             ),
-            LayoutBuilder(
-              builder: (_, box) {
-                final cellW = (box.maxWidth - 24) / 4;
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
+            if (gi == 1)
+              // Toolkit: a strip of tall cards you slide through (the full
+              // description fits), unlike the devotion grid above it.
+              SizedBox(
+                height: 132,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
                   itemCount: groups[gi].$2.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    mainAxisExtent: max(cellW / 0.78, 112),
-                  ),
-                  itemBuilder: (_, i) => cell(groups[gi].$2[i], i),
-                );
-              },
-            ),
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) => _toolCard(groups[gi].$2[i], i),
+                ),
+              )
+            else
+              LayoutBuilder(
+                builder: (_, box) {
+                  final cellW = (box.maxWidth - 24) / 4;
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    itemCount: groups[gi].$2.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      mainAxisExtent: max(cellW / 0.78, 112),
+                    ),
+                    itemBuilder: (_, i) => cell(groups[gi].$2[i], i),
+                  );
+                },
+              ),
           ],
           // T-26: settings — a profile header, then a «rail» (thread + diamond
           // nodes, like Today's prayer rail) with each current value at the end.
@@ -422,42 +448,8 @@ class _MoreTabState extends State<MoreTab> {
             ),
           ),
           const SizedBox(height: 20),
-          // three quiet promises, each in a small niche (not a boxed paragraph)
-          MotionReveal(
-            index: 7,
-            child: Row(
-              children: [
-                for (final (ico, ar, en) in const [
-                  ('shield', 'بلا إعلانات', 'No ads'),
-                  ('lock', 'بلا تتبّع ولا SDK', 'No trackers'),
-                  ('folder', 'بياناتك على موبايلك', 'Your data stays here'),
-                ])
-                  Expanded(
-                    child: SizedBox(
-                      height: 92,
-                      child: CustomPaint(
-                        painter: MihrabPainter(rise: 22),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(6, 26, 6, 8),
-                          child: Column(
-                            children: [
-                              Ico(ico, size: 18, color: SK.candle),
-                              const SizedBox(height: 6),
-                              Text(
-                                L10n.tr(ar, en),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                style: SK.t(10.5, c: SK.text2, h: 1.3),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          // three quiet promises as one seal ribbon, knotted by 8-point stars
+          MotionReveal(index: 7, child: _promiseSeal()),
           const SizedBox(height: 8),
           Center(
             child: InkWell(
@@ -563,6 +555,99 @@ class _MoreTabState extends State<MoreTab> {
               ),
             ),
             Ico('fwd', size: 14, color: SK.text3),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _toolCard((String, String, String, VoidCallback) it, int i) =>
+      MotionReveal(
+        index: 3 + i,
+        child: PressScale(
+          onTap: () {
+            Haptics.selectionClick();
+            it.$4();
+          },
+          child: SizedBox(
+            width: 148,
+            child: Glass(
+              radius: 20,
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Ico(it.$1, size: 20, color: SK.candle),
+                      const Spacer(),
+                      Text(
+                        uiDigits(i + 1).padLeft(2, uiDigits(0)),
+                        style: SK.t(11, c: SK.text3),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    it.$2,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SK.t(14, w: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    it.$3,
+                    maxLines: 2,
+                    style: SK.t(11, c: SK.text2, h: 1.35),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _promiseSeal() {
+    final items = [
+      ('shield', L10n.tr('بلا إعلانات', 'No ads')),
+      ('lock', L10n.tr('بلا تتبّع', 'No tracking')),
+      ('folder', L10n.tr('بياناتك عندك', 'Your data stays here')),
+    ];
+    return Glass(
+      radius: 999,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: SizedBox(
+                    width: 10,
+                    height: 10,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        for (final a in const [0.0, pi / 4])
+                          Transform.rotate(
+                            angle: a,
+                            child: Container(
+                              width: 7,
+                              height: 7,
+                              color: SK.candle,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              Ico(items[i].$1, size: 15, color: SK.lilacSoft),
+              const SizedBox(width: 6),
+              Text(items[i].$2, style: SK.t(12, c: SK.text2)),
+            ],
           ],
         ),
       ),

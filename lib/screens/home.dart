@@ -349,6 +349,46 @@ class _TabPageState extends State<TabPage> {
             ),
           ],
         ),
+        // Once the sheet slides up to the header, fade a sky-coloured veil in
+        // behind the pills so scrolled text never shows through between them.
+        // A plain gradient (no BackdropFilter): costs nothing on the GPU.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: widget.header != null ? top + 10 + 64 + 22 : top + 18,
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: sc,
+              builder: (_, child) {
+                final o = sc.hasClients ? sc.offset : 0.0;
+                final t =
+                    ((o -
+                                (widget.sheetTop -
+                                    (widget.header != null ? 96 : 8))) /
+                            48)
+                        .clamp(0.0, 1.0);
+                return t == 0
+                    ? const SizedBox.shrink()
+                    : Opacity(opacity: t, child: child);
+              },
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, .72, 1],
+                    colors: [
+                      SK.bg,
+                      SK.bg.withValues(alpha: .94),
+                      SK.bg.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
         if (widget.header != null)
           Positioned(
             top: top + 10,
