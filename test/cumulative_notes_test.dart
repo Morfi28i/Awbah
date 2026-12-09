@@ -64,4 +64,9 @@ void main() {
         localVersion: '1.2.5.99-beta.11', remote: '1.2.6.0', channel: 'beta');
     expect(body, releases.first['body']);
   });
+
+  test('a build without AWBAH_LEGACY_TRACK stays on the AWBAH update track', () {
+    // Local and iOS builds once defaulted to the frozen legacy track and never saw an update.
+    expect(UpdateChecker.isLegacyTrack, isFalse);
+  });
 }

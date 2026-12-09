@@ -15,7 +15,8 @@ import '../services/haptics.dart';
 
 const appVersion = String.fromEnvironment(
   'AWBAH_APP_VERSION',
-  defaultValue: '1.2.5.1',
+  // Builds without the define (local runs) report this; CI always passes the real tag.
+  defaultValue: '1.2.6.3',
 );
 
 /// Lead developer of the redesigned 1.0.0 official edition & Art Director credit.

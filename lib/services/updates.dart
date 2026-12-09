@@ -54,9 +54,11 @@ class UpdateInfo {
 /// Polls GitHub Releases (Morfi28i/Awbah) automatically on launch & app resume (every 2 hours)
 /// and dispatches a local notification + in-app Liquid Glass update sheet whenever a new release drops.
 class UpdateChecker {
+  // Only the frozen Sakina-era `legacy` flavor passes AWBAH_LEGACY_TRACK=true (CI). Any other
+  // build (local, iOS, beta) must default to the AWBAH track, or it never sees an update again.
   static const _legacyTrack = bool.fromEnvironment(
     'AWBAH_LEGACY_TRACK',
-    defaultValue: true,
+    defaultValue: false,
   );
   static const _legacyFinalVersion = '1.2.1.1';
   static const _awbahFirstVersion = '1.2.2.0';

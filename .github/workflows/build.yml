@@ -198,7 +198,7 @@ jobs:
             REVERSED=$(echo "$AWBAH_GOOGLE_IOS_CLIENT_ID" | awk -F. '{for(i=NF;i>0;i--) printf "%s%s", $i, (i>1?".":"")}')
             /usr/libexec/PlistBuddy -c "Set :GIDClientID $AWBAH_GOOGLE_IOS_CLIENT_ID" -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 $REVERSED" ios/Runner/Info.plist
           fi
-          flutter build ios --release --no-codesign --build-name="$BASE_VERSION" --build-number="$BUILD_NUMBER" $GOOGLE_DEFINES
+          flutter build ios --release --no-codesign --build-name="$BASE_VERSION" --build-number="$BUILD_NUMBER" --dart-define=AWBAH_LEGACY_TRACK=false --dart-define="AWBAH_APP_VERSION=$VERSION" $GOOGLE_DEFINES
           mkdir -p Payload dist
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry "dist/AWBAH-${TAG}-ios-unsigned.ipa" Payload
