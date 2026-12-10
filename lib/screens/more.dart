@@ -3,6 +3,7 @@ import 'dart:math' show max, pi, sin;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
+import 'watch_faces.dart';
 import 'widgets_gallery.dart';
 import '../data/prayer.dart';
 import '../data/quran.dart';
@@ -120,6 +121,12 @@ class _MoreTabState extends State<MoreTab> {
             L10n.tr('الويدجتس', 'Widgets'),
             L10n.tr('معاينة أشكال الويدجتس الـ ١٣', 'Preview all 13 widgets'),
             () => push(const WidgetsGalleryScreen()),
+          ),
+          (
+            'alarm',
+            L10n.tr('واجهات ساعة أوبة', 'AWBAH watch faces'),
+            L10n.tr('لأورايمو وأي ساعة بصورة', 'For oraimo & photo-dial watches'),
+            () => push(const WatchFacesScreen()),
           ),
           (
             'star',
