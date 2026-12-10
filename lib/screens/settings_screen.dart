@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/quran.dart' show uiDigits;
+import '../data/salawat.dart';
 import '../data/settings.dart';
 import '../services/audio.dart';
 import '../services/location.dart';
@@ -30,16 +31,6 @@ Future<void> _apply() async {
 
 Widget _group(List<Widget> rows) => LiquidGlassOptionGroup(children: rows);
 
-// T-42: the salawat reminder's window (hours of the day)
-const _salawatStarts = [6, 8, 10, 12];
-const _salawatEnds = [18, 20, 22, 24];
-String _hourLabel(int h) {
-  final h12 = h % 12 == 0 ? 12 : h % 12;
-  final pm = h >= 12 && h < 24;
-  return L10n.isEn
-      ? '$h12 ${pm ? 'PM' : 'AM'}'
-      : '${uiDigits(h12)} ${pm ? 'م' : 'ص'}';
-}
 
 Widget _label(String t) => Padding(
   padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
@@ -1145,11 +1136,11 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                     const SizedBox(height: 8),
                     _seg(
                       [
-                        for (final h in _salawatStarts) _hourLabel(h),
+                        for (final h in salawatStartHours) salawatHourLabel(h),
                       ],
-                      _salawatStarts.indexOf(s.salawatFrom ~/ 60).clamp(0, _salawatStarts.length - 1),
+                      salawatStartHours.indexOf(s.salawatFrom ~/ 60).clamp(0, salawatStartHours.length - 1),
                       (i) => setState(() {
-                        s.salawatFrom = _salawatStarts[i] * 60;
+                        s.salawatFrom = salawatStartHours[i] * 60;
                         _apply();
                       }),
                     ),
@@ -1165,11 +1156,11 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                     const SizedBox(height: 8),
                     _seg(
                       [
-                        for (final h in _salawatEnds) _hourLabel(h),
+                        for (final h in salawatEndHours) salawatHourLabel(h),
                       ],
-                      _salawatEnds.indexOf(s.salawatTo ~/ 60).clamp(0, _salawatEnds.length - 1),
+                      salawatEndHours.indexOf(s.salawatTo ~/ 60).clamp(0, salawatEndHours.length - 1),
                       (i) => setState(() {
-                        s.salawatTo = _salawatEnds[i] * 60;
+                        s.salawatTo = salawatEndHours[i] * 60;
                         _apply();
                       }),
                     ),

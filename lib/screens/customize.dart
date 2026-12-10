@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
 import '../data/prayer.dart';
+import '../data/salawat.dart';
 import '../data/settings.dart';
 import '../services/audio.dart';
 import '../services/notify.dart';
@@ -99,6 +100,17 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
         onTap: () => _set(onTap),
       );
 
+  /// A full-width caption that starts a new row of chips inside a section.
+  Widget _subLabel(String text) => SizedBox(
+    width: double.infinity,
+    child: text.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(text, style: SK.t(11.5, c: SK.text3)),
+          ),
+  );
+
   Widget _section(String icon, String title, String hint, List<Widget> chips) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
@@ -112,7 +124,9 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                 children: [
                   Ico(icon, size: 18, color: SK.lilac),
                   const SizedBox(width: 8),
-                  Text(title, style: SK.t(15, w: FontWeight.w600)),
+                  Expanded(
+                    child: Text(title, style: SK.t(15, w: FontWeight.w600)),
+                  ),
                 ],
               ),
               const SizedBox(height: 2),
@@ -512,10 +526,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
               // T-39: the side-screen dhikr capsule — synced with Alert Settings (Android, iOS & Web)
               _section(
                 'star',
-                L10n.tr(
-                  'نسمة ذكر على جنب الشاشة',
-                  'Dhikr breeze at the edge',
-                ),
+                L10n.tr('نسمة ذكر على جنب الشاشة', 'Dhikr breeze at the edge'),
                 OS.android
                     ? L10n.tr(
                         'كبسولة ذكر بتظهر ثواني فوق أي تطبيق — الفترة متزامنة مع إعدادات التنبيهات',
@@ -584,6 +595,68 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                       }
                       await AdhanNative.sideDhikr(on: true);
                       await AdhanNative.sideDhikrPreview();
+                    }),
+                  ],
+                ],
+              ),
+              // T-46: the «صلِّ على النبي ﷺ» reminder, fully tunable from the hub
+              // (same Settings as Alerts → stays in sync both ways).
+              _section(
+                'heart',
+                L10n.tr('الصلاة على النبي ﷺ', 'Salawat on the Prophet ﷺ'),
+                L10n.tr(
+                  'تذكير منفصل بصوت «صلّ على النبي» — مبيجيش جنب الأذان ولا في وقت الهدوء',
+                  'A separate reminder in its own voice — never next to the adhan or in quiet hours',
+                ),
+                [
+                  _chip(L10n.tr('مقفول', 'Off'), s.salawatEvery == 0, () {
+                    s.salawatEvery = 0;
+                    Notify.rescheduleAll();
+                  }),
+                  for (final m in Settings.salawatIntervals.where((m) => m > 0))
+                    _chip(
+                      Notify.formatDhikrInterval(m),
+                      s.salawatEvery == m,
+                      () {
+                        s.salawatEvery = m;
+                        Notify.rescheduleAll();
+                      },
+                    ),
+                  if (s.salawatEvery > 0) ...[
+                    _subLabel(L10n.tr('من الساعة', 'From')),
+                    for (final h in salawatStartHours)
+                      _chip(salawatHourLabel(h), s.salawatFrom == h * 60, () {
+                        s.salawatFrom = h * 60;
+                        Notify.rescheduleAll();
+                      }),
+                    _subLabel(L10n.tr('لحد الساعة', 'Until')),
+                    for (final h in salawatEndHours)
+                      _chip(salawatHourLabel(h), s.salawatTo == h * 60, () {
+                        s.salawatTo = h * 60;
+                        Notify.rescheduleAll();
+                      }),
+                    _subLabel(L10n.tr('الصوت', 'Sound')),
+                    for (final (k, ar, en) in const [
+                      ('voice', 'صلّ على النبي', 'Salli ala an-Nabi'),
+                      ('system', 'صوت الموبايل', 'Phone sound'),
+                      ('silent', 'صامت', 'Silent'),
+                    ])
+                      _chip(L10n.tr(ar, en), s.salawatSound == k, () {
+                        s.salawatSound = k;
+                        Notify.rescheduleAll();
+                      }),
+                    _subLabel(''),
+                    _chip(
+                      L10n.tr('الجمعة الضعف', 'Twice on Friday'),
+                      s.salawatFriday,
+                      () {
+                        s.salawatFriday = !s.salawatFriday;
+                        Notify.rescheduleAll();
+                      },
+                    ),
+                    _chip(L10n.tr('جرّب دلوقتي', 'Try now'), false, () async {
+                      await Notify.requestNotifications();
+                      await Notify.preview('salawat');
                     }),
                   ],
                 ],

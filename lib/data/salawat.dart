@@ -1,3 +1,6 @@
+import 'l10n.dart';
+import 'quran.dart' show uiDigits;
+
 /// T-42: the separate «الصلاة على النبي ﷺ» reminder — authentic wordings and
 /// virtues only (Qur'an + Sahih / Hasan hadith, with the source on every card).
 class SalawatText {
@@ -63,3 +66,16 @@ const salawatVirtues = [
     'سنن أبي داود (١٠٤٧) · صحيح',
   ),
 ];
+
+/// The reminder's window choices (hours of the day), shared by Settings and
+/// the Customize hub so both always offer the same options.
+const salawatStartHours = [6, 8, 10, 12];
+const salawatEndHours = [18, 20, 22, 24];
+
+String salawatHourLabel(int h) {
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  final pm = h >= 12 && h < 24;
+  return L10n.isEn
+      ? '$h12 ${pm ? 'PM' : 'AM'}'
+      : '${uiDigits(h12)} ${pm ? 'م' : 'ص'}';
+}

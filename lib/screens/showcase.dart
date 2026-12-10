@@ -64,6 +64,15 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.6.5': [
+    (
+      'heart',
+      'صلِّ على النبي ﷺ من التخصيص',
+      'Salawat right in Customize',
+      'من أيقونة التخصيص في الشاشة الرئيسية: كل قد إيه، ومن إمتى لإمتى، والصوت، وجرّب على طول.',
+      'From the Customize icon on the home screen: how often, from when to when, the sound, and try it now.',
+    ),
+  ],
   '1.2.6.4': [
     (
       'heart',
