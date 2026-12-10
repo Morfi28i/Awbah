@@ -7,6 +7,7 @@ import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../theme.dart';
+import '../widgets/account_dialogs.dart';
 import '../widgets/google_badge.dart';
 import '../widgets/header_veil.dart';
 import '../widgets/motion.dart';
@@ -212,7 +213,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _googleSignIn() async {
     Haptics.selectionClick();
     final d = DriveBackup.I;
-    final ok = await d.signIn(restoreIfPresent: true, backupIfMissing: true);
+    final ok = await d.signIn(
+      restoreIfPresent: true,
+      backupIfMissing: true,
+      confirmRestore: (at) => askRestoreFromDrive(context, at),
+    );
     if (!mounted) return;
     final msg = !ok
         ? (d.error ?? L10n.tr('ماحصلش حاجة.', 'Nothing changed.'))
@@ -234,6 +239,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
       SnackBar(
         backgroundColor: SK.plum,
         content: Text(msg, style: SK.t(13)),
+      ),
+    );
+  }
+
+  Future<void> _deleteDriveCopy() async {
+    if (!await confirmDeleteDriveCopy(context)) return;
+    final d = DriveBackup.I;
+    final ok = await d.deleteCloudCopy();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: SK.plum,
+        content: Text(
+          ok
+              ? L10n.tr(
+                  'اتمسحت نسختك من Drive وخرجنا من حسابك. سجلّك على الجهاز ده زي ما هو.',
+                  'Your Drive copy is deleted and you are signed out. Your data here is unchanged.',
+                )
+              : (d.error ?? L10n.tr('ماقدرناش نمسح النسخة.', 'Could not delete the copy.')),
+          style: SK.t(13),
+        ),
       ),
     );
   }
@@ -473,10 +499,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                d.lastSync != null
+                d.busy
+                    ? L10n.tr('بنحفظ على Drive…', 'Saving to Drive…')
+                    : d.lastSync != null
                     ? L10n.tr(
-                        'آخر مزامنة مع Drive: ${_formatBackupDate(d.lastSync!)}',
-                        'Last Drive sync: ${_formatBackupDate(d.lastSync!)}',
+                        'متحفظ على Drive ${agoLabel(d.lastSync!)} · ${_formatBackupDate(d.lastSync!)}',
+                        'Saved to Drive ${agoLabel(d.lastSync!)} · ${_formatBackupDate(d.lastSync!)}',
                       )
                     : L10n.tr(
                         'فولدر أوبة الخاص على Drive جاهز للمزامنة في أي وقت.',
@@ -512,15 +540,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  onPressed: d.busy ? null : d.unlink,
-                  child: Text(
-                    L10n.tr('تسجيل الخروج من Google', 'Sign out of Google'),
-                    style: SK.t(12, c: SK.text3),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          L10n.tr('حفظ تلقائي', 'Auto-save'),
+                          style: SK.t(13.5),
+                        ),
+                        Text(
+                          L10n.tr(
+                            'بعد أي تغيير بدقيقتين، ومكانك ميطلعش من الجهاز',
+                            'Two minutes after any change; your location never leaves the device',
+                          ),
+                          style: SK.t(11, c: SK.text3, h: 1.4),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                  Switch(
+                    value: d.autoSync,
+                    onChanged: (v) {
+                      Haptics.selectionClick();
+                      d.setAutoSync(v);
+                    },
+                  ),
+                ],
+              ),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: d.busy ? null : d.unlink,
+                    child: Text(
+                      L10n.tr('تسجيل الخروج من Google', 'Sign out of Google'),
+                      style: SK.t(12, c: SK.text3),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: d.busy ? null : _deleteDriveCopy,
+                    child: Text(
+                      L10n.tr('مسح نسختي من Drive', 'Delete my Drive copy'),
+                      style: SK.t(12, c: SK.danger),
+                    ),
+                  ),
+                ],
               ),
             ],
           ],
@@ -1022,6 +1089,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 6),
+                            // T-45: where you are and whether your record is kept safe.
+                            ListenableBuilder(
+                              listenable: DriveBackup.I,
+                              builder: (context, _) => Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Ico('pin', size: 12, color: sub),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      '${L10n.city(s.city)} · ${DriveBackup.I.linked ? L10n.tr('سجلّك متحفظ على حسابك', 'Your record is saved to your account') : L10n.tr('سجلّك على الجهاز ده بس', 'Your record is on this device only')}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: SK.t(11.5, c: sub),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         );

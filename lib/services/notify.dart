@@ -171,6 +171,8 @@ class Notify {
     0 => L10n.tr('لأ', 'Off'),
     60 => L10n.tr('ساعة', '1h'),
     120 => L10n.tr('ساعتين', '2h'),
+    180 => L10n.tr('٣ ساعات', '3h'),
+    240 => L10n.tr('٤ ساعات', '4h'),
     _ => L10n.tr('${arabicDigits(m)} د', '${m}m'),
   };
 
@@ -246,6 +248,7 @@ class Notify {
     await AdhanNative.overlayAccess();
     return AdhanNative.canDrawOverlays();
   }
+
   static Future<bool> batteryOk() async =>
       Permission.ignoreBatteryOptimizations.isGranted;
   static Future<bool> notificationsOk() async {
@@ -256,6 +259,7 @@ class Notify {
     }
     return await _android?.areNotificationsEnabled() ?? false;
   }
+
   static Future<bool> exactOk() async =>
       await _android?.canScheduleExactNotifications() ?? false;
 
@@ -477,7 +481,7 @@ class Notify {
       final lib = await getLibraryDirectory();
       final dir = Directory('${lib.path}/Sounds');
       await dir.create(recursive: true);
-      for (final n in const ['awbah_bell', 'awbah_chime']) {
+      for (final n in const ['awbah_bell', 'awbah_chime', 'awbah_salawat']) {
         final f = File('${dir.path}/$n.wav');
         if (await f.exists()) continue;
         final b = await rootBundle.load('assets/sounds/$n.wav');
@@ -561,6 +565,52 @@ class Notify {
           color: _candle,
         );
 
+  /// T-42: the «الصلاة على النبي ﷺ» reminder has its own channel per sound choice
+  /// (a channel's sound is fixed): AWBAH's «صلّ على النبي» voice, the phone's sound, or silent.
+  static AndroidNotificationDetails _salawat(Ping p) {
+    final snd = Settings.I.salawatSound;
+    return AndroidNotificationDetails(
+      'salawat_$snd',
+      L10n.tr('الصلاة على النبي ﷺ', 'Salawat on the Prophet ﷺ') +
+          switch (snd) {
+            'voice' => L10n.tr(
+              ' · صوت «صلّ على النبي»',
+              ' · «Salli ʿala an-Nabi» voice',
+            ),
+            'silent' => L10n.tr(' · صامت', ' · silent'),
+            _ => '',
+          },
+      channelDescription: L10n.tr(
+        'تذكير منفصل بالصلاة على النبي ﷺ كل فترة تختارها',
+        'A separate reminder to send blessings on the Prophet ﷺ',
+      ),
+      sound: snd == 'voice'
+          ? const RawResourceAndroidNotificationSound('awbah_salawat')
+          : null,
+      playSound: snd != 'silent',
+      enableVibration: snd != 'silent',
+      importance: snd == 'silent'
+          ? Importance.low
+          : Importance.defaultImportance,
+      category: AndroidNotificationCategory.reminder,
+      color: _candle,
+      styleInformation: p.big == null
+          ? null
+          : BigTextStyleInformation(p.big!, contentTitle: p.title),
+    );
+  }
+
+  static DarwinNotificationDetails get _salawatIos =>
+      switch (Settings.I.salawatSound) {
+        'voice' => const DarwinNotificationDetails(sound: 'awbah_salawat.wav'),
+        'silent' => const DarwinNotificationDetails(presentSound: false),
+        _ => const DarwinNotificationDetails(),
+      };
+
+  /// The browser can't give a notification its own sound, so the open AWBAH tab plays it.
+  static String? get _salawatWebSound =>
+      Settings.I.salawatSound == 'voice' ? webSoundUrl('awbah_salawat') : null;
+
   /// Notification time text: Arabic «٥:٠٠ م» style in Arabic, "5:00 PM" in English.
   static String _clock(DateTime t) => L10n.isEn ? fmtTime(t) : fmtTimeAr(t);
 
@@ -572,19 +622,92 @@ class Notify {
     AndroidNotificationDetails d,
     String payload, {
     bool alarm = false,
+    DarwinNotificationDetails? ios,
   }) async {
     if (!when.isAfter(DateTime.now())) return;
+    final batch = _batch;
+    if (batch != null) {
+      batch.add(_Sched(id, when, title, body, d, payload, alarm, ios));
+      return;
+    }
+    await _schedule(_Sched(id, when, title, body, d, payload, alarm, ios));
+  }
+
+  static Future<void> _schedule(_Sched x) async {
+    final ios = x.ios;
     await plugin.zonedSchedule(
-      id: id,
-      scheduledDate: tz.TZDateTime.from(when, tz.local),
-      notificationDetails: _details(d),
-      androidScheduleMode: alarm
+      id: x.id,
+      scheduledDate: tz.TZDateTime.from(x.when, tz.local),
+      notificationDetails: ios == null
+          ? _details(x.d)
+          : NotificationDetails(android: x.d, iOS: ios),
+      androidScheduleMode: x.alarm
           ? AndroidScheduleMode.alarmClock
           : AndroidScheduleMode.exactAllowWhileIdle,
-      title: title,
-      body: body,
-      payload: payload,
+      title: x.title,
+      body: x.body,
+      payload: x.payload,
     );
+  }
+
+  /// While [rescheduleAll] builds its list, [_at] collects here instead of
+  /// scheduling one by one.
+  static List<_Sched>? _batch;
+  static const _schedKey = 'awbah.scheduled.v1';
+
+  /// Applies [_batch] as a diff against what is already pending: unchanged
+  /// notifications stay, only new / changed ones are scheduled and stale ones
+  /// cancelled. flutter_local_notifications rewrites its whole saved list on
+  /// the main thread for every schedule/cancel, so re-issuing ~120 identical
+  /// notifications on each launch/resume froze the UI for seconds (ANR).
+  static Future<void> _flushBatch(List<_Sched> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    Map<String, int> applied = {};
+    try {
+      final raw = prefs.getString(_schedKey);
+      if (raw != null) applied = Map<String, int>.from(jsonDecode(raw) as Map);
+    } catch (_) {}
+    final pending = {
+      for (final r in await plugin.pendingNotificationRequests()) r.id,
+    };
+    final keep = <String, int>{};
+    for (final x in items) {
+      final id = applied[x.key];
+      if (id != null && pending.contains(id) && !keep.containsValue(id)) {
+        keep[x.key] = id;
+      }
+    }
+    final stale = pending.difference(keep.values.toSet());
+    final fresh = items.where((x) => !keep.containsKey(x.key)).toList();
+    final next = <String, int>{};
+    if (stale.length > keep.length) {
+      // mostly changed: one wipe is cheaper than many single cancels
+      await plugin.cancelAllPendingNotifications();
+      for (final x in items) {
+        await _schedule(x);
+        next[x.key] = x.id;
+      }
+    } else {
+      for (final id in stale) {
+        await plugin.cancel(id: id);
+      }
+      next.addAll(keep);
+      final used = keep.values.toSet();
+      var spare = 9000;
+      for (final x in fresh) {
+        var id = x.id;
+        if (used.contains(id)) {
+          while (used.contains(spare)) {
+            spare++;
+          }
+          id = spare;
+        }
+        used.add(id);
+        await _schedule(x.withId(id));
+        next[x.key] = id;
+      }
+    }
+    await prefs.setString(_schedKey, jsonEncode(next));
   }
 
   /// T-20: the browser PWA — adhan and pre-adhan reminders for the next 36 h,
@@ -639,15 +762,47 @@ class Notify {
         }
       }
     }
+    final sound = _salawatWebSound;
+    for (final p in Planner.salawatPings(now: now, max: 30)) {
+      out.add(
+        WebPing(
+          p.when,
+          p.title,
+          p.body,
+          'salawat-${p.when.millisecondsSinceEpoch}',
+          sound: sound,
+          silent: Settings.I.salawatSound == 'silent',
+        ),
+      );
+    }
     WebNotify.schedule(out);
   }
 
   /// Rebuild the next 4 days of alarms from the current settings. Called on launch and after any settings change.
-  static Future<void> rescheduleAll() async {
+  /// Runs one at a time (launch, resume, location and settings can overlap).
+  static Future<void> rescheduleAll() {
+    final run = _queue.then((_) => _rescheduleAll());
+    _queue = run.catchError((_) {});
+    return run;
+  }
+
+  static Future<void> _queue = Future.value();
+
+  static Future<void> _rescheduleAll() async {
     if (kIsWeb) return _rescheduleWeb(); // browser: in-page timers (T-20)
     final s = Settings.I;
-    // only the scheduled ones: an adhan that is ringing right now keeps ringing
-    await plugin.cancelAllPendingNotifications();
+    // only the scheduled ones (diffed in _flushBatch): an adhan that is
+    // ringing right now keeps ringing
+    final batch = _batch = <_Sched>[];
+    try {
+      await _collectAll(s);
+    } finally {
+      _batch = null;
+    }
+    await _flushBatch(batch);
+  }
+
+  static Future<void> _collectAll(Settings s) async {
     if (!s.ongoingNext) await plugin.cancel(id: 60);
     final now = PrayerEngine.now();
     _adhans = [];
@@ -743,10 +898,20 @@ class Notify {
         await _at(pid++, p.when, p.title, p.body, _ping(p), p.payload);
       }
     }
+    // T-42: the separate salawat reminder, with its own voice
+    for (final p in Planner.salawatPings(now: now, max: OS.android ? 40 : 10)) {
+      await _at(
+        pid++,
+        p.when,
+        p.title,
+        p.body,
+        _salawat(p),
+        p.payload,
+        ios: _salawatIos,
+      );
+    }
     // T-39: the capsule uses the synced dhikr interval
-    await AdhanNative.sideDhikr(
-      on: floating && ds.effectiveDhikrEvery > 0,
-    );
+    await AdhanNative.sideDhikr(on: floating && ds.effectiveDhikrEvery > 0);
     await AdhanNative.schedule(_adhans);
     await _nextPrayerSurfaces();
     await Wear.sync();
@@ -1072,12 +1237,12 @@ class Notify {
         // Browser: a real system notification through the service worker.
         ? WebNotify.show(title, body, 'preview-$payload')
         : plugin.show(
-      id: id,
-      title: title,
-      body: body,
-      notificationDetails: _details(d),
-      payload: payload,
-    );
+            id: id,
+            title: title,
+            body: body,
+            notificationDetails: _details(d),
+            payload: payload,
+          );
     final now = DateTime.now();
     switch (what) {
       case 'adhan':
@@ -1181,6 +1346,50 @@ class Notify {
           payload: 'occasion',
         );
         return show(37, p.title, p.body, _ping(p), p.payload);
+      case 'salawat':
+        final p = Planner.salawatPings(
+          now: DateTime(now.year, now.month, now.day),
+          hours: 48,
+          max: 1,
+        ).firstOrNull;
+        final title =
+            p?.title ??
+            L10n.tr('صلِّ على النبي ﷺ', 'Send blessings on the Prophet ﷺ');
+        final body =
+            p?.body ??
+            L10n.tr(
+              'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
+              'O Allah, send blessings and peace upon our Prophet Muhammad',
+            );
+        if (kIsWeb) {
+          final snd = _salawatWebSound;
+          await WebNotify.show(
+            title,
+            body,
+            'preview-salawat',
+            silent: snd != null || Settings.I.salawatSound == 'silent',
+          );
+          if (snd != null) WebNotify.play(snd);
+          return;
+        }
+        final ping = Ping(
+          PingKind.salawat,
+          now,
+          title,
+          body,
+          big: p?.big,
+          payload: 'salawat',
+        );
+        return plugin.show(
+          id: 38,
+          title: title,
+          body: body,
+          notificationDetails: NotificationDetails(
+            android: _salawat(ping),
+            iOS: _salawatIos,
+          ),
+          payload: 'salawat',
+        );
       case 'chime':
         return NativeFiles.chime();
     }
@@ -1409,4 +1618,42 @@ class AdhanNative {
       await _ch.invokeMethod('dndAccess');
     } catch (_) {}
   }
+}
+
+/// One notification [Notify.rescheduleAll] wants pending; [key] identifies it
+/// independent of its id so an unchanged one is never re-issued.
+class _Sched {
+  const _Sched(
+    this.id,
+    this.when,
+    this.title,
+    this.body,
+    this.d,
+    this.payload,
+    this.alarm,
+    this.ios,
+  );
+  final int id;
+  final DateTime when;
+  final String title, body, payload;
+  final AndroidNotificationDetails d;
+  final bool alarm;
+  final DarwinNotificationDetails? ios;
+
+  String get key => [
+    when.millisecondsSinceEpoch,
+    tz.local.name,
+    title,
+    body,
+    payload,
+    d.channelId,
+    d.sound?.sound,
+    d.playSound,
+    d.importance.value,
+    alarm,
+    ios?.sound,
+    ios?.presentSound,
+  ].join('|');
+
+  _Sched withId(int i) => _Sched(i, when, title, body, d, payload, alarm, ios);
 }

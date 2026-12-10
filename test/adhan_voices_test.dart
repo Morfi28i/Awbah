@@ -190,7 +190,10 @@ void main() {
     expect(UpdateChecker.isNewer('1.2.5.92', '1.2.5.92-beta.3'), isTrue);
     expect(UpdateChecker.isNewer('1.2.6.0', '1.2.5.92-beta.3'), isTrue);
     expect(UpdateChecker.isNewer('1.2.5.92-beta.4', '1.2.5.92-beta.3'), isTrue);
-    expect(UpdateChecker.isNewer('1.2.5.92-beta.2', '1.2.5.92-beta.3'), isFalse);
+    expect(
+      UpdateChecker.isNewer('1.2.5.92-beta.2', '1.2.5.92-beta.3'),
+      isFalse,
+    );
 
     final mockReleases = [
       {
@@ -200,8 +203,7 @@ void main() {
         'assets': [
           {
             'name': 'AWBAH-v1.2.5.92-beta.3-awbah-mobile-universal.apk',
-            'browser_download_url':
-                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.92-beta.3/AWBAH-v1.2.5.92-beta.3-awbah-mobile-universal.apk',
+            'browser_download_url': 'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.92-beta.3/AWBAH-v1.2.5.92-beta.3-awbah-mobile-universal.apk',
           },
         ],
       },
@@ -212,8 +214,7 @@ void main() {
         'assets': [
           {
             'name': 'AWBAH-v1.2.5.1-awbah-mobile-universal.apk',
-            'browser_download_url':
-                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.1/AWBAH-v1.2.5.1-awbah-mobile-universal.apk',
+            'browser_download_url': 'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.1/AWBAH-v1.2.5.1-awbah-mobile-universal.apk',
           },
         ],
       },
@@ -226,13 +227,11 @@ void main() {
         'assets': [
           {
             'name': 'AWBAH-v1.2.5.98-beta.9-awbah-phone.apk',
-            'browser_download_url':
-                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.98-beta.9/AWBAH-v1.2.5.98-beta.9-awbah-phone.apk',
+            'browser_download_url': 'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.98-beta.9/AWBAH-v1.2.5.98-beta.9-awbah-phone.apk',
           },
           {
             'name': 'AWBAH-v1.2.5.98-beta.9-awbah-watch-wearos.apk',
-            'browser_download_url':
-                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.98-beta.9/AWBAH-v1.2.5.98-beta.9-awbah-watch-wearos.apk',
+            'browser_download_url': 'https://github.com/Morfi28i/Awbah/releases/download/v1.2.5.98-beta.9/AWBAH-v1.2.5.98-beta.9-awbah-watch-wearos.apk',
           },
         ],
       },
@@ -264,17 +263,17 @@ void main() {
 
     // v1.2.6.0 Stable must reach stable users AND beta users on beta.11.
     Map<String, dynamic> rel(String tag, {bool pre = false}) => {
-          'tag_name': tag,
-          'prerelease': pre,
-          'draft': false,
-          'assets': [
-            {
-              'name': 'AWBAH-$tag-awbah-mobile-universal.apk',
-              'browser_download_url':
-                  'https://github.com/Morfi28i/Awbah/releases/download/$tag/AWBAH-$tag-awbah-mobile-universal.apk',
-            },
-          ],
-        };
+      'tag_name': tag,
+      'prerelease': pre,
+      'draft': false,
+      'assets': [
+        {
+          'name': 'AWBAH-$tag-awbah-mobile-universal.apk',
+          'browser_download_url':
+              'https://github.com/Morfi28i/Awbah/releases/download/$tag/AWBAH-$tag-awbah-mobile-universal.apk',
+        },
+      ],
+    };
     final stableDrop = [
       rel('v1.2.6.0'),
       rel('v1.2.5.99-beta.11', pre: true),
@@ -282,19 +281,28 @@ void main() {
     ];
     for (final c in const ['stable', 'beta']) {
       expect(
-        UpdateChecker.pickBestRelease(stableDrop,
-            localVersion: '1.2.5.1', channel: c)?['tag_name'],
+        UpdateChecker.pickBestRelease(
+          stableDrop,
+          localVersion: '1.2.5.1',
+          channel: c,
+        )?['tag_name'],
         'v1.2.6.0',
       );
     }
     expect(
-      UpdateChecker.pickBestRelease(stableDrop,
-          localVersion: '1.2.5.99-beta.11', channel: 'beta')?['tag_name'],
+      UpdateChecker.pickBestRelease(
+        stableDrop,
+        localVersion: '1.2.5.99-beta.11',
+        channel: 'beta',
+      )?['tag_name'],
       'v1.2.6.0',
     );
     expect(
-      UpdateChecker.pickBestRelease(stableDrop,
-          localVersion: '1.2.6.0', channel: 'beta'),
+      UpdateChecker.pickBestRelease(
+        stableDrop,
+        localVersion: '1.2.6.0',
+        channel: 'beta',
+      ),
       isNull,
     );
     // «Share AWBAH» fixed-name copies must never be taken as the update APK.
@@ -306,15 +314,17 @@ void main() {
         'assets': [
           {
             'name': 'AWBAH-Android.apk',
-            'browser_download_url':
-                'https://github.com/Morfi28i/Awbah/releases/download/v1.2.7.0/AWBAH-Android.apk',
+            'browser_download_url': 'https://github.com/Morfi28i/Awbah/releases/download/v1.2.7.0/AWBAH-Android.apk',
           },
         ],
       },
     ];
     expect(
-      UpdateChecker.pickBestRelease(onlyShareCopy,
-          localVersion: '1.2.6.0', channel: 'stable'),
+      UpdateChecker.pickBestRelease(
+        onlyShareCopy,
+        localVersion: '1.2.6.0',
+        channel: 'stable',
+      ),
       isNull,
     );
   });
@@ -398,9 +408,15 @@ void main() {
     expect(agawy.has(2), isTrue);
     expect(agawy.surahCount, 114);
     // second-source surahs resolve to their own absolute URL
+    // T-43: Islam Sobhi is complete (114) and plays ayah by ayah from archive.org
     final sobhi = reciterById('islam-sobhi/r1');
-    expect(sobhi.has(45), isTrue);
-    expect(surahUrl(sobhi, 45), contains('islam-sobhi_202405'));
+    expect(sobhi.surahCount, 114);
+    expect(sobhi.has(37), isTrue);
+    expect(sobhi.byAyah, isTrue);
+    expect(
+      ayahUrl(sobhi, 37, 1),
+      'https://archive.org/download/Islam_Sobhi_Murattal/037001.mp3',
+    );
     expect(surahUrl(sobhi, 1), isNot(contains('archive.org')));
     expect(deeban.has(37), isTrue);
     // Dibyan and Al-Agawy sit right after the default reciter
@@ -413,10 +429,17 @@ void main() {
   });
 
   test('Recitation never plays a surah the reciter did not record', () async {
-    final sobhi = reciterById('islam-sobhi/r1');
-    expect(sobhi.has(37), isFalse);
+    final shamim = reciters.firstWhere((r) => r.surahCount < 114);
+    final missing = List.generate(
+      114,
+      (i) => i + 1,
+    ).firstWhere((n) => !shamim.has(n));
+    expect(shamim.has(missing), isFalse);
     // (playback blocking in Recitation.start is verified on the emulator:
     // it needs the native audio plugin)
-    expect(await Recitation.downloadSurah(sobhi.id, 37, 182, (_) {}), isFalse);
+    expect(
+      await Recitation.downloadSurah(shamim.id, missing, 7, (_) {}),
+      isFalse,
+    );
   });
 }

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/adhkar.dart';
 import '../data/l10n.dart';
 import '../data/settings.dart';
+import '../services/drive_backup.dart';
 import '../services/notify.dart';
 import '../theme.dart';
 import '../widgets/logo.dart';
@@ -88,8 +89,22 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
     _chooseIntroDhikr();
+    // Read before the splash ends; until then we assume «linked» (no pitch).
+    SharedPreferences.getInstance().then(
+      (sp) => _driveLinked = sp.getBool('drive.linked') ?? false,
+    );
     c.forward().whenComplete(_go);
   }
+
+  /// T-45: users who finished onboarding before the account page offered its
+  /// benefits see it once (never when opened from a notification, never when
+  /// already linked to Google, and only where Google sign-in exists).
+  bool _pitchAccount(Settings s, String? payload) =>
+      !s.accountPitched &&
+      payload == null &&
+      DriveBackup.available &&
+      !_driveLinked;
+  bool _driveLinked = true;
 
   void _go() {
     if (!mounted || _navigated) return;
@@ -98,6 +113,8 @@ class _SplashScreenState extends State<SplashScreen>
     final s = Settings.I;
     final Widget home = !s.onboarded
         ? const OnboardingFlow()
+        : _pitchAccount(s, p)
+        ? const AccountPitchScreen(next: HomeShell())
         : const HomeShell();
     // Full feature tour once from 1.2.3.0 (new and updating users alike), then a
     // short «what's new» once per update — never twice.

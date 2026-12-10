@@ -729,7 +729,11 @@ class AboutScreen extends StatelessWidget {
                         ? const [
                             (
                               'Your data stays on your device',
-                              'Location, prayer times, prayer log, khatma, bookmarks and settings are stored locally on your device. There is no login; a Google Drive copy is optional and only if you turn it on.',
+                              'Location, prayer times, prayer log, khatma, bookmarks and settings are stored locally on your device. A Google account is optional and only if you choose it.',
+                            ),
+                            (
+                              'Google account (optional)',
+                              'If you sign in with Google, AWBAH keeps a copy of your record (without your location) in a hidden AWBAH-only folder on your own Google Drive, so you can bring it back on another phone. There is no AWBAH server and no one else can see it. Delete it any time from Profile → “Delete my Drive copy”.',
                             ),
                             (
                               'Moving to a new device or app',
@@ -751,7 +755,11 @@ class AboutScreen extends StatelessWidget {
                         : const [
                             (
                               'بياناتك على جهازك',
-                              'الموقع، والمواقيت، وسجل الصلوات، والختمة، والمحفوظات، والإعدادات محفوظة محليًا على جهازك. مفيش تسجيل دخول، ونسخة Google Drive اختيارية لو فعّلتها بنفسك.',
+                              'الموقع، والمواقيت، وسجل الصلوات، والختمة، والمحفوظات، والإعدادات محفوظة محليًا على جهازك. حساب Google اختياري، لو إنت عايزه بس.',
+                            ),
+                            (
+                              'حساب Google (اختياري)',
+                              'لو دخلت بحساب Google، أوبة بتحفظ نسخة من سجلّك (من غير مكانك) في فولدر مخفي خاص بأوبة جوه Drive بتاعك إنت، عشان ترجّعه على موبايل تاني. مفيش سيرفر لأوبة ومحدش غيرك يقدر يشوفها، وتقدر تمسحها في أي وقت من البروفايل ← «مسح نسختي من Drive».',
                             ),
                             (
                               'نقل بياناتك لجهاز أو تطبيق جديد',

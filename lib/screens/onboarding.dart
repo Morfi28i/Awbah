@@ -11,6 +11,7 @@ import '../services/location.dart';
 import '../services/notify.dart';
 import '../services/updates.dart';
 import '../theme.dart';
+import '../widgets/account_dialogs.dart';
 import '../widgets/google_badge.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
@@ -303,7 +304,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                               child: KeyedSubtree(
                                 key: ValueKey('${step}_${L10n.isEn}'),
                                 child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 440),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 440,
+                                  ),
                                   child: _content(),
                                 ),
                               ),
@@ -762,10 +765,7 @@ Future<City?> pickCity(BuildContext context) => showModalBottomSheet<City>(
                                         ),
                                   trailing: Text(
                                     selected
-                                        ? L10n.tr(
-                                            'محددة حاليًا ✓',
-                                            'Current ✓',
-                                          )
+                                        ? L10n.tr('محددة حاليًا ✓', 'Current ✓')
                                         : '${c.lat.toStringAsFixed(2)}, ${c.lng.toStringAsFixed(2)}',
                                     style: SK.t(
                                       11,
@@ -809,6 +809,26 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
     super.dispose();
   }
 
+  /// T-45: every way out of this page counts as «the account was offered».
+  Future<void> _finish() async {
+    Settings.I.accountPitched = true;
+    await Settings.I.save();
+    widget.onDone();
+  }
+
+  Widget _why(String icon, String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        Ico(icon, size: 14, color: SK.lilacSoft),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(text, style: SK.t(12.5, c: SK.text2, h: 1.35)),
+        ),
+      ],
+    ),
+  );
+
   Future<void> _restore(BuildContext context) async {
     final restored = await LocalBackup.I.importFromDevice();
     if (!context.mounted) return;
@@ -826,7 +846,7 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
           ),
         ),
       );
-      widget.onDone();
+      await _finish();
     } else if (LocalBackup.I.error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -840,7 +860,10 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
   Future<void> _signInGoogle(BuildContext context) async {
     Haptics.selectionClick();
     final d = DriveBackup.I;
-    final ok = await d.signIn(restoreIfPresent: true);
+    final ok = await d.signIn(
+      restoreIfPresent: true,
+      confirmRestore: (at) => askRestoreFromDrive(context, at),
+    );
     if (!context.mounted) return;
     if (ok) {
       if (_name.text.trim().isNotEmpty && Settings.I.name.trim().isEmpty) {
@@ -879,7 +902,7 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
           content: Text(msg, style: SK.t(13)),
         ),
       );
-      widget.onDone();
+      await _finish();
     } else if (d.error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -897,7 +920,7 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
       Settings.I.name = typed;
       await Settings.I.save();
     }
-    widget.onDone();
+    await _finish();
   }
 
   @override
@@ -947,6 +970,31 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
                       ),
                     ],
                   ),
+                  if (DriveBackup.available && !d.linked && !compact) ...[
+                    SizedBox(height: compact ? 8 : 10),
+                    // T-45: why an (optional) account helps, in three lines.
+                    _why(
+                      'check',
+                      L10n.tr(
+                        'صلواتك وسلسلتك وختمتك محفوظين حتى لو غيّرت الموبايل',
+                        'Your prayers, streak and khatma stay safe, even on a new phone',
+                      ),
+                    ),
+                    _why(
+                      'bookmark',
+                      L10n.tr(
+                        'مكان ما وقفت في القرآن وآياتك المحفوظة معاك',
+                        'Your Qur\u2019an place and saved ayat travel with you',
+                      ),
+                    ),
+                    _why(
+                      'lock',
+                      L10n.tr(
+                        'في فولدر مخفي على Drive بتاعك، مكانك ميطلعش من الجهاز، ومن غير إعلانات أبداً',
+                        'In a hidden folder on your own Drive; your location stays on the device; never any ads',
+                      ),
+                    ),
+                  ],
                   if (DriveBackup.available) ...[
                     SizedBox(height: compact ? 10 : 12),
                     Semantics(
@@ -1026,9 +1074,7 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
                       ),
                     ),
                     Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: compact ? 8 : 11,
-                      ),
+                      padding: EdgeInsets.symmetric(vertical: compact ? 8 : 11),
                       child: Row(
                         children: [
                           Expanded(
@@ -1136,8 +1182,8 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
         Text(
           DriveBackup.available
               ? L10n.tr(
-                  'بياناتك تحفظ محلياً في جهازك، وربط Google Drive اختياري لحفظ نسختك الاحتياطية.',
-                  'Your data stays locally on your device; Google Sign-In is optional for Drive backup.',
+                  'بياناتك تحفظ محلياً في جهازك، وربط Google Drive اختياري لحفظ نسختك الاحتياطية. تقدر تسجّل في أي وقت من البروفايل.',
+                  'Your data stays locally on your device; Google Sign-In is optional for Drive backup. You can sign in anytime from your profile.',
                 )
               : L10n.tr(
                   'بياناتك تفضل على جهازك بالكامل، وتقدر تصدّر وتسترجع نسخة في أي وقت.',
@@ -1147,6 +1193,73 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
           style: SK.t(11.5, c: SK.text3, h: 1.45),
         ),
       ],
+    );
+  }
+}
+
+/// T-45: shown once to people who already used AWBAH without an account (they
+/// finished onboarding before the account page offered its benefits). Same
+/// welcome page, on AWBAH's living sky; any choice leads Home and never again.
+class AccountPitchScreen extends StatelessWidget {
+  const AccountPitchScreen({super.key, required this.next});
+  final Widget next;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = MediaQuery.sizeOf(context).height;
+    void go() => Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 500),
+        pageBuilder: (_, _, _) => next,
+        transitionsBuilder: (_, a, _, c) =>
+            FadeTransition(opacity: a, child: c),
+      ),
+    );
+    return Scaffold(
+      backgroundColor: SK.bg,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: LivingBackground(
+              image: 'assets/bg/welcome.jpg',
+              orbAt: h * 0.25,
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      SK.bg.withValues(alpha: 0.25),
+                      SK.bg.withValues(alpha: 0.05),
+                      SK.bg.withValues(alpha: 0.86),
+                      SK.bg.withValues(alpha: 0.97),
+                    ],
+                    stops: const [0, .28, .58, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 16,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: WelcomeLocal(onDone: go),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -54,8 +54,23 @@ abstract final class WebNotify {
     for (final p in pings) {
       final d = p.when.difference(now);
       if (d.isNegative || d > const Duration(hours: 36)) continue;
-      _timers.add(Timer(d, () => show(p.title, p.body, p.tag)));
+      _timers.add(
+        Timer(d, () {
+          show(p.title, p.body, p.tag, silent: p.silent || p.sound != null);
+          final snd = p.sound;
+          if (snd != null) play(snd);
+        }),
+      );
     }
+  }
+
+  /// Plays a short sound in the open tab (the browser may refuse before the
+  /// first tap on the page; then the notification still shows).
+  static void play(String url) {
+    try {
+      final a = web.HTMLAudioElement()..src = url;
+      unawaited(a.play().toDart.then((_) {}, onError: (_) {}));
+    } catch (_) {}
   }
 
   /// Posts one system notification now (no-op without permission).

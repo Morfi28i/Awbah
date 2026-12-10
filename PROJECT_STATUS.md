@@ -35,6 +35,35 @@
 
 ## 🔄 ١. تاسكات شغالين عليها حالياً (In Progress — مهام قيد التنفيذ الفعلي الآن)
 
+- ✅ **P0 — T-45 (اتشحن في v1.2.6.4): نستلهم إنشاء الحساب وربط جوجل والبروفايل من `amirmhmdart/Sakina` (طلب ٢٠٢٦-١٢-١٠: «عايزك تفهم طريقة إنشاء حساب وطريقة ربط جوجل وطريقة البروفايل عموما في الريبو ده وتستلهم منه وتنفذه عندنا»):**
+  1. دراسة الريبو: شاشات التسجيل/إنشاء الحساب، ربط Google (مكتبة، scopes، فصل الهوية عن Drive)، شاشة البروفايل (الأقسام، التعديل، الصورة، الإحصائيات، تسجيل الخروج/حذف الحساب).
+  2. مقارنة بأوبة: `lib/screens/onboarding.dart` (شاشة «سجّل أو كمّل مباشرة»)، `lib/screens/profile.dart`، `lib/services/drive_backup.dart`.
+  3. نستلهم الفكرة والتجربة بس بهوية أوبة (AGENTS §2، وT-37: ممنوع نسخ شكل سكينة) — مفيش نسخ كود أو تصميم حرفي.
+  4. قيود: `client_secret` ممنوع يتلمس، مفيش تسجيل دخول بباسورد عن المستخدم، ونفصل هوية Google عن موافقة `drive.appdata` (AGENTS §7).
+  5. التنفيذ بعد عرض الخطة على المستخدم وموافقته؛ تحقق: analyze + test + إيموليتر + ويب.
+  6. ✅ **نتيجة الدراسة (2026-12-10):** سكينة بتستخدم Firebase Auth + Firestore (`lib/services/account.dart`، `lib/screens/auth.dart`، `lib/screens/profile.dart`). أوبة عنده نفس الأساس تقريباً بس على Drive appdata من غير سيرفر (`DriveBackup.signIn` بيجيب الاسم والصورة ويعمل نسخة/استرجاع). الفروق اللي تستاهل ننقلها:
+     - (أ) **اسأل قبل ما تسترجع:** سكينة بتقول «لقينا سجلّك… نرجّعها؟»؛ أوبة دلوقتي بيسترجع لوحده ويكتب فوق اللي على الموبايل (`DriveBackup.signIn(restoreIfPresent: true)` في `profile.dart` `_googleSignIn` و`onboarding.dart` ~L856) ← خطر ضياع بيانات.
+     - (ب) **حفظ تلقائي بعد أي تغيير** (debounce ٨ث) وإنت مسجّل؛ أوبة بيحفظ يدوي بس.
+     - (ج) **المكان ميطلعش من الموبايل:** سكينة بتشيل city/lat/lng من النسخة وترجّع مكان الموبايل نفسه؛ أوبة بيرفع `sakina.settings.v1` كامل بالمكان.
+     - (د) **مسح النسخة/الحساب من جوه التطبيق** (شرط Google Play)؛ أوبة عنده «فك الربط» بس والنسخة بتفضل على Drive.
+     - (هـ) حالة بسيطة «متحفظ من ٥ دقايق» + «احفظ دلوقتي»، وسطر تحت الاسم «المدينة · سجلّك متحفظ على حسابك / من غير حساب»، ودعوة «ابدأ سجلّك» بدل أصفار.
+     - **التوصية:** نفضل على Drive appdata (من غير Firebase ولا سيرفر ولا مشروع جديد) وننقل (أ)–(هـ) بهوية أوبة. ✅ المستخدم كرر الطلب = موافقة.
+  7. ✅ **التنفيذ (2026-12-10):**
+     - (أ) `DriveBackup.signIn(confirmRestore:)` + `askRestoreFromDrive` في `lib/widgets/account_dialogs.dart` (حوار زجاجي «لقينا سجلّك» بتاريخ النسخة من `modifiedTime`)؛ موصّل في `profile.dart` `_googleSignIn` و`onboarding.dart` `_signInGoogle`. «خلّي اللي هنا» = نرفع بيانات الجهاز.
+     - (ب) حفظ تلقائي: `DriveBackup._listen/_soon/_autoBackup` (بعد دقيقتين من آخر تغيير في Settings/ReadMark/KhatmaPlan، `interactive:false` فمفيش شاشة موافقة تطلع لوحدها) + سويتش «حفظ تلقائي» (`drive.auto`).
+     - (ج) `DriveBackup.withoutPlace` / `mergePlace` (`placeKeys`: city, lat, lng, manual, timeZoneId) على الرفع والاسترجاع؛ الملف المحلي JSON زي ما هو.
+     - (د) `DriveBackup.deleteCloudCopy()` (DELETE على ملف appDataFolder ثم unlink) + `confirmDeleteDriveCopy` + زرار «مسح نسختي من Drive» في كارت الحساب.
+     - (هـ) حالة «متحفظ على Drive من X» (`agoLabel`) و«بنحفظ…»، وسطر تحت الاسم في البروفايل «المدينة · سجلّك متحفظ على حسابك / على الجهاز ده بس». كارت «ابدأ سجلّك» كان موجود أصلاً.
+     - تحقق: `flutter analyze` نضيف؛ `flutter test` 152/152 (جديد `test/account_profile_test.dart` 3 تستات للمكان؛ اتصلّح overflow في `profile_auth_test` بـ Wrap). الإيموليتر كان مشغول بـ session تانية (ARTEMIS، load ~10، ANR مش من التعديل) فالتحقق المرئي على الويب localhost:5182.
+     - فاضل: تجربة تسجيل Google حقيقي على موبايل (محتاج المستخدم يسجّل بنفسه)، ويدخل في الإصدار المجمّع الجاي.
+  8. ✅ **المرحلة التانية (طلب ٢٠٢٦-١٢-١٠: «عايزك تعمل كل اللي موجود في سكينه بالنسبه ل البرفايل وربط جوجل» + «دور على كل حاجة ليها علاقة بالكلام ده في سكينه كويس ونفذه»):** مسح كامل لريبو سكينة (lib + docs + android + firestore.rules) عن account/google/firebase/حساب/guest/privacy/delete. الأماكن: `account.dart`، `auth.dart`، `profile.dart`، `onboarding.dart` (`WelcomeAccount` + `AccountPitchScreen`)، `splash.dart`، `settings.dart` (`guest`، `accountPitched`)، `about.dart` (سياسة خصوصية فيها «الحساب (اختياري)»)، `more.dart`، `docs/play/privacy.html` + `docs/play/delete-account.html`، `firestore.rules` (مش محتاجينه: Drive appdata متقفل على صاحب الحساب أصلاً). اتنفّذ عندنا:
+     - `Settings.accountPitched` (مفتاح `pitched`) + `AccountPitchScreen(next:)` في آخر `lib/screens/onboarding.dart`؛ `splash.dart` `_pitchAccount` بتظهرها **مرة واحدة** للمستخدم القديم اللي مش مربوط (`drive.linked`)، ومش لو اتفتح من إشعار، ومش على build من غير Google.
+     - `WelcomeLocal`: ٣ مزايا للحساب (`_why`، بتختفي في الشاشات الصغيرة `compact` عشان overflow ٣٦px في `welcome_auth_test`) + «تقدر تسجّل في أي وقت من البروفايل» + كل خروج من الصفحة بيعلّم `accountPitched` (`_finish`).
+     - الاسم من Google = الاسم الأول بس (`drive_backup.dart` `_authenticateAccount`).
+     - `about.dart` `_privacy`: بند «حساب Google (اختياري)» عربي/إنجليزي وشيلنا «مفيش تسجيل دخول».
+     - `web/privacy.html` (تحديث ١٠ ديسمبر: المكان مبيترفعش + الحفظ التلقائي + المسح) و**جديد** `web/delete-account.html` (من جوه التطبيق + من Drive «حذف بيانات التطبيق المخفية» + التطبيقات المتصلة) — ده رابط مسح البيانات اللي Google Play بيطلبه.
+     - تحقق: analyze نضيف؛ `flutter test` 153/153 (تست جديد لحفظ `accountPitched`).
+
 - ✅ **P1 — دعم ساعات Oraimo بنفس استخدام Wear OS (طلب ٢٠٢٦-١٢-١٠):**
   1. **البحث:** ساعات أورايمو (Watch 2 / 2 Pro / Nova …) شغالة بنظام مغلق مش Wear OS، وبتتوصّل بالموبايل عن طريق تطبيق **oraimo Health** بس. مفيش SDK عام ولا طريقة لتسطيب تطبيقات طرف تالت عليها ← **مينفعش نبني تطبيق أوبة نفسه على الساعة زي `wear/`**.
   2. **المتاح فعلياً:** (أ) **إشعارات أوبة على الساعة:** oraimo Health بيعكس إشعارات أي تطبيق متفعّل في قايمة «Notifications» ← الأذان/الأذكار/«نسمة ذكر» يوصلوا الساعة لو المستخدم فعّل أوبة هناك. ممكن نحسّن الإشعارات للشاشات الصغيرة (عنوان قصير + سطر واحد + اهتزاز). (ب) **واجهة ساعة بهوية أوبة:** oraimo Health بيسمح برفع صورة من الألبوم كخلفية Dial ← نولّد صور Dials بمقاسات أورايمو (سماء OLED + زخرفة ثمانية + AWBAH) ونحطها داخل التطبيق للحفظ. (ج) شاشة إرشاد داخل «الساعة» في أوبة تشرح الربط خطوة بخطوة.
@@ -503,6 +532,36 @@
 ---
 
 ## ✅ ٣. تاسكات خلصت بالكامل (Done — تم تنفيذها والتحقق منها)
+
+- ✅ **(٢٠٢٦-١٢-١٠) Stable `v1.2.6.4` (build 202) — تحديث واحد مجمّع** (طلب المستخدم: «ارفع كل ده في تحديث واحد» + «شيك على كل حاجة الأول» + «راجع كل بنود المراجعه ونفذها» + «كمّل البنود كلها وبعدين ارفع»): T-42 (الصلاة على النبي) + T-43/T-44 (القرّاء آية بآية، إسلام صبحي ١١٤، باسل مؤنس يس، صفر رابط مكسور من ١٤٦٨٥) + إصلاح ANR الجدولة + T-45 (حساب Google/البروفايل من سكينة).
+  - ملاحظات: `docs/releases/v1.2.6.4.md` (سطرين عادي فوق + AR/EN) + كروت «الجديد» `whatsNew['1.2.6.4']` في `lib/screens/showcase.dart`؛ `pubspec.yaml` ← `1.2.6+202`.
+  - البوابات: analyze نظيف · `flutter test` 154/154 · wear export · web release · iOS simulator debug · gradle (awbah/legacy release Kotlin + wear) ✅.
+  - Red-team: ٠ أسرار في الفرق؛ hosts جديدة https بس (archive.org)؛ `web/_headers` CSP/HSTS/frame DENY بيغطي `delete-account.html`؛ اتصلّح: باك أب متلاعب بيه كان ممكن يوقف تحميل الإعدادات (`pitched`/`salawatFrom/To` بقوا type-checked) + تست `a crafted backup cannot break settings loading`.
+  - تحقق حي (emulator-5554، debug بإصدار 1.2.6.3): فتح من غير ANR؛ «جرّب دلوقتي» ← id 38 قناة `salawat_voice` صوت `raw/awbah_salawat`؛ «أذان تجريبي بعد دقيقة» ← `adhan_live_v` اتبعت؛ `numPostedByApp=44`. إشعار التحديث بيتشيّك بعد النشر (1.2.6.3 لازم تلاقي v1.2.6.4).
+  - `beta/README.md` بيشاور على المستقرة `v1.2.6.4`.
+
+- ✅ **(٢٠٢٦-١٢-١٠) P0 — T-42 / T-43 / T-44: تذكير «الصلاة على النبي ﷺ» + فحص كل القرّاء + تشغيل آية بآية زي المنشاوي** (طلب: «عايز نضيف تذكير صلاة النبي يكون منفصل… وعايزك تشيك على كل القراء… وشوف طريقة تشغيل قارئ مثلا زي المنشاوي… وعود نفسك واللي بعدك بكدا»). **مش متعمل له commit ولا push لسه — مستني مراجعة المستخدم.**
+  - **T-42 تذكير الصلاة على النبي (منفصل):**
+    1. الصوت `/Users/morphine/Movies/يعم صل على النبي.mp3` ← `android/app/src/main/res/raw/awbah_salawat.mp3` (+ `res/raw/keep.xml`) · `assets/sounds/awbah_salawat.wav` (iOS `Library/Sounds` عبر `_installIosTones`) · `web/sounds/awbah_salawat.mp3`.
+    2. البيانات: `lib/data/salawat.dart` (٥ صيغ صحيحة + ٥ فضائل بمصادرها: الأحزاب ٥٦، مسلم ٤٠٨، الترمذي ٤٨٤ و٣٥٤٦، أبو داود ١٠٤٧).
+    3. الإعدادات (`lib/data/settings.dart`): `salawatEvery` (إيقاف/١٥د/٣٠د/١س/٢س/٣س/٤س، الافتراضي ١س) · `salawatFrom/To` · `salawatFriday` (الجمعة الضعف) · `salawatSound` (voice/system/silent).
+    4. الجدولة: `Planner.salawatPings` (`lib/services/planner.dart`) — بتحترم ساعات الهدوء، ومفيش تذكير قبل/بعد الأذان بـ١٠ دقايق ولا قبل الفجر، والصيغة بتتغيّر كل مرة؛ `Notify._salawat` قنوات `salawat_voice/system/silent` + iOS `_salawatIos` + الويب `WebPing(sound:)` و`WebNotify.play` (`lib/services/notify.dart`, `web_notify*.dart`)؛ حد أقصى ٤٠ (أندرويد) / ١٠ (iOS).
+    5. الواجهة: قسم «الصلاة على النبي ﷺ» في `lib/screens/settings_screen.dart` قبل «أوقات الهدوء» + زرار «جرّب دلوقتي» (`Notify.preview('salawat')`).
+    6. التحقق: `test/salawat_reminder_test.dart` (٧ اختبارات) · الإيموليتر: `numPostedByApp=1`، id 38، قناة `salawat_voice` بصوت `android.resource://app.awbah.app/raw/awbah_salawat`.
+  - **T-43 فحص القرّاء:**
+    1. `tool/dump_reciters.dart` (`OUT=… flutter test tool/dump_reciters.dart`) طلّع كل الروابط ← HEAD لكل سورة لكل قارئ + أول وآخر آية لكل سورة في مجلدات everyayah: **١٤٦٨٥ رابط، صفر مكسور** (كلها 200 audio).
+    2. **إسلام صبحي بقى ١١٤/١١٤ وآية بآية:** archive.org `Islam_Sobhi_Murattal` (٦٢٣٦ آية `SSSAAA.mp3`، حفص، نفس تسجيل mp3quran — مجموع آيات يس ٩٨٧ث مقابل ٩٨٠ث للملف الكامل) ← `everyAyah` بقى يقبل رابط https كامل (`ayahUrl` في `lib/services/audio.dart`)، واتشالت `_islamSobhiSurahs/_islamSobhiExtra`؛ HEAD 200 لـ 001001/037001/039001/040001/114006/002286.
+    3. **باسل مؤنس:** اتضافت سورة يس كاملة (١–٨٣، ١٠٥٦ث، `basil-muannis-recitations/036-01`) ← ٧٠ سورة.
+    4. **هزاع البلوشي** (٢٢ ناقصة): اتدوّر في mp3quran وkangsoel-web-al-balushi وhaza3-albalouchi وHazza_Al-Balushi وqurantvapp-hazza… وal-quranul-kariim… ← مفيش سورة ناقصة كاملة (النحل ٨٨٢ث = جزء بس، مرفوضة؛ «The Noble Quran» ملف واحد ١٠ ساعات). **عمير شميم:** المصدر نفسه `amir-shamim` + مجموعات `Ameer1_*` (ملفات من غير أسماء سور) ← مفيش جديد. **أسامة خرمة:** مفيش. اللي ناقص بيفضل عليه تحذير `ReciterGapBanner`.
+  - **T-44 آية بآية لكل القرّاء:**
+    1. `Reciter.byAyah` = everyayah (أو قاعدة https) **أو** توقيتات آيات (`timedReciters` + `AyahTiming` + `assets/quran/ayat_timing.json` من mp3quran `ayat_timing`): ديبان، بليلة، الماجد، الدخين، العمادي + صبحي (ملفات آيات).
+    2. `_seekAyah` / `_followTiming` في `Recitation`: يبدأ من الآية، التظليل يمشي مع الصوت، التالي/السابق/التكرار بالآية جوه نفس الملف. الإيموليتر: ديبان الفاتحة — التظليل اتنقل لـ٢ عند 0:06 والتالي نطّ لآية ٤ عند 0:14.
+    3. القرّاء اللي ملهمش لا ملفات آيات ولا توقيتات مكتوب جنبهم «بالسورة كاملة» في الاختيار (`quran_reader.dart`).
+  - **إصلاح تجميد (ANR) اتكشف أثناء التجربة:** `flutter_local_notifications` بيعيد كتابة قايمة الإشعارات كلها (~٣٠٠KB) على الـ main thread مع كل جدولة، و`rescheduleAll` كان بيلغي ويعيد ~١٢٣ إشعار (٩٤ تذكير + ٢٩ صلاة على النبي) في كل فتح/رجوع ← «Skipped 656 frames» و«AWBAH isn't responding» على الإيموليتر (المشكلة كانت موجودة قبل كده بالـ٩٤ والصلاة على النبي زوّدتها). الحل في `lib/services/notify.dart`: `_at` بيجمع في `_batch` و`_flushBatch` بيقارن بمفتاح كل إشعار (`_Sched.key`) مع `awbah.scheduled.v1` ويجدول/يلغي الفرق بس، و`rescheduleAll` بقى بيشتغل واحد ورا التاني. القياس: أقصى تقطيع وقت الفتح ١١٨ فريم أول مرة ثم ٦٥ (debug)، صفر ANR، والـ١٢٣ إشعار لسه متجدولين.
+  - **تجربة حية لإسلام صبحي:** الصافات (كانت ناقصة) اشتغلت آية بآية من archive.org — «الآية ١ — ١ من ٣٤» وبعدها اتنقل لوحده لآية ٤ والتظليل ماشي معاه، ومن غير تحذير نقص في اختيار القارئ.
+  - **قاعدة دايمة:** AGENTS.md §8 + ميموري `reciters-audit-ayah-playback.md` + صفوف SHORTCUTS.md.
+  - **البوابات:** `flutter analyze` نظيف · `flutter test` ١٥٢/١٥٢ · wear export · `flutter build web --release` · `flutter build ios --simulator --debug` · gradle (awbah/legacy release Kotlin + wear) = كله نجح.
+  - **الباقي:** الشحن في التحديث المجمّع الجاي (من غير إصدار منفصل)، وتجربة على الموبايل الحقيقي.
 
 - ✅ **(٢٠٢٦-١٢-٠٩) Beta `v1.2.5.99-beta.11` (build 197) + Stable `v1.2.6.0` (build 198)** — بأمر المستخدم الصريح «انشر الـ Stable دلوقتي … شوف لو فيه مشاكل من أي جهة»:
   - Firebase login (remote flow) ← `firebase deploy --only hosting` ← awbah-516703.web.app (/، /privacy، /terms = 200 + CSP/HSTS/X-Frame DENY).

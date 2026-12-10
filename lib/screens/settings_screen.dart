@@ -30,6 +30,17 @@ Future<void> _apply() async {
 
 Widget _group(List<Widget> rows) => LiquidGlassOptionGroup(children: rows);
 
+// T-42: the salawat reminder's window (hours of the day)
+const _salawatStarts = [6, 8, 10, 12];
+const _salawatEnds = [18, 20, 22, 24];
+String _hourLabel(int h) {
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  final pm = h >= 12 && h < 24;
+  return L10n.isEn
+      ? '$h12 ${pm ? 'PM' : 'AM'}'
+      : '${uiDigits(h12)} ${pm ? 'م' : 'ص'}';
+}
+
 Widget _label(String t) => Padding(
   padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
   child: Text(t, style: SK.t(12, c: SK.text3)),
@@ -1077,6 +1088,132 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                   ],
                 ),
               ),
+          ]),
+          // T-42: a separate «الصلاة على النبي ﷺ» reminder with its own voice
+          _label(L10n.tr('الصلاة على النبي ﷺ', 'Salawat on the Prophet ﷺ')),
+          _group([
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    L10n.tr(
+                      'ذكّرني أصلّي على النبي ﷺ كل',
+                      'Remind me to send blessings on the Prophet ﷺ every',
+                    ),
+                    style: SK.t(15),
+                  ),
+                  Text(
+                    L10n.tr(
+                      'تذكير منفصل عن الأذكار، بصيغ صحيحة وفضلها، وبعيد عن الأذان',
+                      'Separate from the dhikr reminder, authentic wordings with their virtue, away from the adhan',
+                    ),
+                    style: SK.t(11.5, c: SK.text3),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final m in Settings.salawatIntervals)
+                        LiquidGlassPill(
+                          label: Notify.formatDhikrInterval(m),
+                          selected: s.salawatEvery == m,
+                          fontSize: 12.5,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          onTap: () => setState(() {
+                            s.salawatEvery = m;
+                            _apply();
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (s.salawatEvery > 0) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(L10n.tr('يبتدي من الساعة', 'Starts at'), style: SK.t(14)),
+                    const SizedBox(height: 8),
+                    _seg(
+                      [
+                        for (final h in _salawatStarts) _hourLabel(h),
+                      ],
+                      _salawatStarts.indexOf(s.salawatFrom ~/ 60).clamp(0, _salawatStarts.length - 1),
+                      (i) => setState(() {
+                        s.salawatFrom = _salawatStarts[i] * 60;
+                        _apply();
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(L10n.tr('ويقف الساعة', 'Stops at'), style: SK.t(14)),
+                    Text(
+                      L10n.tr(
+                        'ولو ساعات الهدوء بدري عن كده بيقف معاها',
+                        'Or earlier, when quiet hours begin',
+                      ),
+                      style: SK.t(11.5, c: SK.text3),
+                    ),
+                    const SizedBox(height: 8),
+                    _seg(
+                      [
+                        for (final h in _salawatEnds) _hourLabel(h),
+                      ],
+                      _salawatEnds.indexOf(s.salawatTo ~/ 60).clamp(0, _salawatEnds.length - 1),
+                      (i) => setState(() {
+                        s.salawatTo = _salawatEnds[i] * 60;
+                        _apply();
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(L10n.tr('صوت الإشعار', 'Notification sound'), style: SK.t(14)),
+                    const SizedBox(height: 8),
+                    _seg(
+                      [
+                        L10n.tr('«صلّ على النبي»', '«Salli ʿala an-Nabi»'),
+                        L10n.tr('صوت الموبايل', 'Phone sound'),
+                        L10n.tr('صامت', 'Silent'),
+                      ],
+                      Settings.salawatSounds.indexOf(s.salawatSound).clamp(0, 2),
+                      (i) => setState(() {
+                        s.salawatSound = Settings.salawatSounds[i];
+                        _apply();
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+              _switch(
+                L10n.tr('أكتر يوم الجمعة', 'More often on Friday'),
+                L10n.tr(
+                  'الضعف يوم الجمعة · «أكثروا عليّ من الصلاة يوم الجمعة»',
+                  'Twice as often on Friday · “Send many blessings upon me on Friday”',
+                ),
+                s.salawatFriday,
+                (v) => setState(() {
+                  s.salawatFriday = v;
+                  _apply();
+                }),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GlassButton(
+                L10n.tr('جرّب دلوقتي', 'Try now'),
+                onTap: () async {
+                  await Notify.requestNotifications();
+                  await Notify.preview('salawat');
+                },
+              ),
+            ),
           ]),
           _label(
             L10n.tr(

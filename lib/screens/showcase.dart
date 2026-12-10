@@ -64,6 +64,29 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.6.4': [
+    (
+      'heart',
+      'صلِّ على النبي ﷺ',
+      'Pray upon the Prophet ﷺ',
+      'تذكير منفصل بصوته الخاص، كل قد إيه ومن إمتى لإمتى على مزاجك، والجمعة الضعف.',
+      'A separate reminder with its own voice, as often and whenever you like, doubled on Friday.',
+    ),
+    (
+      'quran',
+      'قرّاء آية بآية',
+      'Reciters ayah by ayah',
+      'قرّاء أكتر بيبدأوا من الآية اللي تختارها والتظليل ماشي معاهم، وإسلام صبحي بقى المصحف كامل.',
+      'More reciters start at the ayah you pick and highlight as they recite, and Islam Sobhi now covers the whole Qur\'an.',
+    ),
+    (
+      'cloud',
+      'حسابك أذكى وأأمن',
+      'A smarter, safer account',
+      'بنسألك قبل ما نرجّع نسختك، وبتتحفظ لوحدها، ومكانك مبيطلعش من الموبايل، وتقدر تمسحها من البروفايل.',
+      'We ask before restoring your copy, it saves itself, your location never leaves the phone, and you can delete it from your profile.',
+    ),
+  ],
   '1.2.6.3': [
     (
       'bell',

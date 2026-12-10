@@ -6,6 +6,7 @@ import '../data/adhkar.dart';
 import '../data/hijri_virtues.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
+import '../data/salawat.dart';
 import '../data/settings.dart';
 
 /// What kind of reminder. The order is the priority when a day has more than the cap.
@@ -19,6 +20,7 @@ enum PingKind {
   fridayHour,
   whiteDays,
   dhikr,
+  salawat,
 }
 
 /// One calm, non-adhan reminder the planner decided to send.
@@ -80,91 +82,85 @@ class Planner {
 
   /// Diversified spiritual reminders: Qur'an virtues, warning against forsaking
   /// the Qur'an, virtues of Dhikr, and sending Salawat — each with verified proof.
-  static const List<({
-    String titleAr,
-    String titleEn,
-    String body,
-    String proof,
-    String payload,
-  })> reflections = [
+  static const List<
+    ({
+      String titleAr,
+      String titleEn,
+      String body,
+      String proof,
+      String payload,
+    })
+  >
+  reflections = [
     (
       titleAr: 'فضل قراءة القرآن',
       titleEn: 'Virtue of reading the Qur’an',
       body: '«اقرءوا القرآن فإنه يأتي يوم القيامة شفيعاً لأصحابه»',
-      proof:
-          '«اقْرَءُوا الْقُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ»\nرواه مسلم (٨٠٤) · افتح وردك ولو صفحة واحدة اليوم',
+      proof: '«اقْرَءُوا الْقُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ»\nرواه مسلم (٨٠٤) · افتح وردك ولو صفحة واحدة اليوم',
       payload: 'quran',
     ),
     (
       titleAr: 'تنبيه: لا تهجر القرآن',
       titleEn: 'Reminder: Do not forsake the Qur’an',
       body: '﴿وَقَالَ الرَّسُولُ يَا رَبِّ إِنَّ قَوْمِي اتَّخَذُوا هَٰذَا الْقُرْآنَ مَهْجُورًا﴾',
-      proof:
-          '﴿وَقَالَ الرَّسُولُ يَا رَبِّ إِنَّ قَوْمِي اتَّخَذُوا هَٰذَا الْقُرْآنَ مَهْجُورًا﴾ [الفرقان: ٣٠]\n«تَعَاهَدُوا الْقُرْآنَ، فَوَالَّذِي نَفْسِي بِيَدِهِ لَهُوَ أَشَدُّ تَفَصِّيًا مِنَ الْإِبِلِ فِي عُقُلِهَا» (متفق عليه)',
+      proof: '﴿وَقَالَ الرَّسُولُ يَا رَبِّ إِنَّ قَوْمِي اتَّخَذُوا هَٰذَا الْقُرْآنَ مَهْجُورًا﴾ [الفرقان: ٣٠]\n«تَعَاهَدُوا الْقُرْآنَ، فَوَالَّذِي نَفْسِي بِيَدِهِ لَهُوَ أَشَدُّ تَفَصِّيًا مِنَ الْإِبِلِ فِي عُقُلِهَا» (متفق عليه)',
       payload: 'quran',
     ),
     (
       titleAr: 'فضل الذكر وثوابه',
       titleEn: 'Virtue of remembering Allah',
       body: '«مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ»',
-      proof:
-          '«مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ»\nصحيح البخاري (٦٤٠٧) · رطّب لسانك بالذكر الآن',
+      proof: '«مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ»\nصحيح البخاري (٦٤٠٧) · رطّب لسانك بالذكر الآن',
       payload: 'adhkar',
     ),
     (
       titleAr: 'أجر الحرف الواحد من القرآن',
       titleEn: 'Reward of every letter of the Qur’an',
       body: '«مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا»',
-      proof:
-          '«مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا»\nرواه الترمذي (٢٩١٠، حديث حسن صحيح)',
+      proof: '«مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا»\nرواه الترمذي (٢٩١٠، حديث حسن صحيح)',
       payload: 'quran',
     ),
     (
       titleAr: 'خطر الغفلة وهجر التلاوة',
       titleEn: 'Guard your heart from neglecting the Qur’an',
       body: '«الْمَاهِرُ بِالْقُرْآنِ مَعَ السَّفَرَةِ الْكِرَامِ الْبَرَرَةِ»',
-      proof:
-          '«الْمَاهِرُ بِالْقُرْآنِ مَعَ السَّفَرَةِ الْكِرَامِ الْبَرَرَةِ، وَالَّذِي يَقْرَأُ الْقُرْآنَ وَيَتَتَعْتَعُ فِيهِ وَهُوَ عَلَيْهِ شَاقٌّ لَهُ أَجْرَانِ»\nمتفق عليه: البخاري (٤٩٣٧) ومسلم (٧٩٨)',
+      proof: '«الْمَاهِرُ بِالْقُرْآنِ مَعَ السَّفَرَةِ الْكِرَامِ الْبَرَرَةِ، وَالَّذِي يَقْرَأُ الْقُرْآنَ وَيَتَتَعْتَعُ فِيهِ وَهُوَ عَلَيْهِ شَاقٌّ لَهُ أَجْرَانِ»\nمتفق عليه: البخاري (٤٩٣٧) ومسلم (٧٩٨)',
       payload: 'quran',
     ),
     (
       titleAr: 'فضل التسبيح المائة',
       titleEn: 'Virtue of SubhanAllah wa bihamdihi',
       body: '«مَنْ قَالَ سُبْحَانَ اللَّهِ وَبِحَمْدِهِ مِائَةَ مَرَّةٍ حُطَّتْ خَطَايَاهُ»',
-      proof:
-          '«مَنْ قَالَ سُبْحَانَ اللَّهِ وَبِحَمْدِهِ فِي يَوْمٍ مِائَةَ مَرَّةٍ حُطَّتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ»\nمتفق عليه: البخاري (٦٤٠٥) ومسلم (٢٦٩١)',
+      proof: '«مَنْ قَالَ سُبْحَانَ اللَّهِ وَبِحَمْدِهِ فِي يَوْمٍ مِائَةَ مَرَّةٍ حُطَّتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ»\nمتفق عليه: البخاري (٦٤٠٥) ومسلم (٢٦٩١)',
       payload: 'adhkar',
     ),
     (
       titleAr: 'فضل الصلاة على النبي ﷺ',
       titleEn: 'Virtue of sending Salawat upon the Prophet ﷺ',
-      body: '«مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»',
-      proof:
-          '«مَنْ صَلَّى عَلَيَّ صَلَاةً وَاحِدَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»\nصحيح مسلم (٤٠٨) · اللهم صلِّ وسلِّم على نبينا محمد',
+      body:
+          '«مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»',
+      proof: '«مَنْ صَلَّى عَلَيَّ صَلَاةً وَاحِدَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»\nصحيح مسلم (٤٠٨) · اللهم صلِّ وسلِّم على نبينا محمد',
       payload: 'adhkar',
     ),
     (
       titleAr: 'السابقون بالذكر',
       titleEn: 'The foremost in remembrance',
       body: '«سَبَقَ الْمُفَرِّدُونَ: الذَّاكِرُونَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتُ»',
-      proof:
-          '«سَبَقَ الْمُفَرِّدُونَ: الذَّاكِرُونَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتُ»\nصحيح مسلم (٢٦٧٦) · ﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
+      proof: '«سَبَقَ الْمُفَرِّدُونَ: الذَّاكِرُونَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتُ»\nصحيح مسلم (٢٦٧٦) · ﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
       payload: 'adhkar',
     ),
     (
       titleAr: 'الصالح العام وإماطة الأذى',
       titleEn: 'Public care & removing harm',
       body: '«الْإِيمَانُ بِضْعٌ وَسَبْعُونَ شُعْبَةً... وَأَدْنَاهَا إِمَاطَةُ الْأَذَى عَنِ الطَّرِيقِ»',
-      proof:
-          '«الْإِيمَانُ بِضْعٌ وَسَبْعُونَ شُعْبَةً... وَأَدْنَاهَا إِمَاطَةُ الْأَذَى عَنِ الطَّرِيقِ»\nصحيح مسلم (٣٥) · احفظ نظافة بيتك وطريقك والناس من حولك',
+      proof: '«الْإِيمَانُ بِضْعٌ وَسَبْعُونَ شُعْبَةً... وَأَدْنَاهَا إِمَاطَةُ الْأَذَى عَنِ الطَّرِيقِ»\nصحيح مسلم (٣٥) · احفظ نظافة بيتك وطريقك والناس من حولك',
       payload: 'adhkar',
     ),
     (
       titleAr: 'برّ الوالدين وجبر الخواطر',
       titleEn: 'Honoring parents & helping people',
       body: '﴿وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا﴾',
-      proof:
-          '﴿وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا﴾ [الإسراء: ٢٤]\nوتفقّد والديك وجيرانك بالكلمة الطيبة والدعاء بظهر الغيب',
+      proof: '﴿وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا﴾ [الإسراء: ٢٤]\nوتفقّد والديك وجيرانك بالكلمة الطيبة والدعاء بظهر الغيب',
       payload: 'dua',
     ),
   ];
@@ -236,6 +232,71 @@ class Planner {
             ),
           );
         }
+      }
+    }
+    return out;
+  }
+
+  /// T-42: the separate «الصلاة على النبي ﷺ» reminder — every [Settings.salawatEvery]
+  /// minutes inside the user's window, never in quiet hours or before Fajr,
+  /// never within 10 minutes of an adhan; twice as often on Friday if chosen.
+  static List<Ping> salawatPings({
+    required DateTime now,
+    Settings? settings,
+    int hours = 36,
+    int max = 40,
+  }) {
+    final s = settings ?? Settings.I;
+    final out = <Ping>[];
+    final every = s.salawatEvery;
+    if (every <= 0) return out;
+    final end = now.add(Duration(hours: hours));
+    var n =
+        now.millisecondsSinceEpoch ~/ Duration(minutes: every).inMilliseconds;
+    for (var d = 0; d < 3 && out.length < max; d++) {
+      final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
+      final friday = day.weekday == DateTime.friday && s.salawatFriday;
+      final step = Duration(
+        minutes: friday ? (every ~/ 2).clamp(5, every) : every,
+      );
+      final t = PrayerEngine.forDate(day, s).times;
+      final adhans = [
+        t[Prayer.fajr]!,
+        t[Prayer.dhuhr]!,
+        t[Prayer.asr]!,
+        t[Prayer.maghrib]!,
+        t[Prayer.isha]!,
+      ];
+      final from = day.add(Duration(minutes: s.salawatFrom));
+      final to = day.add(Duration(minutes: s.salawatTo));
+      final quiet = day.add(Duration(minutes: s.quietFrom));
+      final stop = to.isBefore(quiet) ? to : quiet;
+      // offset by 7 minutes so it never lands on the same minute as a dhikr ping
+      for (
+        var w = from.add(const Duration(minutes: 7));
+        w.isBefore(stop) && out.length < max;
+        w = w.add(step)
+      ) {
+        if (!w.isAfter(now) || w.isAfter(end)) continue;
+        if (w.isBefore(adhans.first)) continue;
+        if (adhans.any((a) => w.difference(a).inMinutes.abs() < 10)) continue;
+        final slot = n++;
+        final f = salawatForms[slot % salawatForms.length];
+        final v = salawatVirtues[slot % salawatVirtues.length];
+        final big = L10n.tr(
+          '${f.ar}${f.source.isEmpty ? '' : '\n(${f.source})'}\n\n${v.ar}\n${v.source}',
+          '${f.en}\n\n${v.en} (${v.source})',
+        );
+        out.add(
+          Ping(
+            PingKind.salawat,
+            w,
+            L10n.tr('صلِّ على النبي ﷺ', 'Send blessings on the Prophet ﷺ'),
+            L10n.tr(f.ar, f.en),
+            big: big,
+            payload: 'salawat',
+          ),
+        );
       }
     }
     return out;

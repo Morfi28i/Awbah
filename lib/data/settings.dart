@@ -82,6 +82,10 @@ class Settings extends ChangeNotifier {
 
   // onboarding / profile
   bool onboarded = false;
+
+  /// T-45: the welcome + optional-account page was shown once (older users who
+  /// skipped it see it once after updating, like Sakina's account pitch).
+  bool accountPitched = false;
   String name = '';
   int streak = 0;
   String streakDay = '';
@@ -149,6 +153,14 @@ class Settings extends ChangeNotifier {
     dhikrEvery = minutes;
     sideEvery = 0;
   }
+  // T-42: the separate «الصلاة على النبي ﷺ» reminder with its own voice
+  int salawatEvery = 60; // minutes between reminders; 0 = off
+  int salawatFrom = 8 * 60; // active window start, minutes after midnight
+  int salawatTo = 22 * 60; // active window end (also capped by quiet hours)
+  bool salawatFriday = true; // twice as often on Friday
+  String salawatSound = 'voice'; // 'voice' = «صلّ على النبي», 'system', 'silent'
+  static const salawatIntervals = [0, 15, 30, 60, 120, 180, 240];
+  static const salawatSounds = ['voice', 'system', 'silent'];
   int sideSecs = 0; // 0 = auto (reading pace), else fixed seconds 3–30
   String sideFont = 'ThmanyahSans';
   double sideSize = 14.5; // sp, 12–22
@@ -291,6 +303,7 @@ class Settings extends ChangeNotifier {
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       onboarded = j['onboarded'] ?? false;
+      accountPitched = j['pitched'] == true;
       name = j['name'] ?? '';
       streak = j['streak'] ?? 0;
       streakDay = j['streakDay'] ?? '';
@@ -397,6 +410,24 @@ class Settings extends ChangeNotifier {
       }
       dhikrFloat = j['dhikrFloat'] != false;
       quietFrom = j['quietFrom'] ?? quietFrom;
+      salawatEvery = salawatIntervals.contains(j['salawatEvery'])
+          ? j['salawatEvery'] as int
+          : 60;
+      salawatFrom = ((j['salawatFrom'] is num ? j['salawatFrom'] : salawatFrom) as num).toInt().clamp(
+        0,
+        24 * 60 - 30,
+      );
+      salawatTo = ((j['salawatTo'] is num ? j['salawatTo'] : salawatTo) as num).toInt().clamp(
+        30,
+        24 * 60,
+      );
+      if (salawatTo <= salawatFrom) {
+        salawatTo = (salawatFrom + 60).clamp(30, 24 * 60);
+      }
+      salawatFriday = j['salawatFriday'] != false;
+      salawatSound = salawatSounds.contains(j['salawatSound'])
+          ? j['salawatSound'] as String
+          : 'voice';
       dailyCap = j['dailyCap'] ?? dailyCap;
       quietDuringPrayer = j['quietPrayer'] ?? false;
       quietPrayerMode = j['quietPrayerMode'] ?? 0;
@@ -554,6 +585,7 @@ class Settings extends ChangeNotifier {
       _key,
       jsonEncode({
         'onboarded': onboarded,
+        'pitched': accountPitched,
         'name': name,
         'streak': streak,
         'streakDay': streakDay,
@@ -608,6 +640,11 @@ class Settings extends ChangeNotifier {
         'dhikrFloat': dhikrFloat,
         'sideDhikrDefaultV1': true,
         'quietFrom': quietFrom,
+        'salawatEvery': salawatEvery,
+        'salawatFrom': salawatFrom,
+        'salawatTo': salawatTo,
+        'salawatFriday': salawatFriday,
+        'salawatSound': salawatSound,
         'dailyCap': dailyCap,
         'quietPrayer': quietDuringPrayer,
         'quietPrayerMode': quietPrayerMode,

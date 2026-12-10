@@ -7,6 +7,7 @@ abstract final class WebNotify {
   static bool get pageHidden => false;
   static Future<bool> request() async => false;
   static void schedule(List<WebPing> pings) {}
+  static void play(String url) {}
   static Future<void> show(
     String title,
     String body,

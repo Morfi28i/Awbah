@@ -2435,6 +2435,12 @@ class _ReciterSeat extends StatelessWidget {
                     ),
                     style: SK.t(10.5, c: SK.text3),
                   ),
+                // T-44: say when a reciter can only play the whole surah
+                if (!gap && !r.byAyah)
+                  Text(
+                    L10n.tr('بالسورة كاملة', 'Whole surah only'),
+                    style: SK.t(10, c: SK.text3),
+                  ),
               ],
             ),
           ),

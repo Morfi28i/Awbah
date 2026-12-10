@@ -145,7 +145,7 @@ class Reciter {
   final String
   server; // mp3quran / CDN: <server>/<001>.mp3, or direct .mp3 stream URL
   final String
-  everyAyah; // everyayah.com folder, for single ayat ('' when surah-only)
+  everyAyah; // everyayah.com folder or https base, for single ayat ('' = surah-only)
   final String origin;
   final List<int>
   surahs; // available surah numbers when partial (empty = all 114)
@@ -153,6 +153,13 @@ class Reciter {
   files; // per-surah file names when a source doesn't follow <001>.mp3
 
   bool get hasEveryAyah => everyAyah.isNotEmpty;
+
+  /// T-44: a whole-surah source with published ayah timings — plays ayah by
+  /// ayah like Al-Minshawi (start at any ayah, follow, skip and repeat by ayah).
+  bool get timed => !hasEveryAyah && timedReciters.contains(id);
+
+  /// Plays ayah by ayah (separate files, or timings inside the surah file).
+  bool get byAyah => hasEveryAyah || timed;
 
   /// Whether this reciter actually recorded surah [s] (verified against the source).
   bool has(int s) => surahs.isEmpty || surahs.contains(s);
@@ -163,120 +170,6 @@ class Reciter {
   /// T-36: never substitute another surah for one the reciter didn't record.
   int resolveSurah(int s) => s;
 }
-
-const _islamSobhiSurahs = [
-  1,
-  2,
-  3,
-  4,
-  5,
-  6,
-  7,
-  8,
-  9,
-  10,
-  11,
-  12,
-  13,
-  14,
-  15,
-  16,
-  17,
-  18,
-  19,
-  20,
-  21,
-  22,
-  23,
-  24,
-  25,
-  26,
-  27,
-  28,
-  29,
-  30,
-  31,
-  32,
-  33,
-  34,
-  35,
-  36,
-  38,
-  41,
-  42,
-  43,
-  44,
-  45,
-  46,
-  47,
-  48,
-  49,
-  50,
-  51,
-  52,
-  53,
-  54,
-  55,
-  56,
-  57,
-  58,
-  59,
-  60,
-  61,
-  62,
-  63,
-  64,
-  65,
-  66,
-  67,
-  68,
-  69,
-  70,
-  71,
-  72,
-  73,
-  74,
-  75,
-  76,
-  77,
-  78,
-  79,
-  80,
-  81,
-  82,
-  83,
-  84,
-  85,
-  86,
-  87,
-  88,
-  89,
-  90,
-  91,
-  92,
-  93,
-  94,
-  95,
-  96,
-  97,
-  98,
-  99,
-  100,
-  101,
-  102,
-  103,
-  104,
-  105,
-  106,
-  107,
-  108,
-  109,
-  110,
-  111,
-  112,
-  113,
-  114,
-];
 
 const _umairShamimSurahs = [
   1,
@@ -446,6 +339,7 @@ const _baselMoanesSurahs = [
   31,
   34,
   35,
+  36,
   37,
   42,
   43,
@@ -499,14 +393,12 @@ const _baselMoanesSurahs = [
 /// 55 renowned & beloved reciters (default ordered by popularity) — every audio endpoint verified HTTP 200/206.
 /// T-38: complete surahs found on a second source (archive.org), verified 200
 /// audio/mpeg and full-length for the reciter's own pace.
-const _islamSobhiExtra = {
-  45: 'https://archive.org/download/islam-sobhi_202405/045%20Al-Jathiya%20%D8%A7%D9%84%D8%AC%D8%A7%D8%AB%D9%8A%D8%A9.mp3',
-  65: 'https://archive.org/download/islam-sobhi_202405/065%20At-Talaq%20%D8%A7%D9%84%D8%B7%D9%84%D8%A7%D9%82.mp3',
-};
 const _hazzaBalushiExtra = {
   27: 'https://archive.org/download/An-Naml-Hazza-Al_Balushi/027.mp3',
 };
 const _baselMoanesExtra = {
+  // T-43: complete Ya-Sin (1-83), same reciter, verified HEAD 200 / 1056 s
+  36: 'https://archive.org/download/basil-muannis-recitations/036-01%20-%20%D8%B3%D9%88%D8%B1%D8%A9%20%D9%8A%D8%B3%201-83.mp3',
   45: 'https://archive.org/download/basil-muannis-recitations/045%20-%20%D8%B3%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AC%D8%A7%D8%AB%D9%8A%D8%A9.mp3',
 };
 
@@ -537,10 +429,10 @@ const reciters = [
     'islam-sobhi/r1',
     'إسلام صبحي',
     'https://cdn.mp3quran.net/audio/islam-sobhi/r1/',
-    '',
+    // T-43: all 6236 ayat, Hafs, same recording as mp3quran — 114/114 and
+    // ayah by ayah (archive.org/details/Islam_Sobhi_Murattal, verified HEAD 200)
+    'https://archive.org/download/Islam_Sobhi_Murattal/',
     origin: 'مصر',
-    surahs: _islamSobhiSurahs,
-    files: _islamSobhiExtra,
   ),
   Reciter(
     'ahmed-neana/r1',
@@ -907,6 +799,52 @@ const reciters = [
   ),
 ];
 
+/// T-44: reciters whose whole-surah files have mp3quran's ayah timings
+/// (`/api/v3/ayat_timing`, same files as [Reciter.server]; all 114 surahs checked:
+/// every ayah present and in order). Bundled in assets/quran/ayat_timing.json.
+const timedReciters = {
+  'ahmad-deeban/r1',
+  'bandar-baleela/r1',
+  'abdulrahman-majed/r1',
+  'haitham-dukhain/r1',
+  'anas-emadi/r1',
+};
+
+/// The bundled ayah timings: for each surah, the start (ms) of every ayah plus
+/// the end of the last one.
+class AyahTiming {
+  static Map<String, dynamic>? _all;
+  static Future<void>? _loading;
+  static Future<void> load() => _loading ??= () async {
+    try {
+      _all =
+          jsonDecode(
+                await rootBundle.loadString('assets/quran/ayat_timing.json'),
+              )
+              as Map<String, dynamic>;
+    } catch (_) {
+      _all = const {};
+    }
+  }();
+
+  static List<int>? of(String reciter, int surah) {
+    final r = _all?[reciter];
+    if (r is! Map) return null;
+    final l = r['$surah'];
+    if (l is! List || l.length < 2) return null;
+    return [for (final e in l) (e as num).toInt()];
+  }
+
+  /// The ayah playing at [ms] in [t] (1-based).
+  static int ayahAt(List<int> t, int ms) {
+    var a = 1;
+    while (a < t.length - 1 && ms >= t[a]) {
+      a++;
+    }
+    return a;
+  }
+}
+
 Reciter reciterById(String id) =>
     reciters.firstWhere((r) => r.id == id, orElse: () => reciters.first);
 String _p3(int n) => n.toString().padLeft(3, '0');
@@ -919,8 +857,12 @@ String surahUrl(Reciter r, int n) {
   return '${r.server}${f ?? '${_p3(s)}.mp3'}';
 }
 
+/// [Reciter.everyAyah] is an everyayah.com folder, or (T-43) a full https base
+/// of another verified per-ayah collection named `SSSAAA.mp3`.
 String ayahUrl(Reciter r, int s, int a) => r.everyAyah.isEmpty
     ? surahUrl(r, s)
+    : r.everyAyah.startsWith('https://')
+    ? '${r.everyAyah}${_p3(s)}${_p3(a)}.mp3'
     : 'https://everyayah.com/data/${r.everyAyah}/${_p3(s)}${_p3(a)}.mp3';
 String _reciteKey(Reciter r, int s, int a) => r.everyAyah.isEmpty
     ? 'surah_${r.id}_${r.resolveSurah(s)}'
@@ -1024,7 +966,10 @@ class Recitation extends ChangeNotifier {
     _p.onPlayerComplete.listen((_) => _next());
     // Position ticks ~5×/s while reciting. They go to [tick] only, so just the progress line
     // and time labels repaint, not the whole blurred player bar and everything listening here.
-    _p.onPositionChanged.listen((value) => position = value);
+    _p.onPositionChanged.listen((value) {
+      position = value;
+      if (_timing != null) _followTiming(value);
+    });
     _p.onDurationChanged.listen((value) {
       duration = value;
       notifyListeners();
@@ -1041,6 +986,12 @@ class Recitation extends ChangeNotifier {
   set position(Duration v) => tick.value = v;
   Duration duration = Duration.zero;
   int _trackGeneration = 0;
+
+  // T-44: ayah timings of the surah file playing now (timed reciters only)
+  List<int>? _timing;
+  int _timedSurah = 0;
+  DateTime _seekUntil = DateTime(0);
+  bool _advancing = false;
   List<(int, int)> queue = [];
   int index = -1;
   bool repeatAyah = false;
@@ -1099,7 +1050,7 @@ class Recitation extends ChangeNotifier {
     if (!playing) return;
     final r = reciterById(reciterId);
     int i;
-    if (!r.hasEveryAyah) {
+    if (!r.byAyah) {
       final curS = queue[index].$1;
       if (d > 0) {
         i = index;
@@ -1125,6 +1076,14 @@ class Recitation extends ChangeNotifier {
     } else {
       i = (index + d).clamp(0, queue.length - 1);
       if (i == index) return;
+    }
+    final c = queue[i];
+    if (r.timed && _timing != null && c.$1 == _timedSurah) {
+      // same surah file: jump inside it instead of reloading
+      index = i;
+      notifyListeners();
+      await _seekAyah(c.$2);
+      return;
     }
     index = i;
     notifyListeners();
@@ -1154,9 +1113,65 @@ class Recitation extends ChangeNotifier {
           .clamp(0, duration.inMicroseconds)
           .toInt(),
     );
+    _seekUntil = DateTime.now().add(const Duration(milliseconds: 600));
     await _p.seek(target);
     position = target;
+    final t = _timing;
+    final c = current;
+    if (t != null && c != null && c.$1 == _timedSurah) {
+      final a = AyahTiming.ayahAt(t, target.inMilliseconds);
+      final k = queue.indexWhere((q) => q.$1 == c.$1 && q.$2 == a);
+      if (k >= 0) index = k;
+    }
     notifyListeners();
+  }
+
+  /// T-44: moves inside the surah file to ayah [a] (timed reciters).
+  Future<void> _seekAyah(int a) async {
+    final t = _timing;
+    if (t == null || a < 1 || a > t.length - 1) return;
+    // ayah 1 starts from the top, with the isti'adha / basmala before it
+    final target = Duration(milliseconds: a == 1 ? 0 : t[a - 1]);
+    _seekUntil = DateTime.now().add(const Duration(milliseconds: 700));
+    for (var i = 0; i < 12; i++) {
+      try {
+        await _p.seek(target);
+        position = target;
+        return;
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
+  }
+
+  /// T-44: follows the recitation ayah by ayah inside a timed surah file —
+  /// moves the highlight, repeats the ayah, or leaves when the queue ends.
+  void _followTiming(Duration v) {
+    final t = _timing;
+    final c = current;
+    if (t == null || c == null || c.$1 != _timedSurah || _advancing) return;
+    if (DateTime.now().isBefore(_seekUntil)) return;
+    final a = c.$2;
+    if (a >= t.length - 1) return; // last ayah: the file's end takes over
+    if (v.inMilliseconds < t[a]) return; // still inside this ayah
+    if (repeatAyah) {
+      unawaited(_seekAyah(a));
+      return;
+    }
+    final nx = index + 1 < queue.length ? queue[index + 1] : null;
+    if (nx != null && nx.$1 == c.$1 && nx.$2 == a + 1) {
+      index++;
+      notifyListeners();
+      return;
+    }
+    // the queue (a page, or a range) ends here or continues elsewhere
+    _advancing = true;
+    if (nx == null || (sleepEndOfSurah && nx.$1 != c.$1)) {
+      unawaited(stop().whenComplete(() => _advancing = false));
+      return;
+    }
+    index++;
+    notifyListeners();
+    unawaited(_play().whenComplete(() => _advancing = false));
   }
 
   /// T-36: set when a play request hits a surah the reciter never recorded
@@ -1203,11 +1218,20 @@ class Recitation extends ChangeNotifier {
     }
     final key = _reciteKey(r, c.$1, c.$2);
     final stream = r.hasEveryAyah ? ayahUrl(r, c.$1, c.$2) : surahUrl(r, c.$1);
+    if (r.timed) {
+      await AyahTiming.load();
+      _timing = AyahTiming.of(r.id, c.$1);
+      _timedSurah = c.$1;
+    } else {
+      _timing = null;
+      _timedSurah = 0;
+    }
     if (kIsWeb) {
       // Browser PWA: stream every ayah directly (no device storage to cache into).
       try {
         await _p.stop();
         await _p.play(UrlSource(stream));
+        if (_timing != null && c.$2 > 1) await _seekAyah(c.$2);
         unawaited(_readTrackDuration(generation));
         if (speed != 1.0) await _p.setPlaybackRate(speed);
       } catch (_) {
@@ -1227,6 +1251,8 @@ class Recitation extends ChangeNotifier {
         unawaited(AudioCache.ensureCached(key, stream));
         await _p.play(UrlSource(stream));
       }
+      // T-44: a timed reciter starts at the chosen ayah inside the surah file
+      if (_timing != null && c.$2 > 1) await _seekAyah(c.$2);
       unawaited(_readTrackDuration(generation));
       if (speed != 1.0) await _p.setPlaybackRate(speed);
       // Pre-cache the upcoming ayah on first listen so continuous playback becomes 100% offline & gapless
@@ -1259,6 +1285,10 @@ class Recitation extends ChangeNotifier {
     if (!playing) return;
     final c = current!;
     final r = reciterById(reciterId);
+    if (r.timed && _timing != null && repeatAyah) {
+      _play(); // repeat the last ayah: reload and jump back to it
+      return;
+    }
     if (!r.hasEveryAyah) {
       if (sleepEndOfSurah && !repeatAyah) {
         stop();
@@ -1303,6 +1333,8 @@ class Recitation extends ChangeNotifier {
     sleepAt = null;
     sleepEndOfSurah = false;
     _trackGeneration++;
+    _timing = null;
+    _timedSurah = 0;
     await _p.stop();
     await _p.setVolume(1);
     position = Duration.zero;

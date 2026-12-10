@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/l10n.dart';
+import '../data/quran.dart';
 import '../data/settings.dart';
 import 'local_backup.dart';
 import 'os.dart';
@@ -55,6 +56,14 @@ class DriveBackup extends ChangeNotifier {
   String? accountPhotoUrl;
   DateTime? lastSync;
   String? error;
+
+  /// T-45: save to Drive by itself a little after anything changes.
+  bool autoSync = true;
+
+  /// When the Drive copy found by the last lookup was saved.
+  DateTime? remoteModified;
+  Timer? _autoTimer;
+  bool _listening = false;
   bool _ready = false;
   Future<void>? _initing;
 
@@ -85,6 +94,8 @@ class DriveBackup extends ChangeNotifier {
       accountPhotoUrl = sp.getString('drive.photo');
       final t = sp.getString('drive.last');
       lastSync = t == null ? null : DateTime.tryParse(t);
+      autoSync = sp.getBool('drive.auto') ?? true;
+      _listen();
       notifyListeners();
     } catch (e) {
       debugPrint('DriveBackup.init: $e');
@@ -118,7 +129,13 @@ class DriveBackup extends ChangeNotifier {
     final files =
         (jsonDecode(r.body) as Map<String, dynamic>)['files'] as List? ??
         const [];
-    return files.isEmpty ? null : (files.first as Map)['id'] as String?;
+    if (files.isEmpty) {
+      remoteModified = null;
+      return null;
+    }
+    final f = files.first as Map;
+    remoteModified = DateTime.tryParse('${f['modifiedTime'] ?? ''}')?.toLocal();
+    return f['id'] as String?;
   }
 
   Future<void> _authenticateAccount({bool includeDriveHint = false}) async {
@@ -143,7 +160,8 @@ class DriveBackup extends ChangeNotifier {
       );
       if (Settings.I.name.trim().isEmpty &&
           (accountName ?? '').trim().isNotEmpty) {
-        Settings.I.name = accountName!.trim();
+        // Sakina-style: we call you by your first name.
+        Settings.I.name = accountName!.trim().split(RegExp(r'\s+')).first;
         await Settings.I.save();
       }
       await _syncGoogleAvatar(acct.photoUrl);
@@ -166,7 +184,7 @@ class DriveBackup extends ChangeNotifier {
   }
 
   Future<void> _uploadBackupWithHeaders(Map<String, String> h) async {
-    final payload = await LocalBackup.I.buildBackup();
+    final payload = withoutPlace(await LocalBackup.I.buildBackup());
     final id = await _findFile(h);
     const boundary = 'awbah-backup-boundary';
     final meta = id == null
@@ -214,9 +232,13 @@ class DriveBackup extends ChangeNotifier {
 
   /// One-tap Google Sign-In: authenticates Google account, syncs profile name & photo,
   /// and automatically restores an existing Drive backup or uploads the current local data.
+  ///
+  /// T-45: when a Drive copy exists, [confirmRestore] is asked first (with the
+  /// copy's date). Saying no keeps this phone's data and saves it to Drive.
   Future<bool> signIn({
     bool restoreIfPresent = true,
     bool backupIfMissing = true,
+    Future<bool> Function(DateTime? savedAt)? confirmRestore,
   }) => _run(() async {
     await init();
     lastRestoreFoundBackup = false;
@@ -232,18 +254,22 @@ class DriveBackup extends ChangeNotifier {
       final h = await _headers(interactive: restoreIfPresent);
       final id = await _findFile(h);
       var synced = false;
-      if (restoreIfPresent && id != null) {
+      var restore = restoreIfPresent && id != null;
+      if (restore && confirmRestore != null) {
+        restore = await confirmRestore(remoteModified);
+      }
+      if (restore) {
         final r = await http
             .get(Uri.parse('$_api/drive/v3/files/$id?alt=media'), headers: h)
             .timeout(const Duration(seconds: 60));
         _check(r);
         final decoded = jsonDecode(utf8.decode(r.bodyBytes));
         if (decoded is Map<String, dynamic> && decoded['app'] == 'AWBAH') {
-          await LocalBackup.I.restoreBackup(decoded);
+          await LocalBackup.I.restoreBackup(await withPlaceOfThisPhone(decoded));
           lastRestoreFoundBackup = true;
           synced = true;
         }
-      } else if (backupIfMissing) {
+      } else if (backupIfMissing || id != null) {
         await _uploadBackupWithHeaders(h);
         synced = true;
       }
@@ -280,15 +306,132 @@ class DriveBackup extends ChangeNotifier {
     if (decoded is! Map<String, dynamic> || decoded['app'] != 'AWBAH') {
       throw const FormatException('Not an AWBAH backup');
     }
-    await LocalBackup.I.restoreBackup(decoded);
+    await LocalBackup.I.restoreBackup(await withPlaceOfThisPhone(decoded));
     lastRestoreFoundBackup = true;
     await _mark();
     return true;
   });
 
+  /// T-45: deletes AWBAH's copy from the user's Drive, then signs out here.
+  /// The data on this phone stays. (Google Play asks for in-app deletion.)
+  Future<bool> deleteCloudCopy() async {
+    final ok = await _run(() async {
+      await init();
+      final h = await _headers(interactive: true);
+      final id = await _findFile(h);
+      if (id != null) {
+        final r = await http
+            .delete(Uri.parse('$_api/drive/v3/files/$id'), headers: h)
+            .timeout(const Duration(seconds: 20));
+        if (r.statusCode != 404) _check(r);
+      }
+      return true;
+    });
+    if (ok) await unlink();
+    return ok;
+  }
+
+  Future<void> setAutoSync(bool on) async {
+    autoSync = on;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool('drive.auto', on);
+    if (!on) _autoTimer?.cancel();
+    notifyListeners();
+  }
+
+  void _listen() {
+    if (_listening) return;
+    _listening = true;
+    Settings.I.addListener(_soon);
+    ReadMark.notifier.addListener(_soon);
+    KhatmaPlan.notifier.addListener(_soon);
+  }
+
+  /// Waits for the user to settle (2 min) so one upload covers many changes.
+  void _soon() {
+    if (!linked || !autoSync) return;
+    _autoTimer?.cancel();
+    _autoTimer = Timer(const Duration(minutes: 2), _autoBackup);
+  }
+
+  Future<void> _autoBackup() async {
+    if (!linked || !autoSync || busy) return;
+    try {
+      // Never pops a consent screen on its own: without a token it waits for
+      // the next manual sync.
+      final h = await _headers(interactive: false);
+      busy = true;
+      notifyListeners();
+      await _uploadBackupWithHeaders(h);
+      await _mark();
+      error = null;
+    } catch (e) {
+      debugPrint('DriveBackup auto: $e');
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Settings keys that describe where the phone is. They never leave it:
+  /// the Drive copy goes without them and a restore keeps this phone's place.
+  static const placeKeys = ['city', 'lat', 'lng', 'manual', 'timeZoneId'];
+  static const _settingsKey = 'sakina.settings.v1';
+
+  static Map<String, dynamic> withoutPlace(Map<String, dynamic> backup) {
+    final out = Map<String, dynamic>.from(backup);
+    final prefs = out['prefs'];
+    if (prefs is! Map) return out;
+    final p = Map<String, dynamic>.from(prefs);
+    final raw = p[_settingsKey];
+    if (raw is String) {
+      try {
+        final j = jsonDecode(raw) as Map<String, dynamic>;
+        for (final k in placeKeys) {
+          j.remove(k);
+        }
+        p[_settingsKey] = jsonEncode(j);
+      } catch (_) {}
+    }
+    out['prefs'] = p;
+    return out;
+  }
+
+  /// The Drive copy with this phone's own place put back in (older copies
+  /// that still carry a place lose it).
+  static Future<Map<String, dynamic>> withPlaceOfThisPhone(
+    Map<String, dynamic> backup,
+  ) async {
+    final sp = await SharedPreferences.getInstance();
+    return mergePlace(backup, sp.getString(_settingsKey));
+  }
+
+  static Map<String, dynamic> mergePlace(
+    Map<String, dynamic> backup,
+    String? localSettings,
+  ) {
+    final out = withoutPlace(backup);
+    final prefs = out['prefs'];
+    if (prefs is! Map || localSettings == null) return out;
+    final raw = prefs[_settingsKey];
+    if (raw is! String) return out;
+    try {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final l = jsonDecode(localSettings) as Map<String, dynamic>;
+      for (final k in placeKeys) {
+        if (l.containsKey(k)) j[k] = l[k];
+      }
+      final p = Map<String, dynamic>.from(prefs);
+      p[_settingsKey] = jsonEncode(j);
+      out['prefs'] = p;
+    } catch (_) {}
+    return out;
+  }
+
   /// Forgets the Google link on this device (the Drive copy stays until the
   /// user removes AWBAH from their Google account's connected apps).
   Future<void> unlink() async {
+    _autoTimer?.cancel();
     try {
       await init();
       await GoogleSignIn.instance.disconnect();
