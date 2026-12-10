@@ -539,6 +539,7 @@
   - Red-team: ٠ أسرار في الفرق؛ hosts جديدة https بس (archive.org)؛ `web/_headers` CSP/HSTS/frame DENY بيغطي `delete-account.html`؛ اتصلّح: باك أب متلاعب بيه كان ممكن يوقف تحميل الإعدادات (`pitched`/`salawatFrom/To` بقوا type-checked) + تست `a crafted backup cannot break settings loading`.
   - تحقق حي (emulator-5554، debug بإصدار 1.2.6.3): فتح من غير ANR؛ «جرّب دلوقتي» ← id 38 قناة `salawat_voice` صوت `raw/awbah_salawat`؛ «أذان تجريبي بعد دقيقة» ← `adhan_live_v` اتبعت؛ `numPostedByApp=44`. إشعار التحديث بيتشيّك بعد النشر (1.2.6.3 لازم تلاقي v1.2.6.4).
   - `beta/README.md` بيشاور على المستقرة `v1.2.6.4`.
+  - ✅ **منشور ومتحقق:** CI run 48640089802 كله success (Android + Wear + iOS + Web + Publish)؛ Release `v1.2.6.4` **Latest / مش prerelease** فيه `AWBAH-v1.2.6.4-awbah-mobile-universal.apk` + `-awbah-watch-wearos.apk` + `-ios-unsigned.ipa` + `-web-pwa.zip` + `AWBAH-Android.apk`/`AWBAH-iPhone.ipa`؛ awbah.pages.dev/delete-account.html = 200؛ نسخة 1.2.6.3 على الإيموليتر لقت التحديث وبعتت الإشعار (`awbah.notified_update_version=1.2.6.4`).
 
 - ✅ **(٢٠٢٦-١٢-١٠) P0 — T-42 / T-43 / T-44: تذكير «الصلاة على النبي ﷺ» + فحص كل القرّاء + تشغيل آية بآية زي المنشاوي** (طلب: «عايز نضيف تذكير صلاة النبي يكون منفصل… وعايزك تشيك على كل القراء… وشوف طريقة تشغيل قارئ مثلا زي المنشاوي… وعود نفسك واللي بعدك بكدا»). **مش متعمل له commit ولا push لسه — مستني مراجعة المستخدم.**
   - **T-42 تذكير الصلاة على النبي (منفصل):**
