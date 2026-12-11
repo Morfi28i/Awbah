@@ -149,6 +149,7 @@ class MainActivity : FlutterActivity() {
                         "updateWatch" -> result.success(UpdateWatch.configure(this, call.argument<String>("json") ?: "{}"))
                         // T-11: floating dhikr pill (opt-in, see SideDhikr.kt)
                         "sideDhikr" -> { SideDhikr.configure(this, call.argument<String>("json") ?: "{}"); result.success(true) }
+                        "salawat" -> { Salawat.configure(this, call.argument<String>("json") ?: "{}"); result.success(true) }
                         "sideDhikrPreview" -> { SideDhikr.show(this, force = true); result.success(null) }
                         "overlayGranted" -> result.success(SideDhikr.canDraw(this))
                         // T-24: real motor pulses (clamped in Buzz)

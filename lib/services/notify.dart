@@ -23,6 +23,7 @@ import '../data/prayer.dart';
 import '../data/quran.dart';
 import '../data/settings.dart';
 import '../data/short_adhkar.dart';
+import '../widgets/duration_picker.dart';
 import '../widgets/side_dhikr_overlay.dart';
 import 'audio.dart';
 import 'planner.dart';
@@ -167,14 +168,7 @@ class Notify {
   static void Function(String payload)? onOpen;
   static final resumeTick = ValueNotifier<int>(0);
 
-  static String formatDhikrInterval(int m) => switch (m) {
-    0 => L10n.tr('لأ', 'Off'),
-    60 => L10n.tr('ساعة', '1h'),
-    120 => L10n.tr('ساعتين', '2h'),
-    180 => L10n.tr('٣ ساعات', '3h'),
-    240 => L10n.tr('٤ ساعات', '4h'),
-    _ => L10n.tr('${arabicDigits(m)} د', '${m}m'),
-  };
+  static String formatDhikrInterval(int m) => durationLabel(m);
 
   static Future<void> init() async {
     // The time zone is needed on the web too: without it `tz.local` stays UTC
@@ -898,8 +892,14 @@ class Notify {
         await _at(pid++, p.when, p.title, p.body, _ping(p), p.payload);
       }
     }
-    // T-42: the separate salawat reminder, with its own voice
-    for (final p in Planner.salawatPings(now: now, max: OS.android ? 40 : 10)) {
+    // T-42: the separate salawat reminder, with its own voice.
+    // T-48: on Android a native self-arming chain (Salawat.kt) keeps it coming
+    // every N minutes even if AWBAH is never opened; iOS/web get a batch.
+    await AdhanNative.salawat();
+    for (final p
+        in OS.android
+            ? const <Ping>[]
+            : Planner.salawatPings(now: now, max: 10)) {
       await _at(
         pid++,
         p.when,
@@ -1522,6 +1522,65 @@ class AdhanNative {
           'pos': s.sidePos,
           'alpha': s.sideOpacity,
           'lines': s.sideLines,
+        }),
+      });
+    } catch (_) {}
+  }
+
+  /// T-48: configure the native salawat chain (Android). Rules match
+  /// [Planner.salawatPings]; adhan times for two weeks let it keep away from them.
+  static Future<void> salawat() async {
+    if (!OS.android) return;
+    final s = Settings.I;
+    final adhans = <String, List<int>>{};
+    final today = PrayerEngine.todayDate();
+    for (var d = 0; d < 14; d++) {
+      final day = today.add(Duration(days: d));
+      final t = PrayerEngine.forDate(day, s).times;
+      String two(int v) => v.toString().padLeft(2, '0');
+      adhans['${day.year}-${two(day.month)}-${two(day.day)}'] = [
+        for (final p in const [
+          Prayer.fajr,
+          Prayer.dhuhr,
+          Prayer.asr,
+          Prayer.maghrib,
+          Prayer.isha,
+        ])
+          t[p]!.millisecondsSinceEpoch,
+      ];
+    }
+    final snd = s.salawatSound;
+    try {
+      await _ch.invokeMethod('salawat', {
+        'json': jsonEncode({
+          'on': s.salawatEvery > 0,
+          'every': s.salawatEvery,
+          'from': s.salawatFrom,
+          'stop': s.salawatTo < s.quietFrom ? s.salawatTo : s.quietFrom,
+          'friday': s.salawatFriday,
+          'sound': snd,
+          'title': L10n.tr(
+            'صلِّ على النبي ﷺ',
+            'Send blessings on the Prophet ﷺ',
+          ),
+          'chName':
+              L10n.tr('الصلاة على النبي ﷺ', 'Salawat on the Prophet ﷺ') +
+              switch (snd) {
+                'voice' => L10n.tr(
+                  ' · صوت «صلّ على النبي»',
+                  ' · «Salli ʿala an-Nabi» voice',
+                ),
+                'silent' => L10n.tr(' · صامت', ' · silent'),
+                _ => '',
+              },
+          'chDesc': L10n.tr(
+            'تذكير منفصل بالصلاة على النبي ﷺ كل فترة تختارها',
+            'A separate reminder to send blessings on the Prophet ﷺ',
+          ),
+          'items': [
+            for (final (b, big) in Planner.salawatTexts()) {'b': b, 'big': big},
+          ],
+          'adhans': adhans,
         }),
       });
     } catch (_) {}

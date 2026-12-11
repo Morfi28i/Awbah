@@ -106,3 +106,12 @@
 - **Every reminder / ambient option lives in the Customize hub too** (`lib/screens/customize.dart`, opened from the Today screen): the «صلِّ على النبي ﷺ» reminder (T-46) and «نسمة ذكر» are there, wired to the **same** `Settings` fields as Alerts so both screens stay in sync both ways.
 - **Any new option of the same kind** (a recurring reminder, an ambient overlay, a sound/voice choice, a quiet window) must get a `_section` in Customize as part of the same change — or, if unsure whether it belongs, the agent proposes it to the user first.
 - **الإلزام بالعربية:** أي أوبشن جديد شبه الصلاة على النبي أو نسمة ذكر لازم يتحط في واجهة التخصيص اللي في الشاشة الرئيسية بنفس إعدادات صفحة التنبيهات (متزامن في الاتجاهين)، ولو مش متأكد إنه يتحط هناك اقترحه على المستخدم الأول.
+
+## 10. Mandatory Post-Release Verification: Live Web + Play Protect (تأكيد إلزامي بعد كل تحديث — 2026-12-11)
+
+- **After EVERY release (Stable or Beta), before telling the user it is done**, run `bash tool/verify_release.sh vX.Y.Z.W` and fix everything it flags:
+  1. Release asset `AWBAH-<TAG>-awbah-mobile-universal.apk` exists, prerelease flag correct, Stable is `Latest`.
+  2. **The live web `awbah.pages.dev` really serves the new version.** CI's «Publish the PWA on Cloudflare» job *passes green while skipping* when `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` repo secrets are missing — a green CI is NOT proof. If the check fails, deploy the release's `-web-pwa.zip` with `npx wrangler pages deploy <dir> --project-name awbah --branch main` (wrangler is OAuth-logged-in on the user's Mac) and re-run the check.
+  3. **Play Protect:** the APK is signed with AWBAH's certificate (SHA-256 `c0d30082…f345d`), and the new APK SHA-256 is recorded in `docs/play-protect.md` (needed for the Appeal form; every new version shows «App scan recommended» once → the user taps **Scan app**).
+- Report the script's real output to the user; never claim the web or Play Protect step is done without it.
+- **الإلزام بالعربية:** بعد أي تحديث (مستقرة أو بيتا) وقبل ما تقول للمستخدم إنه خلص، شغّل `tool/verify_release.sh` واتأكد إن الويب اتحدّث فعلاً (الـ CI بيعدّي أخضر حتى لو مرفعش الويب)، وإن الـ APK متوقّع بشهادة أوبة، وسجّل بصمة الـ APK الجديدة في `docs/play-protect.md`. ممنوع تقول «اتنشر» من غير نتيجة السكريبت.

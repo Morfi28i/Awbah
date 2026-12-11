@@ -16,6 +16,7 @@ import '../services/audio.dart';
 import '../services/khushoo.dart';
 import '../services/shamarly_fonts.dart';
 import '../theme.dart';
+import '../widgets/duration_picker.dart';
 import '../widgets/ico.dart';
 import '../widgets/khushoo_chrome.dart';
 import '../widgets/living_bg.dart';
@@ -780,7 +781,12 @@ Future<void> showSizeSheet(
     var lineH = Settings.I.quranLineHeight;
     var autoKhushoo = Settings.I.autoKhushoo;
     final themes = <(String id, String ar, String en, Color dot)>[
-      ('auto', 'تلقائي', 'Auto', SK.isDark ? const Color(0xFF161A24) : const Color(0xFFFAFBF9)),
+      (
+        'auto',
+        'تلقائي',
+        'Auto',
+        SK.isDark ? const Color(0xFF161A24) : const Color(0xFFFAFBF9),
+      ),
       ('cream', 'كريمي', 'Cream', const Color(0xFFF8F2E4)),
       ('night', 'ليلي', 'Night', const Color(0xFF0A0C12)),
       ('sage', 'هادئ', 'Sage', const Color(0xFFEBF3EE)),
@@ -847,7 +853,9 @@ Future<void> showSizeSheet(
                             textDirection: TextDirection.rtl,
                             style: SK.q(
                               v,
-                              font: font == 'Shamarly' && ShamarlyFonts.isLoaded(1)
+                              font:
+                                  font == 'Shamarly' &&
+                                      ShamarlyFonts.isLoaded(1)
                                   ? ShamarlyFonts.family(1)
                                   : font,
                               c: pal.ink,
@@ -896,8 +904,10 @@ Future<void> showSizeSheet(
                                             child: Ico(
                                               'check',
                                               size: 16,
-                                              color: id == 'night' ||
-                                                      (id == 'auto' && SK.isDark)
+                                              color:
+                                                  id == 'night' ||
+                                                      (id == 'auto' &&
+                                                          SK.isDark)
                                                   ? Colors.white
                                                   : const Color(0xFF1F2229),
                                             ),
@@ -1034,7 +1044,9 @@ Future<void> showSizeSheet(
                               },
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 160),
-                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(12),
                                   color: (lineH - spacings[i].$1).abs() < 0.12
@@ -3378,410 +3390,423 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
           if (mounted) setState(() => chrome = true);
         },
         child: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: _ayahTap.down,
-        onPointerMove: (e) {
-          if (selected != null && _ayahTap.moved(e)) {
-            setState(() => selected = null);
-          }
-        },
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: LivingBackground(
-                image: 'assets/bg/quran.jpg',
-                scroll: sc,
-                orbAt: top + 110,
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: _ayahTap.down,
+          onPointerMove: (e) {
+            if (selected != null && _ayahTap.moved(e)) {
+              setState(() => selected = null);
+            }
+          },
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: LivingBackground(
+                  image: 'assets/bg/quran.jpg',
+                  scroll: sc,
+                  orbAt: top + 110,
+                ),
               ),
-            ),
-            NotificationListener<ScrollEndNotification>(
-              onNotification: _onScrollEnd,
-              child: NotificationListener<UserScrollNotification>(
-                onNotification: onScroll,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => selected != null
-                      ? setState(() => selected = null)
-                      : (KhushooMode.I.active ? null : toggleChrome()),
-                  child: _TwoFingerPinchZoom(
-                    value: size,
-                    min: 22.0,
-                    max: 44.0,
-                    onChanged: _setSize,
-                    onActiveChanged: _onPinchActiveChanged,
-                    child: CustomScrollView(
-                      controller: sc,
-                      physics: _pinching
-                          ? const NeverScrollableScrollPhysics()
-                          : null,
-                      slivers: [
-                        SliverToBoxAdapter(child: SizedBox(height: top + 86)),
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 6, 14, 240),
-                            child: surah == null
-                                ? const SizedBox(height: 200)
-                                : ListenableBuilder(
-                                    listenable: Listenable.merge([
-                                      Recitation.I,
-                                      Settings.I,
-                                    ]),
-                                    builder: (_, _) {
-                                      final cur = Recitation.I.current;
-                                      final starts = <int>[];
-                                      var off = 0;
-                                      for (
-                                        var i = 0;
-                                        i < surah.ayat.length;
-                                        i++
-                                      ) {
-                                        if (mark == i + 1) off += 1;
-                                        starts.add(off);
-                                        off +=
-                                            surah.ayat[i].length +
-                                            ' ﴿${arabicDigits(i + 1)}﴾ '.length;
-                                      }
-                                      _starts = starts;
-                                      return Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          if (mark != null && hint)
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                bottom: 10,
-                                              ),
-                                              child: Center(
-                                                child: StopHint(
-                                                  text: L10n.tr(
-                                                    'كنت واقف هنا · الآية ${arabicDigits(mark!)}',
-                                                    'You stopped here · Ayah ${mark!}',
-                                                  ),
-                                                  onTap: () => setState(
-                                                    () => hint = false,
-                                                  ),
+              NotificationListener<ScrollEndNotification>(
+                onNotification: _onScrollEnd,
+                child: NotificationListener<UserScrollNotification>(
+                  onNotification: onScroll,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => selected != null
+                        ? setState(() => selected = null)
+                        : (KhushooMode.I.active ? null : toggleChrome()),
+                    child: _TwoFingerPinchZoom(
+                      value: size,
+                      min: 22.0,
+                      max: 44.0,
+                      onChanged: _setSize,
+                      onActiveChanged: _onPinchActiveChanged,
+                      child: CustomScrollView(
+                        controller: sc,
+                        physics: _pinching
+                            ? const NeverScrollableScrollPhysics()
+                            : null,
+                        slivers: [
+                          SliverToBoxAdapter(child: SizedBox(height: top + 86)),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                14,
+                                6,
+                                14,
+                                240,
+                              ),
+                              child: surah == null
+                                  ? const SizedBox(height: 200)
+                                  : ListenableBuilder(
+                                      listenable: Listenable.merge([
+                                        Recitation.I,
+                                        Settings.I,
+                                      ]),
+                                      builder: (_, _) {
+                                        final cur = Recitation.I.current;
+                                        final starts = <int>[];
+                                        var off = 0;
+                                        for (
+                                          var i = 0;
+                                          i < surah.ayat.length;
+                                          i++
+                                        ) {
+                                          if (mark == i + 1) off += 1;
+                                          starts.add(off);
+                                          off +=
+                                              surah.ayat[i].length +
+                                              ' ﴿${arabicDigits(i + 1)}﴾ '
+                                                  .length;
+                                        }
+                                        _starts = starts;
+                                        return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            if (mark != null && hint)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  bottom: 10,
                                                 ),
-                                              ),
-                                            ),
-                                          RoyalMushafPageFrame(
-                                            rightHeader: meta
-                                                ? L10n.tr(
-                                                    'الجزء ${arabicDigits(QuranMeta.juzOf(surah.n, mark ?? 1))}، الحزب ${arabicDigits(QuranMeta.hizbOf(surah.n, mark ?? 1))}',
-                                                    'Juz ${QuranMeta.juzOf(surah.n, mark ?? 1)} · Hizb ${QuranMeta.hizbOf(surah.n, mark ?? 1)}',
-                                                  )
-                                                : L10n.tr(
-                                                    'القرآن الكريم',
-                                                    'The Holy Qur’an',
-                                                  ),
-                                            leftHeader: L10n.tr(
-                                              'سورة ${surah.name} · ${surah.meccan ? 'مكية' : 'مدنية'}',
-                                              '${surah.titled} · ${surah.meccan ? 'Meccan' : 'Medinan'}',
-                                            ),
-                                            pageNumber: meta
-                                                ? QuranMeta.pageOf(surah.n, at)
-                                                : null,
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children: [
-                                                SurahFrame(surah.name),
-                                                Text(
-                                                  L10n.tr(
-                                                    '${surah.meccan ? 'مكية' : 'مدنية'}، ${arabicDigits(surah.ayat.length)} آية · ${SK.mushafShortName()}',
-                                                    '${surah.meccan ? 'Meccan' : 'Medinan'} · ${surah.ayat.length} ayahs · ${SK.mushafShortName()}',
-                                                  ),
-                                                  textAlign: TextAlign.center,
-                                                  style: SK.t(
-                                                    11.5,
-                                                    c: SK.text3,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 12),
-                                                if (surah.n != 1 &&
-                                                    surah.n != 9)
-                                                  Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                          bottom: 10,
-                                                        ),
-                                                    child: Text(
-                                                      bismillah,
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: SK.q(
-                                                        size * 0.90,
-                                                        c: SK.candle,
-                                                      ),
+                                                child: Center(
+                                                  child: StopHint(
+                                                    text: L10n.tr(
+                                                      'كنت واقف هنا · الآية ${arabicDigits(mark!)}',
+                                                      'You stopped here · Ayah ${mark!}',
+                                                    ),
+                                                    onTap: () => setState(
+                                                      () => hint = false,
                                                     ),
                                                   ),
-                                                Text.rich(
-                                                  key: _para,
-                                                  TextSpan(
-                                                    children: [
-                                                      for (
-                                                        var i = 0;
-                                                        i < surah.ayat.length;
-                                                        i++
-                                                      ) ...[
-                                                        if (mark == i + 1)
-                                                          const WidgetSpan(
-                                                            alignment:
-                                                                PlaceholderAlignment
-                                                                    .middle,
-                                                            child: StopRibbon(),
-                                                          ),
-                                                        TextSpan(
-                                                          text: surah.ayat[i],
-                                                          recognizer: _tapFor(
-                                                            i + 1,
-                                                          ),
-                                                          style:
-                                                              (selected ==
-                                                                      i + 1 ||
-                                                                  (cur !=
-                                                                          null &&
-                                                                      cur.$1 ==
-                                                                          surah
-                                                                              .n &&
-                                                                      cur.$2 ==
-                                                                          i +
-                                                                              1))
-                                                              ? TextStyle(
-                                                                  backgroundColor: SK
-                                                                      .lilac
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.22,
-                                                                      ),
-                                                                  color:
-                                                                      SK.pearl,
-                                                                )
-                                                              : mark == i + 1
-                                                              ? TextStyle(
-                                                                  backgroundColor: SK
-                                                                      .candle
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.12,
-                                                                      ),
-                                                                )
-                                                              : (Settings
-                                                                        .I
-                                                                        .ayahBookmarks
-                                                                        .contains(
-                                                                          '${surah.n}:${i + 1}',
-                                                                        )
-                                                                    ? TextStyle(
-                                                                        color: SK
-                                                                            .lilacSoft,
-                                                                      )
-                                                                    : null),
-                                                        ),
-                                                        ayahEnd(
-                                                          i + 1,
-                                                          recognizer:
-                                                              _numberTapFor(
-                                                                i + 1,
-                                                              ),
-                                                        ),
-                                                      ],
-                                                    ],
-                                                  ),
-                                                  textAlign: TextAlign.justify,
-                                                  textDirection:
-                                                      TextDirection.rtl,
-                                                  style: SK.q(size, h: 2.08),
                                                 ),
-                                              ],
+                                              ),
+                                            RoyalMushafPageFrame(
+                                              rightHeader: meta
+                                                  ? L10n.tr(
+                                                      'الجزء ${arabicDigits(QuranMeta.juzOf(surah.n, mark ?? 1))}، الحزب ${arabicDigits(QuranMeta.hizbOf(surah.n, mark ?? 1))}',
+                                                      'Juz ${QuranMeta.juzOf(surah.n, mark ?? 1)} · Hizb ${QuranMeta.hizbOf(surah.n, mark ?? 1)}',
+                                                    )
+                                                  : L10n.tr(
+                                                      'القرآن الكريم',
+                                                      'The Holy Qur’an',
+                                                    ),
+                                              leftHeader: L10n.tr(
+                                                'سورة ${surah.name} · ${surah.meccan ? 'مكية' : 'مدنية'}',
+                                                '${surah.titled} · ${surah.meccan ? 'Meccan' : 'Medinan'}',
+                                              ),
+                                              pageNumber: meta
+                                                  ? QuranMeta.pageOf(
+                                                      surah.n,
+                                                      at,
+                                                    )
+                                                  : null,
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  SurahFrame(surah.name),
+                                                  Text(
+                                                    L10n.tr(
+                                                      '${surah.meccan ? 'مكية' : 'مدنية'}، ${arabicDigits(surah.ayat.length)} آية · ${SK.mushafShortName()}',
+                                                      '${surah.meccan ? 'Meccan' : 'Medinan'} · ${surah.ayat.length} ayahs · ${SK.mushafShortName()}',
+                                                    ),
+                                                    textAlign: TextAlign.center,
+                                                    style: SK.t(
+                                                      11.5,
+                                                      c: SK.text3,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 12),
+                                                  if (surah.n != 1 &&
+                                                      surah.n != 9)
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                            bottom: 10,
+                                                          ),
+                                                      child: Text(
+                                                        bismillah,
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        style: SK.q(
+                                                          size * 0.90,
+                                                          c: SK.candle,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  Text.rich(
+                                                    key: _para,
+                                                    TextSpan(
+                                                      children: [
+                                                        for (
+                                                          var i = 0;
+                                                          i < surah.ayat.length;
+                                                          i++
+                                                        ) ...[
+                                                          if (mark == i + 1)
+                                                            const WidgetSpan(
+                                                              alignment:
+                                                                  PlaceholderAlignment
+                                                                      .middle,
+                                                              child:
+                                                                  StopRibbon(),
+                                                            ),
+                                                          TextSpan(
+                                                            text: surah.ayat[i],
+                                                            recognizer: _tapFor(
+                                                              i + 1,
+                                                            ),
+                                                            style:
+                                                                (selected ==
+                                                                        i + 1 ||
+                                                                    (cur !=
+                                                                            null &&
+                                                                        cur.$1 ==
+                                                                            surah.n &&
+                                                                        cur.$2 ==
+                                                                            i +
+                                                                                1))
+                                                                ? TextStyle(
+                                                                    backgroundColor: SK
+                                                                        .lilac
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.22,
+                                                                        ),
+                                                                    color: SK
+                                                                        .pearl,
+                                                                  )
+                                                                : mark == i + 1
+                                                                ? TextStyle(
+                                                                    backgroundColor: SK
+                                                                        .candle
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.12,
+                                                                        ),
+                                                                  )
+                                                                : (Settings
+                                                                          .I
+                                                                          .ayahBookmarks
+                                                                          .contains(
+                                                                            '${surah.n}:${i + 1}',
+                                                                          )
+                                                                      ? TextStyle(
+                                                                          color:
+                                                                              SK.lilacSoft,
+                                                                        )
+                                                                      : null),
+                                                          ),
+                                                          ayahEnd(
+                                                            i + 1,
+                                                            recognizer:
+                                                                _numberTapFor(
+                                                                  i + 1,
+                                                                ),
+                                                          ),
+                                                        ],
+                                                      ],
+                                                    ),
+                                                    textAlign:
+                                                        TextAlign.justify,
+                                                    textDirection:
+                                                        TextDirection.rtl,
+                                                    style: SK.q(size, h: 2.08),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
+                                          ],
+                                        );
+                                      },
+                                    ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: slide(
-                top: true,
-                child: ListenableBuilder(
-                  listenable: Settings.I,
-                  builder: (_, _) => ReaderTopBar(
-                    title: surah == null ? '' : surah.titled,
-                    subtitle: meta
-                        ? L10n.tr(
-                            'الجزء ${arabicDigits(QuranMeta.juzOf(surah.n, mark ?? 1))}، صفحة ${arabicDigits(QuranMeta.pageOf(surah.n, mark ?? 1))}',
-                            'Juz ${QuranMeta.juzOf(surah.n, mark ?? 1)} · Page ${QuranMeta.pageOf(surah.n, mark ?? 1)}',
-                          )
-                        : '',
-                    actions: [
-                      if (surah != null)
-                        BarIcon(
-                          'khushoo',
-                          tip: L10n.tr('وضع الخشوع', 'Khushoo mode'),
-                          onTap: () {
-                            setState(() => chrome = false);
-                            KhushooMode.I.enter('quran');
-                          },
-                        ),
-                      if (surah != null)
-                        BarIcon(
-                          'book',
-                          tip: L10n.tr('المصحف', 'Mushaf'),
-                          onTap: () => Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => MushafReader(
-                                page: QuranMeta.pageOf(surah.n, 1),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: slide(
+                  top: true,
+                  child: ListenableBuilder(
+                    listenable: Settings.I,
+                    builder: (_, _) => ReaderTopBar(
+                      title: surah == null ? '' : surah.titled,
+                      subtitle: meta
+                          ? L10n.tr(
+                              'الجزء ${arabicDigits(QuranMeta.juzOf(surah.n, mark ?? 1))}، صفحة ${arabicDigits(QuranMeta.pageOf(surah.n, mark ?? 1))}',
+                              'Juz ${QuranMeta.juzOf(surah.n, mark ?? 1)} · Page ${QuranMeta.pageOf(surah.n, mark ?? 1)}',
+                            )
+                          : '',
+                      actions: [
+                        if (surah != null)
+                          BarIcon(
+                            'khushoo',
+                            tip: L10n.tr('وضع الخشوع', 'Khushoo mode'),
+                            onTap: () {
+                              setState(() => chrome = false);
+                              KhushooMode.I.enter('quran');
+                            },
+                          ),
+                        if (surah != null)
+                          BarIcon(
+                            'book',
+                            tip: L10n.tr('المصحف', 'Mushaf'),
+                            onTap: () => Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => MushafReader(
+                                  page: QuranMeta.pageOf(surah.n, 1),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      if (surah != null)
-                        BarIcon(
-                          'download',
-                          tip: L10n.tr('تحميل التلاوة', 'Download recitation'),
-                          onTap: dl != null || downloaded ? null : _download,
-                          child: dl != null
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    value: dl,
-                                    strokeWidth: 2.2,
-                                    color: SK.lilac,
-                                  ),
-                                )
-                              : Ico(
-                                  downloaded ? 'check' : 'download',
-                                  size: 20,
-                                  color: downloaded ? SK.lilac : SK.pearl,
-                                ),
-                        ),
-                      LiquidGlassPill(
-                        label: L10n.tr('خصصها', 'Customize'),
-                        selected: false,
-                        accentOutline: true,
-                        fontSize: 11,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
-                        ),
-                        onTap: () => showSizeSheet(
-                          context,
-                          size,
-                          22,
-                          44,
-                          _setSize,
-                          mushafLayout: false,
-                          onLayoutSelected: (useMushaf) {
-                            if (useMushaf) {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => MushafReader(
-                                    page: QuranMeta.pageOf(widget.n, at),
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (surah != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        SK.bg.withValues(alpha: 0.0),
-                        SK.bg.withValues(alpha: SK.isDark ? 0.28 : 0.20),
-                      ],
-                      stops: const [0.0, 1.0],
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (MediaQuery.orientationOf(context) !=
-                              Orientation.landscape &&
-                          (selected == null || Recitation.I.playing))
-                        slide(
-                          top: false,
-                          keep: true,
-                          child: ReaderPlayerBar(
-                            label: L10n.tr(
-                              'استمع للسورة',
-                              'Listen to the surah',
+                        if (surah != null)
+                          BarIcon(
+                            'download',
+                            tip: L10n.tr(
+                              'تحميل التلاوة',
+                              'Download recitation',
                             ),
-                            onPlay: () => _play(0),
+                            onTap: dl != null || downloaded ? null : _download,
+                            child: dl != null
+                                ? SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      value: dl,
+                                      strokeWidth: 2.2,
+                                      color: SK.lilac,
+                                    ),
+                                  )
+                                : Ico(
+                                    downloaded ? 'check' : 'download',
+                                    size: 20,
+                                    color: downloaded ? SK.lilac : SK.pearl,
+                                  ),
+                          ),
+                        LiquidGlassPill(
+                          label: L10n.tr('خصصها', 'Customize'),
+                          selected: false,
+                          accentOutline: true,
+                          fontSize: 11,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          onTap: () => showSizeSheet(
+                            context,
+                            size,
+                            22,
+                            44,
+                            _setSize,
+                            mushafLayout: false,
+                            onLayoutSelected: (useMushaf) {
+                              if (useMushaf) {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => MushafReader(
+                                      page: QuranMeta.pageOf(widget.n, at),
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
                           ),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            if (MediaQuery.orientationOf(context) == Orientation.landscape &&
-                (selected == null || Recitation.I.playing))
-              _LandscapeReaderPlayerDock(
-                label: L10n.tr('استمع للسورة', 'Listen to the surah'),
-                onPlay: () => _play(0),
-              ),
-            Positioned(
-              top: top + 74,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: _ZoomHudPill(visible: _showZoomHud, size: size),
-              ),
-            ),
-            if (surah != null)
+              if (surah != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          SK.bg.withValues(alpha: 0.0),
+                          SK.bg.withValues(alpha: SK.isDark ? 0.28 : 0.20),
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (MediaQuery.orientationOf(context) !=
+                                Orientation.landscape &&
+                            (selected == null || Recitation.I.playing))
+                          slide(
+                            top: false,
+                            keep: true,
+                            child: ReaderPlayerBar(
+                              label: L10n.tr(
+                                'استمع للسورة',
+                                'Listen to the surah',
+                              ),
+                              onPlay: () => _play(0),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (MediaQuery.orientationOf(context) == Orientation.landscape &&
+                  (selected == null || Recitation.I.playing))
+                _LandscapeReaderPlayerDock(
+                  label: L10n.tr('استمع للسورة', 'Listen to the surah'),
+                  onPlay: () => _play(0),
+                ),
               Positioned(
-                top: MediaQuery.paddingOf(context).top + 66,
-                left: 16,
-                right: 16,
-                child: ReciterGapBanner(
-                  surahs: [surah.n],
-                  nameOf: (_) => surah.name,
+                top: top + 74,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: _ZoomHudPill(visible: _showZoomHud, size: size),
                 ),
               ),
-            if (selected != null && surah != null)
-              Positioned.fill(
-                child: AyahPopup(
-                  key: ValueKey('pop$selected'),
-                  anchor: _ayahTap.at,
-                  child: AyahActionBar(
-                    surah: surah,
-                    a: selected!,
-                    onPlay: () => _play(selected! - 1),
-                    onChanged: () => setState(() {}),
-                    onClose: () => setState(() => selected = null),
+              if (surah != null)
+                Positioned(
+                  top: MediaQuery.paddingOf(context).top + 66,
+                  left: 16,
+                  right: 16,
+                  child: ReciterGapBanner(
+                    surahs: [surah.n],
+                    nameOf: (_) => surah.name,
                   ),
                 ),
-              ),
-          ],
+              if (selected != null && surah != null)
+                Positioned.fill(
+                  child: AyahPopup(
+                    key: ValueKey('pop$selected'),
+                    anchor: _ayahTap.at,
+                    child: AyahActionBar(
+                      surah: surah,
+                      a: selected!,
+                      onPlay: () => _play(selected! - 1),
+                      onChanged: () => setState(() {}),
+                      onClose: () => setState(() => selected = null),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 }
@@ -4066,257 +4091,265 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
           if (mounted) setState(() => chrome = true);
         },
         child: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: _ayahTap.down,
-        onPointerMove: (e) {
-          if (selected != null && _ayahTap.moved(e)) {
-            setState(() => selected = null);
-          }
-        },
-        child: Stack(
-          children: [
-            Positioned.fill(child: ColoredBox(color: SK.bg)),
-            Positioned.fill(
-              child: all.isEmpty || QuranMeta.pages.isEmpty
-                  ? Center(child: CircularProgressIndicator(color: SK.lilac))
-                  : NotificationListener<UserScrollNotification>(
-                      onNotification: (n) =>
-                          n.metrics.axis == Axis.vertical ? onScroll(n) : false,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onTap: () => selected != null
-                            ? setState(() => selected = null)
-                            : (KhushooMode.I.active ? null : toggleChrome()),
-                        child: _TwoFingerPinchZoom(
-                          value: size,
-                          min: 20.0,
-                          max: 38.0,
-                          onChanged: _setSize,
-                          onActiveChanged: _onPinchActiveChanged,
-                          child: PageView.builder(
-                            controller: pc,
-                            // T-22: turn pages like a printed Mushaf (next page
-                            // sits on the left) whatever the interface language.
-                            reverse:
-                                Directionality.of(context) == TextDirection.ltr,
-                            physics: _pinching
-                                ? const NeverScrollableScrollPhysics()
-                                : null,
-                            itemCount: 604,
-                            onPageChanged: (p) {
-                              setState(() {
-                                page = p + 1;
-                                selected = null;
-                              });
-                              WebRoutes.mushafPage(p + 1);
-                              SharedPreferences.getInstance().then(
-                                (sp) => sp.setInt('mushaf.last', p + 1),
-                              );
-                              final first = QuranMeta.ayatOn(p + 1, all).first;
-                              Recitation.I.viewingSurah = first.$1;
-                              ReadMark.save(first.$1, first.$2);
-                              if (p + 1 == 604) maybeCelebrateKhatma(context);
-                            },
-                            itemBuilder: (_, i) => _page(i + 1),
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: _ayahTap.down,
+          onPointerMove: (e) {
+            if (selected != null && _ayahTap.moved(e)) {
+              setState(() => selected = null);
+            }
+          },
+          child: Stack(
+            children: [
+              Positioned.fill(child: ColoredBox(color: SK.bg)),
+              Positioned.fill(
+                child: all.isEmpty || QuranMeta.pages.isEmpty
+                    ? Center(child: CircularProgressIndicator(color: SK.lilac))
+                    : NotificationListener<UserScrollNotification>(
+                        onNotification: (n) => n.metrics.axis == Axis.vertical
+                            ? onScroll(n)
+                            : false,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onTap: () => selected != null
+                              ? setState(() => selected = null)
+                              : (KhushooMode.I.active ? null : toggleChrome()),
+                          child: _TwoFingerPinchZoom(
+                            value: size,
+                            min: 20.0,
+                            max: 38.0,
+                            onChanged: _setSize,
+                            onActiveChanged: _onPinchActiveChanged,
+                            child: PageView.builder(
+                              controller: pc,
+                              // T-22: turn pages like a printed Mushaf (next page
+                              // sits on the left) whatever the interface language.
+                              reverse:
+                                  Directionality.of(context) ==
+                                  TextDirection.ltr,
+                              physics: _pinching
+                                  ? const NeverScrollableScrollPhysics()
+                                  : null,
+                              itemCount: 604,
+                              onPageChanged: (p) {
+                                setState(() {
+                                  page = p + 1;
+                                  selected = null;
+                                });
+                                WebRoutes.mushafPage(p + 1);
+                                SharedPreferences.getInstance().then(
+                                  (sp) => sp.setInt('mushaf.last', p + 1),
+                                );
+                                final first = QuranMeta.ayatOn(
+                                  p + 1,
+                                  all,
+                                ).first;
+                                Recitation.I.viewingSurah = first.$1;
+                                ReadMark.save(first.$1, first.$2);
+                                if (p + 1 == 604) maybeCelebrateKhatma(context);
+                              },
+                              itemBuilder: (_, i) => _page(i + 1),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: slide(
-                top: true,
-                child: ListenableBuilder(
-                  listenable: Settings.I,
-                  builder: (_, _) => ReaderTopBar(
-                    title: first == null ? '' : all[first.$1 - 1].titled,
-                    subtitle: first == null
-                        ? ''
-                        : L10n.tr(
-                            'الجزء ${arabicDigits(QuranMeta.juzOf(first.$1, first.$2))}، صفحة ${arabicDigits(page)}',
-                            'Juz ${QuranMeta.juzOf(first.$1, first.$2)} · Page $page',
-                          ),
-                    actions: [
-                      BarIcon(
-                        'khushoo',
-                        tip: L10n.tr('وضع الخشوع', 'Khushoo mode'),
-                        onTap: () {
-                          setState(() => chrome = false);
-                          KhushooMode.I.enter('mushaf');
-                        },
-                      ),
-                      BarIcon(
-                        _showPlayer && !Recitation.I.playing
-                            ? 'close'
-                            : 'headphones',
-                        tip: _showPlayer
-                            ? L10n.tr('إخفاء المشغّل', 'Hide player')
-                            : L10n.tr('استمع للصفحة', 'Listen to the page'),
-                        onTap: () {
-                          Haptics.selectionClick();
-                          if (Recitation.I.playing) {
-                            Recitation.I.stop();
-                            setState(() => _player = false);
-                          } else {
-                            setState(() => _player = !_player);
-                          }
-                        },
-                      ),
-                      BarIcon(
-                        'share',
-                        tip: L10n.tr('مشاركة الصفحة', 'Share page'),
-                        onTap: () {
-                          if (all.isEmpty || first == null) return;
-                          final pageAyat = QuranMeta.ayatOn(page, all);
-                          final buf = StringBuffer();
-                          for (final (sNum, aNum) in pageAyat) {
-                            buf.write(
-                              '${all[sNum - 1].ayat[aNum - 1]} ﴿${arabicDigits(aNum)}﴾ ',
-                            );
-                          }
-                          showQuranShareSheet(
-                            context,
-                            title: 'سورة ${all[first.$1 - 1].name}',
-                            subtitle:
-                                'صفحة ${arabicDigits(page)}، الجزء ${arabicDigits(QuranMeta.juzOf(first.$1, first.$2))}',
-                            text: buf.toString().trim(),
-                            isFullPage: true,
-                          );
-                        },
-                      ),
-                      LiquidGlassPill(
-                        label: L10n.tr('خصصها', 'Customize'),
-                        selected: false,
-                        accentOutline: true,
-                        fontSize: 11,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: slide(
+                  top: true,
+                  child: ListenableBuilder(
+                    listenable: Settings.I,
+                    builder: (_, _) => ReaderTopBar(
+                      title: first == null ? '' : all[first.$1 - 1].titled,
+                      subtitle: first == null
+                          ? ''
+                          : L10n.tr(
+                              'الجزء ${arabicDigits(QuranMeta.juzOf(first.$1, first.$2))}، صفحة ${arabicDigits(page)}',
+                              'Juz ${QuranMeta.juzOf(first.$1, first.$2)} · Page $page',
+                            ),
+                      actions: [
+                        BarIcon(
+                          'khushoo',
+                          tip: L10n.tr('وضع الخشوع', 'Khushoo mode'),
+                          onTap: () {
+                            setState(() => chrome = false);
+                            KhushooMode.I.enter('mushaf');
+                          },
                         ),
-                        onTap: () => showSizeSheet(
-                          context,
-                          size,
-                          20,
-                          38,
-                          _setSize,
-                          mushafLayout: true,
-                          onLayoutSelected: (useMushaf) {
-                            if (!useMushaf) {
-                              final firstAyah = QuranMeta.ayatOn(
-                                page,
-                                all,
-                              ).first;
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => SurahReader(
-                                    n: firstAyah.$1,
-                                    ayah: firstAyah.$2,
-                                  ),
-                                ),
-                              );
+                        BarIcon(
+                          _showPlayer && !Recitation.I.playing
+                              ? 'close'
+                              : 'headphones',
+                          tip: _showPlayer
+                              ? L10n.tr('إخفاء المشغّل', 'Hide player')
+                              : L10n.tr('استمع للصفحة', 'Listen to the page'),
+                          onTap: () {
+                            Haptics.selectionClick();
+                            if (Recitation.I.playing) {
+                              Recitation.I.stop();
+                              setState(() => _player = false);
+                            } else {
+                              setState(() => _player = !_player);
                             }
                           },
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      SK.bg.withValues(alpha: 0.0),
-                      SK.bg.withValues(alpha: SK.isDark ? 0.28 : 0.20),
-                    ],
-                    stops: const [0.0, 1.0],
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (MediaQuery.orientationOf(context) !=
-                            Orientation.landscape &&
-                        _showPlayer &&
-                        (sel == null || Recitation.I.playing))
-                      slide(
-                        top: false,
-                        keep: true,
-                        child: ReaderPlayerBar(
-                          label: L10n.tr('استمع للصفحة', 'Listen to the page'),
-                          onPlay: () {
-                            if (all.isEmpty) return;
-                            Recitation.I.start(
-                              QuranMeta.ayatOn(page, all),
-                              Settings.I.reciter,
+                        BarIcon(
+                          'share',
+                          tip: L10n.tr('مشاركة الصفحة', 'Share page'),
+                          onTap: () {
+                            if (all.isEmpty || first == null) return;
+                            final pageAyat = QuranMeta.ayatOn(page, all);
+                            final buf = StringBuffer();
+                            for (final (sNum, aNum) in pageAyat) {
+                              buf.write(
+                                '${all[sNum - 1].ayat[aNum - 1]} ﴿${arabicDigits(aNum)}﴾ ',
+                              );
+                            }
+                            showQuranShareSheet(
+                              context,
+                              title: 'سورة ${all[first.$1 - 1].name}',
+                              subtitle:
+                                  'صفحة ${arabicDigits(page)}، الجزء ${arabicDigits(QuranMeta.juzOf(first.$1, first.$2))}',
+                              text: buf.toString().trim(),
+                              isFullPage: true,
                             );
                           },
                         ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            if (MediaQuery.orientationOf(context) == Orientation.landscape &&
-                _showPlayer &&
-                (sel == null || Recitation.I.playing))
-              _LandscapeReaderPlayerDock(
-                label: L10n.tr('استمع للصفحة', 'Listen to the page'),
-                onPlay: () {
-                  if (all.isEmpty) return;
-                  Recitation.I.start(
-                    QuranMeta.ayatOn(page, all),
-                    Settings.I.reciter,
-                  );
-                },
-              ),
-            Positioned(
-              top: MediaQuery.paddingOf(context).top + 74,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: _ZoomHudPill(visible: _showZoomHud, size: size),
-              ),
-            ),
-            if (all.isNotEmpty && QuranMeta.pages.isNotEmpty)
-              Positioned(
-                top: MediaQuery.paddingOf(context).top + 66,
-                left: 16,
-                right: 16,
-                child: ReciterGapBanner(
-                  surahs: QuranMeta.ayatOn(page, all).map((e) => e.$1),
-                  nameOf: (n) => all[n - 1].name,
-                ),
-              ),
-            if (sel != null && all.isNotEmpty)
-              Positioned.fill(
-                child: AyahPopup(
-                  key: ValueKey('pop$sel'),
-                  anchor: _ayahTap.at,
-                  child: AyahActionBar(
-                    surah: all[sel.$1 - 1],
-                    a: sel.$2,
-                    onPlay: () => _play(sel.$1, sel.$2),
-                    onChanged: () => setState(() {}),
-                    onClose: () => setState(() => selected = null),
+                        LiquidGlassPill(
+                          label: L10n.tr('خصصها', 'Customize'),
+                          selected: false,
+                          accentOutline: true,
+                          fontSize: 11,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          onTap: () => showSizeSheet(
+                            context,
+                            size,
+                            20,
+                            38,
+                            _setSize,
+                            mushafLayout: true,
+                            onLayoutSelected: (useMushaf) {
+                              if (!useMushaf) {
+                                final firstAyah = QuranMeta.ayatOn(
+                                  page,
+                                  all,
+                                ).first;
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => SurahReader(
+                                      n: firstAyah.$1,
+                                      ayah: firstAyah.$2,
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-          ],
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        SK.bg.withValues(alpha: 0.0),
+                        SK.bg.withValues(alpha: SK.isDark ? 0.28 : 0.20),
+                      ],
+                      stops: const [0.0, 1.0],
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (MediaQuery.orientationOf(context) !=
+                              Orientation.landscape &&
+                          _showPlayer &&
+                          (sel == null || Recitation.I.playing))
+                        slide(
+                          top: false,
+                          keep: true,
+                          child: ReaderPlayerBar(
+                            label: L10n.tr(
+                              'استمع للصفحة',
+                              'Listen to the page',
+                            ),
+                            onPlay: () {
+                              if (all.isEmpty) return;
+                              Recitation.I.start(
+                                QuranMeta.ayatOn(page, all),
+                                Settings.I.reciter,
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (MediaQuery.orientationOf(context) == Orientation.landscape &&
+                  _showPlayer &&
+                  (sel == null || Recitation.I.playing))
+                _LandscapeReaderPlayerDock(
+                  label: L10n.tr('استمع للصفحة', 'Listen to the page'),
+                  onPlay: () {
+                    if (all.isEmpty) return;
+                    Recitation.I.start(
+                      QuranMeta.ayatOn(page, all),
+                      Settings.I.reciter,
+                    );
+                  },
+                ),
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 74,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: _ZoomHudPill(visible: _showZoomHud, size: size),
+                ),
+              ),
+              if (all.isNotEmpty && QuranMeta.pages.isNotEmpty)
+                Positioned(
+                  top: MediaQuery.paddingOf(context).top + 66,
+                  left: 16,
+                  right: 16,
+                  child: ReciterGapBanner(
+                    surahs: QuranMeta.ayatOn(page, all).map((e) => e.$1),
+                    nameOf: (n) => all[n - 1].name,
+                  ),
+                ),
+              if (sel != null && all.isNotEmpty)
+                Positioned.fill(
+                  child: AyahPopup(
+                    key: ValueKey('pop$sel'),
+                    anchor: _ayahTap.at,
+                    child: AyahActionBar(
+                      surah: all[sel.$1 - 1],
+                      a: sel.$2,
+                      onPlay: () => _play(sel.$1, sel.$2),
+                      onChanged: () => setState(() {}),
+                      onClose: () => setState(() => selected = null),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 }
@@ -4438,6 +4471,35 @@ Future<void> showSleepSheet(BuildContext context) => showModalBottomSheet(
           ),
           const SizedBox(height: 14),
           Container(height: 0.7, color: SK.lilac.withValues(alpha: 0.2)),
+          // T-48: any duration, not only the four moons
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () async {
+              Navigator.pop(ctx);
+              final m = await pickDuration(
+                context,
+                titleAr: 'التلاوة تسكت بعد',
+                titleEn: 'Stop reciting after',
+                initial: 20,
+                min: 1,
+                max: 8 * 60,
+              );
+              if (m != null) r.setSleep(Duration(minutes: m));
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                L10n.tr('مدة مخصصة…', 'Custom time…'),
+                textAlign: TextAlign.center,
+                style: SK
+                    .t(14, c: SK.lilacSoft)
+                    .copyWith(
+                      decoration: TextDecoration.underline,
+                      decorationColor: SK.lilac.withValues(alpha: 0.45),
+                    ),
+              ),
+            ),
+          ),
           line(
             L10n.tr('لحد ما السورة تخلص', 'Until the surah ends'),
             () => r.setSleep(null, endOfSurah: true),

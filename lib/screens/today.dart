@@ -13,14 +13,17 @@ import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/quran.dart' show sepAr, uiDigits;
 import '../data/settings.dart';
+import '../services/achievements.dart';
 import '../services/notify.dart';
 import '../services/release_notes.dart';
 import '../services/updates.dart';
 import '../theme.dart';
+import '../widgets/duration_picker.dart';
 import '../widgets/ico.dart';
 import '../widgets/motion.dart';
 import '../widgets/mihrab_frame.dart';
 import 'about.dart';
+import 'achievements_screen.dart';
 import 'features.dart';
 import 'hisn.dart';
 import 'home.dart';
@@ -714,6 +717,15 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                   ),
                 ),
               ],
+              'log' => [
+                const SizedBox(height: 14),
+                MotionReveal(
+                  index: 5,
+                  child: LogCard(
+                    onOpen: () => _push(const ActivityLogScreen()),
+                  ),
+                ),
+              ],
               'ayah' => [
                 const SizedBox(height: 14),
                 MotionReveal(
@@ -1299,6 +1311,26 @@ Future<void> showMuteSheet(BuildContext context) {
               L10n.tr('كل التنبيهات لخمسة أيام', 'All alerts for five days'),
               now.add(const Duration(days: 5)),
             ),
+            // T-48: any length (up to a week)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: GlassButton(
+                L10n.tr('مدة مخصصة…', 'Custom length…'),
+                onTap: () async {
+                  final m = await pickDuration(
+                    ctx,
+                    titleAr: 'اكتم الأذان لمدة',
+                    titleEn: 'Mute the adhan for',
+                    initial: 120,
+                    min: 10,
+                    max: 7 * 24 * 60,
+                  );
+                  if (m != null) {
+                    await pick(DateTime.now().add(Duration(minutes: m)));
+                  }
+                },
+              ),
+            ),
             if (s.muted) ...[
               const SizedBox(height: 4),
               PearlButton(
@@ -1661,4 +1693,153 @@ class _ThreadPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ThreadPainter o) =>
       o.color != color || o.dark != dark || o.pearls != pearls;
+}
+
+/// T-48: «سجلّ العبادات والإنجازات» on the home screen — the current level, three
+/// numbers that matter, and the latest entries; tap to open the full log.
+class LogCard extends StatefulWidget {
+  const LogCard({super.key, required this.onOpen});
+  final VoidCallback onOpen;
+
+  @override
+  State<LogCard> createState() => _LogCardState();
+}
+
+class _LogCardState extends State<LogCard> {
+  @override
+  void initState() {
+    super.initState();
+    Achievements.I.addListener(_refresh);
+    Achievements.I.ensureLoaded().then((_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    Achievements.I.removeListener(_refresh);
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  Widget _stat(String value, String label) => Expanded(
+    child: Column(
+      children: [
+        Text(
+          value,
+          style: SK.t(18, w: FontWeight.w600, c: SK.pearl),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: SK.t(10.5, c: SK.text3),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.I;
+    final a = Achievements.I;
+    final latest = a.entries.take(2).toList();
+    return Semantics(
+      button: true,
+      label: L10n.tr('سجلّ العبادات والإنجازات', 'Worship & achievement log'),
+      child: PressScale(
+        onTap: () {
+          Haptics.selectionClick();
+          widget.onOpen();
+        },
+        child: Glass(
+          radius: 24,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Ico(
+                    a.momentumTier >= 4 ? 'crown' : 'star',
+                    size: 18,
+                    color: SK.candle,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      L10n.tr(
+                        'سجلّ العبادات والإنجازات',
+                        'Worship & achievement log',
+                      ),
+                      style: SK.t(14.5, w: FontWeight.w600),
+                    ),
+                  ),
+                  Ico('fwd', size: 14, color: SK.text3),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(a.rankTitle, style: SK.t(12, c: SK.lilac)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _stat(
+                    uiDigits(s.streak),
+                    L10n.tr('أيام ورا بعض', 'Day streak'),
+                  ),
+                  _stat(
+                    uiDigits(s.totalPrayed),
+                    L10n.tr('صلاة متسجّلة', 'Prayers logged'),
+                  ),
+                  _stat(uiDigits(s.tasbihTotal), L10n.tr('تسبيحة', 'Tasbih')),
+                ],
+              ),
+              if (latest.isEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  L10n.tr(
+                    'يبدأ سجلّك هنا مع أول صلاة أو ذكر أو تسبيح تسجّله اليوم',
+                    'Your log starts here with the first prayer, dhikr or tasbih you mark today',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: SK.t(11.5, c: SK.text3, h: 1.5),
+                ),
+              ] else ...[
+                const SizedBox(height: 10),
+                Container(height: 0.7, color: SK.sep),
+                for (final e in latest)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        Transform.rotate(
+                          angle: 0.785398,
+                          child: Container(
+                            width: 5,
+                            height: 5,
+                            color: SK.candle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            e.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SK.t(12.5, c: SK.text2),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -10,6 +10,7 @@ import '../services/audio.dart';
 import '../services/location.dart';
 import '../services/notify.dart';
 import '../theme.dart';
+import '../widgets/duration_picker.dart';
 import '../widgets/mihrab_frame.dart';
 import '../widgets/ico.dart';
 import 'adhan_screen.dart';
@@ -30,7 +31,6 @@ Future<void> _apply() async {
 }
 
 Widget _group(List<Widget> rows) => LiquidGlassOptionGroup(children: rows);
-
 
 Widget _label(String t) => Padding(
   padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
@@ -284,7 +284,66 @@ class _AlertsSettingsState extends State<AlertsSettings> {
   );
 
   /// A minutes ruler: ticks on a hairline, the chosen one a candle diamond.
-  Widget _ruler(List<int> mins, int value, ValueChanged<int> on) => Padding(
+  /// T-48: «مخصص…» for any duration — opens the shared picker, then saves.
+  Future<void> _custom(
+    String ar,
+    String en,
+    int value,
+    int min,
+    int max,
+    ValueChanged<int> on,
+  ) async {
+    final v = await pickDuration(
+      context,
+      titleAr: ar,
+      titleEn: en,
+      initial: value,
+      min: min,
+      max: max,
+    );
+    if (v == null || !mounted) return;
+    setState(() {
+      on(v);
+      _apply();
+    });
+  }
+
+  Widget _customPill(bool isCustom, int value, VoidCallback onTap) =>
+      LiquidGlassPill(
+        label: isCustom
+            ? '${L10n.tr('مخصص', 'Custom')} · ${durationLabel(value)}'
+            : L10n.tr('مخصص…', 'Custom…'),
+        selected: isCustom,
+        fontSize: 12.5,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        onTap: onTap,
+      );
+
+  /// A preset row (segment) with a last «مخصص» choice.
+  Widget _segCustom(
+    List<int> presets,
+    String Function(int) label,
+    int value,
+    ValueChanged<int> on,
+    VoidCallback custom,
+  ) {
+    final i = presets.indexOf(value);
+    return _seg(
+      [
+        for (final m in presets) label(m),
+        i < 0 ? durationLabel(value) : L10n.tr('مخصص', 'Custom'),
+      ],
+      i < 0 ? presets.length : i,
+      (k) => k == presets.length ? custom() : on(presets[k]),
+    );
+  }
+
+  Widget _ruler(
+    List<int> mins,
+    int value,
+    ValueChanged<int> on, {
+    VoidCallback? custom,
+  }) => Padding(
     padding: const EdgeInsets.only(top: 6, bottom: 4),
     child: Stack(
       alignment: Alignment.topCenter,
@@ -338,6 +397,50 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                             11.5,
                             w: m == value ? FontWeight.w700 : FontWeight.w400,
                             c: m == value ? SK.candle : SK.text3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (custom != null)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: !mins.contains(value),
+                  label: L10n.tr('مدة مخصصة', 'Custom duration'),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Haptics.selectionClick();
+                      custom();
+                    },
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 22,
+                          child: Center(
+                            child: Ico(
+                              'plus',
+                              size: 13,
+                              color: mins.contains(value)
+                                  ? SK.lilac
+                                  : SK.candle,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          mins.contains(value)
+                              ? L10n.tr('مخصص', 'Custom')
+                              : durationLabel(value),
+                          style: SK.t(
+                            11.5,
+                            w: mins.contains(value)
+                                ? FontWeight.w400
+                                : FontWeight.w700,
+                            c: mins.contains(value) ? SK.text3 : SK.candle,
                           ),
                         ),
                       ],
@@ -524,6 +627,14 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                         a.preMinutes = m;
                         _apply();
                       }),
+                      custom: () => _custom(
+                        'تفكّرك قبل الأذان بـ',
+                        'Remind me before the adhan by',
+                        a.preMinutes,
+                        1,
+                        120,
+                        (v) => a.preMinutes = v,
+                      ),
                     ),
                     _switch(
                       L10n.tr('نداء الإقامة', 'Iqama call'),
@@ -545,6 +656,14 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                           a.iqamaAfter = m;
                           _apply();
                         }),
+                        custom: () => _custom(
+                          'الإقامة بعد الأذان بـ',
+                          'Iqama after the adhan by',
+                          a.iqamaAfter,
+                          1,
+                          90,
+                          (v) => a.iqamaAfter = v,
+                        ),
                       ),
                   ],
                 ),
@@ -991,6 +1110,22 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                             _apply();
                           }),
                         ),
+                      _customPill(
+                        !Settings.dhikrIntervals.contains(
+                          s.effectiveDhikrEvery,
+                        ),
+                        s.effectiveDhikrEvery,
+                        () => _custom(
+                          'ذكّرني بذكر كل',
+                          'Remind me of dhikr every',
+                          s.effectiveDhikrEvery == 0
+                              ? 30
+                              : s.effectiveDhikrEvery,
+                          1,
+                          Settings.maxEvery,
+                          s.setSyncedDhikrEvery,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -1121,6 +1256,18 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                             _apply();
                           }),
                         ),
+                      _customPill(
+                        !Settings.salawatIntervals.contains(s.salawatEvery),
+                        s.salawatEvery,
+                        () => _custom(
+                          'ذكّرني أصلّي على النبي ﷺ كل',
+                          'Remind me to send blessings every',
+                          s.salawatEvery == 0 ? 60 : s.salawatEvery,
+                          1,
+                          Settings.maxEvery,
+                          (v) => s.salawatEvery = v,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -1132,13 +1279,16 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(L10n.tr('يبتدي من الساعة', 'Starts at'), style: SK.t(14)),
+                    Text(
+                      L10n.tr('يبتدي من الساعة', 'Starts at'),
+                      style: SK.t(14),
+                    ),
                     const SizedBox(height: 8),
                     _seg(
-                      [
-                        for (final h in salawatStartHours) salawatHourLabel(h),
-                      ],
-                      salawatStartHours.indexOf(s.salawatFrom ~/ 60).clamp(0, salawatStartHours.length - 1),
+                      [for (final h in salawatStartHours) salawatHourLabel(h)],
+                      salawatStartHours
+                          .indexOf(s.salawatFrom ~/ 60)
+                          .clamp(0, salawatStartHours.length - 1),
                       (i) => setState(() {
                         s.salawatFrom = salawatStartHours[i] * 60;
                         _apply();
@@ -1155,17 +1305,20 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                     ),
                     const SizedBox(height: 8),
                     _seg(
-                      [
-                        for (final h in salawatEndHours) salawatHourLabel(h),
-                      ],
-                      salawatEndHours.indexOf(s.salawatTo ~/ 60).clamp(0, salawatEndHours.length - 1),
+                      [for (final h in salawatEndHours) salawatHourLabel(h)],
+                      salawatEndHours
+                          .indexOf(s.salawatTo ~/ 60)
+                          .clamp(0, salawatEndHours.length - 1),
                       (i) => setState(() {
                         s.salawatTo = salawatEndHours[i] * 60;
                         _apply();
                       }),
                     ),
                     const SizedBox(height: 12),
-                    Text(L10n.tr('صوت الإشعار', 'Notification sound'), style: SK.t(14)),
+                    Text(
+                      L10n.tr('صوت الإشعار', 'Notification sound'),
+                      style: SK.t(14),
+                    ),
                     const SizedBox(height: 8),
                     _seg(
                       [
@@ -1173,7 +1326,9 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                         L10n.tr('صوت الموبايل', 'Phone sound'),
                         L10n.tr('صامت', 'Silent'),
                       ],
-                      Settings.salawatSounds.indexOf(s.salawatSound).clamp(0, 2),
+                      Settings.salawatSounds
+                          .indexOf(s.salawatSound)
+                          .clamp(0, 2),
                       (i) => setState(() {
                         s.salawatSound = Settings.salawatSounds[i];
                         _apply();
@@ -1319,44 +1474,43 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                       style: SK.t(12, c: SK.text3),
                     ),
                     const SizedBox(height: 6),
-                    _seg(
-                      [
-                        L10n.tr('فوراً', 'Now'),
-                        L10n.tr('5 د', '5m'),
-                        L10n.tr('10 د', '10m'),
-                        L10n.tr('15 د', '15m'),
-                      ],
-                      const [
-                        0,
-                        5,
-                        10,
-                        15,
-                      ].indexOf(s.quietPrayerAfter).clamp(0, 3),
-                      (i) => setState(() {
-                        s.quietPrayerAfter = const [0, 5, 10, 15][i];
+                    _segCustom(
+                      const [0, 5, 10, 15],
+                      (m) =>
+                          m == 0 ? L10n.tr('فوراً', 'Now') : durationLabel(m),
+                      s.quietPrayerAfter,
+                      (m) => setState(() {
+                        s.quietPrayerAfter = m;
                         _apply();
                       }),
+                      () => _custom(
+                        'الصامت يبدأ بعد الأذان بـ',
+                        'Silent starts after the adhan by',
+                        s.quietPrayerAfter,
+                        0,
+                        60,
+                        (v) => s.quietPrayerAfter = v,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Text(L10n.tr('لمدة', 'For'), style: SK.t(12, c: SK.text3)),
                     const SizedBox(height: 6),
-                    _seg(
-                      [
-                        L10n.tr('15 د', '15m'),
-                        L10n.tr('20 د', '20m'),
-                        L10n.tr('30 د', '30m'),
-                        L10n.tr('45 د', '45m'),
-                      ],
-                      const [
-                        15,
-                        20,
-                        30,
-                        45,
-                      ].indexOf(s.quietPrayerDuration).clamp(0, 3),
-                      (i) => setState(() {
-                        s.quietPrayerDuration = const [15, 20, 30, 45][i];
+                    _segCustom(
+                      const [15, 20, 30, 45],
+                      durationLabel,
+                      s.quietPrayerDuration,
+                      (m) => setState(() {
+                        s.quietPrayerDuration = m;
                         _apply();
                       }),
+                      () => _custom(
+                        'الصامت لمدة',
+                        'Silent for',
+                        s.quietPrayerDuration,
+                        5,
+                        240,
+                        (v) => s.quietPrayerDuration = v,
+                      ),
                     ),
                     if (s.quietPrayerMode == 0)
                       FutureBuilder<bool>(

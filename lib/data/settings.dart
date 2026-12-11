@@ -44,9 +44,10 @@ class PrayerAlert {
   };
   factory PrayerAlert.fromJson(Map<String, dynamic> j) => PrayerAlert(
     mode: j['mode'] ?? 3,
-    preMinutes: j['pre'] ?? 0,
-    iqama: j['iq'] ?? false,
-    iqamaAfter: j['iqa'] ?? 15,
+    // T-48: custom durations, clamped (a crafted backup can't break loading)
+    preMinutes: j['pre'] is num ? (j['pre'] as num).toInt().clamp(0, 120) : 0,
+    iqama: j['iq'] == true,
+    iqamaAfter: j['iqa'] is num ? (j['iqa'] as num).toInt().clamp(1, 90) : 15,
     voice: j['v'],
   );
 }
@@ -153,13 +154,20 @@ class Settings extends ChangeNotifier {
     dhikrEvery = minutes;
     sideEvery = 0;
   }
+
   // T-42: the separate «الصلاة على النبي ﷺ» reminder with its own voice
   int salawatEvery = 60; // minutes between reminders; 0 = off
   int salawatFrom = 8 * 60; // active window start, minutes after midnight
   int salawatTo = 22 * 60; // active window end (also capped by quiet hours)
   bool salawatFriday = true; // twice as often on Friday
-  String salawatSound = 'voice'; // 'voice' = «صلّ على النبي», 'system', 'silent'
-  static const salawatIntervals = [0, 15, 30, 60, 120, 180, 240];
+  String salawatSound =
+      'voice'; // 'voice' = «صلّ على النبي», 'system', 'silent'
+  static const salawatIntervals = [0, 1, 2, 5, 10, 15, 30, 60, 120, 180, 240];
+
+  /// T-48: any custom interval the user types is kept inside this range (minutes).
+  static const maxEvery = 24 * 60;
+  static int everyFrom(Object? v, int fallback) =>
+      v is num ? v.toInt().clamp(0, maxEvery) : fallback;
   static const salawatSounds = ['voice', 'system', 'silent'];
   int sideSecs = 0; // 0 = auto (reading pace), else fixed seconds 3–30
   String sideFont = 'ThmanyahSans';
@@ -216,8 +224,7 @@ class Settings extends ChangeNotifier {
       0; // home-screen widgets: 0 OLED · 1 Crystal · 2 Clear · 3 Sky
   bool reduceMotion =
       false; // calmer UI: no sky drift / shimmer / big transitions
-  bool autoKhushoo =
-      false; // automatically enter distraction-free Khushoo mode in Qur'an, Adhkar, Tasbih
+  bool autoKhushoo = false; // automatically enter distraction-free Khushoo mode in Qur'an, Adhkar, Tasbih
   String digits = 'auto'; // auto | arabic (٠١٢) | latin (012)
   bool haptics = true; // gentle vibration on taps and counters
   static const todayCards = [
@@ -226,6 +233,7 @@ class Settings extends ChangeNotifier {
     'night',
     'context',
     'features',
+    'log', // T-48: «سجلّ العبادات والإنجازات» on the home screen
     'ayah',
   ];
   List<String> todayOrder = List.of(
@@ -399,9 +407,9 @@ class Settings extends ChangeNotifier {
       showcaseSeen = j['showcaseSeen'] ?? '';
       lastSeenVersion = j['lastSeenVersion'] ?? '';
       fridayHour = j['fridayHour'] ?? true;
-      dhikrEvery = const [0, 5, 15, 30, 60, 120, 180].contains(j['dhikrEvery'])
-          ? j['dhikrEvery'] as int
-          : 30;
+      // T-48: any interval (presets + custom), not only the old preset list —
+      // 1, 2 and 10 minutes used to reset to 30 on the next launch.
+      dhikrEvery = everyFrom(j['dhikrEvery'], 30);
       // T-28: the side dhikr became a default — switch it on once for people
       // who saved settings before it existed; after that their choice stands.
       if (j['sideDhikrDefaultV1'] != true) {
@@ -410,17 +418,14 @@ class Settings extends ChangeNotifier {
       }
       dhikrFloat = j['dhikrFloat'] != false;
       quietFrom = j['quietFrom'] ?? quietFrom;
-      salawatEvery = salawatIntervals.contains(j['salawatEvery'])
-          ? j['salawatEvery'] as int
-          : 60;
-      salawatFrom = ((j['salawatFrom'] is num ? j['salawatFrom'] : salawatFrom) as num).toInt().clamp(
-        0,
-        24 * 60 - 30,
-      );
-      salawatTo = ((j['salawatTo'] is num ? j['salawatTo'] : salawatTo) as num).toInt().clamp(
-        30,
-        24 * 60,
-      );
+      salawatEvery = everyFrom(j['salawatEvery'], 60);
+      salawatFrom =
+          ((j['salawatFrom'] is num ? j['salawatFrom'] : salawatFrom) as num)
+              .toInt()
+              .clamp(0, 24 * 60 - 30);
+      salawatTo = ((j['salawatTo'] is num ? j['salawatTo'] : salawatTo) as num)
+          .toInt()
+          .clamp(30, 24 * 60);
       if (salawatTo <= salawatFrom) {
         salawatTo = (salawatFrom + 60).clamp(30, 24 * 60);
       }
@@ -431,8 +436,12 @@ class Settings extends ChangeNotifier {
       dailyCap = j['dailyCap'] ?? dailyCap;
       quietDuringPrayer = j['quietPrayer'] ?? false;
       quietPrayerMode = j['quietPrayerMode'] ?? 0;
-      quietPrayerAfter = j['quietPrayerAfter'] ?? 5;
-      quietPrayerDuration = j['quietPrayerDur'] ?? 20;
+      quietPrayerAfter = j['quietPrayerAfter'] is num
+          ? (j['quietPrayerAfter'] as num).toInt().clamp(0, 60)
+          : 5;
+      quietPrayerDuration = j['quietPrayerDur'] is num
+          ? (j['quietPrayerDur'] as num).toInt().clamp(5, 240)
+          : 20;
       checkUpdates = j['checkUpdates'] ?? true;
       updateChannelManual = j['updateChannelManual'] == true;
       if (updateChannelManual) {
@@ -478,8 +487,14 @@ class Settings extends ChangeNotifier {
       quranMushafMode = j['quranMushafMode'] is bool
           ? j['quranMushafMode'] as bool
           : true;
-      quranPaperTheme = const ['auto', 'cream', 'night', 'sage', 'sepia']
-              .contains(j['quranPaperTheme'])
+      quranPaperTheme =
+          const [
+            'auto',
+            'cream',
+            'night',
+            'sage',
+            'sepia',
+          ].contains(j['quranPaperTheme'])
           ? j['quranPaperTheme'] as String
           : 'auto';
       quranLineHeight = ((j['quranLineHeight'] ?? 2.05) as num)
@@ -849,8 +864,20 @@ const cities = [
   City('تونس', 36.8065, 10.1815, 'muslim_world_league', 'Africa/Tunis'),
   City('الجزائر', 36.7538, 3.0588, 'muslim_world_league', 'Africa/Algiers'),
   City('الرباط', 34.0209, -6.8416, 'muslim_world_league', 'Africa/Casablanca'),
-  City('الدار البيضاء', 33.5731, -7.5898, 'muslim_world_league', 'Africa/Casablanca'),
-  City('نواكشوط', 18.0735, -15.9582, 'muslim_world_league', 'Africa/Nouakchott'),
+  City(
+    'الدار البيضاء',
+    33.5731,
+    -7.5898,
+    'muslim_world_league',
+    'Africa/Casablanca',
+  ),
+  City(
+    'نواكشوط',
+    18.0735,
+    -15.9582,
+    'muslim_world_league',
+    'Africa/Nouakchott',
+  ),
   City('مقديشو', 2.0469, 45.3182, 'muslim_world_league', 'Africa/Mogadishu'),
   // العالم الإسلامي والعالم
   City('إسطنبول', 41.0082, 28.9784, 'turkey', 'Europe/Istanbul'),
@@ -875,8 +902,12 @@ const cities = [
 String methodFor(double lat, double lng) {
   bool box(double a, double b, double c, double d) =>
       lat >= a && lat <= b && lng >= c && lng <= d;
-  if (box(10, 37.5, 24.5, 48.8)) return 'egyptian'; // Egypt, Levant, Iraq, Sudan
-  if (box(12, 32.2, 34.5, 59.9)) return 'umm_al_qura'; // Saudi Arabia, Yemen, Bahrain, Oman
+  if (box(10, 37.5, 24.5, 48.8)) {
+    return 'egyptian'; // Egypt, Levant, Iraq, Sudan
+  }
+  if (box(12, 32.2, 34.5, 59.9)) {
+    return 'umm_al_qura'; // Saudi Arabia, Yemen, Bahrain, Oman
+  }
   if (box(22.6, 26.4, 51.5, 56.4)) return 'dubai'; // UAE
   if (box(28.5, 30.1, 46.5, 48.5)) return 'kuwait';
   if (box(24.4, 26.2, 50.7, 51.7)) return 'qatar';

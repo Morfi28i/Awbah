@@ -257,7 +257,9 @@ class Planner {
       final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
       final friday = day.weekday == DateTime.friday && s.salawatFriday;
       final step = Duration(
-        minutes: friday ? (every ~/ 2).clamp(5, every) : every,
+        // T-48: halve on Friday only when that still leaves ≥ 5 minutes
+        // (clamp(5, every) threw for the new 1–4 minute intervals)
+        minutes: friday && every >= 10 ? every ~/ 2 : every,
       );
       final t = PrayerEngine.forDate(day, s).times;
       final adhans = [
@@ -280,19 +282,13 @@ class Planner {
         if (!w.isAfter(now) || w.isAfter(end)) continue;
         if (w.isBefore(adhans.first)) continue;
         if (adhans.any((a) => w.difference(a).inMinutes.abs() < 10)) continue;
-        final slot = n++;
-        final f = salawatForms[slot % salawatForms.length];
-        final v = salawatVirtues[slot % salawatVirtues.length];
-        final big = L10n.tr(
-          '${f.ar}${f.source.isEmpty ? '' : '\n(${f.source})'}\n\n${v.ar}\n${v.source}',
-          '${f.en}\n\n${v.en} (${v.source})',
-        );
+        final (body, big) = salawatText(n++);
         out.add(
           Ping(
             PingKind.salawat,
             w,
             L10n.tr('صلِّ على النبي ﷺ', 'Send blessings on the Prophet ﷺ'),
-            L10n.tr(f.ar, f.en),
+            body,
             big: big,
             payload: 'salawat',
           ),
@@ -300,6 +296,25 @@ class Planner {
       }
     }
     return out;
+  }
+
+  /// The wording + virtue of the [slot]-th salawat reminder (body, expanded text).
+  static (String, String) salawatText(int slot) {
+    final f = salawatForms[slot % salawatForms.length];
+    final v = salawatVirtues[slot % salawatVirtues.length];
+    return (
+      L10n.tr(f.ar, f.en),
+      L10n.tr(
+        '${f.ar}${f.source.isEmpty ? '' : '\n(${f.source})'}\n\n${v.ar}\n${v.source}',
+        '${f.en}\n\n${v.en} (${v.source})',
+      ),
+    );
+  }
+
+  /// Every distinct salawat text, for the native Android chain to rotate through.
+  static List<(String, String)> salawatTexts() {
+    final n = salawatForms.length * salawatVirtues.length;
+    return [for (var i = 0; i < n.clamp(1, 60); i++) salawatText(i)];
   }
 
   static List<Ping> plan({

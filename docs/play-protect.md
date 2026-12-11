@@ -18,7 +18,9 @@ Play Protect بيفحص أي APK متثبّت من برّه Google Play. لو ج
 1. **للمستخدم دلوقتي:** يدوس **Scan app**. الفحص بيعدّي، والتثبيت بيكمل. كل فحص بيعرّف جوجل بالنسخة.
 2. **طلب مراجعة من جوجل (Appeal):** [نموذج Play Protect Appeals](https://support.google.com/googleplay/android-developer/contact/protectappeals)، ويتملى بحساب Google بتاع المطوّر:
    - اسم الحزمة: `app.awbah.app`
-   - SHA-256 للـ APK (أحدث إصدار `v1.2.6.3` · `AWBAH-v1.2.6.3-awbah-mobile-universal.apk`): `39fccd3dbf656a2c081c7a950919eecb3286e728d6acdbefb9a78149bd620c32`
+   - SHA-256 للـ APK (أحدث إصدار `v1.2.6.5` · `AWBAH-v1.2.6.5-awbah-mobile-universal.apk`): `98e6e5dd49f3ce12e486f0f934813bdcf5534a2463e0f40c196d8361feddb15d`
+   - (`v1.2.6.3`: `39fccd3dbf656a2c081c7a950919eecb3286e728d6acdbefb9a78149bd620c32`)
+   - كل إصدار جديد: شغّل `bash tool/verify_release.sh vX.Y.Z.W` وحط البصمة اللي بيطبعها هنا (`AGENTS.md §10`).
    - (القديم `v1.2.6.1`: `f4509d9af3a2587fd8df77c884d33718ed970aaec769856d7521b9f7b79f25e5`)
    - شهادة التوقيع SHA-256: `c0d300826480649fcbd68ecaadbb0cbf2a8e00a6061af74b58d72dc9ffdf345d` (`CN=AWBAH, O=Morfi, C=EG`)
    - رابط التحميل: https://github.com/Morfi28i/Awbah/releases/latest

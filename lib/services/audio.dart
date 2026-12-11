@@ -797,6 +797,24 @@ const reciters = [
     'Sahl_Yassin_128kbps',
     origin: 'السعودية',
   ),
+  Reciter(
+    'abdulaziz-turki/r1',
+    'عبدالعزيز التركي',
+    // T-49: mp3quran moshaf 282, Hafs, 114/114 (HEAD 200 audio/mpeg) +
+    // published ayah timings (api/v3/ayat_timing read=282) → ayah by ayah
+    'https://cdn.mp3quran.net/audio/abdulaziz-turki/r1/',
+    '',
+    origin: 'السعودية',
+  ),
+  Reciter(
+    'salman-mutairi/r1',
+    'سلمان المطيري',
+    // T-49: archive.org/details/salman-obaid-al-mutairi, Hafs, 114/114
+    // (HEAD 200 audio/mpeg); no ayah files or timings anywhere → whole surah
+    'https://archive.org/download/salman-obaid-al-mutairi/',
+    '',
+    origin: 'الكويت',
+  ),
 ];
 
 /// T-44: reciters whose whole-surah files have mp3quran's ayah timings
@@ -808,6 +826,7 @@ const timedReciters = {
   'abdulrahman-majed/r1',
   'haitham-dukhain/r1',
   'anas-emadi/r1',
+  'abdulaziz-turki/r1',
 };
 
 /// The bundled ayah timings: for each surah, the start (ms) of every ayah plus

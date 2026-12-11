@@ -64,6 +64,36 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.6.6': [
+    (
+      'heart',
+      'الصلاة على النبي ﷺ في ميعادها',
+      'Salawat, always on time',
+      'بتوصل كل المدة اللي اخترتها حتى لو أوبة مقفولة — ودلوقتي من دقيقة واحدة.',
+      'It arrives at your interval even when AWBAH is closed — now from one minute.',
+    ),
+    (
+      'alarm',
+      'مدة على مزاجك',
+      'Any length you like',
+      '«مخصص…» في كل حاجة ليها مدة: التذكيرات، والإقامة، والصامت، ومؤقت النوم.',
+      '«Custom…» wherever there is a length: reminders, iqama, silence, sleep timer.',
+    ),
+    (
+      'star',
+      'سجلّك في الرئيسية',
+      'Your log on Today',
+      'مستواك وأيامك ورا بعض وآخر إنجازاتك قدامك أول ما تفتح.',
+      'Your level, streak and latest achievements, right when you open.',
+    ),
+    (
+      'headphones',
+      'قارئين جداد',
+      'Two new reciters',
+      'عبدالعزيز التركي آية بآية، وسلمان المطيري — المصحف كامل.',
+      'Abdulaziz Al-Turki ayah by ayah, and Salman Al-Mutairi — the full Mushaf.',
+    ),
+  ],
   '1.2.6.5': [
     (
       'heart',

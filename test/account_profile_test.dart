@@ -82,7 +82,7 @@ void main() {
         'pitched': 'yes',
         'salawatFrom': 'evil',
         'salawatTo': [1],
-        'salawatEvery': 7,
+        'salawatEvery': 'evil', // T-48: any 0–1440 is valid now; junk falls back
         'salawatSound': '../../x',
         'name': 'M',
       }),

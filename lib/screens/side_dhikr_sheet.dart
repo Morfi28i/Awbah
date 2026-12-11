@@ -7,6 +7,7 @@ import '../services/haptics.dart';
 import '../services/notify.dart';
 import '../services/os.dart';
 import '../theme.dart';
+import '../widgets/duration_picker.dart';
 import '../widgets/ico.dart';
 
 /// T-39: fonts the side capsule can use (must match `SKFontsGuard.side` and
@@ -136,7 +137,9 @@ Future<void> showSideDhikrSheet(
             ),
           );
 
-          final activeEvery = s.effectiveDhikrEvery > 0 ? s.effectiveDhikrEvery : 30;
+          final activeEvery = s.effectiveDhikrEvery > 0
+              ? s.effectiveDhikrEvery
+              : 30;
           final isDefault =
               activeEvery == 30 &&
               s.sideEvery == 0 &&
@@ -174,11 +177,30 @@ Future<void> showSideDhikrSheet(
                     'Time between each dhikr',
                     Notify.formatDhikrInterval(activeEvery),
                   ),
+                  // T-48: presets + «مخصص» (-1 opens the duration picker)
                   chips<int>(
-                    Settings.dhikrIntervals.where((v) => v > 0).toList(),
-                    (v) => Notify.formatDhikrInterval(v),
-                    (v) => activeEvery == v,
-                    (v) => s.setSyncedDhikrEvery(v),
+                    [...Settings.dhikrIntervals.where((v) => v > 0), -1],
+                    (v) => v != -1
+                        ? Notify.formatDhikrInterval(v)
+                        : Settings.dhikrIntervals.contains(activeEvery)
+                        ? L10n.tr('مخصص…', 'Custom…')
+                        : '${L10n.tr('مخصص', 'Custom')} · ${durationLabel(activeEvery)}',
+                    (v) => v == -1
+                        ? !Settings.dhikrIntervals.contains(activeEvery)
+                        : activeEvery == v,
+                    (v) {
+                      if (v != -1) return s.setSyncedDhikrEvery(v);
+                      pickDuration(
+                        context,
+                        titleAr: 'الوقت بين كل ذكر والتاني',
+                        titleEn: 'Time between each dhikr',
+                        initial: activeEvery,
+                        min: 1,
+                        max: Settings.maxEvery,
+                      ).then((m) {
+                        if (m != null) apply(() => s.setSyncedDhikrEvery(m));
+                      });
+                    },
                   ),
                   label(
                     'مدة الظهور',
@@ -191,12 +213,33 @@ Future<void> showSideDhikrSheet(
                           ),
                   ),
                   chips<int>(
-                    _secs,
+                    [..._secs, -1],
                     (v) => v == 0
                         ? L10n.tr('تلقائي', 'Auto')
-                        : L10n.tr('${arabicDigits(v)} ث', '${v}s'),
-                    (v) => s.sideSecs == v,
-                    (v) => s.sideSecs = v,
+                        : v != -1
+                        ? L10n.tr('${arabicDigits(v)} ث', '${v}s')
+                        : _secs.contains(s.sideSecs)
+                        ? L10n.tr('مخصص…', 'Custom…')
+                        : '${L10n.tr('مخصص', 'Custom')} · ${durationLabel(s.sideSecs, seconds: true)}',
+                    (v) =>
+                        v == -1 ? !_secs.contains(s.sideSecs) : s.sideSecs == v,
+                    (v) {
+                      if (v != -1) {
+                        s.sideSecs = v;
+                        return;
+                      }
+                      pickDuration(
+                        context,
+                        titleAr: 'مدة الظهور',
+                        titleEn: 'On-screen time',
+                        initial: s.sideSecs == 0 ? 8 : s.sideSecs,
+                        min: 3,
+                        max: 30,
+                        seconds: true,
+                      ).then((x) {
+                        if (x != null) apply(() => s.sideSecs = x);
+                      });
+                    },
                   ),
                   label('الخط', 'Font'),
                   chips<(String, String, String)>(
@@ -271,7 +314,8 @@ Future<void> showSideDhikrSheet(
                         child: GlassButton(
                           L10n.tr('جرّب دلوقتي', 'Try it now'),
                           onTap: () async {
-                            if (OS.android && !await AdhanNative.canDrawOverlays()) {
+                            if (OS.android &&
+                                !await AdhanNative.canDrawOverlays()) {
                               await AdhanNative.overlayAccess();
                               return;
                             }

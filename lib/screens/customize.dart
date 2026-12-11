@@ -7,6 +7,7 @@ import '../data/settings.dart';
 import '../services/audio.dart';
 import '../services/notify.dart';
 import '../theme.dart';
+import '../widgets/duration_picker.dart';
 import '../widgets/header_veil.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
@@ -84,6 +85,38 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
     }
   }
 
+  /// T-48: «مخصص…» chip for an interval — opens the shared duration picker.
+  Widget _customChip(
+    List<int> presets,
+    int value,
+    String ar,
+    String en,
+    ValueChanged<int> save,
+  ) {
+    final custom = value > 0 && !presets.contains(value);
+    return LiquidGlassPill(
+      label: custom
+          ? '${L10n.tr('مخصص', 'Custom')} · ${durationLabel(value)}'
+          : L10n.tr('مخصص…', 'Custom…'),
+      selected: custom,
+      fontSize: 12.5,
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+      onTap: () async {
+        final m = await pickDuration(
+          context,
+          titleAr: ar,
+          titleEn: en,
+          initial: value > 0 ? value : 30,
+          min: 1,
+          max: Settings.maxEvery,
+        );
+        if (m == null || !mounted) return;
+        _set(() => save(m));
+        Notify.rescheduleAll();
+      },
+    );
+  }
+
   Widget _chip(String label, bool on, VoidCallback onTap, {Color? dot}) =>
       LiquidGlassPill(
         label: label,
@@ -144,6 +177,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
     'night' => L10n.tr('منتصف الليل والثلث الأخير', 'Midnight & last third'),
     'context' => L10n.tr('ذكر الوقت', 'Dhikr of the moment'),
     'features' => L10n.tr('اختصارات الميزات', 'Feature shortcuts'),
+    'log' => L10n.tr('سجلّ العبادات والإنجازات', 'Worship & achievement log'),
     'ayah' => L10n.tr('آية اليوم', 'Ayah of the day'),
     _ => id,
   };
@@ -574,6 +608,16 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                         Notify.rescheduleAll();
                       },
                     ),
+                  _customChip(
+                    Settings.dhikrIntervals,
+                    s.effectiveDhikrEvery,
+                    'الوقت بين كل ذكر والتاني',
+                    'Time between each dhikr',
+                    (m) {
+                      s.setSyncedDhikrEvery(m);
+                      s.dhikrFloat = true;
+                    },
+                  ),
                   if (s.dhikrFloat && s.effectiveDhikrEvery > 0) ...[
                     _chip(
                       L10n.tr('خصّص شكلها ووقتها', 'Look & timing'),
@@ -622,6 +666,13 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                         Notify.rescheduleAll();
                       },
                     ),
+                  _customChip(
+                    Settings.salawatIntervals,
+                    s.salawatEvery,
+                    'ذكّرني أصلّي على النبي ﷺ كل',
+                    'Remind me to send blessings every',
+                    (m) => s.salawatEvery = m,
+                  ),
                   if (s.salawatEvery > 0) ...[
                     _subLabel(L10n.tr('من الساعة', 'From')),
                     for (final h in salawatStartHours)
