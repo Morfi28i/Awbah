@@ -8,13 +8,13 @@
 تطبيق يومي هادئ على **أندرويد (Mobile)**، **ساعات Wear OS**، **الأيفون (iOS)**، و**الويب (PWA)**. مجاني بالكامل، من غير إعلانات، ومن غير أي تتبّع.
 
 <p align="right">
-  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.2.6.1-819595?style=for-the-badge" alt="Version 1.2.6.1"></a>
+  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.2.7.0-819595?style=for-the-badge" alt="Version 1.2.7.0"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Android-APK-363946?style=for-the-badge&logo=android&logoColor=F2F5F5" alt="Android APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Wear_OS-APK-363946?style=for-the-badge&logo=wearos&logoColor=F2F5F5" alt="Wear OS APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/iOS-IPA-000000?style=for-the-badge&logo=apple&logoColor=F2F5F5" alt="iOS IPA"></a>
 </p>
 
-> **قناتا التحديث:** `v1.2.1.1` تحديث أخير لهوية Android القديمة `app.sakina.app` لمن لديهم `v1.2.0` أو أقدم. الإصدار الأساسي الحالي `v1.2.6.1` هو `app.awbah.app`؛ ويستقبل تحديثات لاحقة من Universal APK المطابق لهويته فقط.
+> **قناتا التحديث:** `v1.2.1.1` تحديث أخير لهوية Android القديمة `app.sakina.app` لمن لديهم `v1.2.0` أو أقدم. الإصدار الأساسي الحالي `v1.2.7.0` هو `app.awbah.app`؛ ويستقبل تحديثات لاحقة من Universal APK المطابق لهويته فقط.
 
 > **أوبة على الويب (PWA):** [awbah.pages.dev](https://awbah.pages.dev) — على Cloudflare Pages، وكل صفحة ليها رابطها (`/quran`، `/mushaf/25`…)، والأذان والتلاوة شغالين، وبتشتغل على الموبايل والتابلت والكمبيوتر.
 
@@ -22,6 +22,7 @@
 
 ## الجديد والمميزات في أَوْبَة
 
+- **جديد `v1.2.7.0`**: راديو القرآن مباشر من ١٢ بلد، ١٣ لغة، التسميع جوه المصحف و«تجويدي»، أكتر من ٤٠ ذكر جديد بمصادرها وشرحها والبحث فيها، خشوع للموبايل كله، والإعدادات والقوائم في شكل واحد أوضح.
 - **جديد `v1.2.6.x`**: «ما الجديد» بيجمع كل الإصدارات اللي فاتتك (والنسخة المستقرة بتضم مميزات كل البيتات اللي قبلها)، إشعارات الويب والأذان و«نسمة ذكر» بتوصل لإشعارات التليفون نفسه عن طريق Service Worker، البسملة على الويب، والبحث عن مدينتك بأي تهجئة (Bilbays / Belbeis ← بلبيس).
 
 - **هوية بصرية فخمة (OLED Obsidian & Misty Sage-Teal) + ٣ أوضاع للمظهر**: تصميم هادئ متكامل (`#000000` · `#363946` · `#696773` · `#819595`) يدعم **الوضع الداكن (Dark)**، **الوضع الفاتح (Light)**، و**شبه الجهاز (System)** تلقائياً.

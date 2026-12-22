@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 
 import '../data/adhkar.dart';
 import '../screens/about.dart';
+import '../screens/qibla.dart';
+import '../screens/record.dart';
 import '../screens/adhan_voices.dart';
 import '../screens/customize.dart';
 import '../screens/features.dart';
@@ -11,8 +13,13 @@ import '../screens/hisn.dart';
 import '../screens/home.dart';
 import '../screens/more.dart';
 import '../screens/profile.dart';
+import '../screens/quran_radio.dart';
 import '../screens/quran_reader.dart';
 import '../screens/settings_screen.dart';
+import '../screens/settings_hub.dart';
+import '../screens/sunnah_hub.dart';
+import '../screens/watch_faces.dart';
+import '../screens/widgets_gallery.dart';
 
 /// Web PWA addresses: every screen shows its own path in the browser
 /// (`/quran`, `/adhkar`, `/mushaf/25`, `/quran/2`, `/customize`…), refreshing or
@@ -21,7 +28,7 @@ import '../screens/settings_screen.dart';
 /// The URL is *replaced* (single-entry history), so the browser back button
 /// maps to AWBAH's own back navigation instead of fighting the Navigator.
 abstract final class WebRoutes {
-  static const tabPaths = ['/', '/quran', '/adhkar', '/qibla', '/more'];
+  static const tabPaths = ['/', '/quran', '/adhkar', '/ask', '/more'];
 
   /// The path the PWA was opened on (read once at startup).
   static final String initialPath = kIsWeb ? _clean(Uri.base.path) : '/';
@@ -45,38 +52,71 @@ abstract final class WebRoutes {
 
   static bool _deepLinkDone = false;
 
+  /// The screen an address opens, or null (a tab, or an unknown address).
+  /// T-72 (5): every path [pathFor] writes opens again from here — a
+  /// refresh or a shared link never lands on a dead address.
+  static Widget? pageFor(String path) {
+    final parts = path.split('/').where((e) => e.isNotEmpty).toList();
+    if (parts.isEmpty) return null;
+    final second = parts.length > 1 ? parts[1] : null;
+    final n = second == null ? null : int.tryParse(second);
+    return switch (parts.first) {
+      'mushaf' => MushafReader(page: (n ?? 1).clamp(1, 604)),
+      'quran' when n != null && n >= 1 && n <= 114 => SurahReader(n: n),
+      'adhkar' when n != null && n >= 1 && n <= chapters.length => AdhkarReader(
+        chapter: chapters[n - 1],
+      ),
+      'tasbih' => const TasbihScreen(),
+      'dua' => const DuaScreen(),
+      'khatma' => const KhatmaScreen(),
+      'saved' => const SavedAyatScreen(),
+      'hifz' => const HifzPlannerScreen(),
+      'surah-virtues' => const SurahVirtuesScreen(),
+      'radio' => const QuranRadioScreen(),
+      'ruqyah' => const RuqyahAndCalmScreen(calmMode: false),
+      'calm' => const RuqyahAndCalmScreen(calmMode: true),
+      'asma' => const AsmaAlHusnaScreen(),
+      'occasion-duas' => const SocialAdabDuasScreen(),
+      'deeds' => const RecordScreen(),
+      'record' => RecordScreen(
+        initial: switch (second) {
+          'achievements' => 1,
+          'reflection' => 2,
+          _ => 0,
+        },
+      ),
+      'qada' => const QadaScreen(),
+      'sunnah' => const SunnahHubScreen(),
+      'monthly' => const MonthlyScreen(),
+      'traveler' => const TravelerScreen(),
+      'zakat' => const ZakatScreen(),
+      'sadaqa' => const SadaqaScreen(),
+      'inheritance' => const InheritanceBasicsScreen(),
+      'umrah' => const UmrahHajjScreen(),
+      'guides' => const FiqhGuidesScreen(),
+      'widgets' => const WidgetsGalleryScreen(),
+      'watch-faces' => const WatchFacesScreen(),
+      'customize' => const CustomizeScreen(),
+      'settings' => switch (second) {
+        null => const SettingsHub(),
+        'alerts' => const AlertsSettings(),
+        'calculation' => const CalcSettings(),
+        'location' => const LocationSettings(),
+        _ => null,
+      },
+      'qibla' => const QiblaScreen(),
+      'about' => const AboutScreen(),
+      'profile' => const ProfileScreen(),
+      'adhan-voices' => const AdhanVoicesScreen(),
+      _ => null,
+    };
+  }
+
   /// Opens the screen the address points to (once, after Home is shown).
   static void openInitialDeepLink(BuildContext context) {
     if (!kIsWeb || _deepLinkDone) return;
     _deepLinkDone = true;
-    final parts = initialPath.split('/').where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return;
-    Widget? page;
-    final n = parts.length > 1 ? int.tryParse(parts[1]) : null;
-    switch (parts.first) {
-      case 'mushaf':
-        page = MushafReader(page: (n ?? 1).clamp(1, 604));
-      case 'quran' when n != null && n >= 1 && n <= 114:
-        page = SurahReader(n: n);
-      case 'adhkar' when n != null && n >= 1 && n <= chapters.length:
-        page = AdhkarReader(chapter: chapters[n - 1]);
-      case 'tasbih':
-        page = const TasbihScreen();
-      case 'dua':
-        page = const DuaScreen();
-      case 'khatma':
-        page = const KhatmaScreen();
-      case 'deeds':
-        page = const DeedsScreen();
-      case 'customize':
-        page = const CustomizeScreen();
-      case 'about':
-        page = const AboutScreen();
-      case 'profile':
-        page = const ProfileScreen();
-      case 'adhan-voices':
-        page = const AdhanVoicesScreen();
-    }
+    final page = pageFor(initialPath);
     if (page != null) {
       final p = page;
       WidgetsBinding.instance.addPostFrameCallback(
@@ -94,15 +134,33 @@ abstract final class WebRoutes {
     TasbihScreen() => '/tasbih',
     DuaScreen() => '/dua',
     KhatmaScreen() => '/khatma',
-    DeedsScreen() => '/deeds',
+    RecordScreen(:final initial) => switch (initial) {
+      1 => '/record/achievements',
+      2 => '/record/reflection',
+      _ => '/deeds',
+    },
+    SavedAyatScreen() => '/saved',
+    HifzPlannerScreen() => '/hifz',
+    SurahVirtuesScreen() => '/surah-virtues',
+    QuranRadioScreen() => '/radio',
+    RuqyahAndCalmScreen(:final calmMode) => calmMode ? '/calm' : '/ruqyah',
+    AsmaAlHusnaScreen() => '/asma',
+    SocialAdabDuasScreen() => '/occasion-duas',
+    SunnahHubScreen() => '/sunnah',
+    InheritanceBasicsScreen() => '/inheritance',
+    UmrahHajjScreen() => '/umrah',
+    FiqhGuidesScreen() => '/guides',
+    WidgetsGalleryScreen() => '/widgets',
+    WatchFacesScreen() => '/watch-faces',
     TravelerScreen() => '/traveler',
     ZakatScreen() => '/zakat',
     SadaqaScreen() => '/sadaqa',
     CustomizeScreen() => '/customize',
+    SettingsHub() => '/settings',
+    QiblaScreen() => '/qibla',
     AboutScreen() => '/about',
     ProfileScreen() => '/profile',
     AdhanVoicesScreen() => '/adhan-voices',
-    SavedAyatScreen() => '/saved',
     QadaScreen() => '/qada',
     MonthlyScreen() => '/monthly',
     AlertsSettings() => '/settings/alerts',

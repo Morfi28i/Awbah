@@ -1,4 +1,9 @@
+import 'adhkar_meanings.dart';
+import 'dhikr_kind.dart';
+import 'hisn_takhrij.dart';
+import 'isnad.dart';
 import 'hijri_virtues.dart';
+import 'l10n.dart';
 
 /// T-29: short, authentic adhkar (Qur'an or sahih/hasan hadith), each with its
 /// source in the data. Used by the Today mihrab line, «نسمة ذكر» (the side
@@ -22,14 +27,56 @@ class ShortDhikr {
   /// Subtitle shown underneath the side-capsule text:
   /// - Qur'anic ayahs (`src` contains `:`) → `سورة <اسم السورة> · آية <الرقم>`
   /// - Prophetic adhkar → brief authentic [virtue] (or source fallback).
+  /// T-50: the meaning in the app language — the Hisn al-Muslim translation
+  /// when this exact dhikr is in the book in that language ([AdhkarMeanings]),
+  /// else the app's own short English line (cleaner than the book's English,
+  /// which carries notes like «(one hundred times)»). Null in Arabic.
+  AdhkarMeaning? get meaning {
+    if (!L10n.isEn) return null;
+    final m = AdhkarMeanings.of(ar);
+    if (m != null && L10n.lang != 'en' && m.lang == L10n.lang) return m;
+    return AdhkarMeaning(en, '', 'en');
+  }
+
+  /// The capsule's second line in the app language: the meaning when the
+  /// app is not in Arabic, the virtue / ayah reference ([sideMeta]) in Arabic.
+  String get sideLine => meaning?.text ?? sideMeta;
+
+  /// The capsule's first line: the native capsule (SideDhikr.kt) keeps at
+  /// most 160 characters, so a longer hadith is cut here at a word with «…»
+  /// instead of mid-word there.
+  String get capsuleText {
+    const max = 160;
+    if (ar.length <= max) return ar;
+    var cut = ar.substring(0, max - 2);
+    final sp = cut.lastIndexOf(' ');
+    if (sp > max ~/ 2) cut = cut.substring(0, sp);
+    cut = cut.replaceAll(RegExp(r'[\s.،…«]+$'), '');
+    return '$cut…${ar.trimLeft().startsWith('«') || ar.contains('· «') ? '»' : ''}';
+  }
+
+  /// T-66: «حسنه الألباني» as the book's footnote writes it, or ''.
+  String get isnadWord => isnadBrief(
+    src,
+    takhrij: HisnTakhrij.of(ar),
+    grading: HisnTakhrij.gradingOf(ar),
+  );
+
+  /// The capsule's second line: kind · isnad · meaning/virtue. The native
+  /// capsule shows it on 2 lines ending in «…», so the short words go first.
+  String get capsuleLine => [
+    kindOf(ar, source: src).label,
+    isnadWord,
+    sideLine.trim(),
+  ].where((x) => x.isNotEmpty).join(L10n.sep);
+
   String get sideMeta {
     if (virtue != null && virtue!.trim().isNotEmpty) return virtue!;
     final colon = src.indexOf(':');
     if (colon > 0) {
       final surah = src.substring(0, colon).trim();
       final ayah = src.substring(colon + 1).trim();
-      final kind =
-          ayah.contains('–') || ayah.contains('-') ? 'الآيتان' : 'آية';
+      final kind = ayah.contains('–') || ayah.contains('-') ? 'الآيتان' : 'آية';
       return 'سورة $surah · $kind $ayah';
     }
     return src;

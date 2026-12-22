@@ -17,6 +17,7 @@ import '../theme.dart';
 import '../widgets/mihrab_frame.dart';
 import '../widgets/ico.dart';
 import '../widgets/motion.dart';
+import '../widgets/pro_list.dart';
 import 'more.dart';
 import '../services/haptics.dart';
 
@@ -270,7 +271,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
             backgroundColor: SK.plum,
             content: Text(
               L10n.tr(
-                'التحميل ماكملش، اتأكد من النت',
+                'التحميل وقف في النص، شوف النت وجرّب تاني',
                 'Download failed, check connection',
               ),
               style: SK.t(13),
@@ -361,7 +362,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     VoidCallback? onTap,
   }) {
     final sel = selected == id;
-    // T-26: a small mihrab that fills with light marks the chosen voice
+    // T-74: the check marks the chosen voice
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: onTap ?? () => _select(id),
@@ -369,19 +370,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
         duration: const Duration(milliseconds: 220),
         constraints: const BoxConstraints(minHeight: 62),
         padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 0, 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: sel
-              ? LinearGradient(
-                  begin: AlignmentDirectional.centerStart,
-                  end: AlignmentDirectional.centerEnd,
-                  colors: [
-                    SK.lilac.withValues(alpha: 0.20),
-                    SK.lilac.withValues(alpha: 0.0),
-                  ],
-                )
-              : null,
-        ),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
         child: Row(
           children: [
             TweenAnimationBuilder<double>(
@@ -419,7 +408,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       shape: BoxShape.circle,
       color: on
           ? SK.candle.withValues(alpha: 0.14)
-          : (SK.isDark ? const Color(0x22F2F5F5) : const Color(0x22101218)),
+          : (SK.isDark ? const Color(0x22F2F5F5) : const Color(0x220E1015)),
       border: Border.all(
         color: on ? SK.candle.withValues(alpha: 0.7) : SK.glassBorder,
       ),
@@ -429,25 +418,8 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
 
   Widget _rows(List<Widget> rows) => LiquidGlassOptionGroup(children: rows);
 
-  Widget _label(String label, {Widget? trailing}) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-    child: Row(
-      children: [
-        Transform.rotate(
-          angle: 0.785398,
-          child: Container(width: 5, height: 5, color: SK.candle),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            label,
-            style: SK.t(12.5, w: FontWeight.w600, c: SK.text2),
-          ),
-        ),
-        ?trailing,
-      ],
-    ),
-  );
+  Widget _label(String label, {Widget? trailing}) =>
+      ProLabel(label, trailing: trailing);
 
   Widget _group(String label, List<Widget> rows, {int revealIndex = 0}) =>
       MotionReveal(
@@ -740,10 +712,10 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
               Uri.parse(a.youtubeUrl!),
               mode: LaunchMode.externalApplication,
             ),
-            icon: const Icon(
+            icon: Icon(
               Icons.ondemand_video_outlined,
               size: 19,
-              color: Color(0xFFFF6B6B),
+              color: SK.danger,
             ),
           ),
         progress.containsKey(a.id)
@@ -981,7 +953,10 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
               [
                 _tile(
                   id: _shared,
-                  title: L10n.tr('زي باقي الصلوات', 'Same as other prayers'),
+                  title: L10n.tr(
+                    'نفس صوت الصلوات التانية',
+                    'Same as other prayers',
+                  ),
                   sub: voiceTitle(s.adhanVoice),
                   trailing: const SizedBox(width: 8),
                 ),
@@ -1077,7 +1052,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
                   backgroundColor: SK.plum,
                   content: Text(
                     L10n.tr(
-                      'اقفل الشاشة واستنى دقيقة',
+                      'اقفل الشاشة وادّيها دقيقة',
                       'Lock your screen and wait 1 minute',
                     ),
                     style: SK.t(13),

@@ -10,6 +10,17 @@
 	<array>
 		<string>ar</string>
 		<string>en</string>
+		<string>fr</string>
+		<string>es</string>
+		<string>de</string>
+		<string>tr</string>
+		<string>ru</string>
+		<string>id</string>
+		<string>ms</string>
+		<string>ur</string>
+		<string>fa</string>
+		<string>bn</string>
+		<string>sw</string>
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>AWBAH</string>
@@ -96,5 +107,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>AWBAH listens only while you recite from memory (Tasmee) to reveal each word as you say it. Nothing is recorded or uploaded by AWBAH.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>AWBAH uses speech recognition only during Tasmee to follow your recitation word by word.</string>
 </dict>
 </plist>

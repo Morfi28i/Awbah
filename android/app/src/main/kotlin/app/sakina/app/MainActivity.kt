@@ -17,6 +17,11 @@ class MainActivity : FlutterActivity() {
     companion object {
         private var wear: MethodChannel? = null
         private var adhanCh: MethodChannel? = null
+        private var radioCh: MethodChannel? = null
+        /** T-75: «stop», «adhanStart» or «adhanEnd» for the live radio, if Flutter is running. */
+        fun radio(event: String) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post { try { radioCh?.invokeMethod(event, null) } catch (_: Exception) {} }
+        }
         /** Something (adhan buttons, the watch) left a note in the inbox: tell Flutter if it's running. */
         fun poke() {
             android.os.Handler(android.os.Looper.getMainLooper()).post { try { wear?.invokeMethod("inbox", null) } catch (_: Exception) {} }
@@ -108,10 +113,20 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        RadioService.stop(this) // its player lives in this activity's engine
         stopChime()
         wear = null
         adhanCh = null
+        radioCh = null
         super.onDestroy()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // With a keyboard Android draws a bright frame round the whole page: Flutter shows its own focus.
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            findViewById<android.view.View>(FLUTTER_VIEW_ID)?.defaultFocusHighlightEnabled = false
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -121,6 +136,27 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "sync" -> { WearSync.send(this, call.argument<String>("json") ?: "{}"); result.success(true) }
                     else -> result.notImplemented()
+                }
+            }
+        }
+        radioCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "awbah/radio").also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "start" -> {
+                            RadioService.start(this, call.argument<String>("name") ?: "", call.argument<String>("sub") ?: "", call.argument<String>("stop") ?: "إيقاف", call.argument<String>("channel") ?: "راديو القرآن")
+                            result.success(true)
+                        }
+                        "stop" -> { RadioService.stop(this); result.success(true) }
+                        // why did the sound stop? 0 = the network, 1 = another app is playing, 2 = a call
+                        "busy" -> {
+                            val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+                            result.success(if (am.mode != android.media.AudioManager.MODE_NORMAL) 2 else if (am.isMusicActive) 1 else 0)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (e: Exception) {
+                    result.error("ERR", e.message, null)
                 }
             }
         }
@@ -163,6 +199,19 @@ class MainActivity : FlutterActivity() {
                             startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             result.success(true)
                         }
+                        // T-67: Khushoo for the whole phone
+                        "khushooOn" -> result.success(
+                            Khushoo.enter(
+                                this,
+                                call.argument<Int>("ringer") ?: 0,
+                                call.argument<Boolean>("dnd") ?: false,
+                                call.argument<Boolean>("calls") ?: true,
+                                call.argument<Boolean>("hold") ?: true,
+                                (call.argument<Number>("endAt") ?: 0).toLong(),
+                                call.argument<String>("label") ?: "Khushoo",
+                            ),
+                        )
+                        "khushooOff" -> { Khushoo.exit(this); result.success(true) }
                         "keepScreen" -> {
                             val on = call.argument<Boolean>("on") ?: false
                             if (on) {

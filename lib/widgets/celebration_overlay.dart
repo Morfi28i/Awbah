@@ -271,10 +271,7 @@ class _CelebrationCardState extends State<_CelebrationCard>
                       ],
                     ),
                     const SizedBox(height: 5),
-                    Text(
-                      b.subtitle,
-                      style: SK.t(12, c: SK.text2, h: 1.45),
-                    ),
+                    Text(b.subtitle, style: SK.t(12, c: SK.text2, h: 1.45)),
                     if (b.proof != null) ...[
                       const SizedBox(height: 6),
                       Container(

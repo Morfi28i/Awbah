@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.6+204
+version: 1.2.7+205
 
 environment:
   sdk: ^3.14.0
@@ -56,6 +56,12 @@ dependencies:
   share_plus: ^13.3.1
   url_launcher: ^6.3.3
   google_sign_in: ^7.2.0
+  speech_to_text: ^7.5.0
+  # T-51 offline Tasmee/tajweed (TECH_AUDIT §5): one ONNX runtime for both
+  # models on every platform, and one raw-PCM mic stream feeding them
+  flutter_onnxruntime: ^1.10.0
+  crypto: ^3.0.6 # the tajweed model's SHA-256 (and the Mushaf byte-for-byte test)
+  record: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -83,6 +89,9 @@ flutter:
     - assets/quran/
     - assets/places/
     - assets/sounds/
+    - assets/l10n/
+    - assets/adhkar/
+    - assets/widgets/
   fonts:
     - family: Plex
       fonts:

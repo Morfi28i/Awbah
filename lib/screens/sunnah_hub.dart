@@ -15,6 +15,7 @@ import '../services/achievements.dart';
 import '../services/haptics.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
+import '../widgets/pro_list.dart';
 import '../widgets/motion.dart';
 import 'more.dart';
 import 'quran_screens.dart';
@@ -31,8 +32,6 @@ class SunnahHubScreen extends StatefulWidget {
 class _SunnahHubScreenState extends State<SunnahHubScreen> {
   Map<String, bool> _rawatib = {};
   Map<String, bool> _fridayDone = {};
-  Map<String, bool> _muhasabahDone = {};
-  int _qadaFastDays = 0;
 
   @override
   void initState() {
@@ -59,17 +58,12 @@ class _SunnahHubScreenState extends State<SunnahHubScreen> {
     setState(() {
       _rawatib = readMap('sakina.f.rawatib.v1');
       _fridayDone = readMap('sakina.f.friday.v1');
-      _muhasabahDone = readMap('sakina.f.muhasabah.v1');
-      _qadaFastDays = sp.getInt('sakina.f.fastQada.v1') ?? 0;
     });
   }
 
   Future<void> _saveMap(String key, Map<String, bool> m) async {
     final sp = await SharedPreferences.getInstance();
-    await sp.setString(
-      key,
-      jsonEncode({'day': Settings.dayKey(), 'items': m}),
-    );
+    await sp.setString(key, jsonEncode({'day': Settings.dayKey(), 'items': m}));
   }
 
   int get _rawatibCount => rawatibPrayers
@@ -94,9 +88,9 @@ class _SunnahHubScreenState extends State<SunnahHubScreen> {
     final duhaEnd = dhuhr.subtract(const Duration(minutes: 10));
 
     Future<void> push(Widget page) => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => page),
-        ).then((_) => _load());
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    ).then((_) => _load());
 
     return FeaturePage(
       title: L10n.tr('واحة الخير والسُّنن', 'Oasis of Sunnah & Good'),
@@ -105,479 +99,279 @@ class _SunnahHubScreenState extends State<SunnahHubScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Feature 1, 3, 9, 22: Exact city calculation of Duha, Qiyam thirds, and Forbidden times
-          _sectionTitle(
+          ProLabel(
             L10n.tr(
               'أوقات النوافل والقيام والنهي اليوم',
               'Today’s Duha, Night Thirds & Prohibited Times',
             ),
           ),
-          Glass(
-            radius: 20,
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Column(
-              children: [
-                _timeRow(
-                  'sunrise',
-                  L10n.tr('صلاة الضحى (الأوابين)', 'Duha prayer window'),
-                  '${fmtTime(duhaStart)} → ${fmtTime(duhaEnd)}',
+          ProGroup(
+            children: [
+              _timeRow(
+                'sunrise',
+                L10n.tr('صلاة الضحى (الأوابين)', 'Duha prayer window'),
+                '${fmtTime(duhaStart)} → ${fmtTime(duhaEnd)}',
+              ),
+              _timeRow(
+                'moon',
+                L10n.tr('منتصف الليل الشرعي', 'Islamic Midnight'),
+                fmtTime(nightSplit.$1),
+              ),
+              _timeRow(
+                'star',
+                L10n.tr(
+                  'الثلث الأخير من الليل (القيام والدعاء)',
+                  'Last Third of the Night (Tahajjud)',
                 ),
-                _sep(),
-                _timeRow(
-                  'moon',
-                  L10n.tr('منتصف الليل الشرعي', 'Islamic Midnight'),
-                  fmtTime(nightSplit.$1),
+                '${fmtTime(nightSplit.$2)} → ${fmtTime(tomorrowFajr)}',
+              ),
+              _timeRow(
+                'alarm',
+                L10n.tr(
+                  'أوقات النهي عن النافلة المطلقة',
+                  'Times prohibited for unprompted Sunnah',
                 ),
-                _sep(),
-                _timeRow(
-                  'star',
-                  L10n.tr(
-                    'الثلث الأخير من الليل (القيام والدعاء)',
-                    'Last Third of the Night (Tahajjud)',
-                  ),
-                  '${fmtTime(nightSplit.$2)} → ${fmtTime(tomorrowFajr)}',
-                ),
-                _sep(),
-                _timeRow(
-                  'alarm',
-                  L10n.tr(
-                    'أوقات النهي عن النافلة المطلقة',
-                    'Times prohibited for unprompted Sunnah',
-                  ),
-                  '${fmtTime(today[Prayer.fajr]!)}–${fmtTime(duhaStart)} · ${fmtTime(duhaEnd)}–${fmtTime(dhuhr)} · ${fmtTime(asr)}–${fmtTime(maghrib)}',
-                ),
-              ],
-            ),
+                '${fmtTime(today[Prayer.fajr]!)}–${fmtTime(duhaStart)} · ${fmtTime(duhaEnd)}–${fmtTime(dhuhr)} · ${fmtTime(asr)}–${fmtTime(maghrib)}',
+              ),
+            ],
           ),
 
-          const SizedBox(height: 16),
-
           // Feature 4: Interactive 12-Rakah Sunan Rawatib Tracker
-          _sectionTitle(
+          ProLabel(
             L10n.tr(
               'السنن الرواتب (١٢ ركعة = بيت في الجنة)',
               '12 Daily Sunnah Rawatib (House in Paradise)',
             ),
-          ),
-          Glass(
-            radius: 20,
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        L10n.tr(
-                          'مجموع اليوم: ${uiDigits(_rawatibCount)} من ١٢ ركعة',
-                          'Today: $_rawatibCount of 12 rak‘ahs',
-                        ),
-                        style: SK.t(13, w: FontWeight.w700, c: SK.candle),
-                      ),
-                    ),
-                    if (_rawatibCount >= 12)
-                      Ico('crown', size: 16, color: SK.candle),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                for (var idx = 0; idx < rawatibPrayers.length; idx++) ...[
-                  if (idx > 0) _sep(),
-                  _checkItem(
-                    rawatibPrayers[idx].name,
-                    rawatibPrayers[idx].whenLabel,
-                    _rawatib[rawatibPrayers[idx].id] == true,
-                    (v) {
-                      setState(() => _rawatib[rawatibPrayers[idx].id] = v);
-                      _saveMap('sakina.f.rawatib.v1', _rawatib);
-                      if (v && _rawatibCount >= 12) {
-                        Achievements.I
-                            .recordAdhkar(
-                              'rawatib_12_${Settings.dayKey()}',
-                              'أتممت ١٢ ركعة سنن رواتب اليوم',
-                              'Completed all 12 Sunnah Rawatib',
-                            )
-                            .catchError((_) {});
-                      }
-                    },
-                  ),
-                ],
-              ],
+            trailing: Text(
+              L10n.tr(
+                '${uiDigits(_rawatibCount)} من ١٢',
+                '$_rawatibCount of 12',
+              ),
+              style: SK.t(12.5, w: FontWeight.w600, c: SK.candle),
             ),
           ),
-
-          const SizedBox(height: 16),
+          ProGroup(
+            children: [
+              for (var idx = 0; idx < rawatibPrayers.length; idx++) ...[
+                _checkItem(
+                  rawatibPrayers[idx].name,
+                  rawatibPrayers[idx].whenLabel,
+                  _rawatib[rawatibPrayers[idx].id] == true,
+                  (v) {
+                    setState(() => _rawatib[rawatibPrayers[idx].id] = v);
+                    _saveMap('sakina.f.rawatib.v1', _rawatib);
+                    if (v && _rawatibCount >= 12) {
+                      Achievements.I
+                          .recordAdhkar(
+                            'rawatib_12_${Settings.dayKey()}',
+                            'أتممت ١٢ ركعة سنن رواتب اليوم',
+                            'Completed all 12 Sunnah Rawatib',
+                          )
+                          .catchError((_) {});
+                    }
+                  },
+                ),
+              ],
+            ],
+          ),
 
           // Feature 8: Friday / Sunnah Prep Checklist
-          _sectionTitle(
+          ProLabel(
             L10n.tr(
               'سُنن يوم الجمعة وآداب المسجد',
               'Friday Checklist & Mosque Etiquette',
             ),
           ),
-          Glass(
-            radius: 20,
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-            child: Column(
-              children: [
-                for (var idx = 0; idx < fridaySunan.length; idx++) ...[
-                  if (idx > 0) _sep(),
-                  _checkItem(
-                    L10n.tr(fridaySunan[idx].$2, fridaySunan[idx].$3),
-                    '',
-                    _fridayDone[fridaySunan[idx].$1] == true,
-                    (v) {
-                      setState(() => _fridayDone[fridaySunan[idx].$1] = v);
-                      _saveMap('sakina.f.friday.v1', _fridayDone);
-                    },
-                  ),
-                ],
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Feature 11: Nightly Muhasabah (Self-reflection checklist)
-          _sectionTitle(
-            L10n.tr(
-              'محاسبة النفس المسائية الهادئة',
-              'Calm Nightly Self-Reflection (Muhasabah)',
-            ),
-          ),
-          Glass(
-            radius: 20,
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-            child: Column(
-              children: [
-                for (var idx = 0; idx < muhasabahChecks.length; idx++) ...[
-                  if (idx > 0) _sep(),
-                  _checkItem(
-                    L10n.tr(muhasabahChecks[idx].$2, muhasabahChecks[idx].$3),
-                    '',
-                    _muhasabahDone[muhasabahChecks[idx].$1] == true,
-                    (v) {
-                      setState(
-                        () => _muhasabahDone[muhasabahChecks[idx].$1] = v,
-                      );
-                      _saveMap('sakina.f.muhasabah.v1', _muhasabahDone);
-                    },
-                  ),
-                ],
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Feature 18: Voluntary & Qada Fasting Tracker
-          _sectionTitle(
-            L10n.tr(
-              'متابعة صيام القضاء والتطوّع',
-              'Fasting Make-Up (Qada) & Voluntary Tracker',
-            ),
-          ),
-          Glass(
-            radius: 20,
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Ico('moon', size: 20, color: SK.candle),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        L10n.tr(
-                          'أيام صيام القضاء المتبقية',
-                          'Remaining Qada fasting days',
-                        ),
-                        style: SK.t(14, w: FontWeight.w600),
-                      ),
-                      Text(
-                        L10n.tr(
-                          'يُستحب الإثنين والخميس والأيام البيض ١٣–١٥',
-                          'Ideal on Mon/Thu & White Days 13–15',
-                        ),
-                        style: SK.t(11.5, c: SK.text3),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: _qadaFastDays > 0
-                      ? () async {
-                          Haptics.selectionClick();
-                          setState(() => _qadaFastDays--);
-                          final sp = await SharedPreferences.getInstance();
-                          await sp.setInt('sakina.f.fastQada.v1', _qadaFastDays);
-                        }
-                      : null,
-                  icon: Ico('minus', size: 17, color: SK.candle),
-                ),
-                Text(
-                  uiDigits(_qadaFastDays),
-                  style: SK.t(18, w: FontWeight.w700, c: SK.candle),
-                ),
-                IconButton(
-                  onPressed: () async {
-                    Haptics.selectionClick();
-                    setState(() => _qadaFastDays++);
-                    final sp = await SharedPreferences.getInstance();
-                    await sp.setInt('sakina.f.fastQada.v1', _qadaFastDays);
+          ProGroup(
+            children: [
+              for (var idx = 0; idx < fridaySunan.length; idx++) ...[
+                _checkItem(
+                  L10n.tr(fridaySunan[idx].$2, fridaySunan[idx].$3),
+                  '',
+                  _fridayDone[fridaySunan[idx].$1] == true,
+                  (v) {
+                    setState(() => _fridayDone[fridaySunan[idx].$1] = v);
+                    _saveMap('sakina.f.friday.v1', _fridayDone);
                   },
-                  icon: Ico('plus', size: 17, color: SK.lilac),
                 ),
               ],
-            ),
+            ],
           ),
 
-          const SizedBox(height: 16),
-
+          // T-72: self-reflection moved to «سجلّي» and fasting qada to the
+          // qada screen — each has one home now.
           // Feature Grid opening rich dedicated sub-tools (Features 2, 5, 6, 7, 10, 12, 13, 14, 15, 16, 17, 21)
-          _sectionTitle(
+          ProLabel(
             L10n.tr(
               'نوافذ العلم والذكر والنفع العام',
               'Knowledge, Ruqyah, Community Ethics & Planners',
             ),
           ),
-          Glass(
-            radius: 22,
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-            child: Column(
-              children: [
-                _toolLink(
-                  'star',
-                  L10n.tr('أسماء الله الحسنى الـ ٩٩', '99 Names of Allah'),
-                  L10n.tr('معاني ميسّرة وبحث فوري وتأمّل', 'Concise meanings & instant search'),
-                  () => push(const _AsmaAlHusnaScreen()),
+          ProGroup(
+            children: [
+              _toolLink(
+                'cal',
+                L10n.tr(
+                  'تقويم صيام التطوّع الشهري',
+                  'Monthly Sunnah Fasting Calendar',
                 ),
-                _sep(),
-                _toolLink(
-                  'cal',
-                  L10n.tr('تقويم صيام التطوّع الشهري', 'Monthly Sunnah Fasting Calendar'),
-                  L10n.tr('الإثنين والخميس والأيام البيض للشهر الهجري', 'Mon/Thu & White Days for this Hijri month'),
-                  () => push(const _FastingCalendarScreen()),
+                L10n.tr(
+                  'الإثنين والخميس والأيام البيض للشهر الهجري',
+                  'Mon/Thu & White Days for this Hijri month',
                 ),
-                _sep(),
-                _toolLink(
-                  'shield',
-                  L10n.tr('الرقية الشرعية الكاملة', 'Authentic Shariah Ruqyah'),
-                  L10n.tr('من القرآن وصحيح السنة بدون خرافات', 'From Qur’an & Sahih Sunnah only'),
-                  () => push(const _RuqyahAndCalmScreen(calmMode: false)),
+                () => push(const _FastingCalendarScreen()),
+              ),
+              _toolLink(
+                'khushoo',
+                L10n.tr(
+                  'أدعية السَّكينة والكرب والقلق',
+                  'Du’as for Peace, Distress & Grief',
                 ),
-                _sep(),
-                _toolLink(
-                  'khushoo',
-                  L10n.tr('أدعية السَّكينة والكرب والقلق', 'Du’as for Peace, Distress & Grief'),
-                  L10n.tr('مختارات نبوية للطمأنينة النفسية والأرق', 'Prophetic prayers in sorrow & sleeplessness'),
-                  () => push(const _RuqyahAndCalmScreen(calmMode: true)),
+                L10n.tr(
+                  'مختارات نبوية للطمأنينة النفسية والأرق',
+                  'Prophetic prayers in sorrow & sleeplessness',
                 ),
-                _sep(),
-                _toolLink(
-                  'quran',
-                  L10n.tr('حاسبة خطة حفظ القرآن والمراجعة', 'Qur’an Memorization Planner'),
-                  L10n.tr('احسب موعد ختمك للحفظ حسب وردك اليومي', 'Calculate completion based on daily lines/pages'),
-                  () => push(const _HifzPlannerScreen()),
+                () => push(const RuqyahAndCalmScreen(calmMode: true)),
+              ),
+              _toolLink(
+                'heart',
+                L10n.tr(
+                  'أبواب الخير والصالح العام والحقوق',
+                  'Public Good, Parents, Neighbors & Ethics',
                 ),
-                _sep(),
-                _toolLink(
-                  'mihrab',
-                  L10n.tr('دليل الاستخارة والوتر والكفارات', 'Istikharah, Witr, Repentance & Kaffarah'),
-                  L10n.tr('أدلة ميسّرة مع الدعاء الكامل والمقادير', 'Verified steps & full Istikharah du’a'),
-                  () => push(const _FiqhGuidesScreen()),
+                L10n.tr(
+                  'إماطة الأذى · جبر الخواطر · الصدقة الجارية',
+                  'Community care, integrity & ongoing charity',
                 ),
-                _sep(),
-                _toolLink(
-                  'heart',
-                  L10n.tr('أبواب الخير والصالح العام والحقوق', 'Public Good, Parents, Neighbors & Ethics'),
-                  L10n.tr('إماطة الأذى · جبر الخواطر · الصدقة الجارية', 'Community care, integrity & ongoing charity'),
-                  () => push(const _CommunityEthicsScreen()),
+                () => push(const _CommunityEthicsScreen()),
+              ),
+              _toolLink(
+                'bulb',
+                L10n.tr(
+                  'دفتر الشكر والنعم اليومي',
+                  'Daily Gratitude Journal (Shukr)',
                 ),
-                _sep(),
-                _toolLink(
-                  'bulb',
-                  L10n.tr('دفتر الشكر والنعم اليومي', 'Daily Gratitude Journal (Shukr)'),
-                  L10n.tr('سجّل ٣ نعم يومياً على جهازك ﴿لئن شكرتم لأزيدنكم﴾', 'Note 3 daily blessings locally'),
-                  () => push(const _GratitudeScreen()),
+                L10n.tr(
+                  'سجّل ٣ نعم يومياً على جهازك ﴿لئن شكرتم لأزيدنكم﴾',
+                  'Note 3 daily blessings locally',
                 ),
-                _sep(),
-                _toolLink(
-                  'book',
-                  L10n.tr('فضائل السُّور الثابتة (افتح في المصحف)', 'Virtuous Surahs (Open in Mushaf)'),
-                  L10n.tr('البقرة · الكهف · المُلك · الإخلاص والمعوذتان', 'Open each virtuous surah in 1 tap'),
-                  () => push(const _SurahVirtuesScreen()),
+                () => push(const _GratitudeScreen()),
+              ),
+              _toolLink(
+                'loop',
+                L10n.tr(
+                  'تحزيب الصحابة «فمي بشوق» (ختمة ٧ أيام)',
+                  '7-Day Qur’an Hizb Plan',
                 ),
-                _sep(),
-                _toolLink(
-                  'loop',
-                  L10n.tr('تحزيب الصحابة «فمي بشوق» (ختمة ٧ أيام)', '7-Day Qur’an Hizb Plan'),
-                  L10n.tr('تقسيم الصحابة الأسبوعي مع فتح بداية كل حزب', 'Weekly Sahabah plan with direct jump'),
-                  () => push(const _Sahabah7DayScreen()),
+                L10n.tr(
+                  'تقسيم الصحابة الأسبوعي مع فتح بداية كل حزب',
+                  'Weekly Sahabah plan with direct jump',
                 ),
-                _sep(),
-                _toolLink(
-                  'user',
-                  L10n.tr('مُتابِع صلة الرحم الأسبوعي', 'Family & Kinship Tracker (Silah)'),
-                  L10n.tr('سجّل أهلك وأقاربك وتاريخ آخر تواصل وزيارة', 'Remember relatives & track last visit/call'),
-                  () => push(const _SilatAlRahimScreen()),
+                () => push(const _Sahabah7DayScreen()),
+              ),
+              _toolLink(
+                'user',
+                L10n.tr(
+                  'مُتابِع صلة الرحم الأسبوعي',
+                  'Family & Kinship Tracker (Silah)',
                 ),
-                _sep(),
-                _toolLink(
-                  'alarm',
-                  L10n.tr('العد التنازلي للمواسم الإيمانية', 'Countdown to Blessed Seasons'),
-                  L10n.tr('رمضان · عرفة · عاشوراء · ذو الحجة · الأيام البيض', 'Exact Hijri days remaining ahead'),
-                  () => push(const _SeasonsCountdownScreen()),
+                L10n.tr(
+                  'سجّل أهلك وأقاربك وتاريخ آخر تواصل وزيارة',
+                  'Remember relatives & track last visit/call',
                 ),
-                _sep(),
-                _toolLink(
-                  'pin',
-                  L10n.tr('دليل مناسك الحج والعمرة خطوة بخطوة', 'Step-by-Step ‘Umrah & Hajj Guide'),
-                  L10n.tr('الإحرام · الطواف · السعي · عرفة بأدعيتها الصحيحة', 'Authentic rites & Talbiyah/Du’as'),
-                  () => push(const _UmrahHajjScreen()),
+                () => push(const _SilatAlRahimScreen()),
+              ),
+              _toolLink(
+                'alarm',
+                L10n.tr(
+                  'العد التنازلي للمواسم الإيمانية',
+                  'Countdown to Blessed Seasons',
                 ),
-                _sep(),
-                _toolLink(
-                  'hands',
-                  L10n.tr('أدعية المناسبات والآداب النبوية اليومية', 'Social Occasion Du’as & Daily Etiquette'),
-                  L10n.tr('السفر · الإفطار · الزواج · العيادة · الطعام والطريق', 'Travel · Iftar · Marriage · Sick visit · Adab'),
-                  () => push(const _SocialAdabDuasScreen()),
+                L10n.tr(
+                  'رمضان · عرفة · عاشوراء · ذو الحجة · الأيام البيض',
+                  'Exact Hijri days remaining ahead',
                 ),
-                _sep(),
-                _toolLink(
-                  'calc',
-                  L10n.tr('حاسبة أنصبة المواريث الشرعية الأساسية', 'Basic Islamic Inheritance Estimator'),
-                  L10n.tr('تقدير الأنصبة القرآنية (الزوجان، الأبوان، الأبناء)', 'Quick Qur’anic Faraid share helper'),
-                  () => push(const _InheritanceBasicsScreen()),
-                ),
-              ],
-            ),
+                () => push(const _SeasonsCountdownScreen()),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _sectionTitle(String title) => Padding(
-        padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-        child: Text(
-          title,
-          style: SK.t(13, w: FontWeight.w700, c: SK.candle),
-        ),
-      );
-
-  Widget _sep() => Container(height: 1, color: SK.sep);
-
   Widget _timeRow(String ico, String title, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Ico(ico, size: 16, color: SK.lilacSoft),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: SK.t(13.5, w: FontWeight.w600)),
-                  const SizedBox(height: 2),
-                  Text(value, style: SK.t(11.5, c: SK.text2)),
-                ],
-              ),
-            ),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Row(
+      children: [
+        ProIcon(ico),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: SK.t(15)),
+              const SizedBox(height: 2),
+              Text(value, style: SK.t(12.5, c: SK.text2)),
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _checkItem(
     String title,
     String sub,
     bool val,
     ValueChanged<bool> onChanged,
-  ) =>
-      InkWell(
-        onTap: () {
-          Haptics.selectionClick();
-          onChanged(!val);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Ico(
-                val ? 'check' : 'circle',
-                size: 19,
-                color: val ? SK.candle : SK.text3,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: SK.t(
-                        13.5,
-                        w: val ? FontWeight.w600 : FontWeight.w400,
-                        c: val ? SK.candle : SK.pearl,
-                      ),
-                    ),
-                    if (sub.isNotEmpty)
-                      Text(sub, style: SK.t(11, c: SK.text3)),
-                  ],
-                ),
-              ),
-            ],
+  ) => InkWell(
+    onTap: () {
+      Haptics.selectionClick();
+      onChanged(!val);
+    },
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Ico(
+            val ? 'check' : 'circle',
+            size: 19,
+            color: val ? SK.candle : SK.text3,
           ),
-        ),
-      );
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: SK.t(
+                    13.5,
+                    w: val ? FontWeight.w600 : FontWeight.w400,
+                    c: val ? SK.candle : SK.pearl,
+                  ),
+                ),
+                if (sub.isNotEmpty) Text(sub, style: SK.t(11, c: SK.text3)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _toolLink(String ico, String title, String sub, VoidCallback onTap) =>
-      InkWell(
-        onTap: () {
-          Haptics.selectionClick();
-          onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: SK.lilac.withValues(alpha: 0.14),
-                ),
-                child: Center(child: Ico(ico, size: 17, color: SK.lilacSoft)),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: SK.t(14, w: FontWeight.w600)),
-                    Text(sub, style: SK.t(11, c: SK.text3)),
-                  ],
-                ),
-              ),
-              Ico('fwd', size: 16, color: SK.text3),
-            ],
-          ),
-        ),
-      );
+      ProRow(icon: ico, title: title, sub: sub, onTap: onTap);
 }
 
-class _AsmaAlHusnaScreen extends StatefulWidget {
-  const _AsmaAlHusnaScreen();
+class AsmaAlHusnaScreen extends StatefulWidget {
+  const AsmaAlHusnaScreen({super.key});
   @override
-  State<_AsmaAlHusnaScreen> createState() => _AsmaAlHusnaScreenState();
+  State<AsmaAlHusnaScreen> createState() => _AsmaAlHusnaScreenState();
 }
 
-class _AsmaAlHusnaScreenState extends State<_AsmaAlHusnaScreen> {
+class _AsmaAlHusnaScreenState extends State<AsmaAlHusnaScreen> {
   String q = '';
 
   @override
@@ -607,7 +401,10 @@ class _AsmaAlHusnaScreenState extends State<_AsmaAlHusnaScreen> {
               style: SK.t(14.5),
               decoration: InputDecoration(
                 border: InputBorder.none,
-                hintText: L10n.tr('ابحث عن اسم أو معنى…', 'Search a name or meaning…'),
+                hintText: L10n.tr(
+                  'ابحث عن اسم أو معنى…',
+                  'Search a name or meaning…',
+                ),
                 hintStyle: SK.t(13, c: SK.text3),
               ),
             ),
@@ -624,10 +421,7 @@ class _AsmaAlHusnaScreenState extends State<_AsmaAlHusnaScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          list[i].$1,
-                          style: SK.q(22, c: SK.candle, h: 1.4),
-                        ),
+                        Text(list[i].$1, style: SK.q(22, c: SK.candle, h: 1.4)),
                         const SizedBox(width: 8),
                         Text(list[i].$2, style: SK.t(12.5, c: SK.text3)),
                       ],
@@ -664,14 +458,21 @@ class _FastingCalendarScreen extends StatelessWidget {
       } else if (d.weekday == DateTime.thursday) {
         reasons.add(L10n.tr('الخميس', 'Thursday'));
       }
-      if (h.hDay >= 13 && h.hDay <= 15 && h.hMonth != 9 && !(h.hMonth == 12 && h.hDay == 13)) {
+      if (h.hDay >= 13 &&
+          h.hDay <= 15 &&
+          h.hMonth != 9 &&
+          !(h.hMonth == 12 && h.hDay == 13)) {
         reasons.add(L10n.tr('الأيام البيض', 'White Days'));
       }
       if (h.hMonth == 1 && (h.hDay == 9 || h.hDay == 10)) {
         reasons.add(L10n.tr('تاسوعاء / عاشوراء', 'Tasu’a / Ashura'));
       }
       if (h.hMonth == 12 && h.hDay >= 1 && h.hDay <= 9) {
-        reasons.add(h.hDay == 9 ? L10n.tr('يوم عرفة', 'Day of ‘Arafah') : L10n.tr('العشر من ذي الحجة', '10 Days of Dhul-Hijjah'));
+        reasons.add(
+          h.hDay == 9
+              ? L10n.tr('يوم عرفة', 'Day of ‘Arafah')
+              : L10n.tr('العشر من ذي الحجة', '10 Days of Dhul-Hijjah'),
+        );
       }
       if (reasons.isNotEmpty) {
         items.add((g: d, h: h, reason: reasons.join(' · ')));
@@ -687,7 +488,10 @@ class _FastingCalendarScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Glass(
                 radius: 18,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 child: Row(
                   children: [
                     Ico('cal', size: 17, color: SK.candle),
@@ -696,12 +500,21 @@ class _FastingCalendarScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(uiGregorianLabel(it.g), style: SK.t(13.5, w: FontWeight.w600)),
-                          Text(uiHijriLabel(it.g, adjust: adj), style: SK.t(11.5, c: SK.text3)),
+                          Text(
+                            uiGregorianLabel(it.g),
+                            style: SK.t(13.5, w: FontWeight.w600),
+                          ),
+                          Text(
+                            uiHijriLabel(it.g, adjust: adj),
+                            style: SK.t(11.5, c: SK.text3),
+                          ),
                         ],
                       ),
                     ),
-                    Text(it.reason, style: SK.t(12, w: FontWeight.w600, c: SK.candle)),
+                    Text(
+                      it.reason,
+                      style: SK.t(12, w: FontWeight.w600, c: SK.candle),
+                    ),
                   ],
                 ),
               ),
@@ -712,8 +525,8 @@ class _FastingCalendarScreen extends StatelessWidget {
   }
 }
 
-class _RuqyahAndCalmScreen extends StatelessWidget {
-  const _RuqyahAndCalmScreen({required this.calmMode});
+class RuqyahAndCalmScreen extends StatelessWidget {
+  const RuqyahAndCalmScreen({super.key, required this.calmMode});
   final bool calmMode;
 
   @override
@@ -744,69 +557,68 @@ class _RuqyahAndCalmScreen extends StatelessWidget {
     String ar,
     String en,
     String src,
-  ) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Glass(
-          radius: 20,
-          padding: const EdgeInsets.all(15),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Glass(
+      radius: 20,
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      L10n.tr(titleAr, titleEn),
-                      style: SK.t(14, w: FontWeight.w700, c: SK.candle),
-                    ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: '$ar\n— $src'));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: SK.plum,
-                          content: Text(L10n.tr('تم النسخ', 'Copied')),
-                        ),
-                      );
-                    },
-                    icon: Ico('bookmark', size: 15, color: SK.text3),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                ar,
-                textDirection: TextDirection.rtl,
-                style: TextStyle(
-                  fontFamily: Settings.I.dhikrFont,
-                  fontFamilyFallback: const [SK.naskh],
-                  fontSize: 18,
-                  height: 1.85,
-                  color: SK.pearl,
+              Expanded(
+                child: Text(
+                  L10n.tr(titleAr, titleEn),
+                  style: SK.t(14, w: FontWeight.w700, c: SK.candle),
                 ),
               ),
-              if (L10n.isEn) ...[
-                const SizedBox(height: 6),
-                Text(en, style: SK.t(12.5, c: SK.text2)),
-              ],
-              const SizedBox(height: 6),
-              Text(src, style: SK.t(11, c: SK.text3)),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: '$ar\n— $src'));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: SK.plum,
+                      content: Text(L10n.tr('تم النسخ', 'Copied')),
+                    ),
+                  );
+                },
+                icon: Ico('bookmark', size: 15, color: SK.text3),
+              ),
             ],
           ),
-        ),
-      );
+          const SizedBox(height: 4),
+          Text(
+            ar,
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              fontFamily: Settings.I.dhikrFont,
+              fontFamilyFallback: const [SK.naskh],
+              fontSize: 18,
+              height: 1.85,
+              color: SK.pearl,
+            ),
+          ),
+          if (L10n.isEn) ...[
+            const SizedBox(height: 6),
+            Text(en, style: SK.t(12.5, c: SK.text2)),
+          ],
+          const SizedBox(height: 6),
+          Text(src, style: SK.t(11, c: SK.text3)),
+        ],
+      ),
+    ),
+  );
 }
 
-class _HifzPlannerScreen extends StatefulWidget {
-  const _HifzPlannerScreen();
+class HifzPlannerScreen extends StatefulWidget {
+  const HifzPlannerScreen({super.key});
   @override
-  State<_HifzPlannerScreen> createState() => _HifzPlannerScreenState();
+  State<HifzPlannerScreen> createState() => _HifzPlannerScreenState();
 }
 
-class _HifzPlannerScreenState extends State<_HifzPlannerScreen> {
+class _HifzPlannerScreenState extends State<HifzPlannerScreen> {
   double pagesPerDay = 1.0;
 
   @override
@@ -870,8 +682,8 @@ class _HifzPlannerScreenState extends State<_HifzPlannerScreen> {
   }
 }
 
-class _FiqhGuidesScreen extends StatelessWidget {
-  const _FiqhGuidesScreen();
+class FiqhGuidesScreen extends StatelessWidget {
+  const FiqhGuidesScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -916,7 +728,10 @@ class _CommunityEthicsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FeaturePage(
-      title: L10n.tr('أبواب الخير والصالح العام', 'Public Good & Social Ethics'),
+      title: L10n.tr(
+        'أبواب الخير والصالح العام',
+        'Public Good & Social Ethics',
+      ),
       image: 'assets/bg/isha.jpg',
       child: Column(
         children: [
@@ -941,7 +756,8 @@ class _CommunityEthicsScreen extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           onPressed: () => SharePlus.instance.share(
                             ShareParams(
-                              text: '${L10n.tr(t.$1, t.$2)}\n${t.$5}\n— ${t.$6}',
+                              text:
+                                  '${L10n.tr(t.$1, t.$2)}\n${t.$5}\n— ${t.$6}',
                             ),
                           ),
                           icon: Ico('share', size: 15, color: SK.text3),
@@ -1016,10 +832,7 @@ class _GratitudeScreenState extends State<_GratitudeScreen> {
     Haptics.selectionClick();
     _ctl.clear();
     setState(() {
-      _entries.insert(0, {
-        't': txt,
-        'd': Settings.dayKey(),
-      });
+      _entries.insert(0, {'t': txt, 'd': Settings.dayKey()});
       if (_entries.length > 100) _entries.removeLast();
     });
     final sp = await SharedPreferences.getInstance();
@@ -1079,7 +892,10 @@ class _GratitudeScreenState extends State<_GratitudeScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Glass(
                 radius: 16,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
                 child: Row(
                   children: [
                     Ico('heart', size: 15, color: SK.candle),
@@ -1104,8 +920,8 @@ class _GratitudeScreenState extends State<_GratitudeScreen> {
   }
 }
 
-class _SurahVirtuesScreen extends StatelessWidget {
-  const _SurahVirtuesScreen();
+class SurahVirtuesScreen extends StatelessWidget {
+  const SurahVirtuesScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -1327,7 +1143,10 @@ class _SilatAlRahimScreenState extends State<_SilatAlRahimScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Glass(
                 radius: 18,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     Ico('user', size: 17, color: SK.lilacSoft),
@@ -1454,8 +1273,8 @@ class _SeasonsCountdownScreen extends StatelessWidget {
   }
 }
 
-class _UmrahHajjScreen extends StatelessWidget {
-  const _UmrahHajjScreen();
+class UmrahHajjScreen extends StatelessWidget {
+  const UmrahHajjScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -1504,8 +1323,8 @@ class _UmrahHajjScreen extends StatelessWidget {
   }
 }
 
-class _SocialAdabDuasScreen extends StatelessWidget {
-  const _SocialAdabDuasScreen();
+class SocialAdabDuasScreen extends StatelessWidget {
+  const SocialAdabDuasScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -1536,7 +1355,8 @@ class _SocialAdabDuasScreen extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           onPressed: () => SharePlus.instance.share(
                             ShareParams(
-                              text: '${L10n.tr(d.$1, d.$2)}\n${d.$3}\n— ${d.$5}',
+                              text:
+                                  '${L10n.tr(d.$1, d.$2)}\n${d.$3}\n— ${d.$5}',
                             ),
                           ),
                           icon: Ico('share', size: 15, color: SK.text3),
@@ -1591,17 +1411,18 @@ class _SocialAdabDuasScreen extends StatelessWidget {
   }
 }
 
-class _InheritanceBasicsScreen extends StatefulWidget {
-  const _InheritanceBasicsScreen();
+class InheritanceBasicsScreen extends StatefulWidget {
+  const InheritanceBasicsScreen({super.key});
   @override
-  State<_InheritanceBasicsScreen> createState() =>
+  State<InheritanceBasicsScreen> createState() =>
       _InheritanceBasicsScreenState();
 }
 
-class _InheritanceBasicsScreenState extends State<_InheritanceBasicsScreen> {
+class _InheritanceBasicsScreenState extends State<InheritanceBasicsScreen> {
   final _estateCtl = TextEditingController(text: '100000');
   bool hasChildren = true;
-  bool isHusbandSpouse = false; // false = wife surviving, true = husband surviving
+  bool isHusbandSpouse =
+      false; // false = wife surviving, true = husband surviving
   bool hasMother = false;
   bool hasFather = false;
   int sons = 1;
@@ -1626,14 +1447,18 @@ class _InheritanceBasicsScreenState extends State<_InheritanceBasicsScreen> {
     final remRate = (1.0 - fixed).clamp(0.0, 1.0);
 
     final shares = <String, double>{};
-    shares[isHusbandSpouse ? L10n.tr('الزوج', 'Husband') : L10n.tr('الزوجة', 'Wife')] =
+    shares[isHusbandSpouse
+            ? L10n.tr('الزوج', 'Husband')
+            : L10n.tr('الزوجة', 'Wife')] =
         total * spouseRate;
     if (hasMother) shares[L10n.tr('الأم', 'Mother')] = total * motherRate;
     if (hasFather && !hasDescendants) {
       shares[L10n.tr('الأب (بالفرض والتعصيب)', 'Father (Residuary)')] =
           total * (fatherFard + remRate);
     } else {
-      if (hasFather) shares[L10n.tr('الأب (السدس)', 'Father (1/6)')] = total * fatherFard;
+      if (hasFather) {
+        shares[L10n.tr('الأب (السدس)', 'Father (1/6)')] = total * fatherFard;
+      }
       if (hasDescendants) {
         final parts = sons * 2 + daughters;
         if (parts > 0) {
@@ -1663,7 +1488,10 @@ class _InheritanceBasicsScreenState extends State<_InheritanceBasicsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  L10n.tr('قيمة التركة الصافية (بعد الديون والوصية):', 'Net Estate (after debts & bequest):'),
+                  L10n.tr(
+                    'قيمة التركة الصافية (بعد الديون والوصية):',
+                    'Net Estate (after debts & bequest):',
+                  ),
                   style: SK.t(12.5, c: SK.text2),
                 ),
                 TextField(
@@ -1678,20 +1506,45 @@ class _InheritanceBasicsScreenState extends State<_InheritanceBasicsScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _chip(L10n.tr('الوارث: زوجة', 'Spouse: Wife'), !isHusbandSpouse, () => setState(() => isHusbandSpouse = false)),
-                    _chip(L10n.tr('الوارث: زوج', 'Spouse: Husband'), isHusbandSpouse, () => setState(() => isHusbandSpouse = true)),
-                    _chip(L10n.tr('أم على قيد الحياة', 'Mother alive'), hasMother, () => setState(() => hasMother = !hasMother)),
-                    _chip(L10n.tr('أب على قيد الحياة', 'Father alive'), hasFather, () => setState(() => hasFather = !hasFather)),
-                    _chip(L10n.tr('يوجد أبناء/بنات', 'Has children'), hasChildren, () => setState(() => hasChildren = !hasChildren)),
+                    _chip(
+                      L10n.tr('الوارث: زوجة', 'Spouse: Wife'),
+                      !isHusbandSpouse,
+                      () => setState(() => isHusbandSpouse = false),
+                    ),
+                    _chip(
+                      L10n.tr('الوارث: زوج', 'Spouse: Husband'),
+                      isHusbandSpouse,
+                      () => setState(() => isHusbandSpouse = true),
+                    ),
+                    _chip(
+                      L10n.tr('أم على قيد الحياة', 'Mother alive'),
+                      hasMother,
+                      () => setState(() => hasMother = !hasMother),
+                    ),
+                    _chip(
+                      L10n.tr('أب على قيد الحياة', 'Father alive'),
+                      hasFather,
+                      () => setState(() => hasFather = !hasFather),
+                    ),
+                    _chip(
+                      L10n.tr('يوجد أبناء/بنات', 'Has children'),
+                      hasChildren,
+                      () => setState(() => hasChildren = !hasChildren),
+                    ),
                   ],
                 ),
                 if (hasChildren) ...[
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Text(L10n.tr('الأبناء: $sons', 'Sons: $sons'), style: SK.t(13)),
+                      Text(
+                        L10n.tr('الأبناء: $sons', 'Sons: $sons'),
+                        style: SK.t(13),
+                      ),
                       IconButton(
-                        onPressed: sons > 0 ? () => setState(() => sons--) : null,
+                        onPressed: sons > 0
+                            ? () => setState(() => sons--)
+                            : null,
                         icon: const Ico('minus', size: 15),
                       ),
                       IconButton(
@@ -1699,9 +1552,14 @@ class _InheritanceBasicsScreenState extends State<_InheritanceBasicsScreen> {
                         icon: Ico('plus', size: 15, color: SK.candle),
                       ),
                       const SizedBox(width: 8),
-                      Text(L10n.tr('البنات: $daughters', 'Daughters: $daughters'), style: SK.t(13)),
+                      Text(
+                        L10n.tr('البنات: $daughters', 'Daughters: $daughters'),
+                        style: SK.t(13),
+                      ),
                       IconButton(
-                        onPressed: daughters > 0 ? () => setState(() => daughters--) : null,
+                        onPressed: daughters > 0
+                            ? () => setState(() => daughters--)
+                            : null,
                         icon: const Ico('minus', size: 15),
                       ),
                       IconButton(
@@ -1722,7 +1580,10 @@ class _InheritanceBasicsScreenState extends State<_InheritanceBasicsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  L10n.tr('التوزيع الشرعي المبدئي (سورة النساء):', 'Estimated Qur’anic Shares:'),
+                  L10n.tr(
+                    'التوزيع الشرعي المبدئي (سورة النساء):',
+                    'Estimated Qur’anic Shares:',
+                  ),
                   style: SK.t(13.5, w: FontWeight.w700, c: SK.candle),
                 ),
                 const SizedBox(height: 8),
@@ -1756,21 +1617,24 @@ class _InheritanceBasicsScreenState extends State<_InheritanceBasicsScreen> {
   }
 
   Widget _chip(String label, bool on, VoidCallback tap) => GestureDetector(
-        onTap: tap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: on ? SK.candle.withValues(alpha: 0.18) : SK.surfaceSoft,
-            border: Border.all(
-              color: on ? SK.candle.withValues(alpha: 0.55) : SK.glassBorder,
-            ),
-          ),
-          child: Text(
-            label,
-            style: SK.t(11.5, c: on ? SK.candle : SK.text2, w: on ? FontWeight.w600 : FontWeight.w400),
-          ),
+    onTap: tap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: on ? SK.candle.withValues(alpha: 0.18) : SK.surfaceSoft,
+        border: Border.all(
+          color: on ? SK.candle.withValues(alpha: 0.55) : SK.glassBorder,
         ),
-      );
+      ),
+      child: Text(
+        label,
+        style: SK.t(
+          11.5,
+          c: on ? SK.candle : SK.text2,
+          w: on ? FontWeight.w600 : FontWeight.w400,
+        ),
+      ),
+    ),
+  );
 }
-

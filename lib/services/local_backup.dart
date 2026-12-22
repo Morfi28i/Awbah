@@ -1,3 +1,5 @@
+import 'tasmee/tasmee_history.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -111,7 +113,11 @@ class LocalBackup extends ChangeNotifier {
     final sp = await SharedPreferences.getInstance();
     final prefs = <String, dynamic>{};
     for (final key in sp.getKeys()) {
-      if (!_keys.contains(key) && !key.startsWith('sakina.f.')) continue;
+      if (!_keys.contains(key) &&
+          !key.startsWith('sakina.f.') &&
+          !TasmeeHistory.backupKeys.containsKey(key)) {
+        continue;
+      }
       prefs[key] = sp.get(key);
     }
     final payload = <String, dynamic>{
@@ -421,10 +427,27 @@ class LocalBackup extends ChangeNotifier {
     for (final entry in prefs.entries) {
       // Only AWBAH's own backup keys may be restored: a crafted backup must not
       // be able to plant arbitrary preferences (update URLs, flags, paths…).
-      if (!_keys.contains(entry.key) && !entry.key.startsWith('sakina.f.')) {
+      final value = entry.value;
+      // T-51: Tasmee history comes back too, but only well-formed values.
+      if (TasmeeHistory.backupKeys.containsKey(entry.key)) {
+        if (!TasmeeHistory.restorable(entry.key, value)) continue;
+      } else if (!_keys.contains(entry.key) &&
+          !entry.key.startsWith('sakina.f.')) {
         continue;
       }
-      final value = entry.value;
+      // Each key is read back as one type; another type would throw on every
+      // launch. JSON from the web build writes 26.0 as 26, hence the double.
+      switch (entry.key) {
+        case 'quran.size2' || 'mushaf.size2':
+          if (value is num) await sp.setDouble(entry.key, value.toDouble());
+          continue;
+        case 'quran.last' || 'mushaf.last':
+          if (value is! int) continue;
+        case 'sakina.f.milestones.v1':
+          if (value is! List) continue;
+        case final k when _keys.contains(k) || k.startsWith('sakina.f.'):
+          if (value is! String) continue;
+      }
       if (value is String) await sp.setString(entry.key, value);
       if (value is int) await sp.setInt(entry.key, value);
       if (value is double) await sp.setDouble(entry.key, value);
@@ -440,6 +463,9 @@ class LocalBackup extends ChangeNotifier {
     await ReadMark.load();
     await KhatmaPlan.load();
     await Achievements.I.reload();
+    try {
+      await TasmeeHistory.load();
+    } catch (_) {}
     try {
       await Notify.rescheduleAll();
     } catch (_) {}

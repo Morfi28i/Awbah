@@ -203,7 +203,7 @@ class _AdhanScreenState extends State<AdhanScreen>
                     child: CustomPaint(
                       painter: const MihrabPainter(rise: 64),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 92, 16, 22),
+                        padding: const EdgeInsets.fromLTRB(16, 56, 16, 22),
                         child: Column(
                           children: [
                             Text(
@@ -330,7 +330,7 @@ class _AdhanScreenState extends State<AdhanScreen>
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
                                         colors: [
-                                          const Color(0xFFAEC0C0),
+                                          Tone.mist,
                                           SK.candle,
                                           SK.lilacDeep,
                                         ],

@@ -219,8 +219,15 @@ class Places {
   /// Default calculation method for a country (only used when the user
   /// keeps «automatic method» on — see [Loc.setCity]).
   static String methodFor(String cc) => switch (cc) {
-    'EG' || 'SD' || 'SS' || 'LY' || 'PS' || 'JO' || 'LB' || 'SY' || 'IQ' =>
-      'egyptian',
+    'EG' ||
+    'SD' ||
+    'SS' ||
+    'LY' ||
+    'PS' ||
+    'JO' ||
+    'LB' ||
+    'SY' ||
+    'IQ' => 'egyptian',
     'SA' || 'YE' || 'BH' || 'OM' => 'umm_al_qura',
     'AE' => 'dubai',
     'KW' => 'kuwait',
@@ -234,7 +241,7 @@ class Places {
   };
 
   static String countryName(String cc) =>
-      (L10n.isEn ? null : _countriesAr[cc]) ?? _countriesEn[cc] ?? cc;
+      (L10n.isEn ? null : _countriesAr[cc]) ?? L10n.t(_countriesEn[cc] ?? cc);
 
   static const _countriesAr = {
     'EG': 'مصر',

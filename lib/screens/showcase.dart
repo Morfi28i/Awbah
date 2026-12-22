@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
 import '../data/settings.dart';
+import '../services/qaf.dart';
 import '../services/updates.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
@@ -54,6 +55,13 @@ const fullTour = <Slide>[
     'Interactive widgets: tick a prayer, count tasbih and change the dhikr without opening the app — plus a synced Wear OS watch.',
   ),
   (
+    'grid',
+    'كل حاجة في مكانها',
+    'Everything in its place',
+    'القرآن والأذكار والنهارده في الشريط تحت، و«اسأل أوبة» للأسئلة، و«المزيد» فيه الصلاة وسجلّك والأدوات والإعدادات.',
+    'Qur’an, Adhkar and Today sit in the bar below, «Ask AWBAH» takes your questions, and «More» holds prayer, your record, tools and settings.',
+  ),
+  (
     'star',
     'شكلها على ذوقك',
     'Made to your taste',
@@ -64,6 +72,79 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  // Draft for the unified batch: rename the key if another number is chosen.
+  '1.2.7.0': [
+    (
+      'grid',
+      'كل حاجة في مكانها',
+      'Everything in its place',
+      'الختمة وآياتك جنب المصحف، والأدعية والرقية في الأذكار، وطاعاتك وإنجازاتك ومحاسبتك في «سجلّي».',
+      'Khatma and your ayat beside the Mushaf, du’as and ruqyah in Adhkar, and your deeds, achievements and reflection in «My record».',
+    ),
+    (
+      'search',
+      'الإعدادات في شاشة واحدة',
+      'Settings in one screen',
+      'دوّر على أي إعداد باسمه، وهيفتحلك مكانه على طول.',
+      'Search any setting by name and it opens right where it is.',
+    ),
+    (
+      'radio',
+      'راديو القرآن مباشر',
+      'Live Qur’an radio',
+      'إذاعات القرآن من ١٢ دولة، الأقرب ليك الأول، بمؤقت نوم وبتسكت لوحدها مع الأذان.',
+      'Qur’an stations from 12 countries, nearest first, with a sleep timer; they go quiet for the adhan.',
+    ),
+    (
+      'book',
+      'أوبة بـ ١٣ لغة',
+      'AWBAH in 13 languages',
+      'الواجهة والإشعارات بلغتك، ونص القرآن زي ما هو بالحرف.',
+      'The interface and notifications follow your language; the Qur’an text stays exactly as it is.',
+    ),
+    (
+      'mic',
+      'سمّع من جوه المصحف',
+      'Recite inside the Mushaf',
+      'الآيات بتستخبى وتظهر كلمة كلمة وانت بتسمّع، وفي الآخر تشوف ملخصك وتعيد غلطاتك.',
+      'Ayahs hide and appear word by word as you recite, then you see your summary and repeat your mistakes.',
+    ),
+    (
+      'heart',
+      'أذكار أكتر وأوضح',
+      'More adhkar, and clearer',
+      'أذكار جديدة بمصدرها وشرحها، وشكل مختلف للآية والحديث والدعاء.',
+      'New adhkar with their source and an Arabic explanation, and a distinct look for ayah, hadith and dua.',
+    ),
+    (
+      'search',
+      'ابحث بأي كلمة',
+      'Search by any word',
+      'اكتب كلمة من الذكر من غير تشكيل، وافتحه على طول.',
+      'Type a word from the dhikr, without diacritics, and open it right away.',
+    ),
+    (
+      'bell',
+      'أذان أهدى على أندرويد',
+      'A calmer adhan on Android',
+      'شاشة خفيفة بتتقفل لوحدها، وسكّته بزرار الصوت أو بقلب الموبايل على وشّه.',
+      'A light screen that closes itself; silence it with a volume button or by turning the phone face down.',
+    ),
+    (
+      'moon',
+      'خشوع للموبايل كله',
+      'Khushoo for the whole phone',
+      'على أندرويد، وانت بتقرا أو بتذكر الموبايل يبقى صامت أو هزّاز ويشغّل عدم الإزعاج، والأذان بيفضل شغال.',
+      'On Android, while you read or remember Allah the phone goes silent or vibrate with Do Not Disturb; the adhan still plays.',
+    ),
+    (
+      'book',
+      'اسأل قاف',
+      'Ask Qaf',
+      'اكتب سؤالك وافتح قاف، مساعد ذكي مستقل بيجاوب من كتب التراث ويوريك المصدر.',
+      'Write your question and open Qaf, an independent AI assistant that answers from classical books and shows the source.',
+    ),
+  ],
   '1.2.6.6': [
     (
       'heart',
@@ -337,7 +418,10 @@ List<Slide>? whatsNewSince(String from, String to) {
           .where((k) => UpdateChecker.isNewer(k, from) && _atLeast(to, k))
           .toList()
         ..sort((a, b) => UpdateChecker.compareVersions(b, a));
-  final out = [for (final k in keys) ...whatsNew[k]!];
+  final out = [
+    for (final k in keys)
+      ...whatsNew[k]!.where((s) => !Qaf.onHold || !s.$3.contains('Qaf')),
+  ];
   return out.isEmpty ? null : out;
 }
 
@@ -451,11 +535,11 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
                     children: [
                       SizedBox(
                         width: 190,
-                        height: 210,
+                        height: 190,
                         child: CustomPaint(
                           painter: const MihrabPainter(rise: 52),
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 74, 14, 18),
+                            padding: const EdgeInsets.fromLTRB(14, 44, 14, 20),
                             child: Column(
                               children: [
                                 Ico(icon, size: 30, color: SK.candle),

@@ -9,11 +9,7 @@ import 'motion.dart';
 /// Calm vignette + unobtrusive exit pill shared by Qur'an, Adhkar, and Tasbih
 /// whenever [KhushooMode.I] is active.
 class KhushooFocusChrome extends StatelessWidget {
-  const KhushooFocusChrome({
-    super.key,
-    required this.child,
-    this.onExit,
-  });
+  const KhushooFocusChrome({super.key, required this.child, this.onExit});
 
   final Widget child;
   final VoidCallback? onExit;
@@ -38,7 +34,9 @@ class KhushooFocusChrome extends StatelessWidget {
                         radius: 1.05,
                         colors: [
                           Colors.transparent,
-                          Colors.black.withValues(alpha: SK.isDark ? 0.36 : 0.14),
+                          Colors.black.withValues(
+                            alpha: SK.isDark ? 0.36 : 0.14,
+                          ),
                         ],
                         stops: const [0.58, 1.0],
                       ),
@@ -71,10 +69,7 @@ class KhushooFocusChrome extends StatelessWidget {
                           Ico('khushoo', size: 14, color: SK.candle),
                           const SizedBox(width: 6),
                           Text(
-                            L10n.tr(
-                              'وضع الخشوع · خروج',
-                              'Khushoo · Exit',
-                            ),
+                            L10n.tr('وضع الخشوع · خروج', 'Khushoo · Exit'),
                             style: SK.t(11.5, w: FontWeight.w600, c: SK.candle),
                           ),
                         ],

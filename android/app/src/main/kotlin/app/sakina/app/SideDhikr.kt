@@ -126,6 +126,8 @@ object SideDhikr {
         val c = cfg(ctx) ?: return
         val pm = ctx.getSystemService(PowerManager::class.java)
         val kg = ctx.getSystemService(KeyguardManager::class.java)
+        // T-67: quiet while a Khushoo session runs (the «try now» still shows)
+        if (!force && Khushoo.holdsReminders(ctx)) return
         if ((!force && !c.optBoolean("on", false)) || !pm.isInteractive || kg.isKeyguardLocked || !canDraw(ctx)) return
         val (text, sub) = next(ctx, c) ?: return
         // T-39: user look — every value clamped / allow-listed here too
@@ -145,11 +147,14 @@ object SideDhikr {
         val capsule = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            // T-50: the dhikr itself is Arabic, but the virtue line follows the app language,
+            // so the capsule takes its direction from the text's first strong letter.
+            layoutDirection = if (java.text.Bidi(text, java.text.Bidi.DIRECTION_DEFAULT_RIGHT_TO_LEFT).baseIsLeftToRight())
+                View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14f).toInt(), dp(9f).toInt(), dp(16f).toInt(), dp(9f).toInt())
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFC101218.toInt(), 0xFE06070A.toInt(), 0xFF000000.toInt()),
+                intArrayOf(0xFC0E1015.toInt(), 0xFE06070B.toInt(), 0xFF000000.toInt()),
             ).apply {
                 cornerRadii = if (left) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
                 setStroke(dp(1f).toInt(), 0x80AEC0C0.toInt())
@@ -168,7 +173,7 @@ object SideDhikr {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
                 typeface = face
                 setLineSpacing(0f, 1.2f)
-                textDirection = View.TEXT_DIRECTION_RTL
+                textDirection = View.TEXT_DIRECTION_FIRST_STRONG
                 maxLines = lines
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 maxWidth = (dm.widthPixels * 0.62).toInt()
@@ -180,7 +185,7 @@ object SideDhikr {
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, (size * 0.74f).coerceIn(10.5f, 14.5f))
                     typeface = face
                     setLineSpacing(0f, 1.15f)
-                    textDirection = View.TEXT_DIRECTION_RTL
+                    textDirection = View.TEXT_DIRECTION_FIRST_STRONG
                     maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     maxWidth = (dm.widthPixels * 0.62).toInt()

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina/data/hijri_virtues.dart';
+import 'package:sakina/data/notify_pool.dart';
+import 'package:sakina/data/adhkar.dart';
 import 'package:sakina/data/prayer.dart';
 import 'package:sakina/data/settings.dart';
 import 'package:sakina/data/short_adhkar.dart';
@@ -43,7 +45,8 @@ void main() {
         expect(p.when.difference(a).inMinutes.abs() >= 10, isTrue, reason: '${p.when} vs adhan $a');
       }
       final allowed = <String>{
-        ...Planner.dhikrPool,
+        for (final i in notifPool) i.text,
+        for (final i in notifSeason(p.when)) i.text,
         for (final r in Planner.reflections) r.body,
       };
       expect(allowed, contains(p.body));
@@ -60,6 +63,54 @@ void main() {
       expect(pings[i].when.difference(pings[i - 1].when).inMinutes >= 60, isTrue);
     }
     expect(Planner.dhikrPings(now: now, max: 12).length, lessThanOrEqualTo(12));
+  });
+
+  // T-61: «عايز اشعارات التلفون تكون متنوعة… مش مقتصر على حاجات بسيطة»
+  test('varied reminders: many kinds, in turn, every one sourced', () {
+    final pool = notifPool;
+    final kinds = {for (final i in pool) i.kind};
+    expect(kinds, containsAll([
+      NotifKind.dhikr,
+      NotifKind.dua,
+      NotifKind.quranDua,
+      NotifKind.virtue,
+      NotifKind.morning,
+      NotifKind.evening,
+    ]));
+    expect(pool.length, greaterThan(150));
+    for (final i in pool) {
+      expect(i.text.trim(), isNotEmpty);
+      expect(i.source.trim(), isNotEmpty, reason: i.text);
+      expect(i.text.length, lessThanOrEqualTo(notifMaxChars));
+      expect(i.text, isNot(startsWith('يَقُولُ')));
+      if (i.payload.startsWith('chapter:')) {
+        final c = int.parse(i.payload.substring(8));
+        expect(c, inInclusiveRange(0, chapters.length - 1));
+      }
+    }
+
+    Settings.I
+      ..dhikrEvery = 30
+      ..quietFrom = 23 * 60;
+    final pings = Planner.dhikrPings(now: DateTime(2026, 12, 4, 3), max: 40);
+    final titles = [for (final p in pings) p.title];
+    expect(titles.toSet().length, greaterThanOrEqualTo(6), reason: '$titles');
+    for (var i = 1; i < titles.length; i++) {
+      expect(titles[i], isNot(titles[i - 1]), reason: '$titles');
+    }
+    expect(pings.map((p) => p.body).toSet().length, pings.length);
+    for (final p in pings) {
+      final t = PrayerEngine.forDate(
+        DateTime(p.when.year, p.when.month, p.when.day),
+        Settings.I,
+      ).times;
+      if (p.title == 'من أذكار الصباح') {
+        expect(p.when.isBefore(t[Prayer.dhuhr]!), isTrue);
+      }
+      if (p.title == 'من أذكار المساء') {
+        expect(p.when.isBefore(t[Prayer.asr]!), isFalse);
+      }
+    }
   });
 
   test('settings survive save + reload', () async {

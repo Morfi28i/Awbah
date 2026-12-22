@@ -20,11 +20,14 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- T-11: optional floating dhikr pill; requested only when the user turns it on -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- T-51: Tasmee (recite from memory); asked only when the user starts a session -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:allowBackup="false"
@@ -36,8 +39,6 @@
             android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
-            android:showWhenLocked="true"
-            android:turnScreenOn="true"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
@@ -66,10 +67,13 @@
         <!-- background update check: asks GitHub Releases every ~6 h on a network -->
         <service android:name=".UpdateWatchJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <!-- T-75: keeps the live radio playing with the screen off -->
+        <service android:name=".RadioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".AdhanReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="app.sakina.app.QUIET_START" />
                 <action android:name="app.sakina.app.QUIET_END" />
+                <action android:name="app.sakina.app.KHUSHOO_END" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />
@@ -86,6 +90,8 @@
         </service>
 
         <!-- 10 home-screen widgets -->
+        <!-- T-59: the adhan's own pop-up: its own task, never in Recents, closes itself when the adhan ends -->
+        <activity android:name=".AdhanAlertActivity" android:exported="false" android:launchMode="singleInstance" android:taskAffinity="app.awbah.adhan_alert" android:excludeFromRecents="true" android:noHistory="false" android:showWhenLocked="true" android:turnScreenOn="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".WidgetThemeActivity" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" android:excludeFromRecents="true" android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -198,6 +204,10 @@
         </receiver>
     </application>
     <queries>
+        <!-- T-51: the phone's speech recognizer for Tasmee -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
 import '../theme.dart';
-import 'ico.dart';
+import 'pro_list.dart';
 
 /// T-45: the account dialogs (inspired by Sakina's flow, drawn in AWBAH's glass).
 
@@ -44,11 +44,7 @@ Future<bool?> _glassChoice(
         children: [
           Row(
             children: [
-              LilacGlass(
-                radius: 12,
-                padding: const EdgeInsets.all(8),
-                child: Ico(icon, size: 18, color: iconColor),
-              ),
+              ProIcon(icon),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(title, style: SK.t(18.5, w: FontWeight.w500)),
@@ -95,7 +91,7 @@ Future<bool> askRestoreFromDrive(
       'There is an AWBAH copy on your account$when: your prayers, streak, khatma, reading place, saved ayat and settings. Bring it to this device?\nIf you keep what is here, the copy on your account is replaced with this device\'s data. Your location stays this device\'s either way.',
     ),
     yes: L10n.tr('رجّعها', 'Restore it'),
-    no: L10n.tr('خلّي اللي هنا', 'Keep what\'s here'),
+    no: L10n.tr('سيب اللي على الموبايل', 'Keep what\'s here'),
   );
   return r == true;
 }

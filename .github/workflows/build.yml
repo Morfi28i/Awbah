@@ -225,7 +225,9 @@ jobs:
           flutter pub get
           TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.1"; fi
-          flutter build web --release --base-href "/" --dart-define=AWBAH_APP_VERSION="${TAG#v}" $GOOGLE_DEFINES
+          # T-54: dart2wasm + Skwasm renderer, with the dart2js build bundled as the automatic
+          # fallback for browsers without WasmGC (the loader picks one; CSP already allows wasm).
+          flutter build web --wasm --release --source-maps --base-href "/" --dart-define=AWBAH_APP_VERSION="${TAG#v}" $GOOGLE_DEFINES
           mkdir -p build/web/sounds && cp android/app/src/main/res/raw/*.mp3 android/app/src/main/res/raw/*.wav build/web/sounds/ 2>/dev/null || cp android/app/src/main/res/raw/*.mp3 build/web/sounds/
           mkdir -p dist && (cd build/web && zip -qr "../../dist/AWBAH-${TAG}-web-pwa.zip" .)
       - name: Upload web bundle

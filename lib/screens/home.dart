@@ -10,7 +10,7 @@ import '../widgets/mihrab_dock.dart';
 import '../widgets/awbah_transitions.dart';
 import 'hisn.dart';
 import 'more.dart';
-import 'qibla.dart';
+import 'ask_awbah.dart';
 import 'quran_screens.dart';
 import 'today.dart';
 import '../services/haptics.dart';
@@ -21,7 +21,9 @@ class HomeShell extends StatefulWidget {
   const HomeShell({super.key, this.initial});
   final int? initial;
 
-  /// T-02: a widget / notification asks for a tab (e.g. the Qibla widget → 3).
+  /// T-02: a widget / notification asks for a tab (0 Today · 1 Qur’an ·
+  /// 2 Adhkar · 3 Ask AWBAH · 4 More). The Qibla widget's old `tab:3` now
+  /// opens [QiblaScreen] instead (see `_route` in main.dart).
   static final tabRequest = ValueNotifier<int?>(null);
 
   @override
@@ -39,7 +41,7 @@ class _HomeShellState extends State<HomeShell> {
     ('today', L10n.tr('اليوم', 'Today')),
     ('quran', L10n.tr('القرآن', 'Qur’an')),
     ('shield', L10n.tr('الأذكار', 'Adhkar')),
-    ('qibla', L10n.tr('القبلة', 'Qibla')),
+    ('search', L10n.tr('اسأل أوبة', 'Ask')),
     ('grid', L10n.tr('المزيد', 'More')),
   ];
 
@@ -83,7 +85,7 @@ class _HomeShellState extends State<HomeShell> {
       TodayTab(onGo: go),
       const QuranTab(),
       const HisnTab(),
-      const QiblaTab(),
+      const AskAwbahScreen(),
       const MoreTab(),
     ];
     final top = MediaQuery.paddingOf(context).top;

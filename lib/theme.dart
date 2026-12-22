@@ -11,7 +11,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/settings.dart';
 import 'widgets/motion.dart';
+import 'palette.dart';
 import 'widgets/awbah_transitions.dart';
+import 'widgets/pro_list.dart';
+
+export 'palette.dart';
 
 /// Awbah brand system: **OLED Obsidian, Charcoal Slate & Misty Sage-Teal — iOS 26 Liquid Glass**
 /// Dark Palette: `#000000` (Pure Black) · `#363946` (Charcoal Slate) · `#696773` (Smoky Slate) · `#819595` (Misty Sage-Teal)
@@ -24,17 +28,14 @@ class SK {
   static void sync(Brightness b) => _dark = b == Brightness.dark;
 
   // --- Core surface & ink palette (adaptive Dark / Light) ---
-  static Color get bg =>
-      _dark ? const Color(0xFF000000) : const Color(0xFFF4F7F7);
+  static Color get bg => _dark ? Tone.black : Tone.shell;
   static Color get plum => _dark
-      ? const Color(0xFF0E1015)
-      : const Color(0xFFE8EFEF); // deep OLED obsidian / clean Light frost
-  static Color get pearl => _dark
-      ? const Color(0xFFF2F5F5)
-      : const Color(0xFF101218); // crisp primary text / foreground
-  static Color get ink => _dark
-      ? const Color(0xFF000000)
-      : const Color(0xFFFFFFFF); // text on primary filled buttons
+      ? Tone.obsidian
+      : Tone.shell; // deep OLED obsidian / clean Light frost
+  static Color get pearl =>
+      _dark ? Tone.pearl : Tone.obsidian; // crisp primary text / foreground
+  static Color get ink =>
+      _dark ? Tone.black : Tone.white; // text on primary filled buttons
   /// Accent presets from the customization hub: (accent, soft, deep, highlight)
   /// for dark, then light. Sage-Teal `#819595` stays AWBAH's default identity.
   static const _accents = <String, List<int>>{
@@ -125,38 +126,41 @@ class SK {
     _ => 1.0,
   };
   static Color get text2 =>
-      _dark ? const Color(0xDEF2F5F5) : const Color(0xE0141A1D);
+      _dark ? const Color(0xDEF2F5F5) : const Color(0xE0161A1E);
   static Color get text3 => _dark
-      ? const Color(0xFF9C9AA6)
+      ? Tone.ash
       : const Color(
           0xFF556266,
         ); // High-contrast muted slate for light porcelain
   static Color get sep =>
-      _dark ? const Color(0x47454852) : const Color(0x223A4A4A);
+      _dark ? const Color(0x2EAEC0C0) : const Color(0x24314545);
 
   // Semantic helpers for Liquid Glass surfaces (deep OLED obsidian Dark, crisp Porcelain Light)
   static Color get sheetTop =>
-      _dark ? const Color(0x8A0A0C10) : const Color(0xECFFFFFF);
+      _dark ? const Color(0x8A0E1015) : const Color(0xECFFFFFF);
   static Color get sheetBottom =>
       _dark ? const Color(0xC2000000) : const Color(0xF6EDF3F3);
   static Color get sheetFill =>
       _dark ? const Color(0xC2000000) : const Color(0xF6EDF3F3);
   static Color get dockBg =>
-      _dark ? const Color(0x9E040507) : const Color(0xE8FFFFFF);
+      _dark ? const Color(0x9E06070B) : const Color(0xE8FFFFFF);
   static Color get chipTint =>
-      _dark ? const Color(0x850B0D12) : const Color(0xEBFFFFFF);
+      _dark ? const Color(0x850E1015) : const Color(0xEBFFFFFF);
   static Color get glassTint =>
-      _dark ? const Color(0x8F07090D) : const Color(0xE6FFFFFF);
+      _dark ? const Color(0x8F06070B) : const Color(0xE6FFFFFF);
   static Color get glassBorder =>
-      _dark ? const Color(0x99C4D6D6) : const Color(0x552E3C3C);
+      _dark ? const Color(0x99C8D6D6) : const Color(0x55314545);
+
+  /// A card resting on a sheet: one clear step above it, in both themes.
+  static Color get card =>
+      _dark ? const Color(0xEB161A1E) : const Color(0xF5FFFFFF);
   static Color get track =>
-      _dark ? const Color(0x661C1E26) : const Color(0x293A4A4A);
+      _dark ? const Color(0x661F252A) : const Color(0x29314545);
   static Color get surfaceSoft =>
-      _dark ? const Color(0x8F090B0F) : const Color(0xDCFFFFFF);
+      _dark ? const Color(0x8F06070B) : const Color(0xDCFFFFFF);
   static Color get subtleBorder =>
-      _dark ? const Color(0x73AEC4C4) : const Color(0x382E3C3C);
-  static Color get danger =>
-      _dark ? const Color(0xFFFF8A8A) : const Color(0xFFC62828);
+      _dark ? const Color(0x73AEC0C0) : const Color(0x38314545);
+  static Color get danger => _dark ? Tone.danger : Tone.dangerDeep;
 
   // Fonts
   static const ui = 'ThmanyahSans';
@@ -227,12 +231,12 @@ class SK {
 
   static ThemeData theme([Brightness brightness = Brightness.dark]) {
     final dark = brightness == Brightness.dark;
-    final bgC = dark ? const Color(0xFF000000) : const Color(0xFFF3F5F5);
-    final surfC = dark ? const Color(0xFF0B0D12) : const Color(0xFFFFFFFF);
-    final fgC = dark ? const Color(0xFFF2F5F5) : const Color(0xFF181A20);
-    final priC = dark ? const Color(0xFF819595) : const Color(0xFF435B5B);
-    final priDeep = dark ? const Color(0xFF5C7070) : const Color(0xFF314545);
-    final secC = dark ? const Color(0xFF819595) : const Color(0xFF4F6666);
+    final bgC = dark ? Tone.black : Tone.pearl;
+    final surfC = dark ? Tone.obsidian : Tone.white;
+    final fgC = dark ? Tone.pearl : Tone.coal;
+    final priC = dark ? Tone.sage : Tone.sageDeep;
+    final priDeep = dark ? Tone.sageDim : Tone.pine;
+    final secC = dark ? Tone.sage : Tone.sageDeep;
 
     final base = ThemeData(
       brightness: brightness,
@@ -254,9 +258,7 @@ class SK {
             ),
       splashFactory: InkSparkle.splashFactory,
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: dark
-            ? const Color(0xFF0E1015)
-            : const Color(0xFFE5E9E9),
+        backgroundColor: dark ? Tone.obsidian : Tone.frost,
         contentTextStyle: TextStyle(
           fontFamily: ui,
           fontFamilyFallback: const [plex],
@@ -268,9 +270,7 @@ class SK {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
-            color: dark
-                ? const Color(0x4DAEC4C4)
-                : const Color(0x2E101218),
+            color: dark ? const Color(0x4DAEC0C0) : const Color(0x2E0E1015),
           ),
         ),
       ),
@@ -285,12 +285,12 @@ class SK {
         thumbColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? Colors.white
-              : (dark ? const Color(0xFFD6E0E0) : const Color(0xFF696773)),
+              : (dark ? Tone.frost : Tone.smoke),
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? priDeep
-              : (dark ? const Color(0x7A1C1E26) : const Color(0x29696773)),
+              : (dark ? const Color(0x7A1F252A) : const Color(0x29696773)),
         ),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
@@ -346,109 +346,33 @@ class LiquidRimPainter extends CustomPainter {
       Radius.circular((r - 0.8).clamp(0.0, r)),
     );
 
-    // 1. Soft diagonal specular sheen wash across the upper curve + subtle bottom-right caustic glow
-    canvas.save();
-    canvas.clipRRect(outerRRect);
-
-    final curveDepth = (size.height * 0.48).clamp(10.0, 96.0);
-    final upperSheenPath = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, curveDepth * 0.16)
-      ..cubicTo(
-        size.width * 0.68,
-        curveDepth * 0.24,
-        size.width * 0.34,
-        curveDepth * 0.68,
-        0,
-        curveDepth,
-      )
-      ..close();
-
-    final upperSheenPaint = Paint()
-      ..style = PaintingStyle.fill
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: const Alignment(0.55, 0.45),
-        colors: dark
-            ? [
-                Colors.white.withValues(alpha: accent ? 0.17 : 0.13),
-                const Color(0xFFAEC0C0).withValues(alpha: accent ? 0.08 : 0.05),
-                Colors.transparent,
-              ]
-            : [
-                Colors.white.withValues(alpha: accent ? 0.46 : 0.36),
-                Colors.white.withValues(alpha: 0.14),
-                Colors.transparent,
-              ],
-        stops: const [0.0, 0.50, 1.0],
-      ).createShader(rect);
-    canvas.drawPath(upperSheenPath, upperSheenPaint);
-
-    final causticPaint = Paint()
-      ..style = PaintingStyle.fill
-      ..shader = RadialGradient(
-        center: Alignment.bottomRight,
-        radius: 0.85,
-        colors: [
-          const Color(0xFF819595).withValues(
-            alpha: dark ? (accent ? 0.14 : 0.09) : (accent ? 0.12 : 0.07),
-          ),
-          Colors.transparent,
-        ],
-      ).createShader(rect);
-    canvas.drawRect(rect, causticPaint);
-    canvas.restore();
-
-    // 2. Crisp 1.6px prismatic outer specular rim (White 0.72 -> #AEC0C0 -> #696773 -> #819595 caustic reflection)
-    final midSlate = border ?? const Color(0xFF696773);
+    // T-74: one fine hairline, brighter at the top. The diagonal sheen, the
+    // caustic glow and the thick double rim made every card look bevelled.
+    final midSlate = border ?? Tone.smoke;
     final outerColors = dark
         ? [
-            Colors.white.withValues(alpha: accent ? 0.90 : 0.82),
-            const Color(0xFFDCEAEA).withValues(alpha: accent ? 0.64 : 0.52),
-            midSlate.withValues(alpha: accent ? 0.44 : 0.36),
-            const Color(0xFF819595).withValues(alpha: accent ? 0.72 : 0.58),
+            Colors.white.withValues(alpha: accent ? 0.34 : 0.22),
+            Tone.frost.withValues(alpha: accent ? 0.22 : 0.13),
+            midSlate.withValues(alpha: accent ? 0.30 : 0.22),
+            Tone.sage.withValues(alpha: accent ? 0.30 : 0.18),
           ]
         : [
             Colors.white.withValues(alpha: 0.98),
             SK.lilac.withValues(alpha: accent ? 0.62 : 0.44),
-            (border ?? const Color(0xFF283436)).withValues(
-              alpha: accent ? 0.28 : 0.18,
-            ),
+            (border ?? Tone.slab).withValues(alpha: accent ? 0.28 : 0.18),
             SK.lilac.withValues(alpha: accent ? 0.55 : 0.40),
           ];
 
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = accent ? 1.75 : 1.6
+      ..strokeWidth = 0.9
       ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
         colors: outerColors,
         stops: const [0.0, 0.32, 0.68, 1.0],
       ).createShader(rect);
     canvas.drawRRect(outerRRect, stroke);
-
-    // 3. 1.1px top inner crystal lip (Colors.white alpha 0.36 in Dark, luminous in Light)
-    final inner = RRect.fromRectAndRadius(
-      rect.deflate(2.0),
-      Radius.circular((r - 2.0).clamp(0.0, r)),
-    );
-    final sheen = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          Colors.white.withValues(alpha: dark ? 0.46 : 0.84),
-          Colors.white.withValues(alpha: dark ? 0.08 : 0.22),
-          Colors.transparent,
-          const Color(0xFFAEC0C0).withValues(alpha: dark ? 0.16 : 0.20),
-        ],
-        stops: const [0.0, 0.28, 0.72, 1.0],
-      ).createShader(rect);
-    canvas.drawRRect(inner, sheen);
   }
 
   @override
@@ -514,19 +438,17 @@ class Glass extends StatelessWidget {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          const Color(0xFF141720).withValues(alpha: 0.68),
-                          const Color(0xFF06070B).withValues(alpha: 0.78),
-                          const Color(0xFF0D1415).withValues(alpha: 0.66),
+                          Tone.slab.withValues(alpha: 0.86),
+                          Tone.coal.withValues(alpha: 0.86),
                         ],
-                        stops: const [0.0, 0.56, 1.0],
                       )
                     : LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
                           Colors.white.withValues(alpha: 0.94),
-                          const Color(0xFFF6FAFA).withValues(alpha: 0.88),
-                          const Color(0xFFECF3F3).withValues(alpha: 0.84),
+                          Tone.porcelain.withValues(alpha: 0.88),
+                          Tone.shell.withValues(alpha: 0.84),
                         ],
                         stops: const [0.0, 0.55, 1.0],
                       )),
@@ -573,7 +495,7 @@ class Glass extends StatelessWidget {
                 offset: const Offset(0, 8),
               ),
               BoxShadow(
-                color: const Color(0xFF819595).withValues(alpha: 0.08),
+                color: Tone.sage.withValues(alpha: 0.08),
                 blurRadius: 16,
                 offset: const Offset(0, 2),
               ),
@@ -586,7 +508,7 @@ class Glass extends StatelessWidget {
                   spreadRadius: -6,
                 ),
               BoxShadow(
-                color: const Color(0xFF363946).withValues(alpha: 0.09),
+                color: Tone.charcoal.withValues(alpha: 0.09),
                 blurRadius: 22,
                 offset: const Offset(0, 8),
               ),
@@ -678,14 +600,14 @@ class LilacGlass extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: dark
                 ? [
-                    const Color(0xFFAEC0C0).withValues(alpha: 0.24),
-                    const Color(0xFF2B3B3B).withValues(alpha: 0.42),
-                    const Color(0xFF06080B).withValues(alpha: 0.80),
+                    Tone.mist.withValues(alpha: 0.24),
+                    Tone.pine.withValues(alpha: 0.42),
+                    Tone.night.withValues(alpha: 0.80),
                   ]
                 : [
                     Colors.white.withValues(alpha: 0.74),
-                    const Color(0xFFDCE9E9).withValues(alpha: 0.63),
-                    const Color(0xFFC8DCDC).withValues(alpha: 0.56),
+                    Tone.frost.withValues(alpha: 0.63),
+                    Tone.dew.withValues(alpha: 0.56),
                   ],
             stops: const [0.0, 0.52, 1.0],
           ),
@@ -713,8 +635,7 @@ class LilacGlass extends StatelessWidget {
           ? const []
           : [
               BoxShadow(
-                color: const Color(0xFF819595)
-                    .withValues(alpha: dark ? 0.22 : 0.16),
+                color: Tone.sage.withValues(alpha: dark ? 0.22 : 0.16),
                 blurRadius: 18,
                 offset: const Offset(0, 6),
               ),
@@ -888,8 +809,7 @@ class Sheet extends StatelessWidget {
     final frost = SkyFrostScope.of(context);
     final isModal = backdropKey == null && frost == null;
     final modalFallback = SK.blurScale == 0;
-    // T-26: the sheet's top edge rises into a shallow mihrab crown with an
-    // 8-point star at its apex (no rounded card + grab-pill).
+    // T-74: a plain rounded sheet (the T-26 mihrab crown is gone).
     return ClipPath(
       clipper: const _CrownClipper(),
       clipBehavior: SK.debugNoSheetClip ? Clip.none : Clip.antiAlias,
@@ -915,30 +835,30 @@ class Sheet extends StatelessWidget {
                     colors: isModal
                         ? (dark
                               ? [
-                                  Color(
-                                    0xFF101218,
-                                  ).withValues(alpha: modalFallback ? 0.96 : 0.84),
-                                  Color(
-                                    0xFF06070A,
-                                  ).withValues(alpha: modalFallback ? 0.98 : 0.92),
-                                  Color(
-                                    0xFF000000,
-                                  ).withValues(alpha: modalFallback ? 0.99 : 0.96),
+                                  Tone.obsidian.withValues(
+                                    alpha: modalFallback ? 0.96 : 0.84,
+                                  ),
+                                  Tone.night.withValues(
+                                    alpha: modalFallback ? 0.98 : 0.92,
+                                  ),
+                                  Tone.black.withValues(
+                                    alpha: modalFallback ? 0.99 : 0.96,
+                                  ),
                                 ]
                               : [
                                   Colors.white.withValues(
                                     alpha: modalFallback ? 0.98 : 0.94,
                                   ),
-                                  const Color(
-                                    0xFFF7FAFA,
-                                  ).withValues(alpha: modalFallback ? 0.98 : 0.93),
-                                  const Color(
-                                    0xFFEDF3F3,
-                                  ).withValues(alpha: modalFallback ? 0.99 : 0.95),
+                                  Tone.porcelain.withValues(
+                                    alpha: modalFallback ? 0.98 : 0.93,
+                                  ),
+                                  Tone.shell.withValues(
+                                    alpha: modalFallback ? 0.99 : 0.95,
+                                  ),
                                 ])
                         : (dark
                               ? [
-                                  const Color(0xFF0E1015).withValues(alpha: 0.72),
+                                  Tone.obsidian.withValues(alpha: 0.72),
                                   SK.sheetTop,
                                   SK.sheetBottom,
                                 ]
@@ -961,8 +881,7 @@ class Sheet extends StatelessWidget {
                         ]
                       : [
                           BoxShadow(
-                            color: const Color(0xFF363946)
-                                .withValues(alpha: 0.10),
+                            color: Tone.charcoal.withValues(alpha: 0.10),
                             blurRadius: 30,
                             offset: const Offset(0, -8),
                           ),
@@ -972,15 +891,7 @@ class Sheet extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: CustomPaint(
-                          size: const Size(9, 9),
-                          painter: _CrownStar(SK.candle.withValues(alpha: 0.9)),
-                        ),
-                      ),
-                    ),
+                    const SizedBox(height: 20),
                     // sibling glass cards on this sheet share one backdrop capture
                     // and, with equal sigma, a single blur pass.
                     BackdropGroup(child: child),
@@ -1037,27 +948,23 @@ class LiquidGlassPill extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: dark
                       ? [
-                          const Color(0xFFA8BABA).withValues(alpha: 0.90),
-                          const Color(0xFF819595).withValues(alpha: 0.84),
-                          const Color(0xFF687C7C).withValues(alpha: 0.88),
+                          Tone.mist.withValues(alpha: 0.90),
+                          Tone.sage.withValues(alpha: 0.84),
+                          Tone.sageDim.withValues(alpha: 0.88),
                         ]
-                      : [
-                          SK.lilacSoft,
-                          SK.lilac,
-                          SK.lilacDeep,
-                        ],
+                      : [SK.lilacSoft, SK.lilac, SK.lilacDeep],
                 )
               : LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: dark
                       ? [
-                          const Color(0xFF151820).withValues(alpha: 0.68),
-                          const Color(0xFF07080B).withValues(alpha: 0.78),
+                          Tone.coal.withValues(alpha: 0.68),
+                          Tone.night.withValues(alpha: 0.78),
                         ]
                       : [
                           Colors.white.withValues(alpha: 0.92),
-                          const Color(0xFFEEF5F5).withValues(alpha: 0.84),
+                          Tone.shell.withValues(alpha: 0.84),
                         ],
                 ),
         ),
@@ -1087,8 +994,7 @@ class LiquidGlassPill extends StatelessWidget {
         boxShadow: selected
             ? [
                 BoxShadow(
-                  color: const Color(0xFF819595)
-                      .withValues(alpha: dark ? 0.32 : 0.26),
+                  color: Tone.sage.withValues(alpha: dark ? 0.32 : 0.26),
                   blurRadius: 14,
                   offset: const Offset(0, 4),
                 ),
@@ -1096,7 +1002,7 @@ class LiquidGlassPill extends StatelessWidget {
             : [
                 if (!dark)
                   BoxShadow(
-                    color: const Color(0xFF363946).withValues(alpha: 0.06),
+                    color: Tone.charcoal.withValues(alpha: 0.06),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -1159,7 +1065,7 @@ class _LiquidGlassSegmentState extends State<LiquidGlassSegment> {
       radius: widget.radius,
       blur: 22,
       tint: dark
-          ? const Color(0xFF0D0F14).withValues(alpha: 0.68)
+          ? Tone.obsidian.withValues(alpha: 0.68)
           : Colors.white.withValues(alpha: 0.60),
       padding: const EdgeInsets.all(3.5),
       child: LayoutBuilder(
@@ -1237,20 +1143,12 @@ class _LiquidGlassSegmentState extends State<LiquidGlassSegment> {
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: dark
-                                  ? [
-                                      const Color(0xFF9EB0B0),
-                                      const Color(0xFF819595),
-                                      const Color(0xFF687C7C),
-                                    ]
-                                  : [
-                                      const Color(0xFF5D7676),
-                                      const Color(0xFF4F6666),
-                                      const Color(0xFF3A4E4E),
-                                    ],
+                                  ? [Tone.sageLight, Tone.sage, Tone.sageDim]
+                                  : [Tone.sageDim, Tone.sageDeep, Tone.pine],
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF819595).withValues(
+                                color: Tone.sage.withValues(
                                   alpha: _dragging
                                       ? 0.45
                                       : (dark ? 0.30 : 0.24),
@@ -1321,24 +1219,8 @@ class LiquidGlassOptionGroup extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Glass(
-    radius: radius,
-    blur: blur,
-    padding: padding,
-    child: Column(
-      children: [
-        for (var i = 0; i < children.length; i++)
-          Container(
-            decoration: BoxDecoration(
-              border: i < children.length - 1
-                  ? Border(bottom: BorderSide(color: SK.sep))
-                  : null,
-            ),
-            child: children[i],
-          ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      ProGroup(inset: 0, padding: padding, children: children);
 }
 
 class PearlButton extends StatelessWidget {
@@ -1369,16 +1251,8 @@ class PearlButton extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: dark
-                  ? [
-                      const Color(0xFF9EB0B0),
-                      const Color(0xFF819595),
-                      const Color(0xFF687C7C),
-                    ]
-                  : [
-                      SK.lilacSoft,
-                      SK.lilac,
-                      SK.lilacDeep,
-                    ],
+                  ? [Tone.sageLight, Tone.sage, Tone.sageDim]
+                  : [SK.lilacSoft, SK.lilac, SK.lilacDeep],
             ),
             border: Border.all(
               color: Colors.white.withValues(alpha: dark ? 0.38 : 0.32),
@@ -1386,8 +1260,7 @@ class PearlButton extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF819595)
-                    .withValues(alpha: dark ? 0.32 : 0.26),
+                color: Tone.sage.withValues(alpha: dark ? 0.32 : 0.26),
                 blurRadius: 18,
                 offset: const Offset(0, 6),
               ),
@@ -1433,17 +1306,15 @@ class GlassButton extends StatelessWidget {
   );
 }
 
-/// T-26: Sheet silhouette — rounded shoulders, then a shallow pointed crown.
+/// T-74: Sheet silhouette — a clean rounded top (the T-26 mihrab crown was
+/// removed: the mihrab now appears in one place only, the next-prayer hero).
 Path _crownPath(Size z) {
   const r = 30.0, h = 16.0;
-  final w = z.width, c = w / 2;
+  final w = z.width;
   return Path()
     ..moveTo(0, z.height)
     ..lineTo(0, h + r)
     ..quadraticBezierTo(0, h, r, h)
-    ..lineTo(c - 120, h)
-    ..cubicTo(c - 60, h, c - 18, h - 4, c, 0)
-    ..cubicTo(c + 18, h - 4, c + 60, h, c + 120, h)
     ..lineTo(w - r, h)
     ..quadraticBezierTo(w, h, w, h + r)
     ..lineTo(w, z.height)
@@ -1468,23 +1339,6 @@ class _CrownRimPainter extends CustomPainter {
     final edge = Path()
       ..moveTo(0, 46)
       ..quadraticBezierTo(0, 16, 30, 16)
-      ..lineTo(size.width / 2 - 120, 16)
-      ..cubicTo(
-        size.width / 2 - 60,
-        16,
-        size.width / 2 - 18,
-        12,
-        size.width / 2,
-        0.6,
-      )
-      ..cubicTo(
-        size.width / 2 + 18,
-        12,
-        size.width / 2 + 60,
-        16,
-        size.width / 2 + 120,
-        16,
-      )
       ..lineTo(size.width - 30, 16)
       ..quadraticBezierTo(size.width, 16, size.width, 46);
     canvas.drawPath(
@@ -1495,40 +1349,13 @@ class _CrownRimPainter extends CustomPainter {
         ..shader = LinearGradient(
           colors: dark
               ? const [Color(0x33AEC0C0), Color(0xCCF2F5F5), Color(0x33AEC0C0)]
-              : const [Color(0x66AEC0C0), Color(0xFFFFFFFF), Color(0x66AEC0C0)],
+              : const [Color(0x66AEC0C0), Tone.white, Color(0x66AEC0C0)],
         ).createShader(rect),
     );
   }
 
   @override
   bool shouldRepaint(_CrownRimPainter old) => old.dark != dark;
-}
-
-class _CrownStar extends CustomPainter {
-  _CrownStar(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final p = Paint()..color = color;
-    for (final a in [0.0, 0.7853981633974483]) {
-      canvas.save();
-      canvas.translate(c.dx, c.dy);
-      canvas.rotate(a);
-      canvas.drawRect(
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: size.width * 0.7,
-          height: size.width * 0.7,
-        ),
-        p,
-      );
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CrownStar old) => old.color != color;
 }
 
 /// T-08 (P0 smoothness, zero look change): paints exactly the same rounded

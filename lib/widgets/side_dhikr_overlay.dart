@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'ico.dart';
+import '../data/dhikr_kind.dart';
+import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../data/short_adhkar.dart';
@@ -67,12 +70,7 @@ class SideDhikrOverlay extends ChangeNotifier {
     // screen off), the capsule becomes a quiet system notification so it
     // still reaches the phone, not only the web page.
     if (OS.web && WebNotify.pageHidden) {
-      WebNotify.show(
-        item.ar,
-        item.sideMeta,
-        'dhikr',
-        silent: true,
-      );
+      WebNotify.show(item.ar, item.sideLine, 'dhikr', silent: true);
       return;
     }
 
@@ -83,7 +81,7 @@ class SideDhikrOverlay extends ChangeNotifier {
 
     final stayMs = s.sideSecs > 0
         ? s.sideSecs.clamp(3, 30) * 1000
-        : _readMs('${item.ar} ${item.sideMeta}');
+        : _readMs('${item.ar} ${item.sideLine}');
     _hideTimer = Timer(Duration(milliseconds: stayMs), dismiss);
   }
 
@@ -118,7 +116,12 @@ class SideDhikrHost extends StatelessWidget {
         final s = Settings.I;
         final left = s.sideLeft;
         final font = s.sideFont == 'ThmanyahSans' ? SK.ui : s.sideFont;
-        final meta = item.sideMeta.trim();
+        // T-66: «حسنه الألباني» (the footnote's words) before the virtue/meaning line
+        final meta = [
+          item.isnadWord,
+          item.sideLine.trim(),
+        ].where((x) => x.isNotEmpty).join(L10n.sep);
+        final metaRtl = item.meaning == null ? L10n.isRtl : item.meaning!.rtl;
         final maxW = MediaQuery.sizeOf(context).width * 0.68;
         final topFrac = s.sidePos.clamp(0.08, 0.80);
 
@@ -154,9 +157,9 @@ class SideDhikrHost extends StatelessWidget {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                                  Color(0xFC101218),
-                                  Color(0xFE06070A),
-                                  Color(0xFF000000),
+                                  Color(0xFC0E1015),
+                                  Color(0xFE06070B),
+                                  Tone.black,
                                 ],
                               ),
                               border: Border.all(
@@ -182,15 +185,15 @@ class SideDhikrHost extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               textDirection: TextDirection.rtl,
                               children: [
-                                Transform.rotate(
-                                  angle: 0.785398,
-                                  child: Container(
-                                    width: 6,
-                                    height: 6,
-                                    color: const Color(0xFFAEC0C0),
-                                  ),
+                                // T-62: the kind (Qur'an / dua / dhikr /
+                                // hadith) as a small glyph in place of the
+                                // old diamond — no extra line in the capsule
+                                Ico(
+                                  kindOf(item.ar, source: item.src).icon,
+                                  size: 13,
+                                  color: Tone.mist,
                                 ),
-                                const SizedBox(width: 9),
+                                const SizedBox(width: 8),
                                 Flexible(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -206,23 +209,31 @@ class SideDhikrHost extends StatelessWidget {
                                         style: TextStyle(
                                           fontFamily: font,
                                           fontFamilyFallback: const [SK.plex],
-                                          fontSize: s.sideSize.clamp(12.0, 22.0),
+                                          fontSize: s.sideSize.clamp(
+                                            12.0,
+                                            22.0,
+                                          ),
                                           height: 1.28,
-                                          color: const Color(0xFFF2F5F5),
+                                          color: Tone.pearl,
                                         ),
                                       ),
                                       if (meta.isNotEmpty) ...[
                                         const SizedBox(height: 3),
                                         Text(
                                           meta,
-                                          textDirection: TextDirection.rtl,
+                                          // T-50: the meaning (or, in Arabic, the virtue) in the app language
+                                          textDirection: metaRtl
+                                              ? TextDirection.rtl
+                                              : TextDirection.ltr,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontFamily: font,
                                             fontFamilyFallback: const [SK.plex],
-                                            fontSize: (s.sideSize * 0.74)
-                                                .clamp(10.5, 14.0),
+                                            fontSize: (s.sideSize * 0.74).clamp(
+                                              10.5,
+                                              14.0,
+                                            ),
                                             height: 1.2,
                                             color: const Color(0xB8AEC0C0),
                                           ),

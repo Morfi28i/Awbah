@@ -305,7 +305,8 @@ class _LivingBackgroundState extends State<LivingBackground>
     var night = dark;
     var sunWarm = 0.0; // 0 = high noon sun, 1 = sun on the horizon
     var sunDay = 0.5; // 0 = sunrise, 0.5 = zenith, 1 = Maghrib
-    var nightArc = 0.0; // 0 = Maghrib/Sunrise horizon, 1 = astronomical midnight peak
+    var nightArc =
+        0.0; // 0 = Maghrib/Sunrise horizon, 1 = astronomical midnight peak
     var sunPeakLift = 22.0;
     try {
       final t = PrayerEngine.forDate(now).times;
@@ -333,13 +334,15 @@ class _LivingBackgroundState extends State<LivingBackground>
           ).times[Prayer.maghrib]!;
         } else {
           nightStart = set;
-          nightEnd = PrayerEngine.forDate(
-            now.add(const Duration(days: 1)),
-          ).times[Prayer.sunrise]!;
+          nightEnd = PrayerEngine.forDate(now.add(const Duration(days: 1)))
+              .times[Prayer.sunrise]!;
         }
         final nightSec = nightEnd.difference(nightStart).inSeconds;
         if (nightSec > 0) {
-          final nf = (now.difference(nightStart).inSeconds / nightSec).clamp(0.0, 1.0);
+          final nf = (now.difference(nightStart).inSeconds / nightSec).clamp(
+            0.0,
+            1.0,
+          );
           nightArc = math.sin(nf * math.pi).clamp(0.0, 1.0);
         }
       }
@@ -740,7 +743,10 @@ class _SkyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
-    final skyH = (orbAt + 145).clamp(240.0, size.height * 0.65);
+    // a short screen (landscape phone, small window) has height × 0.65 < 240:
+    // clamp(240, less) throws on every frame, so the floor follows the screen
+    final skyMax = size.height * 0.65;
+    final skyH = (orbAt + 145).clamp(math.min(240.0, skyMax), skyMax);
     final parallaxY = tilt.dy * 8 - scroll * 0.28;
     final parallaxX = tilt.dx * 9;
 
@@ -1161,9 +1167,8 @@ class _SkyPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: [
-            const Color(0xFFE9ECEA).withValues(
-              alpha: (0.10 + 0.22 * k) * (canvasDark ? 1 : 0.8),
-            ),
+            const Color(0xFFE9ECEA)
+                .withValues(alpha: (0.10 + 0.22 * k) * (canvasDark ? 1 : 0.8)),
             const Color(0xFFE9ECEA).withValues(alpha: 0),
           ],
           stops: const [0.35, 1.0],

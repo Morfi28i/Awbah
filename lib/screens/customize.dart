@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
 import '../data/prayer.dart';
+import '../data/adhan_stop.dart';
 import '../data/salawat.dart';
+import '../data/quran_radio.dart';
 import '../data/settings.dart';
+import '../services/radio.dart';
 import '../services/audio.dart';
 import '../services/notify.dart';
 import '../theme.dart';
@@ -12,6 +15,7 @@ import '../widgets/header_veil.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import 'home.dart';
+import 'quran_radio.dart';
 import 'side_dhikr_sheet.dart';
 import '../services/os.dart';
 import '../services/haptics.dart';
@@ -64,6 +68,11 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
       s.dockLabels = true;
       s.reduceMotion = false;
       s.autoKhushoo = false;
+      s.khushooRinger = 0;
+      s.khushooDnd = false;
+      s.khushooCalls = true;
+      s.khushooMinutes = 0;
+      s.khushooHold = true;
       s.widgetTheme = 0;
       s.digits = 'auto';
       s.haptics = true;
@@ -91,8 +100,10 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
     int value,
     String ar,
     String en,
-    ValueChanged<int> save,
-  ) {
+    ValueChanged<int> save, {
+    int min = 1,
+    int max = Settings.maxEvery,
+  }) {
     final custom = value > 0 && !presets.contains(value);
     return LiquidGlassPill(
       label: custom
@@ -107,8 +118,8 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
           titleAr: ar,
           titleEn: en,
           initial: value > 0 ? value : 30,
-          min: 1,
-          max: Settings.maxEvery,
+          min: min,
+          max: max,
         );
         if (m == null || !mounted) return;
         _set(() => save(m));
@@ -183,6 +194,139 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
   };
 
   /// Drag to reorder the cards under the hero on Today.
+  /// T-67: Khushoo for the whole phone — the same [Settings] fields the
+  /// readers use, nothing changes on the device until picked here.
+  Widget _khushoo() => _section(
+    'khushoo',
+    L10n.tr('وضع الخشوع', 'Khushoo mode'),
+    L10n.tr(
+      'في القرآن والأذكار والتسبيح: الأشرطة بتستخبى والشاشة بتفضل منوّرة. واختار اللي يحصل للموبايل نفسه.',
+      'In Qur’an, Adhkar and Tasbih: the bars hide and the screen stays on. Choose what happens to the phone too.',
+    ),
+    [
+      _subLabel(L10n.tr('بيبدأ', 'Starts')),
+      _chip(
+        L10n.tr('يدوي من الشريط', 'Manual toggle'),
+        !s.autoKhushoo,
+        () => s.autoKhushoo = false,
+      ),
+      _chip(
+        L10n.tr('تلقائي دائماً', 'Auto-enter'),
+        s.autoKhushoo,
+        () => s.autoKhushoo = true,
+      ),
+      _subLabel(L10n.tr('المدة', 'How long')),
+      _chip(
+        L10n.tr('لحد ما أخرج', 'Until I leave'),
+        s.khushooMinutes == 0,
+        () => s.khushooMinutes = 0,
+      ),
+      for (final m in const [10, 20, 30])
+        _chip(
+          durationLabel(m),
+          s.khushooMinutes == m,
+          () => s.khushooMinutes = m,
+        ),
+      _customChip(
+        const [0, 10, 20, 30],
+        s.khushooMinutes,
+        'مدة وضع الخشوع',
+        'Khushoo mode lasts',
+        (m) => s.khushooMinutes = m,
+        min: Settings.khushooMin,
+        max: Settings.khushooMax,
+      ),
+      if (OS.android) ...[
+        _subLabel(L10n.tr('الرنّة', 'Ringer')),
+        _chip(
+          L10n.tr('زي ما هي', 'As it is'),
+          s.khushooRinger == 0,
+          () => s.khushooRinger = 0,
+        ),
+        _chip(
+          L10n.tr('هزّاز', 'Vibrate'),
+          s.khushooRinger == 1,
+          () => s.khushooRinger = 1,
+        ),
+        _chip(
+          L10n.tr('صامت', 'Silent'),
+          s.khushooRinger == 2,
+          () => s.khushooRinger = 2,
+        ),
+        _subLabel(L10n.tr('عدم الإزعاج', 'Do not disturb')),
+        _chip(L10n.tr('لأ', 'Off'), !s.khushooDnd, () => s.khushooDnd = false),
+        _chip(L10n.tr('شغّال', 'On'), s.khushooDnd, () => s.khushooDnd = true),
+        if (s.khushooDnd) ...[
+          _subLabel(
+            L10n.tr(
+              'المكالمات المتكررة وجهات الاتصال المفضّلة',
+              'Repeat callers and starred contacts',
+            ),
+          ),
+          _chip(
+            L10n.tr('يعدّوا', 'Ring through'),
+            s.khushooCalls,
+            () => s.khushooCalls = true,
+          ),
+          _chip(
+            L10n.tr('لأ', 'Off'),
+            !s.khushooCalls,
+            () => s.khushooCalls = false,
+          ),
+        ],
+        if (s.khushooDnd || s.khushooRinger == 2)
+          FutureBuilder<bool>(
+            future: AdhanNative.dndGranted(),
+            builder: (_, snap) => snap.data != false
+                ? const SizedBox.shrink()
+                : SizedBox(
+                    width: double.infinity,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: LiquidGlassPill(
+                        key: const ValueKey('khushoo-dnd-access'),
+                        label: L10n.tr(
+                          'اسمح لأوبة بعدم الإزعاج (من غيره: هزّاز بس)',
+                          'Allow AWBAH «Do not disturb» (without it: vibrate only)',
+                        ),
+                        selected: false,
+                        fontSize: 12.5,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 9,
+                        ),
+                        onTap: AdhanNative.dndAccess,
+                      ),
+                    ),
+                  ),
+          ),
+        _subLabel(
+          L10n.tr(
+            'الأذان والتلاوة بيفضلوا مسموعين، والمنبّهات بتشتغل. وكل حاجة بترجع زي ما كانت لما تخرج.',
+            'The adhan and recitation stay audible and alarms still ring. Everything goes back as it was when you leave.',
+          ),
+        ),
+      ] else
+        _subLabel(
+          L10n.tr(
+            'الأيفون والمتصفح مش بيسمحوا لأي تطبيق يكتم الموبايل. لو عايز، شغّل «التركيز» (Focus) من مركز التحكم.',
+            'iPhone and browsers let no app silence the phone. If you like, turn on a Focus from Control Center.',
+          ),
+        ),
+      _subLabel(L10n.tr('تذكيرات أوبة', 'AWBAH’s reminders')),
+      _chip(
+        L10n.tr('تستنى لحد ما أخرج', 'Wait until I leave'),
+        s.khushooHold,
+        () => s.khushooHold = true,
+      ),
+      _chip(
+        L10n.tr('عادي', 'As usual'),
+        !s.khushooHold,
+        () => s.khushooHold = false,
+      ),
+    ],
+  );
+
   Widget _order() => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Glass(
@@ -351,7 +495,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                       (0, 'today'),
                       (1, 'quran'),
                       (2, 'shield'),
-                      (3, 'qibla'),
+                      (3, 'search'),
                       (4, 'grid'),
                     ])
                       Container(
@@ -388,11 +532,11 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
       L10n.tr('اليوم', 'Today'),
       L10n.tr('القرآن', 'Qur’an'),
       L10n.tr('الأذكار', 'Adhkar'),
-      L10n.tr('القبلة', 'Qibla'),
+      L10n.tr('اسأل أوبة', 'Ask AWBAH'),
       L10n.tr('المزيد', 'More'),
     ];
     final accents = <(String, String, Color)>[
-      ('sage', L10n.tr('ساج أوبة', 'AWBAH Sage'), const Color(0xFF819595)),
+      ('sage', L10n.tr('ساج أوبة', 'AWBAH Sage'), Tone.sage),
       (
         'emerald',
         L10n.tr('زمرّدي ذهبي', 'Emerald Gold'),
@@ -400,7 +544,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
       ),
       ('sky', L10n.tr('سماء عميقة', 'Deep Sky'), const Color(0xFF7FA6C9)),
       ('sand', L10n.tr('رملي', 'Desert Sand'), const Color(0xFFC2A27A)),
-      ('mono', L10n.tr('أحادي', 'Monochrome'), const Color(0xFFB8BCC4)),
+      ('mono', L10n.tr('أحادي', 'Monochrome'), Tone.mist),
     ];
     return Scaffold(
       backgroundColor: SK.bg,
@@ -643,6 +787,55 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                   ],
                 ],
               ),
+              // T-75: the live radio, same fields as its own screen
+              ListenableBuilder(
+                listenable: QuranRadio.I,
+                builder: (_, _) => _section(
+                  'radio',
+                  L10n.tr('راديو القرآن', 'Qur’an radio'),
+                  L10n.tr(
+                    'إذاعات الدول مباشر، وبتسكت لوحدها مع الأذان',
+                    'Live stations by country; they go quiet for the adhan',
+                  ),
+                  [
+                    _chip(
+                      QuranRadio.I.on
+                          ? L10n.tr('وقّف الراديو', 'Stop the radio')
+                          : L10n.tr('شغّل الراديو', 'Play the radio'),
+                      QuranRadio.I.on,
+                      () => QuranRadio.I.on
+                          ? QuranRadio.I.stop()
+                          : QuranRadio.I.play(
+                              radioById(s.radioLast) ??
+                                  radioNearest(s.lat, s.lng).first,
+                            ),
+                    ),
+                    _chip(
+                      L10n.tr('ترجع بعد الأذان', 'Come back after the adhan'),
+                      s.radioAfterAdhan,
+                      () => s.radioAfterAdhan = !s.radioAfterAdhan,
+                    ),
+                    _chip(
+                      L10n.tr(
+                        'تشتغل أول ما أفتح الراديو',
+                        'Play as soon as I open it',
+                      ),
+                      s.radioAutoplay,
+                      () => s.radioAutoplay = !s.radioAutoplay,
+                    ),
+                    _chip(
+                      L10n.tr('كل الإذاعات', 'All stations'),
+                      false,
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const QuranRadioScreen(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               // T-46: the «صلِّ على النبي ﷺ» reminder, fully tunable from the hub
               // (same Settings as Alerts → stays in sync both ways).
               _section(
@@ -712,6 +905,24 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                   ],
                 ],
               ),
+              // T-58: same Settings fields as Alerts (AGENTS.md §9)
+              _section(
+                'sound',
+                L10n.tr('تسكيت الأذان', 'Silencing the adhan'),
+                OS.android
+                    ? L10n.tr(
+                        'اختار الطرق اللي تسكّت بيها الأذان وهو شغال',
+                        'Choose how you silence the adhan while it plays',
+                      )
+                    : adhanStopNote(false),
+                [
+                  for (final w in adhanStopWays)
+                    _chip(w.title(), w.get(s), () {
+                      w.set(s, !w.get(s));
+                      Notify.rescheduleAll();
+                    }),
+                ],
+              ),
               _section(
                 'type',
                 L10n.tr('الأرقام', 'Digits'),
@@ -777,26 +988,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                   ),
                 ],
               ),
-              _section(
-                'khushoo',
-                L10n.tr('وضع الخشوع التلقائي', 'Automatic Khushoo mode'),
-                L10n.tr(
-                  'إخفاء الأشرطة والإشعارات الجانبية وإبقاء الشاشة مضاءة تلقائياً في القرآن والأذكار والتسبيح',
-                  'Automatically enter distraction-free focus with screen awake in Qur’an, Adhkar, and Tasbih',
-                ),
-                [
-                  _chip(
-                    L10n.tr('يدوي من الشريط', 'Manual toggle'),
-                    !s.autoKhushoo,
-                    () => s.autoKhushoo = false,
-                  ),
-                  _chip(
-                    L10n.tr('تلقائي دائماً', 'Auto-enter'),
-                    s.autoKhushoo,
-                    () => s.autoKhushoo = true,
-                  ),
-                ],
-              ),
+              _khushoo(),
               _order(),
               const SizedBox(height: 6),
               GlassButton(

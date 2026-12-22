@@ -1,0 +1,23 @@
+{
+  // «اسأل أوبة» (T-71): the app asks this Worker; it searches Qaf's books and
+  // a model answers from those passages only. Secrets live in Cloudflare:
+  //   npx wrangler secret put QAF_API_KEY      (the user does this themself)
+  //   npx wrangler secret put DEVICE_SALT
+  // Local: .dev.vars (git-ignored) with the same names.
+  "name": "awbah-ask",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI" },
+  "kv_namespaces": [{ "binding": "COUNTS", "id": "REPLACE_WITH_KV_ID" }],
+  "ratelimits": [
+    { "name": "BURST", "namespace_id": "7101", "simple": { "limit": 4, "period": 60 } }
+  ],
+  "vars": {
+    "MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    "MODEL_OPTS": "{\"chat_template_kwargs\":{\"enable_thinking\":false}}",
+    "PER_DEVICE_DAY": "15",
+    "ALL_DAY": "300",
+    "ALLOWED_ORIGINS": "https://awbah.pages.dev,http://localhost:5184,http://localhost:5185"
+  },
+  "observability": { "enabled": false }
+}

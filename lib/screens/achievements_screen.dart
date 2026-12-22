@@ -13,7 +13,10 @@ import 'more.dart';
 /// Worship & Achievement Log screen showing completed prayers, adhkar, tasbih
 /// milestones, Khatmas, and the user's progressive momentum tier (1..4).
 class ActivityLogScreen extends StatefulWidget {
-  const ActivityLogScreen({super.key});
+  const ActivityLogScreen({super.key, this.embedded = false});
+
+  /// T-72: shown as a tab of «سجلّي» (body only).
+  final bool embedded;
 
   @override
   State<ActivityLogScreen> createState() => _ActivityLogScreenState();
@@ -60,7 +63,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       _ => SK.text2,
     };
 
-    return FeaturePage(
+    return featureOrBody(
+      widget.embedded,
       title: L10n.tr('سجلّ العبادات والإنجازات', 'Worship & Achievement Log'),
       image: 'assets/bg/profile.jpg',
       child: Column(
@@ -107,10 +111,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                             style: SK.t(14.5, w: FontWeight.w700, c: tierColor),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            a.rankTitle,
-                            style: SK.t(12, c: SK.text2),
-                          ),
+                          Text(a.rankTitle, style: SK.t(12, c: SK.text2)),
                         ],
                       ),
                     ),
@@ -182,25 +183,13 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
               children: [
                 _filterChip(null, L10n.tr('الكل', 'All')),
                 const SizedBox(width: 8),
-                _filterChip(
-                  ActivityKind.prayer,
-                  L10n.tr('الصلوات', 'Prayers'),
-                ),
+                _filterChip(ActivityKind.prayer, L10n.tr('الصلوات', 'Prayers')),
                 const SizedBox(width: 8),
-                _filterChip(
-                  ActivityKind.adhkar,
-                  L10n.tr('الأذكار', 'Adhkar'),
-                ),
+                _filterChip(ActivityKind.adhkar, L10n.tr('الأذكار', 'Adhkar')),
                 const SizedBox(width: 8),
-                _filterChip(
-                  ActivityKind.tasbih,
-                  L10n.tr('التسبيح', 'Tasbih'),
-                ),
+                _filterChip(ActivityKind.tasbih, L10n.tr('التسبيح', 'Tasbih')),
                 const SizedBox(width: 8),
-                _filterChip(
-                  ActivityKind.khatma,
-                  L10n.tr('الختمات', 'Khatmas'),
-                ),
+                _filterChip(ActivityKind.khatma, L10n.tr('الختمات', 'Khatmas')),
               ],
             ),
           ),
@@ -245,21 +234,21 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   }
 
   Widget _statChip(String ico, String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          color: SK.surfaceSoft,
-          border: Border.all(color: SK.glassBorder),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Ico(ico, size: 13, color: SK.candle),
-            const SizedBox(width: 5),
-            Text(text, style: SK.t(11.5, w: FontWeight.w600)),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(999),
+      color: SK.surfaceSoft,
+      border: Border.all(color: SK.glassBorder),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Ico(ico, size: 13, color: SK.candle),
+        const SizedBox(width: 5),
+        Text(text, style: SK.t(11.5, w: FontWeight.w600)),
+      ],
+    ),
+  );
 
   Widget _filterChip(ActivityKind? kind, String label) {
     final active = _filter == kind;

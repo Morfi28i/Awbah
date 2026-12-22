@@ -1,17 +1,28 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
 /// T-01/T-26: AWBAH's mihrab arch (frosted obsidian body in Dark Mode, crisp
 /// frosted porcelain crystal in Light Mode, with specular rim and sage hairline).
+///
+/// T-74: the arch is drawn only where [arch] is true (the next-prayer hero on
+/// Today, AWBAH's one signature mihrab). Everywhere else this paints the same
+/// glass as a plain rounded card, so the motif no longer repeats app-wide.
 class MihrabPainter extends CustomPainter {
-  const MihrabPainter({required this.rise});
+  const MihrabPainter({required this.rise, this.arch = false});
   final double rise;
+  final bool arch;
 
   Path _arch(Size s, double inset) {
     final w = s.width, h = s.height;
+    if (!arch) {
+      return Path()..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(inset, inset, w - inset, h - inset),
+          Radius.circular(26 - inset * 0.6),
+        ),
+      );
+    }
     final l = inset, r = w - inset, t = inset * 1.4, b = h - inset;
     final rr = 22.0 - inset * 0.6;
     final top = t + rise;
@@ -56,12 +67,12 @@ class MihrabPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: dark
               ? [
-                  const Color(0xFF0E1016).withValues(alpha: 0.84),
-                  const Color(0xFF000000).withValues(alpha: 0.68),
+                  Tone.obsidian.withValues(alpha: 0.84),
+                  Tone.black.withValues(alpha: 0.68),
                 ]
               : [
                   Colors.white.withValues(alpha: 0.96),
-                  const Color(0xFFF2F7F7).withValues(alpha: 0.90),
+                  Tone.pearl.withValues(alpha: 0.90),
                 ],
         ).createShader(rect),
     );
@@ -70,11 +81,18 @@ class MihrabPainter extends CustomPainter {
       outer,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
+        ..strokeWidth = arch ? 1.5 : 0.9
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: dark
+          colors: !arch && dark
+              ? const [
+                  Color(0x40F2F5F5),
+                  Color(0x26AEC0C0),
+                  Color(0x26696773),
+                  Color(0x30AEC0C0),
+                ]
+              : dark
               ? const [
                   Color(0xCCF2F5F5),
                   Color(0x66AEC0C0),
@@ -84,84 +102,97 @@ class MihrabPainter extends CustomPainter {
               : [
                   Colors.white.withValues(alpha: 0.98),
                   SK.lilac.withValues(alpha: 0.48),
-                  const Color(0x24354646),
+                  const Color(0x24314545),
                   SK.lilac.withValues(alpha: 0.52),
                 ],
           stops: const [0, 0.35, 0.7, 1],
         ).createShader(rect),
     );
-    // inner mihrab outline
-    canvas.drawPath(
-      _arch(size, 8),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = (dark ? const Color(0xFF819595) : SK.lilac).withValues(
-          alpha: dark ? 0.28 : 0.32,
-        ),
-    );
+    // inner mihrab outline (the hero only)
+    if (arch) {
+      canvas.drawPath(
+        _arch(size, 8),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = (dark ? Tone.sage : SK.lilac).withValues(
+            alpha: dark ? 0.28 : 0.32,
+          ),
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(MihrabPainter old) => old.rise != rise;
+  bool shouldRepaint(MihrabPainter old) => old.rise != rise || old.arch != arch;
 }
 
-/// Selection mark (replaces radio circles app-wide): a small arch that fills with sage light and
-/// shows a star when chosen (AWBAH's own, not a radio circle).
+/// Selection mark. T-74: a round check at small sizes, and a soft rounded tile
+/// that fills from below when it frames content (was a small mihrab arch).
 class NicheMark extends CustomPainter {
   NicheMark(this.v);
   final double v;
 
   @override
   void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height, cx = w / 2;
-    final arch = Path()
-      ..moveTo(1, h - 1)
-      ..lineTo(1, w * 0.55)
-      ..cubicTo(1, w * 0.2, cx - 3, 2, cx, 0.5)
-      ..cubicTo(cx + 3, 2, w - 1, w * 0.2, w - 1, w * 0.55)
-      ..lineTo(w - 1, h - 1)
-      ..close();
+    final k = v.clamp(0.0, 1.0);
     final dark = SK.isDark;
-    final hi = dark ? const Color(0xFFAEC0C0) : SK.lilac;
-    final lo = dark ? const Color(0xFF819595) : SK.lilacDeep;
-    if (v > 0.01) {
-      c.save();
-      c.clipPath(arch);
-      c.drawRect(
-        Rect.fromLTRB(0, h * (1 - v.clamp(0.0, 1.0)), w, h),
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [hi, lo],
-          ).createShader(Offset.zero & s),
+    final hi = dark ? Tone.mist : SK.lilac;
+    final lo = dark ? Tone.sage : SK.lilacDeep;
+    final fill = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [hi, lo],
+      ).createShader(Offset.zero & s);
+    if (s.shortestSide > 30) {
+      final tile = RRect.fromRectAndRadius(
+        (Offset.zero & s).deflate(0.5),
+        const Radius.circular(16),
       );
-      c.restore();
+      c.drawRRect(
+        tile,
+        Paint()
+          ..color = dark
+              ? Colors.white.withValues(alpha: 0.065)
+              : Colors.white.withValues(alpha: 0.9),
+      );
+      if (k > 0.01) {
+        c.save();
+        c.clipRRect(tile);
+        c.drawRect(
+          Rect.fromLTRB(0, s.height * (1 - k), s.width, s.height),
+          fill,
+        );
+        c.restore();
+      }
+      return;
     }
-    c.drawPath(
-      arch,
+    final o = s.center(Offset.zero);
+    final r = s.shortestSide / 2 - 1;
+    c.drawCircle(
+      o,
+      r,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3
-        ..color = Color.lerp(
-          hi.withValues(alpha: dark ? 0.45 : 0.55),
-          hi,
-          v.clamp(0.0, 1.0),
-        )!,
+        ..strokeWidth = 1.4
+        ..color = Color.lerp(SK.text3.withValues(alpha: 0.55), hi, k)!,
     );
-    if (v > 0.5) {
-      final r = 3.6 * ((v - 0.5) * 2).clamp(0.0, 1.2);
-      final star = Path();
-      for (var k = 0; k < 16; k++) {
-        final rr = k.isEven ? r : r * 0.45;
-        final a = -math.pi / 2 + k * math.pi / 8;
-        final p = Offset(cx + rr * math.cos(a), h * 0.62 + rr * math.sin(a));
-        k == 0 ? star.moveTo(p.dx, p.dy) : star.lineTo(p.dx, p.dy);
-      }
+    if (k > 0.01) c.drawCircle(o, r * k, fill);
+    if (v > 0.7 && r > 7) {
+      final t = ((v - 0.7) / 0.3).clamp(0.0, 1.0);
       c.drawPath(
-        star..close(),
-        Paint()..color = dark ? const Color(0xFF0B0D12) : Colors.white,
+        Path()
+          ..moveTo(o.dx - r * 0.42, o.dy + r * 0.02)
+          ..lineTo(o.dx - r * 0.10, o.dy + r * 0.34)
+          ..lineTo(o.dx + r * 0.44, o.dy - r * 0.30),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = (dark ? Tone.obsidian : Colors.white).withValues(
+            alpha: t,
+          ),
       );
     }
   }

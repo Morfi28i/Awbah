@@ -11,6 +11,7 @@ import '../services/location.dart';
 import '../services/notify.dart';
 import '../services/updates.dart';
 import '../theme.dart';
+import '../widgets/language_picker.dart';
 import '../widgets/account_dialogs.dart';
 import '../widgets/google_badge.dart';
 import '../widgets/ico.dart';
@@ -81,7 +82,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       child: CustomPaint(
         painter: const MihrabPainter(rise: 30),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 44, 10, 14),
+          padding: const EdgeInsets.fromLTRB(10, 22, 10, 16),
           child: Column(
             children: [
               Container(
@@ -258,19 +259,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                         ],
                       ),
                       const Spacer(),
-                      SizedBox(
-                        width: 96,
-                        child: LiquidGlassSegment(
-                          labels: const ['عربي', 'EN'],
-                          selected: L10n.isEn ? 1 : 0,
-                          height: 34,
-                          fontSize: 11.5,
-                          onChanged: (index) async {
-                            Settings.I.appLocale = index == 1 ? 'en' : 'ar';
-                            await Settings.I.save();
-                            if (mounted) setState(() {});
-                          },
-                        ),
+                      // T-74: one capsule with the current language by name
+                      LanguageChip(
+                        onChanged: () {
+                          if (mounted) setState(() {});
+                        },
                       ),
                     ],
                   ),
@@ -497,11 +490,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             // T-37: the mihrab door — one door at a time, its stones light
             // up as they open (not a list of rows with buttons)
             SizedBox(
-              height: 236,
+              height: 206,
               child: CustomPaint(
                 painter: const MihrabPainter(rise: 44),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 58, 22, 16),
+                  padding: const EdgeInsets.fromLTRB(22, 26, 22, 16),
                   child: Column(
                     children: [
                       Row(

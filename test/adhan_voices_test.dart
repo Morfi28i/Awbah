@@ -356,9 +356,33 @@ void main() {
         L10n.resolve('system', const Locale('ar', 'SA')),
         const Locale('ar'),
       );
+      // T-50: a supported phone language is used.
       expect(
         L10n.resolve('system', const Locale('fr', 'FR')),
-        const Locale('ar'),
+        const Locale('fr'),
+      );
+      // The device's next language counts when the first one isn't supported…
+      expect(
+        L10n.resolve(
+          'system',
+          const Locale('ja', 'JP'),
+          preferred: const [Locale('ja', 'JP'), Locale('tr', 'TR')],
+        ),
+        const Locale('tr'),
+      );
+      // …and a device with none of AWBAH's languages gets English.
+      expect(
+        L10n.resolve('system', const Locale('ja', 'JP')),
+        const Locale('en'),
+      );
+      // A language picked in AWBAH beats the device.
+      expect(
+        L10n.resolve(
+          'ur',
+          const Locale('fr', 'FR'),
+          preferred: const [Locale('fr', 'FR')],
+        ),
+        const Locale('ur'),
       );
 
       L10n.sync(const Locale('en'));

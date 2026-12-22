@@ -60,6 +60,15 @@ android {
         }
     }
 
+    // T-51: the tajweed engine (ONNX Runtime) adds ~84 MB of native code for the three ABIs.
+    // Stored compressed they take ~61 MB less in the APK (GitHub's 100 MB limit, users' data
+    // plans); Android extracts them once at install.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = if (sharedKey.exists()) signingConfigs.getByName("sakina") else signingConfigs.getByName("debug")

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import '../data/l10n.dart';
+import '../data/native_text.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
 import 'notify.dart';
@@ -55,6 +57,10 @@ class Wear {
           },
       ],
       'qibla': PrayerEngine.qibla(),
+      // T-50: the watch speaks the app's language
+      'lang': L10n.lang,
+      'rtl': L10n.isRtl,
+      'w': NativeText.wear(),
     };
   }
 

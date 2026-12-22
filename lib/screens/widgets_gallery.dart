@@ -7,7 +7,7 @@ import 'more.dart';
 
 /// T-20: the 13 Android home-screen widgets, shown in the web PWA.
 /// Images are the real previews (rendered from the widgets' own drawing code)
-/// served from `web/widgets/`. Tap a card to see what touching it does on the phone.
+/// bundled in `assets/widgets/`. Tap a card to see what touching it does on the phone.
 class WidgetsGalleryScreen extends StatelessWidget {
   const WidgetsGalleryScreen({super.key});
 
@@ -143,8 +143,8 @@ class _CardState extends State<_Card> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.network(
-                  'widgets/$id.png',
+                child: Image.asset(
+                  'assets/widgets/$id.png',
                   fit: BoxFit.contain,
                   semanticLabel: L10n.tr(ar, en),
                   errorBuilder: (_, _, _) => const SizedBox(height: 60),

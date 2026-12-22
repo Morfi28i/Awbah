@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
+import '../palette.dart';
+
 /// T-41: AWBAH's scroll behaviour for the browser (and desktop builds).
 ///
 /// Flutter mirrors the scrollbar to the *left* in RTL; on the web that reads as
@@ -39,8 +41,8 @@ class AwbahScrollBehavior extends MaterialScrollBehavior {
   }
 }
 
-const _sage = Color(0xFFAEC0C0);
-const _slate = Color(0xFF696773);
+const _sage = Tone.mist;
+const _slate = Tone.smoke;
 
 final awbahScrollbarTheme = ScrollbarThemeData(
   radius: const Radius.circular(8),

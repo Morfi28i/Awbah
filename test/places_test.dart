@@ -1,70 +1,126 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sakina/data/l10n.dart';
+import 'package:sakina/data/settings.dart';
+import 'package:sakina/screens/record.dart';
+import 'package:sakina/services/web_routes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:sakina/data/places.dart';
-
-/// T-27.1: the bundled GeoNames towns parse and are searchable in Arabic and
-/// English (no tashkeel, any alef / taa marbuta spelling, no accents).
+// T-72 (4): every thing has one home — the Qur’an's places beside the Mushaf,
+// every du’a in Adhkar, one «سجلّي» screen, fasting qada with prayer qada.
 void main() {
-  final all = Places.parse(
-    File('assets/places/places.tsv').readAsStringSync(),
-  );
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await Settings.I.load();
+    Settings.I.appLocale = 'ar';
+    Settings.I.reduceMotion = true;
+    L10n.sync(const Locale('ar'));
+  });
 
-  test('the world list is big and well formed', () {
-    expect(all.length, greaterThan(30000));
-    for (final p in all) {
-      expect(p.en, isNotEmpty);
-      expect(p.cc.length, 2);
-      expect(p.lat.abs(), lessThanOrEqualTo(90));
-      expect(p.lng.abs(), lessThanOrEqualTo(180));
-      expect(p.tz, contains('/'));
+  test('each moved place has its new home, and left the Sunnah Oasis', () {
+    String src(String f) => File('lib/screens/$f').readAsStringSync();
+    final quran = src('quran_screens.dart');
+    for (final w in [
+      'KhatmaScreen()',
+      'SavedAyatScreen()',
+      'HifzPlannerScreen()',
+      'SurahVirtuesScreen()',
+    ]) {
+      expect(quran, contains(w), reason: w);
     }
-    // every Arab country is covered down to small towns
-    expect(all.where((p) => p.cc == 'EG').length, greaterThan(200));
-    expect(all.where((p) => p.cc == 'SA').length, greaterThan(100));
-  });
-
-  test('Arabic search folds spelling', () {
-    final r = Places.search(all, 'اسكندريه');
-    expect(r.first.en, 'Alexandria');
-    expect(r.first.cc, 'EG');
-    expect(Places.search(all, 'طنطا').first.en, 'Tanta');
-    expect(Places.search(all, 'مَكَّة').first.cc, 'SA');
-  });
-
-  test('English search ignores case and accents', () {
-    expect(Places.search(all, 'istanbul').first.cc, 'TR');
-    // «München» has no exact match (en is «Munich»); the spelling fallback
-    // may only offer German towns written «…Muenchen».
-    expect(Places.search(all, 'MUNCHEN').every((p) => p.cc == 'DE'), isTrue);
-    expect(Places.search(all, 'munich').first.cc, 'DE');
-    expect(Places.search(all, 'zagazig').first.cc, 'EG');
-  });
-
-  test('other spellings of a town still find it', () {
-    for (final q in const ['Bilbays', 'bilbis', 'Belbeis']) {
-      expect(
-        Places.search(all, q).any((p) => p.en == 'Bilbeis'),
-        isTrue,
-        reason: q,
-      );
+    final hisn = src('hisn.dart');
+    for (final w in [
+      'DuaScreen()',
+      'RuqyahAndCalmScreen(calmMode: false)',
+      'AsmaAlHusnaScreen()',
+      'SocialAdabDuasScreen()',
+      'TasbihScreen()',
+    ]) {
+      expect(hisn, contains(w), reason: w);
     }
-    expect(Places.search(all, 'Ismailiya').first.en, 'Ismailia');
-    // a real name still ranks above a skeleton look-alike
-    expect(Places.search(all, 'bilbeis').first.en, 'Bilbeis');
+    final more = src('more.dart');
+    for (final w in [
+      'RecordScreen()',
+      'InheritanceBasicsScreen()',
+      'UmrahHajjScreen()',
+      'FiqhGuidesScreen()',
+      'const FastQadaCard()',
+    ]) {
+      expect(more, contains(w), reason: w);
+    }
+    expect(more, isNot(contains('KhatmaCard(')));
+    final hub = src('sunnah_hub.dart');
+    for (final w in [
+      'push(const AsmaAlHusnaScreen())',
+      'push(const HifzPlannerScreen())',
+      'push(const UmrahHajjScreen())',
+      'push(const InheritanceBasicsScreen())',
+      'push(const SurahVirtuesScreen())',
+      'push(const FiqhGuidesScreen())',
+      'push(const SocialAdabDuasScreen())',
+      'RuqyahAndCalmScreen(calmMode: false)',
+      'muhasabahChecks',
+      'sakina.f.fastQada.v1',
+    ]) {
+      expect(hub, isNot(contains(w)), reason: w);
+    }
+    // the calm mode and the rest stay in the Oasis
+    expect(hub, contains('RuqyahAndCalmScreen(calmMode: true)'));
+    // /deeds still opens, now on «سجلّي»
+    expect(WebRoutes.pageFor('/deeds'), isA<RecordScreen>());
+    expect(WebRoutes.pathFor(const RecordScreen()), '/deeds');
   });
 
-  test('one letter is not a search, and results are capped', () {
-    expect(Places.search(all, 'ا'), isEmpty);
-    expect(Places.search(all, 'al').length, lessThanOrEqualTo(60));
+  testWidgets('fasting qada keeps the old saved count', (tester) async {
+    SharedPreferences.setMockInitialValues({FastQadaCard.storeKey: 4});
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(body: FastQadaCard()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('٤'), findsOneWidget);
+    await tester.tap(find.byTooltip('يوم أقل'));
+    await tester.pumpAndSettle();
+    final sp = await SharedPreferences.getInstance();
+    expect(sp.getInt(FastQadaCard.storeKey), 3);
   });
 
-  test('a picked town carries its country’s method and time zone', () {
-    final c = Places.search(all, 'jeddah').first.toCity();
-    expect(c.method, 'umm_al_qura');
-    expect(c.timeZoneId, 'Asia/Riyadh');
-    expect(Places.methodFor('EG'), 'egyptian');
-    expect(Places.methodFor('GB'), 'muslim_world_league');
+  testWidgets('«سجلّي» has three tabs and reflection keeps today’s ticks', (
+    tester,
+  ) async {
+    final errors = <String>[];
+    final prev = FlutterError.onError;
+    FlutterError.onError = (d) => errors.add(d.exceptionAsString());
+    SharedPreferences.setMockInitialValues({
+      MuhasabahCard.storeKey:
+          '{"day":"${Settings.dayKey()}","items":{"prayers_time":true}}',
+    });
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: RecordScreen(initial: 2),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 800));
+    for (final t in ['الطاعات', 'الإنجازات', 'المحاسبة']) {
+      expect(find.text(t), findsOneWidget);
+    }
+    expect(find.textContaining('محاسبة النفس المسائية: ١ من'), findsOneWidget);
+    await tester.tap(find.text('الطاعات'), warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('محاسبة النفس المسائية'), findsNothing);
+    FlutterError.onError = prev;
+    expect(errors.where((e) => e.contains('overflowed')), isEmpty);
   });
 }

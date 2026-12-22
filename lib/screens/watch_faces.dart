@@ -97,10 +97,8 @@ class DialData {
 }
 
 /// AWBAH palette (AGENTS.md §2): OLED black sky, Misty Sage-Teal, Smoky Slate hairlines, Pearl.
-const _sage = Color(0xFF819595),
-    _sageLt = Color(0xFFAEC0C0),
-    _slate = Color(0xFF696773);
-const _pearl = Color(0xFFF2F5F5), _night = Color(0xFF06070B);
+const _sage = Tone.sage, _sageLt = Tone.mist, _slate = Tone.smoke;
+const _pearl = Tone.pearl, _night = Tone.night;
 
 class DialPainter extends CustomPainter {
   DialPainter(this.style, this.round, this.data);
@@ -166,7 +164,7 @@ class DialPainter extends CustomPainter {
         );
         _text(
           c,
-          'الرعد · ٢٨',
+          'الرعد: ٢٨',
           Offset(w * .5, h * .77),
           w * .8,
           u * 3.6,
@@ -514,7 +512,7 @@ class _WatchFacesScreenState extends State<WatchFacesScreen> {
                 height: 260,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0E1015),
+                  color: Tone.obsidian,
                   borderRadius: BorderRadius.circular(screen.round ? 200 : 46),
                   boxShadow: [
                     BoxShadow(

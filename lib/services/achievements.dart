@@ -36,14 +36,14 @@ class ActivityEntry {
   DateTime get at => DateTime.fromMillisecondsSinceEpoch(atMs);
 
   Map<String, dynamic> toJson() => {
-        'k': kind.name,
-        'ta': titleAr,
-        'te': titleEn,
-        'da': detailAr,
-        'de': detailEn,
-        'at': atMs,
-        't': tier,
-      };
+    'k': kind.name,
+    'ta': titleAr,
+    'te': titleEn,
+    'da': detailAr,
+    'de': detailEn,
+    'at': atMs,
+    't': tier,
+  };
 
   static ActivityEntry? fromJson(Map<String, dynamic> j) {
     final kindName = j['k'] as String?;
@@ -81,7 +81,8 @@ class AchievementBanner {
   });
 
   final String id;
-  final int tier; // 1 = warm toast, 2 = crest glow, 3 = radiant burst, 4 = royal mihrab
+  final int
+  tier; // 1 = warm toast, 2 = crest glow, 3 = radiant burst, 4 = royal mihrab
   final String tierBadgeAr;
   final String tierBadgeEn;
   final String titleAr;
@@ -123,7 +124,8 @@ class Achievements extends ChangeNotifier {
   /// Current momentum tier (`1..4`) calculated from streak, total prayers, adhkar rate, & tasbih.
   int get momentumTier {
     final s = Settings.I;
-    final score = s.streak * 12 +
+    final score =
+        s.streak * 12 +
         s.totalPrayed +
         (s.tasbihTotal ~/ 20) +
         (_milestones.length * 15);
@@ -134,11 +136,11 @@ class Achievements extends ChangeNotifier {
   }
 
   String get rankTitle => switch (momentumTier) {
-        4 => L10n.tr('تاج المداومة · همّة عالية', 'Crown of Steadfastness · Peak'),
-        3 => L10n.tr('إقبال ومواظبة · مستوى متقدّم', 'Constant Devotion · Level 3'),
-        2 => L10n.tr('ثبات جميل · معدّل متصاعد', 'Growing Rhythm · Level 2'),
-        _ => L10n.tr('بداية مباركة · في الطريق', 'Blessed Start · Level 1'),
-      };
+    4 => L10n.tr('تاج المداومة · همّة عالية', 'Crown of Steadfastness · Peak'),
+    3 => L10n.tr('إقبال ومواظبة · مستوى متقدّم', 'Constant Devotion · Level 3'),
+    2 => L10n.tr('ثبات جميل · معدّل متصاعد', 'Growing Rhythm · Level 2'),
+    _ => L10n.tr('بداية مباركة · في الطريق', 'Blessed Start · Level 1'),
+  };
 
   Future<void> ensureLoaded() async {
     if (_loaded) return;
@@ -232,6 +234,22 @@ class Achievements extends ChangeNotifier {
     'isha': 'Isha',
   };
 
+  /// T-60: (day, prayer) for every prayer logged in the feed, to rebuild the per-day log once.
+  Iterable<(String, String)> prayerMarks() sync* {
+    for (final e in _entries) {
+      if (e.kind != ActivityKind.prayer) continue;
+      final id = _prayerNamesEn.entries
+          .where((n) => e.titleEn == '${n.value} Prayer')
+          .map((n) => n.key)
+          .firstOrNull;
+      if (id == null) continue;
+      yield (
+        Settings.dayKey(DateTime.fromMillisecondsSinceEpoch(e.atMs)),
+        id,
+      );
+    }
+  }
+
   Future<void> recordPrayer(String prayerId, {required bool done}) async {
     await ensureLoaded();
     if (!done) return;
@@ -257,43 +275,44 @@ class Achievements extends ChangeNotifier {
     AchievementBanner? milestoneBanner;
 
     // 1. Check streak escalations (3 / 7 / 14 / 30 / 100 days).
-    final streakTargets = <int, (int tier, String ar, String en, String proofAr, String proofEn)>{
-      100: (
-        4,
-        'مائة يوم على الصلوات الخمس!',
-        '100 straight days of all five!',
-        '«أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ» · متفق عليه',
-        '“The deeds most beloved to Allah are the most consistent.” · Bukhari & Muslim',
-      ),
-      30: (
-        4,
-        'شهر كامل بدون انقطاع!',
-        'An entire unbroken month!',
-        '«أَرَأَيْتُمْ لَوْ أَنَّ نَهْرًا بِبَابِ أَحَدِكُمْ يَغْتَسِلُ فِيهِ كُلَّ يَوْمٍ خَمْسَ مَرَّاتٍ» · متفق عليه',
-        '“Like a river at your door in which one bathes five times daily.” · Bukhari & Muslim',
-      ),
-      14: (
-        3,
-        'أسبوعان من المواظبة!',
-        'Two full weeks steadfast!',
-        '«حَافِظُوا عَلَى الصَّلَوَاتِ وَالصَّلَاةِ الْوُسْطَىٰ» · البقرة: ٢٣٨',
-        '“Guard strictly the prayers and the middle prayer.” · Al-Baqarah 238',
-      ),
-      7: (
-        3,
-        'أسبوع كامل على الفرائض الخمس!',
-        'Full week of all five daily prayers!',
-        '«الصَّلَوَاتُ الْخَمْسُ ... كَفَّارَةٌ لِمَا بَيْنَهُنَّ» · صحيح مسلم',
-        '“The five daily prayers expiate sins committed between them.” · Sahih Muslim',
-      ),
-      3: (
-        2,
-        '٣ أيام متواصلة بالخمس!',
-        '3 consecutive days of five prayers!',
-        'بارك الله في ثباتك وزادك إقبالاً',
-        'May Allah bless your consistency and increase your resolve.',
-      ),
-    };
+    final streakTargets =
+        <int, (int tier, String ar, String en, String proofAr, String proofEn)>{
+          100: (
+            4,
+            'مائة يوم على الصلوات الخمس!',
+            '100 straight days of all five!',
+            '«أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ» · متفق عليه',
+            '“The deeds most beloved to Allah are the most consistent.” · Bukhari & Muslim',
+          ),
+          30: (
+            4,
+            'شهر كامل بدون انقطاع!',
+            'An entire unbroken month!',
+            '«أَرَأَيْتُمْ لَوْ أَنَّ نَهْرًا بِبَابِ أَحَدِكُمْ يَغْتَسِلُ فِيهِ كُلَّ يَوْمٍ خَمْسَ مَرَّاتٍ» · متفق عليه',
+            '“Like a river at your door in which one bathes five times daily.” · Bukhari & Muslim',
+          ),
+          14: (
+            3,
+            'أسبوعان من المواظبة!',
+            'Two full weeks steadfast!',
+            '«حَافِظُوا عَلَى الصَّلَوَاتِ وَالصَّلَاةِ الْوُسْطَىٰ» · البقرة: ٢٣٨',
+            '“Guard strictly the prayers and the middle prayer.” · Al-Baqarah 238',
+          ),
+          7: (
+            3,
+            'أسبوع كامل على الفرائض الخمس!',
+            'Full week of all five daily prayers!',
+            '«الصَّلَوَاتُ الْخَمْسُ ... كَفَّارَةٌ لِمَا بَيْنَهُنَّ» · صحيح مسلم',
+            '“The five daily prayers expiate sins committed between them.” · Sahih Muslim',
+          ),
+          3: (
+            2,
+            '٣ أيام متواصلة بالخمس!',
+            '3 consecutive days of five prayers!',
+            'بارك الله في ثباتك وزادك إقبالاً',
+            'May Allah bless your consistency and increase your resolve.',
+          ),
+        };
 
     for (final entry in streakTargets.entries) {
       if (s.streak >= entry.key && _milestones.add('streak_${entry.key}')) {
@@ -318,13 +337,7 @@ class Achievements extends ChangeNotifier {
 
     // 2. Check cumulative prayer count milestones (10 / 50 / 100 / 500 / 1000).
     if (milestoneBanner == null) {
-      final countTargets = <int, int>{
-        1000: 4,
-        500: 4,
-        100: 3,
-        50: 3,
-        10: 2,
-      };
+      final countTargets = <int, int>{1000: 4, 500: 4, 100: 3, 50: 3, 10: 2};
       for (final e in countTargets.entries) {
         if (s.totalPrayed >= e.key && _milestones.add('prayers_${e.key}')) {
           milestoneBanner = AchievementBanner(
@@ -458,7 +471,8 @@ class Achievements extends ChangeNotifier {
     const thresholds = [10000, 5000, 2000, 1000, 500, 300, 100, 33];
     int? hit;
     for (final t in thresholds) {
-      if (totalCount == t || (totalCount >= t && _milestones.add('tasbih_$t'))) {
+      if (totalCount == t ||
+          (totalCount >= t && _milestones.add('tasbih_$t'))) {
         if (totalCount >= t) {
           hit = t;
           break;
@@ -539,8 +553,10 @@ class Achievements extends ChangeNotifier {
         tierBadgeEn: 'Qur’an Khatma · Peak Honour',
         titleAr: 'هنيئاً لك ختم القرآن الكريم!',
         titleEn: 'Congratulations on completing the Qur’an!',
-        subtitleAr: 'الختمة رقم $completedCount — اللهم اجعله ربيع قلوبنا ونور صدورنا',
-        subtitleEn: 'Khatma #$completedCount — May Allah make the Qur’an your heart’s light',
+        subtitleAr:
+            'الختمة رقم $completedCount — اللهم اجعله ربيع قلوبنا ونور صدورنا',
+        subtitleEn:
+            'Khatma #$completedCount — May Allah make the Qur’an your heart’s light',
         proofAr: '«اقْرَءُوا الْقُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ» · صحيح مسلم',
         proofEn: '“Recite the Qur’an, for it will come as an intercessor for its companions.” · Sahih Muslim',
         rateLabelAr: '$completedCount ختمة',

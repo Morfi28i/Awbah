@@ -458,7 +458,7 @@ Widget _qibla() => Stack(
       children: [
         const SizedBox(height: 20),
         Text('2°', style: SK.t(48, w: FontWeight.w200, h: 1.1)),
-        Text('إنت في اتجاه القبلة', style: SK.t(16, c: SK.candle)),
+        Text('كده إنت على القبلة', style: SK.t(16, c: SK.candle)),
         Text('136° · 1287 كم', style: SK.t(14, c: SK.text2)),
       ],
     ),

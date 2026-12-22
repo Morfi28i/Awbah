@@ -75,3 +75,8 @@ ios/Runner.xcworkspace/xcshareddata/swiftpm/
 
 # Local release downloads (kept on disk, not in Git)
 dist/
+.test/
+
+# local working files (kept on disk, not in Git)
+/adhkar.json
+/docs/qaf-email.md

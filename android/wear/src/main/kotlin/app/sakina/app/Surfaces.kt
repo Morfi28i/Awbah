@@ -42,13 +42,13 @@ class NextPrayerTile : TileService() {
             ).build()
         ).build()
         val col = LayoutElementBuilders.Column.Builder()
-            .addContent(text("أَوْبَة", 13f, 0xFF819595))
+            .addContent(text(Tx.w("awbah", "أَوْبَة"), 13f, 0xFF819595))
             .addContent(gap(4f))
             .addContent(text("${next.label} ${clock(next.at)}", 21f, 0xFFF2F5F5, LayoutElementBuilders.FONT_WEIGHT_MEDIUM))
-            .addContent(text(if (mins < 60) "$mins د" else "${mins / 60}:${(mins % 60).toString().padStart(2, '0')}", 42f, 0xFFAEC0C0))
-            .addContent(text("${after.label} ${clock(after.at)}", 15f, 0xD6E8EEEE))
+            .addContent(text(if (mins < 60) Tx.wt("minShort", "{0} د", mins) else "${mins / 60}:${(mins % 60).toString().padStart(2, '0')}", 42f, 0xFFAEC0C0))
+            .addContent(text("${after.label} ${clock(after.at)}", 15f, 0xD6EDF3F3))
             .addContent(gap(6f))
-            .addContent(text("صلّيت ${Store.prayedCount(this)} من 5", 15f, 0xFFF2F5F5))
+            .addContent(text(Tx.wt("prayedNofM", "صلّيت {0} من {1}", Store.prayedCount(this), 5), 15f, 0xFFF2F5F5))
             .build()
         val root = LayoutElementBuilders.Box.Builder().setWidth(expand()).setHeight(expand())
             .setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(open).setBackground(
@@ -72,7 +72,7 @@ class NextPrayerComplication : SuspendingComplicationDataSourceService() {
 
     private fun build(type: ComplicationType, name: String, time: String, progress: Float): ComplicationData? = when (type) {
         ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(t(time), t("$name $time")).setTitle(t(name)).setTapAction(tap()).build()
-        ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(t("$name $time"), t("$name $time")).setTitle(t("الصلاة القادمة")).setTapAction(tap()).build()
+        ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(t("$name $time"), t("$name $time")).setTitle(t(Tx.w("nextPrayer", "الصلاة القادمة"))).setTapAction(tap()).build()
         ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(progress, 0f, 1f, t("$name $time")).setText(t(time)).setTitle(t(name)).setTapAction(tap()).build()
         else -> null
     }
@@ -86,5 +86,5 @@ class NextPrayerComplication : SuspendingComplicationDataSourceService() {
         return build(request.complicationType, next.label, clock(next.at), progress)
     }
 
-    override fun getPreviewData(type: ComplicationType): ComplicationData? = build(type, "المغرب", "5:02", 0.6f)
+    override fun getPreviewData(type: ComplicationType): ComplicationData? = build(type, run { Tx.init(this); P.maghrib.label() }, "5:02", 0.6f)
 }

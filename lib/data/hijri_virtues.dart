@@ -57,7 +57,8 @@ class HijriMonthVirtue {
   String get source => entries.first.source;
 
   MonthEvidence entryFor(DateTime date, {int shift = 0}) {
-    final idx = ((date.day + shift) % entries.length + entries.length) % entries.length;
+    final idx =
+        ((date.day + shift) % entries.length + entries.length) % entries.length;
     return entries[idx];
   }
 }
@@ -100,7 +101,8 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
       ),
       MonthEvidence(
         virtueAr: 'صيام يوم عاشوراء فيه يكفّر ذنوب السنة الماضية.',
-        virtueEn: 'Fasting the Day of Ashura expiates the sins of the previous year.',
+        virtueEn:
+            'Fasting the Day of Ashura expiates the sins of the previous year.',
         proofAr: '«صِيَامُ يَوْمِ عَاشُورَاءَ أَحْتَسِبُ عَلَى اللَّهِ أَنْ يُكَفِّرَ السَّنَةَ الَّتِي قَبْلَهُ»',
         proofEn: '“Fasting the day of Ashura, I hope from Allah it will expiate the year before it.”',
         sourceAr: 'صحيح مسلم (١١٦٢)',
@@ -111,7 +113,7 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
         virtueEn: 'One of the four Sacred Months honored by Allah.',
         proofAr: '﴿إِنَّ عِدَّةَ الشُّهُورِ عِندَ اللَّهِ اثْنَا عَشَرَ شَهْرًا ... مِنْهَا أَرْبَعَةٌ حُرُمٌ فَلَا تَظْلِمُوا فِيهِنَّ أَنفُسَكُمْ﴾',
         proofEn: '“Indeed, the number of months with Allah is twelve... of which four are sacred, so do not wrong yourselves during them.”',
-        sourceAr: 'التوبة: ٣٦ · البخاري (٣١٩٧)',
+        sourceAr: 'التوبة: ٣٦، البخاري (٣١٩٧)',
         sourceEn: 'At-Tawbah 36 · Bukhari (3197)',
       ),
     ],
@@ -136,7 +138,7 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
         virtueEn: 'Revering Allah’s sacred bounds during the Sacred Months is a sign of piety.',
         proofAr: '﴿ذَٰلِكَ وَمَن يُعَظِّمْ حُرُمَاتِ اللَّهِ فَهُوَ خَيْرٌ لَّهُ عِندَ رَبِّهِ﴾',
         proofEn: '“Whoever honors the sacred ordinances of Allah — it is best for him in the sight of his Lord.”',
-        sourceAr: 'الحج: ٣٠ · التوبة: ٣٦',
+        sourceAr: 'الحج: ٣٠، التوبة: ٣٦',
         sourceEn: 'Al-Hajj 30 · At-Tawbah 36',
       ),
     ],
@@ -149,11 +151,12 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
     badgeEn: 'Deeds Raised',
     entries: [
       MonthEvidence(
-        virtueAr: 'شهر يغفل الناس عنه بين رجب ورمضان، تُرفع فيه الأعمال إلى الله.',
+        virtueAr:
+            'شهر يغفل الناس عنه بين رجب ورمضان، تُرفع فيه الأعمال إلى الله.',
         virtueEn: 'A month people overlook between Rajab and Ramadan, when deeds are raised to Allah.',
         proofAr: '«ذَلِكَ شَهْرٌ يَغْفُلُ النَّاسُ عَنْهُ بَيْنَ رَجَبٍ وَرَمَضَانَ، وَهُوَ شَهْرٌ تُرْفَعُ فِيهِ الْأَعْمَالُ إِلَى رَبِّ الْعَالَمِينَ، فَأُحِبُّ أَنْ يُرْفَعَ عَمَلِي وَأَنَا صَائِمٌ»',
         proofEn: '“That is a month people neglect between Rajab and Ramadan; deeds are raised in it to the Lord of the worlds, so I love for my deeds to be raised while fasting.”',
-        sourceAr: 'سنن النسائي (٢٣٥٧ · حسّن إسناده الألباني)',
+        sourceAr: 'سنن النسائي (٢٣٥٧، حسّن إسناده الألباني)',
         sourceEn: 'An-Nasa’i (2357 · Hasan)',
       ),
       MonthEvidence(
@@ -182,7 +185,8 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
         sourceEn: 'Surah Al-Baqarah 185',
       ),
       MonthEvidence(
-        virtueAr: 'صيامه وقيامه إيماناً واحتساباً يغفر الله به ما تقدم من الذنب.',
+        virtueAr:
+            'صيامه وقيامه إيماناً واحتساباً يغفر الله به ما تقدم من الذنب.',
         virtueEn: 'Fasting and standing in prayer during Ramadan with faith bring forgiveness of past sins.',
         proofAr: '«مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ»',
         proofEn: '“Whoever fasts Ramadan out of faith and seeking reward will have his past sins forgiven.”',
@@ -194,7 +198,7 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
         virtueEn: 'Its final ten nights hold Laylat al-Qadr, better than a thousand months of worship.',
         proofAr: '﴿لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ﴾ · «تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْعَشْرِ الْأَوَاخِرِ»',
         proofEn: '“The Night of Decree is better than a thousand months.” · “Seek it in the last ten nights.”',
-        sourceAr: 'القدر: ٣ · البخاري (٢٠١٧) ومسلم (١١٦٩)',
+        sourceAr: 'القدر: ٣، البخاري (٢٠١٧) ومسلم (١١٦٩)',
         sourceEn: 'Al-Qadr 3 · Bukhari (2017)',
       ),
     ],
@@ -219,7 +223,7 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
         virtueEn: 'First of the appointed months of Hajj and continuity of worship after Ramadan.',
         proofAr: '﴿الْحَجُّ أَشْهُرٌ مَّعْلُومَاتٌ﴾',
         proofEn: '“Hajj is during well-known months.”',
-        sourceAr: 'البقرة: ١٩٧ · تعليق البخاري',
+        sourceAr: 'البقرة: ١٩٧، تعليق البخاري',
         sourceEn: 'Al-Baqarah 197 · Al-Bukhari',
       ),
     ],
@@ -257,7 +261,8 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
     badgeEn: 'Ten Days of Dhul-Hijjah',
     entries: [
       MonthEvidence(
-        virtueAr: 'عشره الأوائل أفضل أيام الدنيا وأحبّها إلى الله للعمل الصالح.',
+        virtueAr:
+            'عشره الأوائل أفضل أيام الدنيا وأحبّها إلى الله للعمل الصالح.',
         virtueEn: 'Its first ten days are the best days of the world for righteous deeds.',
         proofAr: '«مَا مِنْ أَيَّامٍ الْعَمَلُ الصَّالِحُ فِيهِنَّ أَحَبُّ إِلَى اللَّهِ مِنْ هَذِهِ الْأَيَّامِ الْعَشْرِ»',
         proofEn: '“There are no days in which righteous deeds are dearer to Allah than these ten days.”',
@@ -277,7 +282,7 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
         virtueEn: 'Days of Sacrifice and Tashriq are days of remembrance, Takbir, and gratitude.',
         proofAr: '﴿وَيَذْكُرُوا اسْمَ اللَّهِ فِي أَيَّامٍ مَّعْلُومَاتٍ﴾ · «أَيَّامُ التَّشْرِيقِ أَيَّامُ أَكْلٍ وَشُرْبٍ وَذِكْرٍ لِلَّهِ»',
         proofEn: '“Mention the name of Allah on known days.” · “The days of Tashriq are days of remembrance of Allah.”',
-        sourceAr: 'الحج: ٢٨ · صحيح مسلم (١١٤١)',
+        sourceAr: 'الحج: ٢٨، صحيح مسلم (١١٤١)',
         sourceEn: 'Al-Hajj 28 · Sahih Muslim (1141)',
       ),
     ],
@@ -346,7 +351,8 @@ List<({String tagAr, String tagEn, MonthEvidence entry})> dayAndTimeVirtues(
       tagAr: 'فضل يوم الجمعة',
       tagEn: 'Blessed Friday',
       entry: MonthEvidence(
-        virtueAr: 'خير يوم طلعت عليه الشمس؛ فيه ساعة إجابة لا يُرد فيها الدعاء.',
+        virtueAr:
+            'خير يوم طلعت عليه الشمس؛ فيه ساعة إجابة لا يُرد فيها الدعاء.',
         virtueEn: 'The best day the sun rises upon, holding an hour when supplication is answered.',
         proofAr: '«خَيْرُ يَوْمٍ طَلَعَتْ عَلَيْهِ الشَّمْسُ يَوْمُ الْجُمُعَةِ... فِيهِ سَاعَةٌ لَا يُوَافِقُهَا عَبْدٌ مُسْلِمٌ يَسْأَلُ اللَّهَ فِيهَا خَيْرًا إِلَّا أَعْطَاهُ إِيَّاهُ»',
         proofEn: '“The best day on which the sun has risen is Friday... in it is an hour no Muslim asks Allah for good except He grants it.”',
@@ -362,18 +368,20 @@ List<({String tagAr, String tagEn, MonthEvidence entry})> dayAndTimeVirtues(
         virtueEn: 'Multiplying prayers upon the Prophet ﷺ on Friday is specially commended.',
         proofAr: '«أَكْثِرُوا الصَّلَاةَ عَلَيَّ فِيهِ، فَإِنَّ صَلَاتَكُمْ مَعْرُوضَةٌ عَلَيَّ»',
         proofEn: '“Invoke blessings upon me abundantly on Friday, for your blessings are presented to me.”',
-        sourceAr: 'أبو داود (١٠٤٧ · صحيح)',
-        sourceEn: 'Abu Dawud (1047 · Sahih)',
+        sourceAr: 'أبو داود (١٠٤٧)، الأعظمي: صحيح',
+        sourceEn: 'Abu Dawud (1047), al-A‘zami: Sahih',
       ),
     ));
-  } else if (now.weekday == DateTime.monday || now.weekday == DateTime.thursday) {
+  } else if (now.weekday == DateTime.monday ||
+      now.weekday == DateTime.thursday) {
     final dayAr = now.weekday == DateTime.monday ? 'الإثنين' : 'الخميس';
     final dayEn = now.weekday == DateTime.monday ? 'Monday' : 'Thursday';
     out.add((
       tagAr: 'فضل يوم $dayAr',
       tagEn: 'Blessed $dayEn',
       entry: MonthEvidence(
-        virtueAr: 'تُعرض فيه الأعمال على الله وتُفتح أبواب الجنة؛ ويُستحب صيامه.',
+        virtueAr:
+            'تُعرض فيه الأعمال على الله وتُفتح أبواب الجنة؛ ويُستحب صيامه.',
         virtueEn: 'Deeds are presented to Allah and Paradise’s gates are opened; fasting it is Sunnah.',
         proofAr: '«تُعْرَضُ الْأَعْمَالُ يَوْمَ الاِثْنَيْنِ وَالْخَمِيسِ، فَأُحِبُّ أَنْ يُعْرَضَ عَمَلِي وَأَنَا صَائِمٌ»',
         proofEn: '“Deeds are presented on Monday and Thursday, so I love for my deeds to be raised while fasting.”',
@@ -383,14 +391,18 @@ List<({String tagAr, String tagEn, MonthEvidence entry})> dayAndTimeVirtues(
     ));
   }
 
-  if (h.hDay >= 13 && h.hDay <= 15 && h.hMonth != 9 && !(h.hMonth == 12 && h.hDay == 13)) {
+  if (h.hDay >= 13 &&
+      h.hDay <= 15 &&
+      h.hMonth != 9 &&
+      !(h.hMonth == 12 && h.hDay == 13)) {
     out.add((
       tagAr: 'الأيام البيض (${uiDigits(h.hDay)})',
       tagEn: 'White Days (${h.hDay})',
       entry: MonthEvidence(
         virtueAr: 'صيام الأيام البيض ١٣ و١٤ و١٥ يعدل أجر صيام الشهر كله.',
         virtueEn: 'Fasting the White Days (13th, 14th, 15th) equals the reward of fasting all month.',
-        proofAr: '«صِيَامُ ثَلَاثَةِ أَيَّامٍ مِنْ كُلِّ شَهْرٍ صِيَامُ الدَّهْرِ»',
+        proofAr:
+            '«صِيَامُ ثَلَاثَةِ أَيَّامٍ مِنْ كُلِّ شَهْرٍ صِيَامُ الدَّهْرِ»',
         proofEn: '“Fasting three days of every month is equivalent to fasting perpetually.”',
         sourceAr: 'البخاري (١٩٧٩) ومسلم (١١٥٩)',
         sourceEn: 'Bukhari (1979) & Muslim (1159)',
@@ -462,6 +474,6 @@ List<({String tagAr, String tagEn, MonthEvidence entry})> dayAndTimeVirtues(
 String hijriDaysUntilLabel(int days) {
   if (days <= 0) return L10n.tr('اليوم', 'Today');
   if (days == 1) return L10n.tr('غداً', 'Tomorrow');
-  if (L10n.isEn) return 'in $days days';
+  if (L10n.isEn) return L10n.t('in $days days');
   return sepAr('بعد ${uiDigits(days)} ${days <= 10 ? 'أيام' : 'يوماً'}');
 }

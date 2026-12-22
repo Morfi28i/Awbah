@@ -8,6 +8,7 @@ abstract final class WebNotify {
   static Future<bool> request() async => false;
   static void schedule(List<WebPing> pings) {}
   static void play(String url) {}
+  static void setDocumentLocale(String lang, bool rtl) {}
   static Future<void> show(
     String title,
     String body,

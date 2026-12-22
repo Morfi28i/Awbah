@@ -103,7 +103,8 @@ object Salawat {
     fun fire(ctx: Context) {
         val c = cfg(ctx) ?: return
         if (!c.optBoolean("on", false)) return
-        try { post(ctx, c) } catch (_: Exception) {}
+        // T-67: a Khushoo session skips this one; the chain keeps going
+        if (!Khushoo.holdsReminders(ctx)) try { post(ctx, c) } catch (_: Exception) {}
         arm(ctx)
     }
 

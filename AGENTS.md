@@ -115,3 +115,59 @@
   3. **Play Protect:** the APK is signed with AWBAH's certificate (SHA-256 `c0d30082…f345d`), and the new APK SHA-256 is recorded in `docs/play-protect.md` (needed for the Appeal form; every new version shows «App scan recommended» once → the user taps **Scan app**).
 - Report the script's real output to the user; never claim the web or Play Protect step is done without it.
 - **الإلزام بالعربية:** بعد أي تحديث (مستقرة أو بيتا) وقبل ما تقول للمستخدم إنه خلص، شغّل `tool/verify_release.sh` واتأكد إن الويب اتحدّث فعلاً (الـ CI بيعدّي أخضر حتى لو مرفعش الويب)، وإن الـ APK متوقّع بشهادة أوبة، وسجّل بصمة الـ APK الجديدة في `docs/play-protect.md`. ممنوع تقول «اتنشر» من غير نتيجة السكريبت.
+
+## 11. Mandatory Task Lifecycle, Multi-Source Open-Source Synthesis, Skills Caching & Zero-Conflict Compliance (قاعدة التخطيط والتيست والمصادر المتعددة والسكيلز ومنع التعارض — 2026-12-14)
+
+- **Mandatory Start-to-End Task Lifecycle (عصف ذهني أولاً + تخطيط كامل في البداية + تيست كامل في النهاية لكل تاسك):**
+  - **Before starting ANYTHING (`Mandatory Brainstorming First`):** Before writing any code, creating any component, or starting any fix/feature, ALWAYS perform structured **Brainstorming (`عصف ذهني`)** first — exploring multiple angles, user experience ideas, edge cases, failure modes, speedup opportunities, and hidden cross-feature interactions BEFORE locking the plan.
+  - **Before coding (`Planning Phase`):** Immediately after brainstorming, document a complete upfront engineering plan in `PROJECT_STATUS.md` covering data contracts, UI/UX layout, permissions, offline/online fallbacks, exact target files, and conflict checks with existing features.
+  - **After coding (`Full Verification Phase`):** Every task MUST end with complete testing: new unit/widget/integration/benchmark tests for all added functionality, full existing `flutter test` suite pass, `flutter analyze`, cross-platform build checks (Android / Wear OS / iOS / Web PWA), and live visual/functional verification (`ARTEMIS` / emulator / real device).
+- **Deep Open-Source Discovery & Multi-Source Aggregation (البحث العميق في المشاريع مفتوحة المصدر والجمع من أكثر من مصدر):**
+  - Before building any non-trivial module, search deeply across open-source repositories (GitHub, pub.dev, HuggingFace, verified Islamic datasets, ASR models, localization corpora) to save time and avoid fragile custom reimplementation.
+  - **Always combine MORE THAN ONE source in everything**: aggregate and cross-verify at least two independent reliable sources per domain (e.g., multiple translation/Tafsir APIs & offline datasets, dual/hybrid ASR pipelines, multiple Hadith/Adhkar collections & verification sources) and merge the strongest parts from each. Per the user's explicit policy directive, do not block open-source/dataset adoption over restrictive license friction when synthesizing capabilities inside this project, while keeping code quality, privacy, and security uncompromised.
+- **Single-Pass Skills/Plugins Audit (`TOOLS_AND_SKILLS.md`) & Model-Switch Protocol:**
+  - Read [`TOOLS_AND_SKILLS.md`](TOOLS_AND_SKILLS.md) instead of re-checking all installed skills, plugins, and MCP servers in every conversation.
+  - Proactively search the Marketplace (`search_marketplace`) whenever a task enters a new domain to discover helpful Skills, Plugins, or MCP tools; document every newly checked/enabled tool and its detailed usage once in `TOOLS_AND_SKILLS.md`.
+  - **Model-Switch Install-First Rule:** When handing off or moving to a different AI model, account, or environment, the incoming model MUST compare `TOOLS_AND_SKILLS.md` against what is installed in the active session and install/connect any needed Skills, Plugins, or MCP servers **first** before writing implementation code.
+- **Strict Zero-Conflict & Full Project Compliance (عدم التعارض التام والالتزام الكامل بكل ما في المشروع):**
+  - Preserve **zero feature conflicts**: every new feature MUST interoperate cleanly with every existing system (`KhushooMode`, `Recitation`, `MushafReader` natural order & pinch-to-zoom, `LivingBackground`, `SideDhikr.kt` & `SideDhikrOverlay`, `Notify` & `Planner`, `Customize`, `Google Drive Backup`, `Widgets`, `Wear OS`).
+  - Maintain **100% compliance** with every rule, task requirement, and checklist across [`AGENTS.md`](AGENTS.md), [`PROJECT_STATUS.md`](PROJECT_STATUS.md), [`SHORTCUTS.md`](SHORTCUTS.md), [`TOOLS_AND_SKILLS.md`](TOOLS_AND_SKILLS.md), and [`TECH_AUDIT_AND_STANDARDS.md`](TECH_AUDIT_AND_STANDARDS.md) without silently dropping any item.
+
+## 12. Best-Tech Tournament Selection & One-Time Stack Audit Rule (قاعدة اختيار أفضل تقنية ولغة بالفرز التنافسي والفحص لمرة واحدة — 2026-12-14)
+
+- **Multi-Candidate Tournament Selection (لا اختيار من مرشح واحد أبداً):**
+  - For **every** feature, module, language boundary, or engine change, deeply search multiple serious alternatives (`≥ 4` candidates: programming languages, FFI engines, packages, storage models, rendering paths), compare them side-by-side on **speed/latency, quality/accuracy, cross-platform compatibility, and complexity reduction**, and eliminate weaker options step-by-step until the objectively best winner remains.
+- **Execute Verified Tech/Language Upgrades & Best Per-Platform Choice (`عادي اختيار أفضل تقنية لكل بلاتفورم مستقل`):**
+  - Do **NOT** force a single language/framework across Android, iOS, Wear OS, Web, and native compute when using each platform's own optimal technology delivers higher speed, native quality, or lower complexity — and let the executing agent determine and apply the verified best per-platform technology cleanly during **`T-54`** while keeping zero feature conflict or regression.
+- **One-Time Project Tech Audit via `T-54` (فحص التقنيات واللغات لمرة واحدة فقط — ممنوع تكراره بلا طلب):**
+  - The complete independent check and best-tech decision runs **once** inside **`T-54`** and is saved permanently in [`TECH_AUDIT_AND_STANDARDS.md`](TECH_AUDIT_AND_STANDARDS.md).
+  - Once `T-54` records the finalized stack/languages in [`TECH_AUDIT_AND_STANDARDS.md`](TECH_AUDIT_AND_STANDARDS.md), subsequent agents/models MUST **NOT** re-audit the entire codebase's languages and stack in every session — simply read [`TECH_AUDIT_AND_STANDARDS.md`](TECH_AUDIT_AND_STANDARDS.md) — **unless the user explicitly requests: «شيكلي على افضل التقنيات»**.
+
+## 13. Mandatory 7-Phase End-to-End Engineering & Design Blueprint (`docs/PROJECT_BLUEPRINT.md` — 2026-12-14)
+
+- **Always Execute Continuously (`ويعمل الكلام ده كله برضه علطول`):** Apply all 7 phases and the Launch Checklist in [`docs/PROJECT_BLUEPRINT.md`](docs/PROJECT_BLUEPRINT.md) (adapted from `/Users/morphine/Downloads/document.md`) across every feature, redesign, and release:
+  1. **Discovery & Scoping:** Value proposition, Personas, Competitor/Feature Matrix + Moodboard, MoSCoW prioritization & User Stories.
+  2. **UX & Architecture:** IA/Sitemap, Happy Paths + **Edge Cases** (offline, denied permissions, repeated clicks, zero results, malformed inputs), low-fi hierarchy/usability checks.
+  3. **UI & Prototyping:** 4/8px spacing grid, WCAG contrast (Dark/Light), consistent Typography, and ALL **5 UI States** (`Ideal, Empty, Loading, Error, Partial`) + full responsiveness (`RTL/LTR`).
+  4. **Technical Architecture:** `T-54` per-platform best-tech tournament selection, clean data/API contracts & schemas, strict lint/type hygiene & env security.
+  5. **Development:** Input validation, atomic reusable components, and responsive state handling.
+  6. **QA, Security & Optimization:** Functional + **Negative/Edge-case testing** (long text, rapid multi-taps, slow/offline network, Chrome/Safari/Firefox/Android/iOS/Wear), security checklist, lazy loading + compression + Web **Lighthouse > 90**.
+  7. **Deployment & Privacy-Safe Feedback:** Production SSL/signing verification, clear user **Feedback** entry point inside the app (while honoring AWBAH's **zero-tracking / no-spy-analytics** guarantee), and continuous feedback loop — completing every Launch Checklist item before closing.
+
+## 14. Morfi Engineering Blueprint Is the Master Reference (المرجع الأساسي — 2026-12-16)
+
+- The repository [`Morfi28i/morfi-engineering-blueprint`](https://github.com/Morfi28i/morfi-engineering-blueprint) (installed as the `morfi-engineering-blueprint` skill) is the master operating system for this project; §1–13 above are its AWBAH-specific form. On any conflict, the stricter rule wins.
+- AWBAH's own Phase 1–3 artefacts (value proposition, personas, competitor matrix, MoSCoW, IA, edge cases, 5 UI states, zero-conflict matrix) live in [`docs/DISCOVERY_AND_UX.md`](docs/DISCOVERY_AND_UX.md) — update it with every major feature.
+- Gates that run on every `flutter test` ([`test/blueprint_gates_test.dart`](test/blueprint_gates_test.dart)): the Mushaf text is byte-for-byte protected (SHA-256), text tokens meet WCAG in Dark and Light for every accent, and no «·» sits beside Arabic-Indic digits (use `L10n.sep`).
+- Web: keep Open Graph tags, `robots.txt`, `sitemap.xml` and source maps (`--source-maps`; the repo is public). Measure Lighthouse after web changes and record the numbers in `PROJECT_STATUS.md`.
+- **الإلزام بالعربية:** ريبو `morfi-engineering-blueprint` هو المرجع الأساسي؛ وثيقة الاستكشاف وتجربة المستخدم في `docs/DISCOVERY_AND_UX.md` لازم تتحدّث مع كل ميزة كبيرة؛ وتيستات البوابات (نص المصحف المحمي، وتباين الألوان، وفاصل الأرقام) لازم تفضل ناجحة.
+
+
+## 15. Everything Built on Qaf Is On Hold — Ask the Owner First (قاعدة إيقاف كل شغل قاف — 2026-12-21)
+
+- By the owner's decision, **all Qaf work is paused and shown as «تحت الإنشاء»** through one switch, `Qaf.onHold = true` in `lib/services/qaf.dart` (plus `AskAwbah.onHold` in `lib/services/ask_awbah.dart`):
+  - `T-71` «اسأل أوبة» (the in-app AI over Qaf books): tab 3 shows only «تحت الإنشاء»; no consent, no question box, no request leaves the device; `worker/ask/` is not deployed.
+  - `T-70` «اسأل قاف» door: the «اسأل في موقع قاف» button, the Qaf credits, the Qaf privacy note in About, the Qaf rights line in «المصادر والشكر» and the «اسأل قاف» what's-new card are hidden.
+  - `T-69` gradings found through Qaf (`assets/adhkar/gradings.json`): not shown (`HisnTakhrij.gradingOf` returns null). The Hisn book's own takhrij is not from Qaf and stays.
+- The code and data all stay in the repo. Before ANY work on these — switching a hold off, deploying or configuring `worker/ask/` (`wrangler deploy`, `secret put`, KV), searching Qaf for new content, or changing these screens — **ask the owner whether to continue**, and do only what they decide. It depends on the talk with Qaf (draft in `docs/qaf-email.md`). Never make extra Qaf or Cloudflare accounts to get around limits.
+- **الإلزام بالعربية:** كل حاجة اتعملت على قاف (اسأل أوبة، باب اسأل قاف، أحكام الأحاديث اللي اتجابت من قاف) متوقفة وتحت الإنشاء بقرار صاحب المشروع. أي حد يشتغل بعد كده لازم يسأله الأول «نكمّل شغل قاف ولا لأ؟» ومايعملش أي حاجة فيها غير بعد قراره.

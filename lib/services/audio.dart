@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import 'radio.dart';
+
 part 'adhan_catalog.dart';
 
 /// How the catalog is organised on the voices screen.
@@ -144,8 +146,7 @@ class Reciter {
   final String name;
   final String
   server; // mp3quran / CDN: <server>/<001>.mp3, or direct .mp3 stream URL
-  final String
-  everyAyah; // everyayah.com folder or https base, for single ayat ('' = surah-only)
+  final String everyAyah; // everyayah.com folder or https base, for single ayat ('' = surah-only)
   final String origin;
   final List<int>
   surahs; // available surah numbers when partial (empty = all 114)
@@ -836,11 +837,9 @@ class AyahTiming {
   static Future<void>? _loading;
   static Future<void> load() => _loading ??= () async {
     try {
-      _all =
-          jsonDecode(
-                await rootBundle.loadString('assets/quran/ayat_timing.json'),
-              )
-              as Map<String, dynamic>;
+      _all = jsonDecode(
+        await rootBundle.loadString('assets/quran/ayat_timing.json'),
+      ) as Map<String, dynamic>;
     } catch (_) {
       _all = const {};
     }
@@ -941,6 +940,7 @@ class Listen {
   static bool _wired = false;
 
   static Future<void> toggle(String key, String url) async {
+    await QuranRadio.I.stop();
     if (Recitation.I.playing) await Recitation.I.stop();
     if (!_wired) {
       _wired = true;
@@ -1215,6 +1215,7 @@ class Recitation extends ChangeNotifier {
       }
     }
     await Listen.stop();
+    await QuranRadio.I.stop();
     queue = ayat;
     reciterId = reciter;
     index = from;
@@ -1375,7 +1376,8 @@ class Recitation extends ChangeNotifier {
     if (!r.hasEveryAyah) {
       final key = _reciteKey(r, surah, 1);
       if (!await (await localFile(key)).exists()) {
-        if (await download(key, surahUrl(r, surah), progress: progress) == null) {
+        if (await download(key, surahUrl(r, surah), progress: progress) ==
+            null) {
           return false;
         }
       }
@@ -1573,9 +1575,9 @@ class HisnAudio {
   static Future<String?> urlFor(String chapterTitle) async {
     try {
       if (_doors == null) {
-        final r = await http.get(
-          Uri.parse('https://www.hisnmuslim.com/api/ar/husn_ar.json'),
-        );
+        final r = await http
+            .get(Uri.parse('https://www.hisnmuslim.com/api/ar/husn_ar.json'))
+            .timeout(const Duration(seconds: 12));
         final j = jsonDecode(
           utf8.decode(r.bodyBytes).replaceFirst('﻿', ''),
         ) as Map<String, dynamic>;

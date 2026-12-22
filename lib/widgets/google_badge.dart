@@ -28,8 +28,20 @@ class _GoogleBadgePainter extends CustomPainter {
       ..strokeCap = StrokeCap.butt;
 
     final rect = Rect.fromCircle(center: c, radius: r);
-    canvas.drawArc(rect, -0.58, -1.85, false, arcPaint(const Color(0xFFEA4335)));
-    canvas.drawArc(rect, -2.43, -1.45, false, arcPaint(const Color(0xFFFBBC05)));
+    canvas.drawArc(
+      rect,
+      -0.58,
+      -1.85,
+      false,
+      arcPaint(const Color(0xFFEA4335)),
+    );
+    canvas.drawArc(
+      rect,
+      -2.43,
+      -1.45,
+      false,
+      arcPaint(const Color(0xFFFBBC05)),
+    );
     canvas.drawArc(rect, 2.40, -1.55, false, arcPaint(const Color(0xFF34A853)));
     canvas.drawArc(rect, 0.85, -0.95, false, arcPaint(const Color(0xFF4285F4)));
     canvas.drawLine(

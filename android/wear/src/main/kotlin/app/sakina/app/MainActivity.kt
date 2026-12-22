@@ -101,7 +101,11 @@ class MainActivity : ComponentActivity() {
 
 /** Sakina reads right to left whatever the watch's language is. */
 @Composable
-fun Rtl(content: @Composable () -> Unit) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
+fun Rtl(content: @Composable () -> Unit) = CompositionLocalProvider(
+    // the watch reads right to left in Arabic / Urdu / Persian, left to right in the other app languages (T-50)
+    LocalLayoutDirection provides (if (Tx.also { it.init(LocalContext.current) }.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr),
+    content = content,
+)
 
 @Composable
 fun Root(splash: Boolean) {
@@ -127,7 +131,7 @@ fun Splash(done: () -> Unit) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Box(Modifier.size(170.dp).alpha(glow.value * 0.9f).background(Brush.radialGradient(listOf(SK.candle.copy(alpha = 0.38f), Color.Transparent)), CircleShape))
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.alpha(a.value).scale(0.92f + 0.08f * a.value)) {
-                T("أَوْبَة", 36.sp, color = SK.pearl, family = SK.dhikr, weight = FontWeight.Bold)
+                T(Tx.w("awbah", "أَوْبَة"), 36.sp, color = SK.pearl, family = SK.dhikr, weight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 T("A W B A H", 11.sp, color = SK.lilac, weight = FontWeight.SemiBold)
             }
@@ -192,10 +196,10 @@ fun Home(tick: Long) {
             Box(Modifier.glass(18.dp).padding(horizontal = 14.dp, vertical = 4.dp)) { T(inLabel(next.at, tick), 15.sp) }
             Spacer(Modifier.height(3.dp))
             // today at a glance, in words (the dots collided with the page dots on a real Watch6)
-            T("صلّيت ${Store.prayedCount(ctx)} من 5", 14.sp, color = SK.candle)
+            T(Tx.wt("prayedNofM", "صلّيت {0} من {1}", Store.prayedCount(ctx), 5), 14.sp, color = SK.candle)
             if (!Store.hasPhoneState(ctx)) {
                 Spacer(Modifier.height(6.dp))
-                T("افتح أوبة على الموبايل مرة", 14.sp, color = SK.text2)
+                T(Tx.w("openPhone", "افتح أوبة على الموبايل مرة"), 14.sp, color = SK.text2)
             }
         }
     }
@@ -213,7 +217,7 @@ fun Prayers(tick: Long) {
     val state = rememberScalingLazyListState(initialCenterItemIndex = (slots.indexOfFirst { it.p == next.p && it.at == next.at }.takeIf { it >= 0 } ?: 4) + 1)
     Sky(P.isha, dim = 0.62f) {
         ScalingLazyColumn(Modifier.fillMaxSize(), state = state, horizontalAlignment = Alignment.CenterHorizontally, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 26.dp)) {
-            item { T("صلوات النهارده", 15.sp, color = SK.candle) }
+            item { T(Tx.w("todayPrayers", "صلوات النهارده"), 15.sp, color = SK.candle) }
             for (s in slots) item(key = "${s.p}$version") {
                 val done = Store.prayed(ctx, s.p)
                 val isNext = s.p == next.p && s.at == next.at
@@ -240,7 +244,7 @@ fun Prayers(tick: Long) {
                     Check(done)
                 }
             }
-            item { T("اضغط على الصلاة بعد ما تصلّيها", 13.sp, color = SK.text2, modifier = Modifier.padding(top = 4.dp)) }
+            item { T(Tx.w("tapAfter", "اضغط على الصلاة بعد ما تصلّيها"), 13.sp, color = SK.text2, modifier = Modifier.padding(top = 4.dp)) }
         }
     }
 }
@@ -304,9 +308,9 @@ fun Tasbih(active: Boolean) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 T(tasbihCycle[stage].first, 23.sp, color = SK.lilacSoft, family = SK.dhikr)
                 T("$inStage", 68.sp, weight = FontWeight.ExtraLight, lineHeight = 70.sp)
-                T("من $goal · المجموع $total", 14.sp, color = SK.text2)
+                T(Tx.wt("ofTotal", "من {0} · المجموع {1}", goal, total), 14.sp, color = SK.text2)
                 Spacer(Modifier.height(4.dp))
-                T("من الأول", 14.sp, color = SK.lilac, modifier = Modifier.clickable { n = 0; Store.setTasbih(ctx, 0, 0) }.padding(8.dp))
+                T(Tx.w("startOver", "من الأول"), 14.sp, color = SK.lilac, modifier = Modifier.clickable { n = 0; Store.setTasbih(ctx, 0, 0) }.padding(8.dp))
             }
         }
     }
@@ -335,7 +339,7 @@ fun AdhkarList(open: (Int) -> Unit) {
     val now = when { hour in 4..11 -> 0; hour in 14..19 -> 1; else -> 2 }
     Sky(P.isha, dim = 0.62f) {
         ScalingLazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 26.dp)) {
-            item { T("الأذكار", 16.sp, color = SK.candle) }
+            item { T(Tx.w("adhkar", "الأذكار"), 16.sp, color = SK.candle) }
             for ((i, c) in list.withIndex()) item {
                 Row(
                     Modifier.fillMaxWidth().height(52.dp).glass(26.dp).clickable { open(i) }.padding(horizontal = 16.dp),
@@ -343,7 +347,7 @@ fun AdhkarList(open: (Int) -> Unit) {
                 ) {
                     T(c.title, 18.sp, weight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
-                    if (i == now) T("وقتها", 14.sp, color = SK.candle)
+                    if (i == now) T(Tx.w("dueNow", "وقتها"), 14.sp, color = SK.candle)
                 }
             }
         }
@@ -378,10 +382,10 @@ fun DhikrReader(index: Int, close: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 28.dp),
             ) {
-                item { T("${c.title} · ${i + 1} من ${c.items.size}", 14.sp, color = SK.candle) }
+                item { T(Tx.wt("chapterNofM", "{0} · {1} من {2}", c.title, i + 1, c.items.size), 14.sp, color = SK.candle) }
                 item { T(d.text, 19.sp, family = SK.dhikr, lineHeight = 34.sp) }
                 item { T(d.source, 13.sp, color = SK.text2) }
-                item { T(if (d.count > 1) "$count من ${d.count} · اضغط" else "اضغط للي بعده", 15.sp, color = SK.lilacSoft, modifier = Modifier.padding(top = 4.dp)) }
+                item { T(if (d.count > 1) Tx.wt("countTap", "{0} من {1} · اضغط", count, d.count) else Tx.w("tapNext", "اضغط للي بعده"), 15.sp, color = SK.lilacSoft, modifier = Modifier.padding(top = 4.dp)) }
             }
         }
     }
@@ -447,10 +451,10 @@ fun QiblaPage(active: Boolean) {
         Column(Modifier.align(Alignment.Center).padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             T(if (heading == null) "—" else "${abs(diff).roundToInt()}°", 48.sp, weight = FontWeight.ExtraLight, lineHeight = 52.sp)
             T(
-                when { heading == null -> "البوصلة مش متاحة"; aligned -> "في اتجاه القبلة"; diff > 0 -> "لِف يمين"; else -> "لِف شمال" },
+                when { heading == null -> Tx.w("noCompass", "البوصلة مش متاحة"); aligned -> Tx.w("facing", "في اتجاه القبلة"); diff > 0 -> Tx.w("turnRight", "لِف يمين"); else -> Tx.w("turnLeft", "لِف شمال") },
                 16.sp, color = if (aligned) SK.candle else SK.pearl,
             )
-            T("${qibla.roundToInt()}° · ${Store.distanceKm(ctx)} كم", 14.sp, color = SK.text2)
+            T(Tx.wt("degKm", "{0}° · {1} كم", qibla.roundToInt(), Store.distanceKm(ctx)), 14.sp, color = SK.text2)
         }
     }
 }
@@ -465,18 +469,18 @@ class AdhanActivity : ComponentActivity() {
             val slot = Store.today(ctx).firstOrNull { it.p == p }
             Sky(p, dim = 0.3f) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    T("نداء", 15.sp, color = SK.candle)
-                    T("أذان ${slot?.label ?: p.ar}", 28.sp, weight = FontWeight.Light, lineHeight = 36.sp)
+                    T(Tx.w("call", "نداء"), 15.sp, color = SK.candle)
+                    T(Tx.wt("adhanOf", "أذان {0}", slot?.label ?: p.label()), 28.sp, weight = FontWeight.Light, lineHeight = 36.sp)
                     if (slot != null) T("${clock(slot.at)} ${ampm(slot.at)}", 15.sp, color = SK.text2)
                     Spacer(Modifier.height(10.dp))
-                    Pill("صلّيتها", primary = true) {
+                    Pill(Tx.w("prayedShort", "صلّيتها"), primary = true) {
                         Store.mark(ctx, p, true)
                         ctx.getSystemService(android.app.NotificationManager::class.java).cancel(AdhanAlarm.NOTE)
                         PhoneLink.refresh(ctx)
                         finish()
                     }
                     Spacer(Modifier.height(6.dp))
-                    Pill("سكّت النداء") {
+                    Pill(Tx.w("silence", "سكّت النداء")) {
                         ctx.getSystemService(android.app.NotificationManager::class.java).cancel(AdhanAlarm.NOTE)
                         finish()
                     }

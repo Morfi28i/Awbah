@@ -123,7 +123,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
   String get _tafsirCredit {
     final s = tafsirSrc!;
     final v = tafsir?.version;
-    return '${L10n.isEn ? s.nameEn : s.nameAr} · QuranEnc.com${v == null ? '' : ' · v$v'}';
+    return '${L10n.tr(s.nameAr, s.nameEn)} · ${tafsir?.site ?? s.site}${v == null ? '' : ' · v$v'}';
   }
 
   Widget _chip(String label, bool on, VoidCallback onTap) => LiquidGlassPill(
@@ -155,38 +155,38 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
         : tone;
     return switch (effective) {
       _CardTone.emerald => (
-        const Color(0xFF363946),
-        const Color(0xFF000000),
-        const Color(0xFFF2F5F5),
-        const Color(0xFF819595),
+        Tone.charcoal,
+        Tone.black,
+        Tone.pearl,
+        Tone.sage,
         const Color(0x66696773),
       ),
       _CardTone.ivory => (
-        const Color(0xFFF7F9F9),
-        const Color(0xFFE5ECEC),
-        const Color(0xFF181A20),
-        const Color(0xFF4F6666),
+        Tone.porcelain,
+        Tone.frost,
+        Tone.coal,
+        Tone.sageDeep,
         const Color(0x4D696773),
       ),
       _CardTone.midnight => (
-        const Color(0xFF1C1E26),
-        const Color(0xFF000000),
-        const Color(0xFFE8EEEE),
-        const Color(0xFF819595),
+        Tone.slab,
+        Tone.black,
+        Tone.shell,
+        Tone.sage,
         const Color(0x59819595),
       ),
       _CardTone.sky => (
-        const Color(0xFF1A1C24),
-        const Color(0xFF000000),
-        const Color(0xFFF2F5F5),
-        const Color(0xFFAEC0C0),
+        Tone.coal,
+        Tone.black,
+        Tone.pearl,
+        Tone.mist,
         const Color(0x59AEC0C0),
       ),
       _CardTone.app => (
-        const Color(0xFF363946),
-        const Color(0xFF000000),
-        const Color(0xFFF2F5F5),
-        const Color(0xFF819595),
+        Tone.charcoal,
+        Tone.black,
+        Tone.pearl,
+        Tone.sage,
         const Color(0x66696773),
       ),
     };
@@ -198,7 +198,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
     if (!asImage) {
       final header = widget.subtitle.isEmpty
           ? widget.title
-          : '${widget.title} · ${widget.subtitle}';
+          : '${widget.title}${L10n.sep}${widget.subtitle}';
       await SharePlus.instance.share(
         ShareParams(
           text:
@@ -456,9 +456,13 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                         () => _pickTafsir(Tafsir.muyassar),
                       ),
                       _chip(
-                        L10n.tr('ترجمة إنجليزية', 'English translation'),
-                        tafsirSrc == Tafsir.english,
-                        () => _pickTafsir(Tafsir.english),
+                        L10n.lang == 'ar' || L10n.lang == 'en'
+                            ? L10n.tr('ترجمة إنجليزية', 'English translation')
+                            : L10n.languages
+                                  .firstWhere((l) => l.$1 == L10n.lang)
+                                  .$2,
+                        tafsirSrc == Tafsir.translationFor(L10n.lang),
+                        () => _pickTafsir(Tafsir.translationFor(L10n.lang)),
                       ),
                     ]),
                   const SizedBox(height: 4),
@@ -531,7 +535,11 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                                       ),
                                       const SizedBox(width: 8),
                                       Text(
-                                        widget.title,
+                                        // «سورة الفاتحة،» + «الآية ١»: the
+                                        // separator stays on the title
+                                        widget.subtitle.isEmpty
+                                            ? widget.title
+                                            : '${widget.title}${L10n.sep.trimRight()}',
                                         style: SK.t(
                                           13.5,
                                           w: FontWeight.w600,
@@ -541,7 +549,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                                       if (widget.subtitle.isNotEmpty) ...[
                                         const SizedBox(width: 6),
                                         Text(
-                                          '· ${widget.subtitle}',
+                                          widget.subtitle,
                                           style: SK.t(
                                             11.5,
                                             c: fg.withValues(alpha: 0.65),
@@ -672,7 +680,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          '— ${widget.title}${widget.subtitle.isEmpty ? '' : ' · ${widget.subtitle}'}',
+                          '— ${widget.title}${widget.subtitle.isEmpty ? '' : '${L10n.sep}${widget.subtitle}'}',
                           style: SK.t(12, c: SK.candle),
                         ),
                       ],

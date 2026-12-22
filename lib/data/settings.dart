@@ -133,6 +133,11 @@ class Settings extends ChangeNotifier {
   double adhanVolume = 0.8; // AWBAH's own adhan volume (0..1); -1 = follow the phone's alarm volume
   bool adhanLoud =
       true; // the adhan sounds even in silent mode and Do Not Disturb
+  // T-58: ways to silence the adhan while it plays (Android: AdhanService.armStopTriggers)
+  bool adhanStopVolume = true; // a volume key
+  bool adhanStopPower = true; // a quick press of the power button
+  bool adhanStopFlip = true; // turn the phone face down
+  bool adhanStopShake = false; // shake the phone
   int adhanStream =
       0; // 0 alarm, 1 notification, 2 media (AlMosaly's "sound pattern")
   bool morningReminder = true;
@@ -162,6 +167,13 @@ class Settings extends ChangeNotifier {
   bool salawatFriday = true; // twice as often on Friday
   String salawatSound =
       'voice'; // 'voice' = «صلّ على النبي», 'system', 'silent'
+  // T-75: the live Qur'an radio
+  Set<String> radioFavs = {};
+  String radioLast = '';
+  double radioVolume = 1.0;
+  bool radioAfterAdhan = true; // comes back by itself after the adhan
+  bool radioAutoplay = false; // the last station plays when the radio opens
+
   static const salawatIntervals = [0, 1, 2, 5, 10, 15, 30, 60, 120, 180, 240];
 
   /// T-48: any custom interval the user types is kept inside this range (minutes).
@@ -189,6 +201,9 @@ class Settings extends ChangeNotifier {
   bool quietDuringPrayer =
       false; // auto-silent / vibrate after each adhan and restore afterwards
   int quietPrayerMode = 0; // 0 silent, 1 vibrate
+  // T-57: the same limits are enforced natively (AdhanService.kt QUIET_*), checked by test/quiet_prayer_test.dart
+  static const quietAfterMin = 0, quietAfterMax = 60;
+  static const quietDurMin = 5, quietDurMax = 240;
   int quietPrayerAfter = 5; // minutes after adhan to enter quiet mode
   int quietPrayerDuration = 20; // minutes to stay quiet before restoring
   bool checkUpdates = true; // ask GitHub releases at most twice a day
@@ -218,13 +233,22 @@ class Settings extends ChangeNotifier {
   int glassLevel =
       2; // 2 full Liquid Glass · 1 balanced · 0 battery saver (no live blur)
   double uiScale = 1.0; // 0.9 .. 1.25 on top of the phone's own text size
-  int startTab = 0; // tab the app opens on (0 Today … 4 More)
+  int startTab = 0; // tab the app opens on (0 Today · 1 Qur’an · 2 Adhkar · 3 Ask · 4 More)
   bool dockLabels = true; // labels under the dock icons
   int widgetTheme =
       0; // home-screen widgets: 0 OLED · 1 Crystal · 2 Clear · 3 Sky
   bool reduceMotion =
       false; // calmer UI: no sky drift / shimmer / big transitions
   bool autoKhushoo = false; // automatically enter distraction-free Khushoo mode in Qur'an, Adhkar, Tasbih
+
+  // T-67: Khushoo for the whole phone (Android). Nothing changes on the device
+  // until the user picks it.
+  int khushooRinger = 0; // 0 unchanged · 1 vibrate · 2 silent
+  bool khushooDnd = false; // AWBAH's own «Do not disturb» rule
+  bool khushooCalls = true; // repeat callers + starred contacts still ring
+  int khushooMinutes = 0; // 0 = until I leave (3 h safety), else 5..240
+  bool khushooHold = true; // AWBAH's own reminders wait until it ends
+  static const khushooMin = 5, khushooMax = 240, khushooSafety = 180;
   String digits = 'auto'; // auto | arabic (٠١٢) | latin (012)
   bool haptics = true; // gentle vibration on taps and counters
   static const todayCards = [
@@ -252,6 +276,63 @@ class Settings extends ChangeNotifier {
   // worship tracking
   Map<String, bool> prayedToday = {};
   String prayedDay = '';
+
+  /// T-60: the prayers marked on earlier days ('2026-12-15' → ['fajr', …]), so going back a day
+  /// on the Today screen shows what was prayed. Kept for [prayedLogDays] days, backed up with the rest.
+  Map<String, List<String>> prayedLog = {};
+  static const prayedLogDays = 400;
+  bool prayedLogSeeded = false;
+  static final _dayRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+  static const _fard = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+  /// Whether [prayer] was marked prayed on [day] (today reads the live marks).
+  bool prayedOn(String day, String prayer) => day == prayedDay
+      ? (prayedToday[prayer] ?? false)
+      : (prayedLog[day]?.contains(prayer) ?? false);
+
+  /// Only well-formed days and the five prayers survive (a crafted backup can't inject anything else).
+  static Map<String, List<String>> _cleanLog(Object? raw) {
+    final out = <String, List<String>>{};
+    if (raw is! Map) return out;
+    for (final e in raw.entries) {
+      final k = e.key;
+      final v = e.value;
+      if (k is! String || !_dayRe.hasMatch(k) || v is! List) continue;
+      final ps = _fard.where(v.contains).toList();
+      if (ps.isNotEmpty) out[k] = ps;
+    }
+    return _trimLog(out);
+  }
+
+  static Map<String, List<String>> _trimLog(Map<String, List<String>> log) {
+    if (log.length <= prayedLogDays) return log;
+    final keys = log.keys.toList()..sort();
+    for (final k in keys.take(keys.length - prayedLogDays)) {
+      log.remove(k);
+    }
+    return log;
+  }
+
+  /// One-time recovery of the days marked before the log existed (from the activity feed).
+  void seedPrayedLog(Iterable<(String day, String prayer)> marks) {
+    if (prayedLogSeeded) return;
+    prayedLogSeeded = true;
+    for (final (day, prayer) in marks) {
+      if (day == prayedDay ||
+          !_dayRe.hasMatch(day) ||
+          !_fard.contains(prayer)) {
+        continue;
+      }
+      final list = prayedLog.putIfAbsent(day, () => []);
+      if (!list.contains(prayer)) list.add(prayer);
+    }
+    for (final l in prayedLog.values) {
+      l.sort((a, b) => _fard.indexOf(a).compareTo(_fard.indexOf(b)));
+    }
+    _trimLog(prayedLog);
+    save();
+  }
+
   List<int> qada = [0, 0, 0, 0, 0];
   int tasbihTotal = 0;
   Set<String> favourites = {'أذكار الصباح'};
@@ -309,7 +390,7 @@ class Settings extends ChangeNotifier {
     if (raw == null) return;
     var migratedCityTimeZone = false;
     try {
-      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final j = _sound(jsonDecode(raw) as Map<String, dynamic>);
       onboarded = j['onboarded'] ?? false;
       accountPitched = j['pitched'] == true;
       name = j['name'] ?? '';
@@ -366,6 +447,14 @@ class Settings extends ChangeNotifier {
       adhanStream = j['stream'] ?? 0;
       adhanVolume = (j['adhanVol'] ?? 0.8).toDouble();
       adhanLoud = j['adhanLoud'] ?? true;
+      adhanStopVolume = j['adhanStopVolume'] is bool
+          ? j['adhanStopVolume']
+          : true;
+      adhanStopPower = j['adhanStopPower'] is bool ? j['adhanStopPower'] : true;
+      adhanStopFlip = j['adhanStopFlip'] is bool ? j['adhanStopFlip'] : true;
+      adhanStopShake = j['adhanStopShake'] is bool
+          ? j['adhanStopShake']
+          : false;
       morningReminder = j['morning'] ?? true;
       eveningReminder = j['evening'] ?? true;
       kahfReminder = j['kahf'] ?? true;
@@ -382,10 +471,27 @@ class Settings extends ChangeNotifier {
       glassLevel = ((j['glass'] ?? 2) as num).toInt().clamp(0, 2);
       uiScale = ((j['uiScale'] ?? 1.0) as num).toDouble().clamp(0.9, 1.25);
       startTab = ((j['startTab'] ?? 0) as num).toInt().clamp(0, 4);
+      // T-72: tab 3 was Qibla, now «اسأل أوبة» — whoever opened on Qibla
+      // opens on Today once (Qibla is a page now).
+      if (j['tabsV2'] != true && startTab == 3) startTab = 0;
       dockLabels = j['dockLabels'] ?? true;
       widgetTheme = ((j['widgetTheme'] ?? 0) as num).toInt().clamp(0, 3);
       reduceMotion = j['reduceMotion'] ?? false;
       autoKhushoo = j['autoKhushoo'] ?? false;
+      khushooRinger = j['khushooRinger'] is num
+          ? (j['khushooRinger'] as num).toInt().clamp(0, 2)
+          : 0;
+      khushooDnd = j['khushooDnd'] == true;
+      khushooCalls = j['khushooCalls'] != false;
+      khushooMinutes = j['khushooMinutes'] is num
+          ? (j['khushooMinutes'] as num).toInt() <= 0
+                ? 0
+                : (j['khushooMinutes'] as num).toInt().clamp(
+                    khushooMin,
+                    khushooMax,
+                  )
+          : 0;
+      khushooHold = j['khushooHold'] != false;
       digits = const ['auto', 'arabic', 'latin'].contains(j['digits'])
           ? j['digits'] as String
           : 'auto';
@@ -418,6 +524,17 @@ class Settings extends ChangeNotifier {
       }
       dhikrFloat = j['dhikrFloat'] != false;
       quietFrom = j['quietFrom'] ?? quietFrom;
+      radioFavs = {
+        if (j['radioFavs'] is List)
+          for (final e in j['radioFavs'] as List)
+            if (e is String) e,
+      };
+      radioLast = j['radioLast'] is String ? j['radioLast'] as String : '';
+      radioVolume = j['radioVolume'] is num
+          ? (j['radioVolume'] as num).toDouble().clamp(0.05, 1.0)
+          : 1.0;
+      radioAfterAdhan = j['radioAfterAdhan'] != false;
+      radioAutoplay = j['radioAutoplay'] == true;
       salawatEvery = everyFrom(j['salawatEvery'], 60);
       salawatFrom =
           ((j['salawatFrom'] is num ? j['salawatFrom'] : salawatFrom) as num)
@@ -437,10 +554,13 @@ class Settings extends ChangeNotifier {
       quietDuringPrayer = j['quietPrayer'] ?? false;
       quietPrayerMode = j['quietPrayerMode'] ?? 0;
       quietPrayerAfter = j['quietPrayerAfter'] is num
-          ? (j['quietPrayerAfter'] as num).toInt().clamp(0, 60)
+          ? (j['quietPrayerAfter'] as num).toInt().clamp(
+              quietAfterMin,
+              quietAfterMax,
+            )
           : 5;
       quietPrayerDuration = j['quietPrayerDur'] is num
-          ? (j['quietPrayerDur'] as num).toInt().clamp(5, 240)
+          ? (j['quietPrayerDur'] as num).toInt().clamp(quietDurMin, quietDurMax)
           : 20;
       checkUpdates = j['checkUpdates'] ?? true;
       updateChannelManual = j['updateChannelManual'] == true;
@@ -528,6 +648,8 @@ class Settings extends ChangeNotifier {
       sideLines = ((j['sideLines'] ?? 2) as num).toInt().clamp(1, 4);
       prayedToday = Map<String, bool>.from(j['prayed'] ?? {});
       prayedDay = j['prayedDay'] ?? '';
+      prayedLog = _cleanLog(j['prayedLog']);
+      prayedLogSeeded = j['prayedLogSeeded'] == true;
       qada = List<int>.from(j['qada'] ?? qada);
       tasbihTotal = j['tasbih'] ?? 0;
       favourites = Set<String>.from(j['favs'] ?? favourites);
@@ -546,6 +668,11 @@ class Settings extends ChangeNotifier {
         streakDay = prayedDay;
       } else if (prayedDay.isNotEmpty) {
         streak = 0;
+      }
+      if (prayedDay.isNotEmpty) {
+        final done = _fard.where((p) => prayedToday[p] ?? false).toList();
+        if (done.isNotEmpty) prayedLog[prayedDay] = done;
+        _trimLog(prayedLog);
       }
       prayedDay = today;
       prayedToday = {};
@@ -596,114 +723,189 @@ class Settings extends ChangeNotifier {
 
   Future<void> save() async {
     _rollDay();
-    await _sp.setString(
-      _key,
-      jsonEncode({
-        'onboarded': onboarded,
-        'pitched': accountPitched,
-        'name': name,
-        'streak': streak,
-        'streakDay': streakDay,
-        'totalPrayed': totalPrayed,
-        'city': city,
-        'lat': lat,
-        'lng': lng,
-        'manual': manualLocation,
-        'timeZoneId': timeZoneId,
-        'method': method,
-        'autoMethod': automaticMethod,
-        'hanafi': hanafiAsr,
-        'offsets': offsets,
-        'hijriAdj': hijriAdjust,
-        'highLat': highLat,
-        'fajrAngle': fajrAngle,
-        'ishaAngle': ishaAngle,
-        'ishaInterval': ishaInterval,
-        'ramadanIsha': ramadanIsha,
-        'dst': dstShift,
-        'alerts': alerts.map((k, v) => MapEntry(k, v.toJson())),
-        'voice2': adhanVoice,
-        'fajrVoice2': fajrVoice,
-        'vibrate': vibrate,
-        'atone': alertTone,
-        'stream': adhanStream,
-        'adhanVol': adhanVolume,
-        'adhanLoud': adhanLoud,
-        'morning': morningReminder,
-        'evening': eveningReminder,
-        'kahf': kahfReminder,
-        'wird': wirdReminder,
-        'occasions': occasionReminder,
-        'eclipse': eclipseReminder,
-        'accent': accent,
-        'sky': skyStyle,
-        'glass': glassLevel,
-        'uiScale': uiScale,
-        'startTab': startTab,
-        'dockLabels': dockLabels,
-        'widgetTheme': widgetTheme,
-        'reduceMotion': reduceMotion,
-        'autoKhushoo': autoKhushoo,
-        'digits': digits,
-        'haptics': haptics,
-        'todayOrder': todayOrder,
-        'todayHidden': todayHidden.toList(),
-        'showcaseSeen': showcaseSeen,
-        'lastSeenVersion': lastSeenVersion,
-        'fridayHour': fridayHour,
-        'dhikrEvery': dhikrEvery,
-        'dhikrFloat': dhikrFloat,
-        'sideDhikrDefaultV1': true,
-        'quietFrom': quietFrom,
-        'salawatEvery': salawatEvery,
-        'salawatFrom': salawatFrom,
-        'salawatTo': salawatTo,
-        'salawatFriday': salawatFriday,
-        'salawatSound': salawatSound,
-        'dailyCap': dailyCap,
-        'quietPrayer': quietDuringPrayer,
-        'quietPrayerMode': quietPrayerMode,
-        'quietPrayerAfter': quietPrayerAfter,
-        'quietPrayerDur': quietPrayerDuration,
-        'checkUpdates': checkUpdates,
-        'updateChannel': updateChannel,
-        'updateChannelManual': updateChannelManual,
-        'lastUpdateCheck': lastUpdateCheck,
-        'dismissedVer': dismissedVersion,
-        'chime': openChime,
-        'adhkarDone': adhkarDone,
-        'muteUntil': muteUntil,
-        'ongoing': ongoingNext,
-        'customVoices': [for (final v in customVoices) v.toJson()],
-        'reciter': reciter,
-        'quranFont': quranFont,
-        'quranMushafMode': quranMushafMode,
-        'quranPaperTheme': quranPaperTheme,
-        'quranLineHeight': quranLineHeight,
-        'customTasbih': customTasbih,
-        'themeMode': themeMode,
-        'appLocale': appLocale,
-        'muezzinSort': muezzinSort,
-        'reciterSort': reciterSort,
-        'dhikrSize': dhikrSize,
-        'dhikrFont': dhikrFont,
-        'sideEvery': sideEvery,
-        'sideSecs': sideSecs,
-        'sideFont': sideFont,
-        'sideSize': sideSize,
-        'sideLeft': sideLeft,
-        'sidePos': sidePos,
-        'sideOpacity': sideOpacity,
-        'sideLines': sideLines,
-        'prayed': prayedToday,
-        'prayedDay': prayedDay,
-        'qada': qada,
-        'tasbih': tasbihTotal,
-        'favs': favourites.toList(),
-        'ayahBm': ayahBookmarks.toList(),
-      }),
-    );
+    await _sp.setString(_key, jsonEncode(_toJson()));
     notifyListeners();
+  }
+
+  Map<String, dynamic> _toJson() => {
+    'onboarded': onboarded,
+    'pitched': accountPitched,
+    'name': name,
+    'streak': streak,
+    'streakDay': streakDay,
+    'totalPrayed': totalPrayed,
+    'city': city,
+    'lat': lat,
+    'lng': lng,
+    'manual': manualLocation,
+    'timeZoneId': timeZoneId,
+    'method': method,
+    'autoMethod': automaticMethod,
+    'hanafi': hanafiAsr,
+    'offsets': offsets,
+    'hijriAdj': hijriAdjust,
+    'highLat': highLat,
+    'fajrAngle': fajrAngle,
+    'ishaAngle': ishaAngle,
+    'ishaInterval': ishaInterval,
+    'ramadanIsha': ramadanIsha,
+    'dst': dstShift,
+    'alerts': alerts.map((k, v) => MapEntry(k, v.toJson())),
+    'voice2': adhanVoice,
+    'fajrVoice2': fajrVoice,
+    'vibrate': vibrate,
+    'atone': alertTone,
+    'stream': adhanStream,
+    'adhanVol': adhanVolume,
+    'adhanLoud': adhanLoud,
+    'adhanStopVolume': adhanStopVolume,
+    'adhanStopPower': adhanStopPower,
+    'adhanStopFlip': adhanStopFlip,
+    'adhanStopShake': adhanStopShake,
+    'morning': morningReminder,
+    'evening': eveningReminder,
+    'kahf': kahfReminder,
+    'wird': wirdReminder,
+    'occasions': occasionReminder,
+    'eclipse': eclipseReminder,
+    'accent': accent,
+    'sky': skyStyle,
+    'glass': glassLevel,
+    'uiScale': uiScale,
+    'startTab': startTab,
+    'tabsV2': true,
+    'dockLabels': dockLabels,
+    'widgetTheme': widgetTheme,
+    'reduceMotion': reduceMotion,
+    'autoKhushoo': autoKhushoo,
+    'khushooRinger': khushooRinger,
+    'khushooDnd': khushooDnd,
+    'khushooCalls': khushooCalls,
+    'khushooMinutes': khushooMinutes,
+    'khushooHold': khushooHold,
+    'digits': digits,
+    'haptics': haptics,
+    'todayOrder': todayOrder,
+    'todayHidden': todayHidden.toList(),
+    'showcaseSeen': showcaseSeen,
+    'lastSeenVersion': lastSeenVersion,
+    'fridayHour': fridayHour,
+    'dhikrEvery': dhikrEvery,
+    'dhikrFloat': dhikrFloat,
+    'sideDhikrDefaultV1': true,
+    'quietFrom': quietFrom,
+    'radioFavs': radioFavs.toList(),
+    'radioLast': radioLast,
+    'radioVolume': radioVolume,
+    'radioAfterAdhan': radioAfterAdhan,
+    'radioAutoplay': radioAutoplay,
+    'salawatEvery': salawatEvery,
+    'salawatFrom': salawatFrom,
+    'salawatTo': salawatTo,
+    'salawatFriday': salawatFriday,
+    'salawatSound': salawatSound,
+    'dailyCap': dailyCap,
+    'quietPrayer': quietDuringPrayer,
+    'quietPrayerMode': quietPrayerMode,
+    'quietPrayerAfter': quietPrayerAfter,
+    'quietPrayerDur': quietPrayerDuration,
+    'checkUpdates': checkUpdates,
+    'updateChannel': updateChannel,
+    'updateChannelManual': updateChannelManual,
+    'lastUpdateCheck': lastUpdateCheck,
+    'dismissedVer': dismissedVersion,
+    'chime': openChime,
+    'adhkarDone': adhkarDone,
+    'muteUntil': muteUntil,
+    'ongoing': ongoingNext,
+    'customVoices': [for (final v in customVoices) v.toJson()],
+    'reciter': reciter,
+    'quranFont': quranFont,
+    'quranMushafMode': quranMushafMode,
+    'quranPaperTheme': quranPaperTheme,
+    'quranLineHeight': quranLineHeight,
+    'customTasbih': customTasbih,
+    'themeMode': themeMode,
+    'appLocale': appLocale,
+    'muezzinSort': muezzinSort,
+    'reciterSort': reciterSort,
+    'dhikrSize': dhikrSize,
+    'dhikrFont': dhikrFont,
+    'sideEvery': sideEvery,
+    'sideSecs': sideSecs,
+    'sideFont': sideFont,
+    'sideSize': sideSize,
+    'sideLeft': sideLeft,
+    'sidePos': sidePos,
+    'sideOpacity': sideOpacity,
+    'sideLines': sideLines,
+    'prayed': prayedToday,
+    'prayedDay': prayedDay,
+    'prayedLog': prayedLog,
+    'prayedLogSeeded': prayedLogSeeded,
+    'qada': qada,
+    'tasbih': tasbihTotal,
+    'favs': favourites.toList(),
+    'ayahBm': ayahBookmarks.toList(),
+  };
+
+  /// Drops the damaged fields of a stored/restored save, so one bad value
+  /// falls back to its default instead of losing everything read after it.
+  Map<String, dynamic> _sound(Map<String, dynamic> j) {
+    final shape = _toJson();
+    j.removeWhere((k, v) {
+      if (v == null) return false;
+      if (k == 'fajrAngle' || k == 'ishaAngle') return v is! num;
+      if (k == 'timeZoneId') return v is! String;
+      return switch (shape[k]) {
+        int() => v is! int,
+        double() => v is! num,
+        bool() => v is! bool,
+        String() => v is! String,
+        List() => v is! List,
+        Map() => v is! Map,
+        _ => false,
+      };
+    });
+    void items(String k, bool Function(dynamic) ok) {
+      final v = j[k];
+      if (v is List) j[k] = v.where(ok).toList();
+      if (v is Map) {
+        j[k] = <String, dynamic>{
+          for (final e in v.entries)
+            if (ok(e.value)) '${e.key}': e.value,
+        };
+      }
+    }
+
+    items('offsets', (v) => v is int && v.abs() <= 24 * 60);
+    items('prayed', (v) => v is bool);
+    items('adhkarDone', (v) => v is String);
+    for (final k in ['favs', 'ayahBm', 'customTasbih', 'radioFavs']) {
+      items(k, (v) => v is String);
+    }
+    items('alerts', (v) => _parses(() => PrayerAlert.fromJson({...v})));
+    items('customVoices', (v) => _parses(() => CustomVoice.fromJson({...v})));
+    final q = j['qada'];
+    if (q is List && (q.length != 5 || q.any((v) => v is! int || v < 0))) {
+      j.remove('qada');
+    }
+    final la = j['lat'], ln = j['lng'];
+    if ((la is num && la.abs() > 90) || (ln is num && ln.abs() > 180)) {
+      for (final k in ['lat', 'lng', 'city', 'manual', 'timeZoneId']) {
+        j.remove(k);
+      }
+    }
+    return j;
+  }
+
+  static bool _parses(void Function() read) {
+    try {
+      read();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Back to the calculation defaults (keeps location, alerts and history).
@@ -732,7 +934,7 @@ class Voice {
   final String id;
   final String _title;
   final String? _titleEn;
-  String get title => L10n.isEn ? (_titleEn ?? _title) : _title;
+  String get title => L10n.isEn ? L10n.t(_titleEn ?? _title) : _title;
   final String origin;
   final bool fajr;
 }

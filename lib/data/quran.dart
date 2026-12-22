@@ -20,7 +20,7 @@ class Surah {
 
   /// «سورة البقرة» / "Surah Al-Baqarah".
   String get titled =>
-      L10n.isEn ? 'Surah ${surahNamesEn[n - 1]}' : 'سورة $name';
+      L10n.isEn ? L10n.t('Surah ${surahNamesEn[n - 1]}') : 'سورة $name';
 }
 
 /// Standard transliterations, in mushaf order.
@@ -255,11 +255,15 @@ class ReadMark {
       notifier.value = s == null ? null : ReadMark(s, 1, DateTime.now());
       return notifier.value;
     }
-    final p = v.split(':').map(int.parse).toList();
+    // a damaged mark means "no mark", never a crash on every launch
+    final p = v.split(':').map(int.tryParse).toList();
+    if (p.length != 3 || p.contains(null) || p[0]! < 1 || p[0]! > 114) {
+      return notifier.value = null;
+    }
     return notifier.value = ReadMark(
-      p[0],
-      p[1],
-      DateTime.fromMillisecondsSinceEpoch(p[2]),
+      p[0]!,
+      p[1]!,
+      DateTime.fromMillisecondsSinceEpoch(p[2]!),
     );
   }
 
@@ -337,22 +341,27 @@ class KhatmaPlan {
   static Future<KhatmaPlan?> load() async {
     final v = (await SharedPreferences.getInstance()).getString(_key);
     if (v == null) return notifier.value = null;
-    final j = jsonDecode(v) as Map<String, dynamic>;
-    return notifier.value = KhatmaPlan(
-      days: j['days'] ?? 30,
-      started: DateTime.fromMillisecondsSinceEpoch(j['started'] ?? 0),
-      completed: j['completed'] ?? 0,
-      dayKey: j['dayKey'] ?? '',
-      dayStartPage: j['dayStartPage'] ?? 1,
-      dayTarget: j['dayTarget'] ?? 0,
-      intent: j['intent'] ?? '',
-      celebrated: j['celebrated'] ?? false,
-      streak: j['streak'] ?? 0,
-      history: [
-        for (final h in (j['history'] as List? ?? []))
-          Map<String, dynamic>.from(h as Map),
-      ],
-    );
+    try {
+      final j = jsonDecode(v) as Map<String, dynamic>;
+      return notifier.value = KhatmaPlan(
+        // a stored/restored 0 or garbage would break clamp(1, days) later
+        days: ((j['days'] as num?)?.toInt() ?? 30).clamp(1, 3650),
+        started: DateTime.fromMillisecondsSinceEpoch(j['started'] ?? 0),
+        completed: j['completed'] ?? 0,
+        dayKey: j['dayKey'] ?? '',
+        dayStartPage: j['dayStartPage'] ?? 1,
+        dayTarget: j['dayTarget'] ?? 0,
+        intent: j['intent'] ?? '',
+        celebrated: j['celebrated'] ?? false,
+        streak: j['streak'] ?? 0,
+        history: [
+          for (final h in (j['history'] as List? ?? []))
+            Map<String, dynamic>.from(h as Map),
+        ],
+      );
+    } catch (_) {
+      return notifier.value = null; // damaged plan
+    }
   }
 
   Future<void> save() async {
@@ -378,7 +387,7 @@ class KhatmaPlan {
   static Future<KhatmaPlan> start(int days, {String intent = ''}) async {
     final old = await load();
     final p = KhatmaPlan(
-      days: days,
+      days: days.clamp(1, 3650),
       started: DateTime.now(),
       completed: old?.completed ?? 0,
       intent: intent,

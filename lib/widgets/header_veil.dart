@@ -60,7 +60,7 @@ class HeaderVeil extends StatelessWidget {
           ),
           border: Border(
             bottom: BorderSide(
-              color: const Color(0xFF696773).withValues(alpha: 0.35),
+              color: Tone.smoke.withValues(alpha: 0.35),
               width: 0.7,
             ),
           ),

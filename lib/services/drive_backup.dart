@@ -28,15 +28,13 @@ class DriveBackup extends ChangeNotifier {
   // (local, CI, web) offers Google sign-in; a --dart-define still overrides it.
   static const webClientId = String.fromEnvironment(
     'AWBAH_GOOGLE_WEB_CLIENT_ID',
-    defaultValue:
-        '103200137243-03tlce8iu5rvt9bhjqdo8atamtmge77q.apps.googleusercontent.com',
+    defaultValue: '103200137243-03tlce8iu5rvt9bhjqdo8atamtmge77q.apps.googleusercontent.com',
   );
   static const iosClientId = String.fromEnvironment(
     'AWBAH_GOOGLE_IOS_CLIENT_ID',
     // public iOS client of the AWBAH Cloud project (matches Info.plist
     // GIDClientID + reversed URL scheme) — not a secret
-    defaultValue:
-        '103200137243-vqrstjiclpqlld9eahst7p9vsg58rlv3.apps.googleusercontent.com',
+    defaultValue: '103200137243-vqrstjiclpqlld9eahst7p9vsg58rlv3.apps.googleusercontent.com',
   );
   static const _scopes = ['https://www.googleapis.com/auth/drive.appdata'];
   static const _fileName = 'awbah-backup.json';
@@ -265,7 +263,9 @@ class DriveBackup extends ChangeNotifier {
         _check(r);
         final decoded = jsonDecode(utf8.decode(r.bodyBytes));
         if (decoded is Map<String, dynamic> && decoded['app'] == 'AWBAH') {
-          await LocalBackup.I.restoreBackup(await withPlaceOfThisPhone(decoded));
+          await LocalBackup.I.restoreBackup(
+            await withPlaceOfThisPhone(decoded),
+          );
           lastRestoreFoundBackup = true;
           synced = true;
         }
@@ -277,7 +277,9 @@ class DriveBackup extends ChangeNotifier {
     } on _NeedsConsent {
       if (!signedIn) rethrow;
     } on GoogleSignInException catch (e) {
-      debugPrint('DriveBackup (optional Drive scope): ${e.code} ${e.description}');
+      debugPrint(
+        'DriveBackup (optional Drive scope): ${e.code} ${e.description}',
+      );
       if (!signedIn) rethrow;
     } catch (e) {
       debugPrint('DriveBackup (optional Drive sync): $e');

@@ -39,14 +39,16 @@ void main() {
     );
     expect(title, findsOneWidget);
 
+    // T-67: the Khushoo section has its own «صامت»; the salawat one comes first
+    final silent = find.text('صامت').first;
     await tester.scrollUntilVisible(
-      find.text('صامت'),
+      silent,
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.ensureVisible(find.text('صامت'));
+    await tester.ensureVisible(silent);
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('صامت'));
+    await tester.tap(silent);
     await tester.pump(const Duration(milliseconds: 300));
     expect(Settings.I.salawatSound, 'silent');
 

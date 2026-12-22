@@ -380,7 +380,7 @@ class _PhonePreview extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF101218), Color(0xFF06070B), Color(0xFF000000)],
+            colors: [Tone.obsidian, Tone.night, Tone.black],
           ),
           border: Border.all(color: const Color(0x80AEC0C0), width: 0.8),
           borderRadius: left
@@ -393,11 +393,7 @@ class _PhonePreview extends StatelessWidget {
           children: [
             Transform.rotate(
               angle: 0.785398,
-              child: Container(
-                width: 5,
-                height: 5,
-                color: const Color(0xFFAEC0C0),
-              ),
+              child: Container(width: 5, height: 5, color: Tone.mist),
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -416,7 +412,7 @@ class _PhonePreview extends StatelessWidget {
                       // the phone is drawn at ~0.6 scale
                       fontSize: s.sideSize * 0.62,
                       height: 1.3,
-                      color: const Color(0xFFF2F5F5),
+                      color: Tone.pearl,
                     ),
                   ),
                   const SizedBox(height: 2),

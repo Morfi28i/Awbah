@@ -338,19 +338,44 @@ const _enHMonths = [
   'Dhu al-Hijjah',
 ];
 
-String uiWeekday(DateTime d) => L10n.isEn ? _enWd[d.weekday - 1] : weekday(d);
+String uiWeekday(DateTime d) =>
+    L10n.isEn ? L10n.t(_enWd[d.weekday - 1]) : weekday(d);
 String uiGregorianFull(DateTime d) => L10n.isEn
-    ? '${_enGMonths[d.month - 1]} ${d.day}, ${d.year}'
+    ? '${L10n.t(_enGMonths[d.month - 1])} ${d.day}, ${d.year}'
     : gregorianFull(d);
 String uiGregorianLabel(DateTime d) => L10n.isEn
-    ? '${_enWd[d.weekday - 1]}, ${_enGMonths[d.month - 1]} ${d.day}'
+    ? L10n.t(
+        '${L10n.t(_enWd[d.weekday - 1])}, ${L10n.t(_enGMonths[d.month - 1])} ${d.day}',
+      )
     : gregorianLabel(d);
 String uiHijriLabel(DateTime d, {int adjust = 0}) {
   if (!L10n.isEn) return hijriLabel(d, adjust: adjust);
   final h = HijriCalendar.fromDate(d.add(Duration(days: adjust)));
-  return '${h.hDay} ${_enHMonths[h.hMonth - 1]} ${h.hYear} AH';
+  return L10n.t('${h.hDay} ${L10n.t(_enHMonths[h.hMonth - 1])} ${h.hYear} AH');
+}
+
+/// Weekday names Monday…Sunday and Gregorian month names, in the app language (the watch's date line).
+List<String> uiWeekdayNames() => [
+  for (var i = 0; i < 7; i++) L10n.isEn ? L10n.t(_enWd[i]) : _wd[i],
+];
+List<String> uiMonthNames() => [
+  for (var i = 0; i < 12; i++) L10n.isEn ? L10n.t(_enGMonths[i]) : _gMonths[i],
+];
+
+/// The Hijri month's name in the app language (Arabic stays as it was).
+String uiHijriMonth(int month) {
+  final i = (month - 1).clamp(0, 11);
+  return L10n.isEn ? L10n.t(_enHMonths[i]) : _hMonths[i];
+}
+
+/// A time for the home-screen widgets: «5:12 ص» in Arabic, «5:12 AM» (translated) otherwise.
+/// Digits stay ASCII: the widgets put them in the language's own digits.
+String fmtTimeUi(DateTime t) {
+  if (!L10n.isEn) return fmtTimeAr(t);
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  return '$h:${t.minute.toString().padLeft(2, '0')} ${L10n.t(t.hour < 12 ? 'AM' : 'PM')}';
 }
 
 String uiPrayerLabel(Prayer p, DateTime day) => !L10n.isEn
     ? prayerLabel(p, day)
-    : (p == Prayer.dhuhr && isFriday(day) ? "Jumu'ah" : L10n.prayer(p));
+    : (p == Prayer.dhuhr && isFriday(day) ? L10n.t("Jumu'ah") : L10n.prayer(p));

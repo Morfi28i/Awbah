@@ -34,28 +34,28 @@ class WidgetThemeActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding((24 * dp).toInt(), (48 * dp).toInt(), (24 * dp).toInt(), (24 * dp).toInt())
             setBackgroundColor(Color.BLACK)
-            layoutDirection = LinearLayout.LAYOUT_DIRECTION_RTL
+            layoutDirection = if (NativeText.rtl(this@WidgetThemeActivity)) LinearLayout.LAYOUT_DIRECTION_RTL else LinearLayout.LAYOUT_DIRECTION_LTR
         }
         root.addView(TextView(this).apply {
-            text = "ثيم الويدجت"
+            text = NativeText.t(this@WidgetThemeActivity, "themeTitle", "ثيم الويدجت")
             textSize = 24f
             setTextColor(0xFFF2F5F5.toInt())
         })
         root.addView(TextView(this).apply {
-            text = "اختار شكل الويدجت دي، وتقدر تغيّره بعدين من اللانشر أو من تخصيص الواجهة."
+            text = NativeText.t(this@WidgetThemeActivity, "themeHint", "اختار شكل الويدجت دي، وتقدر تغيّره بعدين من اللانشر أو من تخصيص الواجهة.")
             textSize = 14f
-            setTextColor(0xFF9C9AA6.toInt())
+            setTextColor(0xFF9FA8AB.toInt())
             setPadding(0, (6 * dp).toInt(), 0, (18 * dp).toInt())
         })
         val all = CheckBox(this).apply {
-            text = "طبّقه على كل ويدجتس أوبة"
-            setTextColor(0xFFE8EEEE.toInt())
+            text = NativeText.t(this@WidgetThemeActivity, "themeAll", "طبّقه على كل ويدجتس أوبة")
+            setTextColor(0xFFEDF3F3.toInt())
         }
         val themes = listOf(
-            Triple(AwbahWidgets.THEME_OBSIDIAN, "أسود OLED", intArrayOf(0xFF000000.toInt(), 0xFF1A1C24.toInt())),
-            Triple(AwbahWidgets.THEME_CRYSTAL, "زجاج نهاري فاتح", intArrayOf(0xFFF7F9F9.toInt(), 0xFFE2EAEA.toInt())),
-            Triple(AwbahWidgets.THEME_CLEAR, "شفاف على الخلفية", intArrayOf(0x55FFFFFF, 0x22FFFFFF)),
-            Triple(AwbahWidgets.THEME_SKY, "سماء أوبة الليلية", intArrayOf(0xFF050816.toInt(), 0xFF2C4656.toInt())),
+            Triple(AwbahWidgets.THEME_OBSIDIAN, NativeText.t(this@WidgetThemeActivity, "themeObsidian", "أسود OLED"), intArrayOf(0xFF000000.toInt(), 0xFF161A1E.toInt())),
+            Triple(AwbahWidgets.THEME_CRYSTAL, NativeText.t(this@WidgetThemeActivity, "themeCrystal", "زجاج نهاري فاتح"), intArrayOf(0xFFF8FBFB.toInt(), 0xFFDFE9E9.toInt())),
+            Triple(AwbahWidgets.THEME_CLEAR, NativeText.t(this@WidgetThemeActivity, "themeClear", "شفاف على الخلفية"), intArrayOf(0x55FFFFFF, 0x22FFFFFF)),
+            Triple(AwbahWidgets.THEME_SKY, NativeText.t(this@WidgetThemeActivity, "themeSky", "سماء أوبة الليلية"), intArrayOf(0xFF050816.toInt(), 0xFF2C4656.toInt())),
         )
         val current = AwbahWidgets.themeFor(this, widgetId)
         for ((t, label, colors) in themes) {
@@ -63,12 +63,12 @@ class WidgetThemeActivity : Activity() {
                 text = if (t == current) "✓  $label" else label
                 textSize = 17f
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                setTextColor(if (t == AwbahWidgets.THEME_CRYSTAL) 0xFF101218.toInt() else 0xFFF2F5F5.toInt())
+                setTextColor(if (t == AwbahWidgets.THEME_CRYSTAL) 0xFF0E1015.toInt() else 0xFFF2F5F5.toInt())
                 setPadding((18 * dp).toInt(), 0, (18 * dp).toInt(), 0)
                 minHeight = (64 * dp).toInt()
                 background = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
                     cornerRadius = 22 * dp
-                    setStroke((1.3f * dp).toInt(), 0x99C4D6D6.toInt())
+                    setStroke((1.3f * dp).toInt(), 0x99C8D6D6.toInt())
                 }
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                     .apply { bottomMargin = (12 * dp).toInt() }

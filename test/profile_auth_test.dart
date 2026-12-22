@@ -13,9 +13,7 @@ void main() {
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       try {
-        SharedPreferences.setMockInitialValues({
-          'drive.linked': false,
-        });
+        SharedPreferences.setMockInitialValues({'drive.linked': false});
         await Settings.I.load();
         Settings.I
           ..appLocale = 'ar'
@@ -43,6 +41,11 @@ void main() {
         expect(find.text('حساب Google والمزامنة'), findsWidgets);
         expect(find.text('تسجيل الدخول بحساب Google'), findsOneWidget);
         expect(find.text('اختياري'), findsOneWidget);
+        // the sign-in button is on the first screen, no scrolling needed
+        expect(
+          tester.getBottomLeft(find.text('تسجيل الدخول بحساب Google')).dy,
+          lessThan(780),
+        );
         expect(tester.takeException(), isNull);
 
         d

@@ -9,6 +9,12 @@ import '../widgets/motion.dart';
 import '../widgets/mihrab_frame.dart';
 import 'home.dart';
 import 'quran_reader.dart';
+import 'features.dart' show KhatmaScreen;
+import 'more.dart' show SavedAyatScreen;
+import 'sunnah_hub.dart' show HifzPlannerScreen, SurahVirtuesScreen;
+import '../widgets/place_tiles.dart';
+import '../services/radio.dart';
+import 'quran_radio.dart';
 
 export 'quran_reader.dart'
     show SurahReader, MushafReader, openMushaf, pickReciter;
@@ -105,11 +111,8 @@ Future<void> openSurah(BuildContext context, int n, {int? ayah}) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => MushafReader(
-          page: pg,
-          highlightSurah: n,
-          highlightAyah: ayah,
-        ),
+        builder: (_) =>
+            MushafReader(page: pg, highlightSurah: n, highlightAyah: ayah),
       ),
     );
   } else {
@@ -133,13 +136,37 @@ class _QuranTabState extends State<QuranTab> {
   List<Surah> all = [];
   String q = '';
   ReadMark? mark;
+  KhatmaPlan? plan;
   final TextEditingController _searchController = TextEditingController();
+
+  /// «٣ آيات محفوظة» with the Arabic number agreement.
+  static String _savedLine(int n) {
+    if (n == 0) return L10n.tr('لسه مفيش', 'None yet');
+    final ar = switch (n) {
+      1 => 'آية واحدة محفوظة',
+      2 => 'آيتين محفوظين',
+      <= 10 => '${uiDigits(n)} آيات محفوظة',
+      _ => '${uiDigits(n)} آية محفوظة',
+    };
+    return L10n.tr(ar, '$n saved');
+  }
+
+  /// T-72: the Qur’an's own places, beside the Mushaf
+  void _open(Widget w) => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => w),
+  ).then((_) => _loadPlan());
+
+  void _loadPlan() => KhatmaPlan.load().then((p) {
+    if (mounted) setState(() => plan = p);
+  });
 
   @override
   void initState() {
     super.initState();
     Quran.load().then((v) => setState(() => all = v));
     QuranMeta.load().then((_) => mounted ? setState(() {}) : null);
+    _loadPlan();
     ReadMark.load();
     ReadMark.notifier.addListener(_onMark);
   }
@@ -226,17 +253,12 @@ class _QuranTabState extends State<QuranTab> {
                             borderRadius: BorderRadius.circular(14),
                             gradient: LinearGradient(
                               colors: SK.isDark
-                                  ? const [
-                                      Color(0xFFAEC0C0),
-                                      Color(0xFF819595),
-                                    ]
+                                  ? const [Tone.mist, Tone.sage]
                                   : [SK.lilac, SK.lilacDeep],
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: (SK.isDark
-                                        ? const Color(0xFFAEC0C0)
-                                        : SK.lilac)
+                                color: (SK.isDark ? Tone.mist : SK.lilac)
                                     .withValues(alpha: 0.30),
                                 blurRadius: 16,
                               ),
@@ -245,19 +267,11 @@ class _QuranTabState extends State<QuranTab> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Ico(
-                                'book',
-                                size: 18,
-                                color: SK.ink,
-                              ),
+                              Ico('book', size: 18, color: SK.ink),
                               const SizedBox(width: 8),
                               Text(
                                 L10n.tr('افتح المصحف', 'Open the Mushaf'),
-                                style: SK.t(
-                                  15,
-                                  w: FontWeight.w700,
-                                  c: SK.ink,
-                                ),
+                                style: SK.t(15, w: FontWeight.w700, c: SK.ink),
                               ),
                             ],
                           ),
@@ -276,6 +290,51 @@ class _QuranTabState extends State<QuranTab> {
                 ),
               ),
             ),
+          if (q.isEmpty) ...[
+            const SizedBox(height: 12),
+            MotionReveal(
+              index: 1,
+              child: ListenableBuilder(
+                listenable: QuranRadio.I,
+                builder: (_, _) => PlaceTiles([
+                  (
+                    'book',
+                    L10n.tr('الختمة', 'Khatma'),
+                    plan == null
+                        ? L10n.tr('ابدأ ختمة', 'Start a khatma')
+                        : L10n.tr('وِرد النهارده', 'Today’s portion'),
+                    () => _open(const KhatmaScreen()),
+                  ),
+                  (
+                    'bookmark',
+                    L10n.tr('آياتي', 'My ayat'),
+                    _savedLine(Settings.I.ayahBookmarks.length),
+                    () => _open(const SavedAyatScreen()),
+                  ),
+                  (
+                    'cal',
+                    L10n.tr('خطة الحفظ', 'Memorization plan'),
+                    '',
+                    () => _open(const HifzPlannerScreen()),
+                  ),
+                  (
+                    'star',
+                    L10n.tr('فضائل السور', 'Virtues of surahs'),
+                    '',
+                    () => _open(const SurahVirtuesScreen()),
+                  ),
+                  (
+                    'radio',
+                    L10n.tr('راديو القرآن', 'Qur’an radio'),
+                    QuranRadio.I.on
+                        ? L10n.tr('شغّال دلوقتي', 'On now')
+                        : L10n.tr('إذاعات الدول مباشر', 'Live, by country'),
+                    () => _open(const QuranRadioScreen()),
+                  ),
+                ]),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           if (last != null && m != null && q.isEmpty)
             MotionReveal(
@@ -367,6 +426,19 @@ class _QuranTabState extends State<QuranTab> {
                     ),
                   ),
                   Divider(height: 1, color: SK.sep),
+                  // T-56 empty state: a search with no match says so
+                  if (list.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Text(
+                        L10n.tr(
+                          'مفيش سورة بالاسم ده. جرّب اسم تاني أو رقم السورة.',
+                          'No surah matches that. Try another name or the surah number.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: SK.t(13, c: SK.text2, h: 1.5),
+                      ),
+                    ),
                   for (var i = 0; i < list.length; i++)
                     InkWell(
                       borderRadius: BorderRadius.circular(15),
@@ -395,7 +467,10 @@ class _QuranTabState extends State<QuranTab> {
                                     style: SK.t(16, w: FontWeight.w500),
                                   ),
                                   Text(
-                                    L10n.tr(list[i].meccan ? 'مكية' : 'مدنية', list[i].meccan ? 'Meccan' : 'Medinan'),
+                                    L10n.tr(
+                                      list[i].meccan ? 'مكية' : 'مدنية',
+                                      list[i].meccan ? 'Meccan' : 'Medinan',
+                                    ),
                                     style: SK.t(11.5, c: SK.text3),
                                   ),
                                 ],
@@ -477,7 +552,7 @@ class ContinueReading extends StatelessWidget {
                 Ico('bookmark', size: 15, color: SK.candle),
                 const SizedBox(width: 6),
                 Text(
-                  L10n.tr('كمّل من مكان ما وقفت', 'CONTINUE READING'),
+                  L10n.tr('ارجع لآخر مكان قريت فيه', 'CONTINUE READING'),
                   style: SK.t(12.5, w: FontWeight.w600, c: SK.candle),
                 ),
                 const Spacer(),

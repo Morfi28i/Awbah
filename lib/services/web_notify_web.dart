@@ -66,6 +66,15 @@ abstract final class WebNotify {
 
   /// Plays a short sound in the open tab (the browser may refuse before the
   /// first tap on the page; then the notification still shows).
+  /// T-54: keep `<html lang dir>` in step with the app language (screen readers,
+  /// browser translate and text selection read it; index.html ships `ar/rtl`).
+  static void setDocumentLocale(String lang, bool rtl) {
+    final html = web.document.documentElement;
+    if (html == null) return;
+    html.setAttribute('lang', lang);
+    html.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+  }
+
   static void play(String url) {
     try {
       final a = web.HTMLAudioElement()..src = url;

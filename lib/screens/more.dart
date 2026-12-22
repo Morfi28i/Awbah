@@ -1,4 +1,4 @@
-import 'dart:math' show max, pi, sin;
+import 'dart:math' show pi, sin;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -14,16 +14,19 @@ import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
 import '../widgets/mihrab_frame.dart';
-import 'about.dart';
 import 'features.dart';
-import 'hisn.dart';
 import 'home.dart';
 import 'profile.dart';
+import 'qibla.dart';
+import 'quran_radio.dart';
+import 'record.dart';
 import 'quran_screens.dart';
-import 'settings_screen.dart';
 import 'sunnah_hub.dart';
-import 'customize.dart';
+import 'settings_hub.dart';
+import '../services/drive_backup.dart';
 import '../services/haptics.dart';
+import '../services/qaf.dart';
+import '../widgets/pro_list.dart';
 
 class MoreTab extends StatefulWidget {
   const MoreTab({super.key});
@@ -40,6 +43,7 @@ class _MoreTabState extends State<MoreTab> {
   @override
   void initState() {
     super.initState();
+    if (DriveBackup.available) DriveBackup.I.init();
     _load();
   }
 
@@ -65,44 +69,67 @@ class _MoreTabState extends State<MoreTab> {
     ).then((_) => _load());
     final s = Settings.I;
     final qada = s.qada.fold(0, (a, b) => a + b);
-    final groups = [
+    // T-72: four sections, each thing in one place (see the organisation map)
+    final groups = <(String, List<(String, String, String, VoidCallback)>)>[
       (
-        L10n.tr('في رحاب يومك', 'Your day of devotion'),
+        L10n.tr('الصلاة', 'Prayer'),
         [
           (
-            'beads',
-            L10n.tr('المِسْبَحة', 'Misbaha'),
-            L10n.tr('حبّات تعدّ معاك', 'Beads that count with you'),
-            () => push(const TasbihScreen()),
-          ),
-          (
-            'hands',
-            L10n.tr('أدعية', 'Du’as'),
-            L10n.tr('لكل حال دعاء', 'A du’a for every state'),
-            () => push(const DuaScreen()),
-          ),
-          (
-            'check',
-            L10n.tr('دفتر الطاعات', 'Deeds journal'),
-            L10n.tr('صلاة · ورد · ذكر', 'Prayer · wird · dhikr'),
-            () => push(const DeedsScreen()),
+            'qibla',
+            L10n.tr('القبلة', 'Qibla'),
+            '',
+            () => push(const QiblaScreen()),
           ),
           (
             'cal',
             L10n.tr('تقويم المواقيت', 'Prayer calendar'),
-            L10n.tr('الشهر كله قدامك', 'The whole month at a glance'),
+            L10n.tr('الشهر كله', 'The whole month'),
             () => push(const MonthlyScreen()),
+          ),
+          (
+            'star',
+            L10n.tr('السنن والقيام والنوافل', 'Sunnah, night prayer & extras'),
+            L10n.tr('واحة الخير', 'Sunnah Oasis'),
+            () => push(const SunnahHubScreen()),
+          ),
+          (
+            'car',
+            L10n.tr('وضع السفر', 'Travel mode'),
+            L10n.tr('قصر وجمع', 'Shorten · combine'),
+            () => push(const TravelerScreen()),
           ),
         ],
       ),
       (
-        L10n.tr('عُدّة المسلم', 'Toolkit'),
+        L10n.tr('سجلّي', 'My record'),
         [
           (
-            'car',
-            L10n.tr('وضع السفر', 'Travel mode'),
-            L10n.tr('قصر وجمع وقبلة', 'Shorten · combine · qibla'),
-            () => push(const TravelerScreen()),
+            'check',
+            L10n.tr(
+              'الطاعات والإنجازات والمحاسبة',
+              'Deeds, achievements & reflection',
+            ),
+            L10n.tr('٣ في شاشة واحدة', '3 in one screen'),
+            () => push(const RecordScreen()),
+          ),
+          (
+            'loop',
+            L10n.tr('القضاء: صلاة وصيام', 'Qada: prayer & fasting'),
+            qada == 0
+                ? ''
+                : L10n.tr('فاضل ${uiDigits(qada)}', '${uiDigits(qada)} left'),
+            () => push(const QadaScreen()),
+          ),
+        ],
+      ),
+      (
+        L10n.tr('أدوات', 'Tools'),
+        [
+          (
+            'radio',
+            L10n.tr('راديو القرآن', 'Qur’an radio'),
+            L10n.tr('إذاعات الدول مباشر', 'Live, by country'),
+            () => push(const QuranRadioScreen()),
           ),
           (
             'calc',
@@ -118,154 +145,48 @@ class _MoreTabState extends State<MoreTab> {
           ),
           (
             'grid',
+            L10n.tr('المواريث', 'Inheritance'),
+            L10n.tr('أساسيات الأنصبة', 'Shares, the basics'),
+            () => push(const InheritanceBasicsScreen()),
+          ),
+          (
+            'pin',
+            L10n.tr('العمرة والحج', 'Umrah & Hajj'),
+            L10n.tr('خطوة بخطوة', 'Step by step'),
+            () => push(const UmrahHajjScreen()),
+          ),
+          (
+            'info',
+            L10n.tr('دليل الصلوات والكفارات', 'Prayer & Kaffarah Guides'),
+            L10n.tr('الاستخارة والوتر والكفارات', 'Istikhara, witr, kaffarah'),
+            () => push(const FiqhGuidesScreen()),
+          ),
+        ],
+      ),
+      (
+        L10n.tr('أوبة', 'AWBAH'),
+        [
+          (
+            'gear',
+            L10n.tr('الإعدادات', 'Settings'),
+            '',
+            () => push(const SettingsHub()),
+          ),
+          (
+            'grid',
             L10n.tr('الويدجتس', 'Widgets'),
-            L10n.tr('معاينة أشكال الويدجتس الـ ١٣', 'Preview all 13 widgets'),
+            L10n.tr('١٣ شكل', '13 designs'),
             () => push(const WidgetsGalleryScreen()),
           ),
           (
             'alarm',
             L10n.tr('واجهات ساعة أوبة', 'AWBAH watch faces'),
-            L10n.tr('لأورايمو وأي ساعة بصورة', 'For oraimo & photo-dial watches'),
+            '',
             () => push(const WatchFacesScreen()),
-          ),
-          (
-            'star',
-            L10n.tr('واحة الخير والسُّنن', 'Sunnah Oasis'),
-            L10n.tr('٢٢ أداة ودليل يومي', '22 tools & guides'),
-            () => push(const SunnahHubScreen()),
-          ),
-        ],
-      ),
-      (
-        L10n.tr('الحساب والإعدادات', 'Account & Settings'),
-        [
-          (
-            'user',
-            L10n.tr(
-              'الملف الشخصي والإعدادات الكاملة',
-              'Profile & All Settings',
-            ),
-            L10n.tr(
-              'المواقيت · الأذان · المظهر والخشوع · النسخ الاحتياطي',
-              'Times · Adhan · Look & Khushoo · Backup',
-            ),
-            () => push(const ProfileScreen()),
-          ),
-          (
-            'bell',
-            L10n.tr('التنبيهات والتحديثات', 'Alerts & updates'),
-            L10n.tr(
-              'الأذان · الأذكار · قناة البيتا · الاختبار',
-              'Adhan · adhkar · Beta · test',
-            ),
-            () => push(const AlertsSettings()),
-          ),
-          (
-            'star',
-            L10n.tr('تخصيص الواجهة والخشوع', 'Appearance & Khushoo'),
-            L10n.tr(
-              'الألوان · السماء · الخطوط · الخشوع',
-              'Colors, sky, fonts & Khushoo',
-            ),
-            () => push(const CustomizeScreen()),
-          ),
-          (
-            'info',
-            L10n.tr('عن أوبة وقناة التحديثات', 'About & update channel'),
-            L10n.tr(
-              'الإصدار · سجل المزايا · قناة البيتا',
-              'Version · changelog · Beta channel',
-            ),
-            () => push(const AboutScreen()),
           ),
         ],
       ),
     ];
-    // T-26: a «shelf» of small mihrab niches (not twin square tiles)
-    Widget niche(String icon, String title, String big, VoidCallback onTap) =>
-        Expanded(
-          child: PressScale(
-            onTap: () {
-              Haptics.selectionClick();
-              onTap();
-            },
-            child: SizedBox(
-              height: 132,
-              child: CustomPaint(
-                painter: const MihrabPainter(rise: 30),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 26, 8, 12),
-                  child: Column(
-                    children: [
-                      Ico(icon, size: 19, color: SK.candle),
-                      const Spacer(),
-                      Text(big, style: SK.t(24, w: FontWeight.w300, h: 1.1)),
-                      const SizedBox(height: 2),
-                      Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SK.t(12, w: FontWeight.w500, c: SK.text2),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-    // worship & tools as a grid of glass cells with a star when pressed
-    Widget cell(
-      (String, String, String, VoidCallback) it,
-      int i,
-    ) => MotionReveal(
-      index: 3 + i,
-      child: PressScale(
-        onTap: () {
-          Haptics.selectionClick();
-          it.$4();
-        },
-        child: Glass(
-          radius: 18,
-          padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
-          child: Column(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: SK.lilac.withValues(alpha: 0.35)),
-                  gradient: RadialGradient(
-                    colors: [
-                      SK.lilac.withValues(alpha: 0.20),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-                child: Center(child: Ico(it.$1, size: 19, color: SK.lilacSoft)),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                it.$2,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: SK.t(12.5, w: FontWeight.w500),
-              ),
-              Text(
-                it.$3,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: SK.t(10, c: SK.text3),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
     return TabPage(
       image: 'assets/bg/isha.jpg',
       sheetTop: 140,
@@ -273,187 +194,28 @@ class _MoreTabState extends State<MoreTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(L10n.tr('المزيد', 'More'), style: SK.t(26, w: FontWeight.w600)),
-          const SizedBox(height: 12),
-          if (plan != null) ...[
-            MotionReveal(
-              index: 1,
-              child: KhatmaCard(
-                plan: plan!,
-                page: page,
-                onTap: () => push(const KhatmaScreen()),
-              ),
+          Text(
+            L10n.tr(
+              '٤ أقسام، وكل حاجة ليها مكان واحد',
+              '4 sections, one place for everything',
             ),
-            const SizedBox(height: 10),
-          ],
-          MotionReveal(
-            index: 2,
-            child: Row(
-              children: [
-                if (plan == null) ...[
-                  niche(
-                    'book',
-                    L10n.tr('ختمة جديدة', 'New khatma'),
-                    uiDigits(30),
-                    () => push(const KhatmaScreen()),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                niche(
-                  'bookmark',
-                  L10n.tr('آياتي', 'My ayat'),
-                  uiDigits(s.ayahBookmarks.length),
-                  () => push(const SavedAyatScreen()),
-                ),
-                const SizedBox(width: 8),
-                niche(
-                  'loop',
-                  L10n.tr('الفوائت', 'Missed prayers'),
-                  uiDigits(qada),
-                  () => push(const QadaScreen()),
-                ),
-                if (plan != null) ...[
-                  const SizedBox(width: 8),
-                  niche(
-                    'beads',
-                    L10n.tr('المِسْبَحة', 'Misbaha'),
-                    '∞',
-                    () => push(const TasbihScreen()),
-                  ),
-                ],
-              ],
-            ),
+            style: SK.t(12.5, c: SK.text3),
           ),
-          for (var gi = 0; gi < 2; gi++) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-              child: Row(
-                children: [
-                  Transform.rotate(
-                    angle: 0.7853981633974483,
-                    child: Container(width: 5, height: 5, color: SK.candle),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    groups[gi].$1,
-                    style: SK.t(13, w: FontWeight.w600, c: SK.lilacSoft),
-                  ),
-                ],
-              ),
-            ),
-            if (gi == 1)
-              // Toolkit: a strip of tall cards you slide through (the full
-              // description fits), unlike the devotion grid above it.
-              SizedBox(
-                height: 132,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.none,
-                  itemCount: groups[gi].$2.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
-                  itemBuilder: (_, i) => _toolCard(groups[gi].$2[i], i),
-                ),
-              )
-            else
-              LayoutBuilder(
-                builder: (_, box) {
-                  final cellW = (box.maxWidth - 24) / 4;
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    itemCount: groups[gi].$2.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                      mainAxisExtent: max(cellW / 0.78, 112),
-                    ),
-                    itemBuilder: (_, i) => cell(groups[gi].$2[i], i),
-                  );
-                },
-              ),
-          ],
-          // T-26: settings — a profile header, then a «rail» (thread + diamond
-          // nodes, like Today's prayer rail) with each current value at the end.
-          for (var gi = 2; gi < groups.length; gi++) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 22, 8, 10),
-              child: Text(groups[gi].$1, style: SK.t(12, c: SK.text3)),
-            ),
-            MotionReveal(
-              index: 3 + gi,
-              child: _profileCard(groups[gi].$2.first),
-            ),
-            const SizedBox(height: 6),
+          const SizedBox(height: 12),
+          // the account comes first: it is what people look for here
+          MotionReveal(
+            index: 3,
+            child: _profileCard(() => push(const ProfileScreen())),
+          ),
+          for (var gi = 0; gi < groups.length; gi++) ...[
+            ProLabel(groups[gi].$1),
             MotionReveal(
               index: 4 + gi,
-              child: Stack(
-                children: [
-                  PositionedDirectional(
-                    start: 21.25,
-                    top: 18,
-                    bottom: 18,
-                    child: Container(
-                      width: 1.5,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            SK.lilac.withValues(alpha: 0.05),
-                            SK.lilac.withValues(alpha: 0.45),
-                            SK.lilac.withValues(alpha: 0.05),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Column(
-                    children: [
-                      for (final it in groups[gi].$2.skip(1)) _railRow(it),
-                    ],
-                  ),
-                ],
+              child: ProGroup(
+                children: [for (final it in groups[gi].$2) _listRow(it)],
               ),
             ),
           ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 18, 8, 10),
-            child: Text(
-              L10n.tr('المظهر واللغة', 'Look & language'),
-              style: SK.t(12, c: SK.text3),
-            ),
-          ),
-          MotionReveal(
-            index: 6,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _capsule(
-                    [
-                      ('circle', L10n.tr('زي الجهاز', 'System')),
-                      ('moon', L10n.tr('داكن', 'Dark')),
-                      ('sun', L10n.tr('فاتح', 'Light')),
-                    ],
-                    const ['system', 'dark', 'light'].indexOf(s.themeMode),
-                    (i) => s.themeMode = const ['system', 'dark', 'light'][i],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _capsule(
-                    [
-                      ('translate', L10n.tr('زي الجهاز', 'System')),
-                      ('ع', 'العربية'),
-                      ('EN', 'English'),
-                    ],
-                    const ['system', 'ar', 'en'].indexOf(s.appLocale),
-                    (i) => s.appLocale = const ['system', 'ar', 'en'][i],
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 20),
           // three quiet promises as one seal ribbon, knotted by 8-point stars
           MotionReveal(index: 7, child: _promiseSeal()),
@@ -495,13 +257,25 @@ class _MoreTabState extends State<MoreTab> {
                 ? const SizedBox(width: double.infinity)
                 : Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      L10n.tr(
-                        'نص القرآن وخطّه: مجمع الملك فهد لطباعة المصحف الشريف\nالأذان: praytimes.org · aladhan.com · prayertime.live\nالتلاوات: mp3quran.net · everyayah.com · الأذكار: hisnmuslim.com\nأماكن العالم: geonames.org (CC BY 4.0)',
-                        'Qur\'an text and script: King Fahd Complex for the Printing of the Holy Qur\'an\nPrayer times: praytimes.org · aladhan.com · prayertime.live\nRecitations: mp3quran.net · everyayah.com · Adhkar: hisnmuslim.com\nWorld places: geonames.org (CC BY 4.0)',
-                      ),
-                      style: SK.t(10, c: SK.text3, h: 1.6),
-                      textAlign: TextAlign.center,
+                    child: Column(
+                      children: [
+                        Text(
+                          L10n.tr(
+                            'نص القرآن وخطّه: مجمع الملك فهد لطباعة المصحف الشريف\nالأذان: praytimes.org · aladhan.com · prayertime.live\nالتلاوات: mp3quran.net · everyayah.com · الأذكار: hisnmuslim.com\nأماكن العالم: geonames.org (CC BY 4.0)',
+                            'Qur\'an text and script: King Fahd Complex for the Printing of the Holy Qur\'an\nPrayer times: praytimes.org · aladhan.com · prayertime.live\nRecitations: mp3quran.net · everyayah.com · Adhkar: hisnmuslim.com\nWorld places: geonames.org (CC BY 4.0)',
+                          ),
+                          style: SK.t(10, c: SK.text3, h: 1.6),
+                          textAlign: TextAlign.center,
+                        ),
+                        if (!Qaf.onHold) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            Qaf.rights,
+                            style: SK.t(10, c: SK.text3, h: 1.6),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
           ),
@@ -511,35 +285,37 @@ class _MoreTabState extends State<MoreTab> {
     );
   }
 
-  Widget _profileCard((String, String, String, VoidCallback) it) {
+  /// T-72: one row of a More section — icon, name, a quiet note, arrow.
+  Widget _listRow((String, String, String, VoidCallback) it) =>
+      ProRow(icon: it.$1, title: it.$2, value: it.$3, onTap: it.$4);
+
+  Widget _profileCard(VoidCallback open) {
     final name = Settings.I.name.trim();
     return InkWell(
       borderRadius: BorderRadius.circular(24),
       onTap: () {
         Haptics.selectionClick();
-        it.$4();
+        open();
       },
       child: Glass(
         radius: 24,
         padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
         child: Row(
           children: [
-            SizedBox(
+            Container(
               width: 48,
-              height: 56,
-              child: CustomPaint(
-                painter: MihrabPainter(rise: 18),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Center(
-                    child: name.isEmpty
-                        ? Ico('user', size: 18, color: SK.lilac)
-                        : Text(
-                            name.characters.first,
-                            style: SK.t(19, w: FontWeight.w700, c: SK.lilac),
-                          ),
-                  ),
-                ),
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: SK.lilac.withValues(alpha: 0.18),
+              ),
+              child: Center(
+                child: name.isEmpty
+                    ? Ico('user', size: 20, color: SK.lilac)
+                    : Text(
+                        name.characters.first,
+                        style: SK.t(20, w: FontWeight.w700, c: SK.lilac),
+                      ),
               ),
             ),
             const SizedBox(width: 14),
@@ -551,12 +327,25 @@ class _MoreTabState extends State<MoreTab> {
                     name.isEmpty ? L10n.tr('أهلاً بيك', 'Welcome') : name,
                     style: SK.t(17, w: FontWeight.w600),
                   ),
-                  Text(
-                    L10n.tr(
-                      'البروفايل · بياناتك على الجهاز',
-                      'Profile · stored on this device',
+                  ListenableBuilder(
+                    listenable: DriveBackup.I,
+                    builder: (context, _) => Text(
+                      !DriveBackup.available
+                          ? L10n.tr(
+                              'البروفايل · بياناتك على الجهاز',
+                              'Profile · stored on this device',
+                            )
+                          : DriveBackup.I.linked
+                          ? L10n.tr(
+                              'سجلّك متحفظ على حسابك',
+                              'Your record is saved to your account',
+                            )
+                          : L10n.tr(
+                              'تسجيل الدخول بحساب Google',
+                              'Sign in with Google',
+                            ),
+                      style: SK.t(11, c: SK.text3),
                     ),
-                    style: SK.t(11, c: SK.text3),
                   ),
                 ],
               ),
@@ -567,52 +356,6 @@ class _MoreTabState extends State<MoreTab> {
       ),
     );
   }
-
-  Widget _toolCard((String, String, String, VoidCallback) it, int i) =>
-      MotionReveal(
-        index: 3 + i,
-        child: PressScale(
-          onTap: () {
-            Haptics.selectionClick();
-            it.$4();
-          },
-          child: SizedBox(
-            width: 148,
-            child: Glass(
-              radius: 20,
-              padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Ico(it.$1, size: 20, color: SK.candle),
-                      const Spacer(),
-                      Text(
-                        uiDigits(i + 1).padLeft(2, uiDigits(0)),
-                        style: SK.t(11, c: SK.text3),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(
-                    it.$2,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SK.t(14, w: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    it.$3,
-                    maxLines: 2,
-                    style: SK.t(11, c: SK.text2, h: 1.35),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
 
   Widget _promiseSeal() {
     final items = [
@@ -660,118 +403,6 @@ class _MoreTabState extends State<MoreTab> {
       ),
     );
   }
-
-  Widget _railRow((String, String, String, VoidCallback) it) => InkWell(
-    borderRadius: BorderRadius.circular(16),
-    onTap: () {
-      Haptics.selectionClick();
-      it.$4();
-    },
-    child: SizedBox(
-      height: 54,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 44,
-            child: Center(
-              child: Transform.rotate(
-                angle: 0.785398,
-                child: Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: SK.isDark
-                        ? const Color(0xFF161922)
-                        : const Color(0xFFF2F5F5),
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(color: SK.lilac.withValues(alpha: 0.55)),
-                  ),
-                  child: Transform.rotate(
-                    angle: -0.785398,
-                    child: Center(child: Ico(it.$1, size: 13, color: SK.lilac)),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(it.$2, style: SK.t(14.5)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              it.$3,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: SK.t(11.5, c: SK.lilac),
-            ),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ),
-    ),
-  );
-
-  Widget _capsule(
-    List<(String, String)> opts,
-    int sel,
-    void Function(int) set,
-  ) => Glass(
-    radius: 999,
-    padding: const EdgeInsets.all(3),
-    child: Row(
-      children: [
-        for (var i = 0; i < opts.length; i++)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: i == sel,
-              label: opts[i].$2,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  Haptics.selectionClick();
-                  setState(() => set(i));
-                  Settings.I.save();
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(99),
-                    color: i == sel
-                        ? SK.lilac.withValues(alpha: 0.22)
-                        : Colors.transparent,
-                    border: Border.all(
-                      color: i == sel
-                          ? SK.lilac.withValues(alpha: 0.7)
-                          : Colors.transparent,
-                    ),
-                  ),
-                  child: Center(
-                    child: opts[i].$1.length <= 2
-                        ? Text(
-                            opts[i].$1,
-                            style: SK.t(
-                              13,
-                              w: FontWeight.w700,
-                              c: i == sel ? SK.pearl : SK.text3,
-                            ),
-                          )
-                        : Ico(
-                            opts[i].$1,
-                            size: 16,
-                            color: i == sel ? SK.pearl : SK.text3,
-                          ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
 }
 
 /// Every ayah you saved, in the mushaf hand; tap to open it in place, remove with one tap.
@@ -812,13 +443,13 @@ class _SavedAyatScreenState extends State<SavedAyatScreen> {
                   Ico('bookmark', size: 30, color: SK.lilac),
                   const SizedBox(height: 12),
                   Text(
-                    L10n.tr('لسه مفيش آيات محفوظة', 'No saved ayat yet'),
+                    L10n.tr('مفيش آيات متعلّمة لسه', 'No saved ayat yet'),
                     style: SK.t(16),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     L10n.tr(
-                      'اضغط على أي آية وانت بتقرا، واختار "احفظ"',
+                      'وانت بتقرا، دوس على الآية واختار "احفظ" وهتلاقيها هنا',
                       'Tap any ayah while reading and choose "Save"',
                     ),
                     style: SK.t(12.5, c: SK.text3),
@@ -859,7 +490,7 @@ class _SavedAyatScreenState extends State<SavedAyatScreen> {
                                       IconButton(
                                         visualDensity: VisualDensity.compact,
                                         tooltip: L10n.tr(
-                                          'شيل من المحفوظات',
+                                          'اشطب من آياتي',
                                           'Remove from bookmarks',
                                         ),
                                         onPressed: () {
@@ -897,6 +528,14 @@ class _SavedAyatScreenState extends State<SavedAyatScreen> {
 }
 
 /// Simple sub-page scaffold used by More's features.
+/// T-72: a screen's body on its own (inside «سجلّي»'s tabs) or as a page.
+Widget featureOrBody(
+  bool embedded, {
+  required String title,
+  required String image,
+  required Widget child,
+}) => embedded ? child : FeaturePage(title: title, image: image, child: child);
+
 class FeaturePage extends StatelessWidget {
   const FeaturePage({
     super.key,
@@ -943,9 +582,9 @@ class FeaturePage extends StatelessWidget {
           ),
           // T-37: cards slide under a veil (fades in once scrolled)
           HeaderVeil(scroll: sc),
-          Positioned(
+          PositionedDirectional(
             top: top + 10,
-            right: 16,
+            start: 16,
             child: HeaderChip(
               onTap: () => Navigator.pop(context),
               child: const Ico('back', size: 18),
@@ -986,7 +625,7 @@ class _QadaScreenState extends State<QadaScreen> {
     // arch to add, the small «قضيت» under it to make one up.
     final most = q.fold(0, (a, b) => a > b ? a : b);
     return FeaturePage(
-      title: L10n.tr('قضاء الفوائت', 'Missed prayers'),
+      title: L10n.tr('القضاء: صلاة وصيام', 'Qada: prayer & fasting'),
       image: 'assets/bg/fajr.jpg',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1115,6 +754,16 @@ class _QadaScreenState extends State<QadaScreen> {
             textAlign: TextAlign.center,
             style: SK.t(11.5, c: SK.text3, h: 1.6),
           ),
+          // T-72: qada of fasting lives here too (was in the Sunnah Oasis)
+          const SizedBox(height: 22),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+            child: Text(
+              L10n.tr('قضاء الصيام', 'Missed fasts'),
+              style: SK.t(13, w: FontWeight.w700, c: SK.candle),
+            ),
+          ),
+          const FastQadaCard(),
         ],
       ),
     );
@@ -1153,7 +802,7 @@ class MonthlyScreen extends StatelessWidget {
         children: [
           // prayer legend once, aligned with the time columns
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(74, 0, 8, 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(74, 0, 10, 0),
             child: Row(
               children: [
                 for (final p in ps)
@@ -1173,46 +822,38 @@ class MonthlyScreen extends StatelessWidget {
             ),
           ),
           for (final (w, week) in weeks.indexed) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
-              child: Row(
+            ProLabel(
+              w == 0
+                  ? L10n.tr('الأسبوع ده', 'This week')
+                  : L10n.tr(
+                      'من ${uiGregorianLabel(week.first)}',
+                      'From ${uiGregorianLabel(week.first)}',
+                    ),
+            ),
+            // T-74: a week is one card; today's row carries a soft tint (and
+            // T-30's single breath of light once it has landed)
+            MotionReveal(
+              index: w,
+              child: ProGroup(
+                inset: 62,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 children: [
-                  Transform.rotate(
-                    angle: 0.785398,
-                    child: Container(width: 6, height: 6, color: SK.candle),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    w == 0
-                        ? L10n.tr('الأسبوع ده', 'This week')
-                        : L10n.tr(
-                            'من ${uiGregorianLabel(week.first)}',
-                            'From ${uiGregorianLabel(week.first)}',
-                          ),
-                    style: SK.t(12.5, c: SK.text2, w: FontWeight.w600),
-                  ),
+                  for (final d in week)
+                    d == today
+                        ? _TodayGlow(
+                            child: _dayRow(d, true, isFriday(d), ps, t),
+                          )
+                        : _dayRow(d, false, isFriday(d), ps, t),
                 ],
               ),
             ),
-            // T-30: the days come in one after another; today's card
-            // breathes a single soft lilac glow once it has landed
-            for (final d in week)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: MotionReveal(
-                  index: d.difference(today).inDays.clamp(0, 10),
-                  child: d == today
-                      ? _TodayGlow(child: _dayCard(d, true, isFriday(d), ps, t))
-                      : _dayCard(d, false, isFriday(d), ps, t),
-                ),
-              ),
           ],
         ],
       ),
     );
   }
 
-  Widget _dayCard(
+  Widget _dayRow(
     DateTime d,
     bool isToday,
     bool friday,
@@ -1221,47 +862,32 @@ class MonthlyScreen extends StatelessWidget {
   ) {
     final times = PrayerEngine.forDate(d).times;
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+      margin: const EdgeInsets.symmetric(vertical: 3),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: isToday
-            ? SK.lilac.withValues(alpha: 0.12)
-            : Colors.white.withValues(alpha: SK.isDark ? 0.025 : 0.5),
-        border: Border.all(
-          color: isToday
-              ? SK.lilac.withValues(alpha: 0.8)
-              : friday
-              ? SK.candle.withValues(alpha: 0.35)
-              : SK.glassBorder,
-        ),
+        borderRadius: BorderRadius.circular(16),
+        color: isToday ? SK.lilac.withValues(alpha: 0.16) : null,
       ),
       child: Row(
         children: [
           SizedBox(
             width: 54,
-            height: 52,
-            child: CustomPaint(
-              painter: NicheMark(0),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Column(
-                  children: [
-                    Text(
-                      uiDigits(d.day),
-                      style: SK.t(
-                        16,
-                        w: FontWeight.w600,
-                        c: friday ? SK.candle : SK.pearl,
-                      ),
-                    ),
-                    Text(
-                      isToday ? L10n.tr('النهارده', 'Today') : uiWeekday(d),
-                      maxLines: 1,
-                      style: SK.t(8.5, c: SK.text3),
-                    ),
-                  ],
+            child: Column(
+              children: [
+                Text(
+                  uiDigits(d.day),
+                  style: SK.t(
+                    17,
+                    w: FontWeight.w600,
+                    c: friday ? SK.candle : SK.pearl,
+                  ),
                 ),
-              ),
+                Text(
+                  isToday ? L10n.tr('النهارده', 'Today') : uiWeekday(d),
+                  maxLines: 1,
+                  style: SK.t(9.5, c: SK.text3),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 10),
@@ -1293,7 +919,7 @@ class _TodayGlow extends StatelessWidget {
       curve: const Interval(0.25, 1, curve: Curves.easeInOut),
       builder: (_, v, c) => DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
               color: SK.lilac.withValues(alpha: 0.45 * sin(pi * v)),

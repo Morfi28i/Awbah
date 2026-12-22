@@ -69,6 +69,8 @@ object UpdateWatch {
     fun run(ctx: Context) {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean("enabled", false)) return
+        // T-67: not during a Khushoo session; the next check (about 6 h) tries again
+        if (Khushoo.holdsReminders(ctx)) return
         val local = prefs.getString("version", "") ?: ""
         if (parse(local) == null) return
         val beta = prefs.getString("channel", "stable") == "beta"
@@ -156,7 +158,7 @@ object UpdateWatch {
     }
 
     /** First bullet of the release notes in the user's language, without markdown. */
-    internal fun summary(body: String, ar: Boolean): String {
+    internal fun summary(ctx: Context, body: String, ar: Boolean): String {
         val marker = if (ar) "<!-- LANG:AR -->" else "<!-- LANG:EN -->"
         var text = body
         val at = body.indexOf(marker)
@@ -171,21 +173,20 @@ object UpdateWatch {
             val clean = line.substring(2).replace("**", "").replace("`", "").trim()
             if (clean.isNotEmpty()) return clean
         }
-        return if (ar) "اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة"
-        else "Tap to get the latest AWBAH and see what’s new"
+        return NativeText.t(ctx, "updBody", if (ar) "اضغط لتحميل أحدث إصدار من أوبة ومشاهدة المميزات الجديدة" else "Tap to get the latest AWBAH and see what’s new")
     }
 
     private fun notify(ctx: Context, nm: NotificationManager, version: String, body: String, ar: Boolean): Boolean {
         return try {
             if (nm.getNotificationChannel(CHANNEL) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL, "تحديثات أوبة", NotificationManager.IMPORTANCE_HIGH).apply {
-                        description = "تنبيهات عند نزول إصدار جديد من تطبيق أوبة"
+                    NotificationChannel(CHANNEL, NativeText.t(ctx, "updCh", "تحديثات أوبة"), NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = NativeText.t(ctx, "updDesc", "تنبيهات عند نزول إصدار جديد من تطبيق أوبة")
                     },
                 )
             }
-            val title = if (ar) "نزل تحديث جديد لأوبة · v$version" else "A new AWBAH update · v$version"
-            val text = summary(body, ar)
+            val title = NativeText.t(ctx, "updTitle", if (ar) "نزل تحديث جديد لأوبة" else "A new AWBAH update") + " · v$version"
+            val text = summary(ctx, body, ar)
             val open = PendingIntent.getActivity(
                 ctx, 8996,
                 Intent(ctx, MainActivity::class.java)

@@ -148,6 +148,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(SunnahHubScreen), findsOneWidget);
     expect(find.textContaining('السنن الرواتب'), findsOneWidget);
-    expect(find.textContaining('المواريث'), findsOneWidget);
+    // T-72: inheritance moved to More › Tools (its one home now)
+    expect(find.textContaining('المواريث'), findsNothing);
   });
 }

@@ -60,7 +60,7 @@ class AdhanAlarm : BroadcastReceiver() {
             if (Store.alerted(ctx, "${Store.today()}_${p.name}")) return
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CH) == null) {
-                nm.createNotificationChannel(NotificationChannel(CH, "الأذان", NotificationManager.IMPORTANCE_HIGH).apply {
+                nm.createNotificationChannel(NotificationChannel(CH, Tx.w("adhan", "الأذان"), NotificationManager.IMPORTANCE_HIGH).apply {
                     enableVibration(true)
                     vibrationPattern = BUZZ
                     setSound(null, null)
@@ -69,17 +69,17 @@ class AdhanAlarm : BroadcastReceiver() {
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             val open = PendingIntent.getActivity(ctx, 4402, Intent(ctx, AdhanActivity::class.java).putExtra("p", p.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
             val prayed = PendingIntent.getBroadcast(ctx, 4403, Intent(ctx, PrayedReceiver::class.java).putExtra("p", p.name), flags)
-            val label = Store.today(ctx).firstOrNull { it.p == p }?.label ?: p.ar
+            val label = Store.today(ctx).firstOrNull { it.p == p }?.label ?: p.label()
             nm.notify(NOTE, Notification.Builder(ctx, CH)
                 .setSmallIcon(R.drawable.ic_stat_awbah)
-                .setContentTitle("أذان $label")
-                .setContentText("حيّ على الصلاة")
+                .setContentTitle(Tx.wt("adhanOf", "أذان {0}", label))
+                .setContentText(Tx.w("comeToPrayer", "حيّ على الصلاة"))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setColor(0xFF819595.toInt())
                 .setFullScreenIntent(open, true)
                 .setContentIntent(open)
                 .setAutoCancel(true)
-                .addAction(Notification.Action.Builder(null, "صلّيتها ✓", prayed).build())
+                .addAction(Notification.Action.Builder(null, Tx.w("prayedIt", "صلّيتها ✓"), prayed).build())
                 .build())
             buzz(ctx)
         }

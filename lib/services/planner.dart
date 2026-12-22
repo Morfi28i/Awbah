@@ -5,6 +5,7 @@ import 'package:hijri/hijri_calendar.dart';
 import '../data/adhkar.dart';
 import '../data/hijri_virtues.dart';
 import '../data/l10n.dart';
+import '../data/notify_pool.dart';
 import '../data/prayer.dart';
 import '../data/salawat.dart';
 import '../data/settings.dart';
@@ -96,7 +97,7 @@ class Planner {
       titleAr: 'فضل قراءة القرآن',
       titleEn: 'Virtue of reading the Qur’an',
       body: '«اقرءوا القرآن فإنه يأتي يوم القيامة شفيعاً لأصحابه»',
-      proof: '«اقْرَءُوا الْقُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ»\nرواه مسلم (٨٠٤) · افتح وردك ولو صفحة واحدة اليوم',
+      proof: '«اقْرَءُوا الْقُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ»\nرواه مسلم (٨٠٤)، افتح وردك ولو صفحة واحدة اليوم',
       payload: 'quran',
     ),
     (
@@ -110,14 +111,14 @@ class Planner {
       titleAr: 'فضل الذكر وثوابه',
       titleEn: 'Virtue of remembering Allah',
       body: '«مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ»',
-      proof: '«مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ»\nصحيح البخاري (٦٤٠٧) · رطّب لسانك بالذكر الآن',
+      proof: '«مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ»\nصحيح البخاري (٦٤٠٧)، رطّب لسانك بالذكر الآن',
       payload: 'adhkar',
     ),
     (
       titleAr: 'أجر الحرف الواحد من القرآن',
       titleEn: 'Reward of every letter of the Qur’an',
       body: '«مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا»',
-      proof: '«مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا»\nرواه الترمذي (٢٩١٠، حديث حسن صحيح)',
+      proof: '«مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا»\nرواه الترمذي (٢٩١٠) وقال: حديث حسن صحيح غريب',
       payload: 'quran',
     ),
     (
@@ -139,21 +140,21 @@ class Planner {
       titleEn: 'Virtue of sending Salawat upon the Prophet ﷺ',
       body:
           '«مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»',
-      proof: '«مَنْ صَلَّى عَلَيَّ صَلَاةً وَاحِدَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»\nصحيح مسلم (٤٠٨) · اللهم صلِّ وسلِّم على نبينا محمد',
+      proof: '«مَنْ صَلَّى عَلَيَّ صَلَاةً وَاحِدَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»\nصحيح مسلم (٤٠٨)، اللهم صلِّ وسلِّم على نبينا محمد',
       payload: 'adhkar',
     ),
     (
       titleAr: 'السابقون بالذكر',
       titleEn: 'The foremost in remembrance',
       body: '«سَبَقَ الْمُفَرِّدُونَ: الذَّاكِرُونَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتُ»',
-      proof: '«سَبَقَ الْمُفَرِّدُونَ: الذَّاكِرُونَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتُ»\nصحيح مسلم (٢٦٧٦) · ﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
+      proof: '«سَبَقَ الْمُفَرِّدُونَ: الذَّاكِرُونَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتُ»\nصحيح مسلم (٢٦٧٦)، ﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
       payload: 'adhkar',
     ),
     (
       titleAr: 'الصالح العام وإماطة الأذى',
       titleEn: 'Public care & removing harm',
       body: '«الْإِيمَانُ بِضْعٌ وَسَبْعُونَ شُعْبَةً... وَأَدْنَاهَا إِمَاطَةُ الْأَذَى عَنِ الطَّرِيقِ»',
-      proof: '«الْإِيمَانُ بِضْعٌ وَسَبْعُونَ شُعْبَةً... وَأَدْنَاهَا إِمَاطَةُ الْأَذَى عَنِ الطَّرِيقِ»\nصحيح مسلم (٣٥) · احفظ نظافة بيتك وطريقك والناس من حولك',
+      proof: '«الْإِيمَانُ بِضْعٌ وَسَبْعُونَ شُعْبَةً... وَأَدْنَاهَا إِمَاطَةُ الْأَذَى عَنِ الطَّرِيقِ»\nصحيح مسلم (٣٥)، احفظ نظافة بيتك وطريقك والناس من حولك',
       payload: 'adhkar',
     ),
     (
@@ -207,8 +208,9 @@ class Planner {
         if (!w.isAfter(now) || w.isAfter(end)) continue;
         if (adhans.any((a) => w.difference(a).inMinutes.abs() < 10)) continue;
         final slot = n++;
-        if (slot.isOdd) {
-          final r = reflections[(slot ~/ 2) % reflections.length];
+        // T-61: one reflection in four, the rest from the varied pool
+        if (slot % 4 == 3) {
+          final r = reflections[(slot ~/ 4) % reflections.length];
           out.add(
             Ping(
               PingKind.dhikr,
@@ -220,15 +222,23 @@ class Planner {
             ),
           );
         } else {
-          final text = dhikrPool[(slot ~/ 2) % dhikrPool.length];
+          // T-61: a varied rotation (adhkar, duas, Qur'anic duas, virtues,
+          // the morning / evening adhkar in their time, the blessed season)
+          final it = notifPick(
+            slot - (slot + 1) ~/ 4,
+            w,
+            morning: w.isBefore(t[Prayer.dhuhr]!),
+            evening: !w.isBefore(t[Prayer.asr]!),
+            adjust: s.hijriAdjust,
+          );
           out.add(
             Ping(
               PingKind.dhikr,
               w,
-              L10n.tr('ذكر', 'Dhikr'),
-              text,
-              big: text,
-              payload: 'adhkar',
+              it.title,
+              it.text,
+              big: it.big,
+              payload: it.payload,
             ),
           );
         }
@@ -368,7 +378,7 @@ class Planner {
           ? fmtTime(peak)
           : '${arabicNum(peak.hour % 12 == 0 ? 12 : peak.hour % 12)}:${arabicNum(peak.minute).padLeft(2, '٠')} ${peak.hour < 12 ? 'ص' : 'م'}';
       final e = l.eclipse;
-      final ename = L10n.isEn ? e.nameEn : e.nameAr;
+      final ename = L10n.tr(e.nameAr, e.nameEn);
       var before = start.subtract(const Duration(hours: 24));
       try {
         final t = PrayerEngine.forDate(before, s).times;
@@ -486,7 +496,7 @@ class Planner {
         Ping(
           PingKind.fridayHour,
           maghrib.subtract(const Duration(minutes: 50)),
-          L10n.tr('آخر ساعة من الجمعة', 'The last hour of Friday'),
+          L10n.tr('آخر ساعة في يوم الجمعة', 'The last hour of Friday'),
           L10n.tr(
             'ساعة يُرجى فيها الإجابة، ادعُ بما تحب',
             'An hour when prayers are answered, ask for what you love',
@@ -546,7 +556,7 @@ class Planner {
             'أكثر اليوم من الصلاة على النبي ﷺ وقراءة سورة الكهف',
             'Increase blessings upon the Prophet ﷺ and read Al-Kahf',
           ),
-          big: '«أَكْثِرُوا الصَّلَاةَ عَلَيَّ فِيهِ، فَإِنَّ صَلَاتَكُمْ مَعْرُوضَةٌ عَلَيَّ»\nأبو داود (١٠٤٧ · صحيح)',
+          big: '«أَكْثِرُوا الصَّلَاةَ عَلَيَّ فِيهِ، فَإِنَّ صَلَاتَكُمْ مَعْرُوضَةٌ عَلَيَّ»\nأبو داود (١٠٤٧)، الأعظمي: صحيح',
           payload: 'adhkar',
         ),
       );
@@ -663,7 +673,7 @@ class Planner {
         eve,
         L10n.tr('بكرة يوم عرفة', 'Tomorrow is the Day of Arafah'),
         L10n.tr(
-          'صيامه يكفّر سنة فاتت وسنة جاية',
+          'صيامه بيكفّر السنة اللي فاتت واللي جاية',
           'Fasting it expiates the past year and the coming one',
         ),
         '«صيام يوم عرفة أحتسب على الله أن يكفّر السنة التي قبله والسنة التي بعده»\nرواه مسلم',

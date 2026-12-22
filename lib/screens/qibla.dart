@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'dart:async';
 
 import 'package:flutter_compass/flutter_compass.dart';
@@ -6,9 +8,34 @@ import 'package:material_ui/material_ui.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../theme.dart';
-import '../widgets/mihrab_frame.dart';
+import '../widgets/ico.dart';
 import 'home.dart';
 import '../services/haptics.dart';
+
+/// T-72: Qibla left the bar; it opens as its own page (More › Prayer, the
+/// Today capsule, `/qibla`, and the Qibla home-screen widget).
+class QiblaScreen extends StatelessWidget {
+  const QiblaScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      body: Stack(
+        children: [
+          const QiblaTab(),
+          PositionedDirectional(
+            top: top + 10,
+            start: 16,
+            child: HeaderChip(
+              onTap: () => Navigator.pop(context),
+              child: const Ico('back', size: 18),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class QiblaTab extends StatefulWidget {
   const QiblaTab({super.key});
@@ -77,8 +104,8 @@ class _QiblaTabState extends State<QiblaTab> {
           ),
           const SizedBox(height: 18),
           SizedBox(
-            width: 250,
-            height: 230,
+            width: 236,
+            height: 236,
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -95,15 +122,14 @@ class _QiblaTabState extends State<QiblaTab> {
                     ],
                   ),
                   child: const SizedBox.expand(
-                    child: CustomPaint(painter: MihrabPainter(rise: 70)),
+                    child: CustomPaint(painter: _DialPainter()),
                   ),
                 ),
                 AnimatedOpacity(
                   duration: const Duration(milliseconds: 300),
                   opacity: aligned ? 1 : 0,
                   child: SizedBox.expand(
-                    child: ClipPath(
-                      clipper: _ArchClip(),
+                    child: ClipOval(
                       child: Container(
                         color: SK.candle.withValues(alpha: 0.16),
                       ),
@@ -111,7 +137,7 @@ class _QiblaTabState extends State<QiblaTab> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(top: 40),
+                  padding: EdgeInsets.zero,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -137,7 +163,7 @@ class _QiblaTabState extends State<QiblaTab> {
                             ? L10n.tr('البوصلة مش متاحة', 'No compass')
                             : aligned
                             ? L10n.tr(
-                                'إنت في اتجاه القبلة',
+                                'كده إنت على القبلة',
                                 'You’re facing the Qibla',
                               )
                             : L10n.tr('فاضل على القبلة', 'off the Qibla'),
@@ -221,41 +247,54 @@ class _QiblaTabState extends State<QiblaTab> {
   );
 }
 
-class _ArchClip extends CustomClipper<Path> {
+/// T-74: a round compass face — glass disc, ring and degree ticks.
+class _DialPainter extends CustomPainter {
+  const _DialPainter();
+
   @override
-  Path getClip(Size s) {
-    const inset = 8.0, rise = 70.0;
-    final w = s.width,
-        l = inset,
-        r = w - inset,
-        t = inset * 1.4,
-        b = s.height - inset;
-    final top = t + rise;
-    return Path()
-      ..moveTo(l, b)
-      ..lineTo(l, top)
-      ..cubicTo(
-        l,
-        top - rise * 0.55,
-        w / 2 - (w / 2 - l) * 0.45,
-        t + rise * 0.12,
-        w / 2,
-        t,
-      )
-      ..cubicTo(
-        w / 2 + (r - w / 2) * 0.45,
-        t + rise * 0.12,
-        r,
-        top - rise * 0.55,
-        r,
-        top,
-      )
-      ..lineTo(r, b)
-      ..close();
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    final r = s.shortestSide / 2 - 1;
+    final dark = SK.isDark;
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()..color = Colors.white.withValues(alpha: dark ? 0.05 : 0.92),
+    );
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = SK.lilac.withValues(alpha: 0.35),
+    );
+    for (var i = 0; i < 72; i++) {
+      final a = i * math.pi / 36 - math.pi / 2;
+      final major = i % 18 == 0, mid = i % 6 == 0;
+      final dir = Offset(math.cos(a), math.sin(a));
+      canvas.drawLine(
+        c + dir * (r - 8),
+        c +
+            dir *
+                (r -
+                    (major
+                        ? 20
+                        : mid
+                        ? 15
+                        : 12)),
+        Paint()
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = major ? 2 : 1
+          ..color = (major ? SK.pearl : SK.text3).withValues(
+            alpha: major ? 0.9 : 0.45,
+          ),
+      );
+    }
   }
 
   @override
-  bool shouldReclip(_ArchClip o) => false;
+  bool shouldRepaint(_DialPainter old) => false;
 }
 
 /// Simple Kaaba glyph: a cube with the kiswa band.

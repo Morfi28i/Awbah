@@ -23,7 +23,7 @@ class Loc {
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
         return L10n.tr(
-          'محتاجين إذن الموقع، أو اختار مدينتك يدويًا',
+          'من غير إذن الموقع، اختار مدينتك بإيدك',
           'We need location permission, or pick your city manually',
         );
       }
@@ -47,7 +47,7 @@ class Loc {
       return null;
     } catch (e) {
       return L10n.tr(
-        'معرفناش نحدد موقعك، اختار مدينتك يدويًا',
+        'الموقع ماظهرش، اختار مدينتك بإيدك',
         'Could not find your location, pick your city manually',
       );
     }

@@ -11,11 +11,16 @@ import 'package:material_ui/material_ui.dart';
 import 'data/adhkar.dart';
 import 'data/l10n.dart';
 import 'data/quran.dart';
+import 'data/native_text.dart';
 import 'data/settings.dart';
+import 'services/achievements.dart';
+import 'services/khushoo.dart';
 import 'screens/adhan_screen.dart';
 import 'screens/features.dart';
 import 'screens/hisn.dart';
 import 'screens/home.dart';
+import 'screens/qibla.dart';
+import 'screens/quran_radio.dart';
 import 'screens/quran_reader.dart';
 import 'screens/splash.dart';
 import 'services/local_backup.dart';
@@ -28,6 +33,7 @@ import 'widgets/awbah_scrollbar.dart';
 import 'widgets/celebration_overlay.dart';
 import 'widgets/side_dhikr_overlay.dart';
 import 'services/web_routes.dart';
+import 'services/web_notify.dart';
 
 final navKey = GlobalKey<NavigatorState>();
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -47,11 +53,27 @@ Future<void> main() async {
   WebRoutes
       .initialPath; // read the opened address before the Navigator rewrites it
   await Settings.I.load();
+  if (!Settings.I.prayedLogSeeded) {
+    // T-60: days marked before the per-day log existed come back from the activity feed (once)
+    try {
+      await Achievements.I.ensureLoaded();
+      Settings.I.seedPrayedLog(Achievements.I.prayerMarks());
+    } catch (_) {}
+  }
   L10n.sync(
-    L10n.resolve(Settings.I.appLocale, PlatformDispatcher.instance.locale),
+    L10n.resolve(
+      Settings.I.appLocale,
+      PlatformDispatcher.instance.locale,
+      preferred: PlatformDispatcher.instance.locales,
+    ),
   );
+  await L10n.load(); // T-50: the chosen language's table before the first frame
+  NativeText.publish();
   await LocalBackup.I.init();
   await Notify.init();
+  // T-67: a Khushoo session from a force-closed run gives the phone back
+  unawaited(KhushooMode.recover());
+  KhushooMode.onChange = Notify.rescheduleAll;
   Notify.onOpen = _route;
   // tapped the floating adhan notification: open on the adhan screen
   Notify.launchPayload =
@@ -112,10 +134,15 @@ void _route(String payload) {
     return;
   }
   if (payload.startsWith('tab:')) {
-    // T-02: home-screen widgets open a tab directly (tab:3 = Qibla).
+    // T-02: home-screen widgets open a tab directly.
     final tabIndex = int.tryParse(payload.substring(4));
     if (tabIndex == null || tabIndex < 0 || tabIndex > 4) return;
     nav.popUntil((r) => r.isFirst);
+    if (tabIndex == 3) {
+      // T-72: the Qibla widget still sends `tab:3`; Qibla is a page now.
+      nav.push(MaterialPageRoute(builder: (_) => const QiblaScreen()));
+      return;
+    }
     HomeShell.tabRequest.value = tabIndex;
     return;
   }
@@ -124,11 +151,7 @@ void _route(String payload) {
     if (!Prayer.values.any((e) => e.name == prayer && e != Prayer.sunrise)) {
       return;
     }
-    nav.push(
-      MaterialPageRoute(
-        builder: (_) => AdhanScreen(prayer: prayer),
-      ),
-    );
+    nav.push(MaterialPageRoute(builder: (_) => AdhanScreen(prayer: prayer)));
   } else if (payload == 'adhkar:morning') {
     nav.push(
       MaterialPageRoute(builder: (_) => AdhkarReader(chapter: chapters[0])),
@@ -137,6 +160,17 @@ void _route(String payload) {
     nav.push(
       MaterialPageRoute(builder: (_) => AdhkarReader(chapter: chapters[1])),
     );
+  } else if (payload.startsWith('chapter:')) {
+    // T-61: a dhikr reminder opens the chapter it came from
+    final i = int.tryParse(payload.substring(8));
+    if (i == null || i < 0 || i >= chapters.length) return;
+    nav.push(
+      MaterialPageRoute(builder: (_) => AdhkarReader(chapter: chapters[i])),
+    );
+  } else if (payload == 'radio') {
+    // T-75: the radio's notification; it may already be on screen
+    nav.popUntil((r) => r.isFirst);
+    nav.push(MaterialPageRoute(builder: (_) => const QuranRadioScreen()));
   } else if (payload == 'khatma') {
     nav.push(MaterialPageRoute(builder: (_) => const KhatmaScreen()));
   } else if (payload == 'dua') {
@@ -153,15 +187,16 @@ void _route(String payload) {
         final pg = QuranMeta.pageOf(s, a ?? 1);
         nav.push(
           MaterialPageRoute(
-            builder: (_) => MushafReader(
-              page: pg,
-              highlightSurah: s,
-              highlightAyah: a,
-            ),
+            builder: (_) =>
+                MushafReader(page: pg, highlightSurah: s, highlightAyah: a),
           ),
         );
       } else {
-        nav.push(MaterialPageRoute(builder: (_) => SurahReader(n: s, ayah: a)));
+        nav.push(
+          MaterialPageRoute(
+            builder: (_) => SurahReader(n: s, ayah: a),
+          ),
+        );
       }
     });
   }
@@ -224,7 +259,7 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
     _ => ThemeMode.system,
   };
 
-  bool? _lastEn;
+  String? _lastLang;
 
   @override
   Widget build(BuildContext context) {
@@ -234,15 +269,31 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
         final effectiveLocale = L10n.resolve(
           Settings.I.appLocale,
           PlatformDispatcher.instance.locale,
+          preferred: PlatformDispatcher.instance.locales,
         );
         L10n.sync(effectiveLocale);
-        // Scheduled notifications carry their text: re-issue them in the new language.
-        if (_lastEn != null && _lastEn != L10n.isEn) {
+        final lang = L10n.lang;
+        // T-50: a newly picked language loads its table, then the app redraws in it.
+        if (!L10n.ready) {
+          L10n.load(lang).then((_) {
+            if (mounted && L10n.lang == lang) setState(() {});
+          });
+        }
+        if (kIsWeb) {
+          // After the frame: the web engine writes the browser locale into <html lang> on start.
+          final rtl = L10n.isRtl;
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => WebNotify.setDocumentLocale(lang, rtl),
+          );
+        }
+        // Scheduled notifications carry their text: re-issue them in the new
+        // language once its table is in (only then do they read translated).
+        if (_lastLang != null && _lastLang != lang && L10n.ready) {
           WidgetsBinding.instance.addPostFrameCallback(
             (_) => Notify.rescheduleAll(),
           );
         }
-        _lastEn = L10n.isEn;
+        if (L10n.ready) _lastLang = lang;
         return MaterialApp(
           navigatorKey: navKey,
           scaffoldMessengerKey: messengerKey,
@@ -285,9 +336,21 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
             // Web on tablets/desktops: AWBAH keeps its phone-shaped layout in a
             // centred column on OLED black instead of stretching edge to edge.
             final wide = kIsWeb && mq.size.width > _webMaxWidth + 40;
+            // A phone on its side has the camera or the back buttons at the edge:
+            // every screen starts after them (none of them pads its own sides).
+            final side = wide
+                ? EdgeInsets.zero
+                : EdgeInsets.only(
+                    left: mq.padding.left,
+                    right: mq.padding.right,
+                  );
             final app = MediaQuery(
               data: mq.copyWith(
-                size: wide ? Size(_webMaxWidth, mq.size.height) : mq.size,
+                size: wide
+                    ? Size(_webMaxWidth, mq.size.height)
+                    : Size(mq.size.width - side.horizontal, mq.size.height),
+                padding: mq.padding.copyWith(left: 0, right: 0),
+                viewPadding: mq.viewPadding.copyWith(left: 0, right: 0),
                 textScaler: TextScaler.linear(
                   mq.textScaler.scale(1) * Settings.I.uiScale,
                 ),
@@ -295,17 +358,22 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
                     mq.disableAnimations || Settings.I.reduceMotion,
               ),
               child: Directionality(
-                textDirection: effectiveLocale.languageCode == 'ar'
-                    ? TextDirection.rtl
-                    : TextDirection.ltr,
+                textDirection: L10n.direction,
                 child: SideDhikrHost(
                   child: CelebrationHost(navigatorKey: navKey, child: child!),
                 ),
               ),
             );
-            if (!wide) return app;
+            if (!wide) {
+              return side.horizontal == 0
+                  ? app
+                  : ColoredBox(
+                      color: SK.bg,
+                      child: Padding(padding: side, child: app),
+                    );
+            }
             return ColoredBox(
-              color: const Color(0xFF000000),
+              color: Tone.black,
               child: Center(
                 child: SizedBox(
                   width: _webMaxWidth,

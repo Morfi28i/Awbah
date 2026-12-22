@@ -16,7 +16,11 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../data/hisn_takhrij.dart';
+import '../data/adhkar_meanings.dart';
+import '../data/native_text.dart';
 import '../data/astro.dart';
+import '../data/hisn_more.dart';
 import '../data/l10n.dart';
 import '../data/adhkar.dart';
 import '../data/prayer.dart';
@@ -27,9 +31,11 @@ import '../widgets/duration_picker.dart';
 import '../widgets/side_dhikr_overlay.dart';
 import 'audio.dart';
 import 'planner.dart';
+import 'khushoo.dart';
 import 'os.dart';
 import 'wear.dart';
 import 'release_notes.dart';
+import '../palette.dart';
 
 /// Buttons pressed on a notification (phone or watch) while the app isn't running are handled in
 /// a background isolate. It can't touch the app's settings safely, so it drops a note in this inbox
@@ -324,7 +330,7 @@ class Notify {
           DeliveryIssue(
             kind: DeliveryIssueKind.battery,
             title: L10n.tr(
-              'توفير البطارية ممكن يوقف الأوبة في الخلفية',
+              'توفير البطارية ممكن يوقف أوبة في الخلفية',
               'Battery optimization may stop alerts in background',
             ),
             detail: L10n.tr(
@@ -513,7 +519,7 @@ class Notify {
     'reminders',
     L10n.tr('التذكيرات', 'Reminders'),
     channelDescription: L10n.tr(
-      'الأذكار، والكهف، والورد، والمناسبات',
+      'الأذكار والكهف والورد والأيام المباركة',
       'Adhkar, Al-Kahf, wird and occasions',
     ),
     importance: Importance.defaultImportance,
@@ -541,7 +547,7 @@ class Notify {
           'reminders',
           L10n.tr('التذكيرات', 'Reminders'),
           channelDescription: L10n.tr(
-            'قبل الأذان، والإقامة، والأذكار',
+            'تنبيه قبل الأذان والإقامة والأذكار',
             'Before the adhan, iqama and adhkar',
           ),
           importance: Importance.defaultImportance,
@@ -775,6 +781,7 @@ class Notify {
   /// Rebuild the next 4 days of alarms from the current settings. Called on launch and after any settings change.
   /// Runs one at a time (launch, resume, location and settings can overlap).
   static Future<void> rescheduleAll() {
+    NativeText.publish(); // T-50: native screens follow the app language too
     final run = _queue.then((_) => _rescheduleAll());
     _queue = run.catchError((_) {});
     return run;
@@ -783,6 +790,8 @@ class Notify {
   static Future<void> _queue = Future.value();
 
   static Future<void> _rescheduleAll() async {
+    // T-61: the dhikr reminders carry the meaning in the app language
+    await AdhkarMeanings.load();
     if (kIsWeb) return _rescheduleWeb(); // browser: in-page timers (T-20)
     final s = Settings.I;
     // only the scheduled ones (diffed in _flushBatch): an adhan that is
@@ -878,7 +887,11 @@ class Notify {
     }
     // every other reminder comes from the planner: caps, quiet hours, no duplicates
     var pid = 2000;
+    // T-67: reminders inside a Khushoo session wait (the adhan never does)
+    final held = KhushooMode.I.holdUntil;
+    bool waits(DateTime t) => held != null && t.isBefore(held);
     for (final p in Planner.plan(now: now, wird: await _wird())) {
+      if (waits(p.when)) continue;
       await _at(pid++, p.when, p.title, p.body, _ping(p), p.payload);
     }
     // T-11: the periodic dhikr — a notification, or (Android, opted in) the floating pill
@@ -889,6 +902,7 @@ class Notify {
         ds.dhikrFloat && OS.android && await AdhanNative.canDrawOverlays();
     if (!floating) {
       for (final p in Planner.dhikrPings(now: now, max: OS.android ? 40 : 12)) {
+        if (waits(p.when)) continue;
         await _at(pid++, p.when, p.title, p.body, _ping(p), p.payload);
       }
     }
@@ -900,6 +914,7 @@ class Notify {
         in OS.android
             ? const <Ping>[]
             : Planner.salawatPings(now: now, max: 10)) {
+      if (waits(p.when)) continue;
       await _at(
         pid++,
         p.when,
@@ -963,20 +978,6 @@ class Notify {
     final now = PrayerEngine.now();
     final today = PrayerEngine.forDate(now).times;
     final h = HijriCalendar.fromDate(now.add(Duration(days: s.hijriAdjust)));
-    const hMonths = [
-      'محرم',
-      'صفر',
-      'ربيع الأول',
-      'ربيع الآخر',
-      'جمادى الأولى',
-      'جمادى الآخرة',
-      'رجب',
-      'شعبان',
-      'رمضان',
-      'شوال',
-      'ذو القعدة',
-      'ذو الحجة',
-    ];
     // rough days until Ramadan 1 (0 if currently in Ramadan)
     int ramadanDays = 0;
     if (h.hMonth != 9) {
@@ -994,8 +995,12 @@ class Notify {
     }
     // nothing read yet: the same «آية · صفحة · جزء» line as later, so the
     // widget never repeats its own «touch to open» hint (T-31 copy audit)
-    String wirdTitle = 'ابدأ من الفاتحة';
-    String wirdSub = 'الآية ١، صفحة ١، الجزء ١';
+    String wirdTitle = L10n.tr('ابدأ من الفاتحة', 'Start from Al-Fatihah');
+    String wirdSub = L10n.tr(
+      'الآية ١، صفحة ١، الجزء ١',
+      'Ayah 1, page 1, juz 1',
+    );
+    var wirdPage = 1, wirdJuz = 1;
     var wirdFresh = true;
     String wirdRoute = 'quran:1:1';
     try {
@@ -1006,9 +1011,14 @@ class Notify {
         final surah = all[m.s - 1];
         final page = QuranMeta.pageOf(m.s, m.a);
         final juz = QuranMeta.juzOf(m.s, m.a);
-        wirdTitle = 'سورة ${surah.name}';
-        wirdSub =
-            'الآية ${arabicDigits(m.a)}، صفحة ${arabicDigits(page)}، الجزء ${arabicDigits(juz)}';
+        wirdTitle = L10n.isEn && L10n.isRtl
+            ? L10n.t('Surah ${surah.name}')
+            : surah.titled;
+        wirdSub = L10n.isEn
+            ? L10n.t('Ayah ${m.a}, page $page, juz $juz')
+            : 'الآية ${arabicDigits(m.a)}، صفحة ${arabicDigits(page)}، الجزء ${arabicDigits(juz)}';
+        wirdPage = page;
+        wirdJuz = juz;
         wirdRoute = 'quran:${m.s}:${m.a}';
         wirdFresh = false;
       }
@@ -1046,7 +1056,9 @@ class Notify {
         final (sn, an) = refs[(day + k) % refs.length];
         final t = all[sn - 1].ayat[an - 1];
         if (t.length > 160) continue;
-        ayahOfDay = {'t': t, 'sn': all[sn - 1].name, 's': sn, 'a': an};
+        // Urdu / Persian read the surah's Arabic name; Latin languages the transliteration
+        final sName = L10n.isRtl ? all[sn - 1].name : all[sn - 1].displayName;
+        ayahOfDay = {'t': t, 'sn': sName, 's': sn, 'a': an};
         break;
       }
     } catch (_) {}
@@ -1061,11 +1073,18 @@ class Notify {
         : (hr >= 15 && hr < 21 ? chapters[1] : chapters[2]);
     final dhikrList = ch == null
         ? [
-            for (final t in Planner.dhikrPool) {'c': 'ذكر', 't': t, 's': ''},
+            for (final t in Planner.dhikrPool)
+              {'c': L10n.tr('ذكر', 'Dhikr'), 't': t, 's': ''},
           ]
         : [
             for (final d in ch.items.take(8))
-              {'c': ch.title, 't': d.text, 's': d.source},
+              {
+                'c': L10n.isEn
+                    ? L10n.t(hisnMoreEn[ch.title] ?? ch.displayName)
+                    : ch.title,
+                't': d.text,
+                's': d.source,
+              },
           ];
 
     final upcomingList = upcoming(45);
@@ -1078,41 +1097,43 @@ class Notify {
         for (final e in upcomingList)
           {
             'k': e.$1.name,
-            'n': prayerLabel(e.$1, e.$2),
+            'n': uiPrayerLabel(e.$1, e.$2),
             't': e.$2.millisecondsSinceEpoch,
-            's': fmtTimeAr(e.$2),
+            's': fmtTimeUi(e.$2),
           },
       ],
       'today': [
         for (final p in Prayer.values)
           {
             'k': p.name,
-            'n': prayerLabel(p, now),
+            'n': uiPrayerLabel(p, now),
             't': today[p]!.millisecondsSinceEpoch,
-            's': fmtTimeAr(today[p]!),
+            's': fmtTimeUi(today[p]!),
           },
       ],
-      'city': s.city,
+      'city': L10n.city(s.city),
       'nextAfterName': upcomingList.length > 1
-          ? prayerLabel(upcomingList[1].$1, upcomingList[1].$2)
+          ? uiPrayerLabel(upcomingList[1].$1, upcomingList[1].$2)
           : '',
       'nextAfterTime': upcomingList.length > 1
-          ? fmtTimeAr(upcomingList[1].$2)
+          ? fmtTimeUi(upcomingList[1].$2)
           : '',
-      'imsak': fmtTimeAr(imsakDt),
-      'duha': fmtTimeAr(duhaDt),
-      'lastThird': fmtTimeAr(lastThirdDt),
+      'imsak': fmtTimeUi(imsakDt),
+      'duha': fmtTimeUi(duhaDt),
+      'lastThird': fmtTimeUi(lastThirdDt),
       'streak': s.streak,
       'hijriDay': '${h.hDay}',
-      'hijriMonth': hMonths[(h.hMonth - 1).clamp(0, 11)],
+      'hijriMonth': uiHijriMonth(h.hMonth),
       'hijriYear': '${h.hYear}',
-      'greg': gregorianFull(now),
-      'weekday': weekday(now),
+      'greg': uiGregorianFull(now),
+      'weekday': uiWeekday(now),
       'ramadanDays': ramadanDays,
       'prayed': s.prayedToday,
       'tasbih': s.tasbihTotal,
       'wirdTitle': wirdTitle,
       'wirdSub': wirdSub,
+      'wirdPage': wirdPage,
+      'wirdJuz': wirdJuz,
       'wirdFresh': wirdFresh,
       'accent': s.accent,
       'wirdRoute': wirdRoute,
@@ -1125,7 +1146,7 @@ class Notify {
       'lng': s.lng,
       'muezzin': upcomingList.isEmpty
           ? ''
-          : voiceTitle(s.voiceFor(upcomingList.first.$1), ar: true),
+          : voiceTitle(s.voiceFor(upcomingList.first.$1), ar: !L10n.isEn),
       'moonWax': MoonPhase.at(now).waxing,
     };
     await NativeFiles.updateWidget(jsonEncode(payload));
@@ -1142,7 +1163,7 @@ class Notify {
           'next_prayer',
           L10n.tr('الصلاة القادمة', 'Next prayer'),
           channelDescription: L10n.tr(
-            'عدّاد ثابت للصلاة القادمة',
+            'العدّ للصلاة الجاية',
             'A pinned countdown to the next prayer',
           ),
           importance: Importance.low,
@@ -1336,7 +1357,7 @@ class Notify {
           now,
           L10n.tr('بكرة يوم عرفة', 'Tomorrow is the Day of Arafah'),
           L10n.tr(
-            'صيامه يكفّر سنة فاتت وسنة جاية',
+            'صيامه بيكفّر السنة اللي فاتت واللي جاية',
             'Fasting it expiates the past year and the coming one',
           ),
           big: L10n.tr(
@@ -1449,7 +1470,7 @@ class Notify {
         ),
         importance: Importance.high,
         priority: Priority.high,
-        color: Color(0xFF819595),
+        color: Tone.sage,
         styleInformation: cleanNotes.isEmpty
             ? null
             : BigTextStyleInformation(cleanNotes, contentTitle: title),
@@ -1479,6 +1500,10 @@ class AdhanNative {
     'items': items,
     'volume': Settings.I.adhanVolume,
     'loud': Settings.I.adhanLoud,
+    'stopVolume': Settings.I.adhanStopVolume,
+    'stopPower': Settings.I.adhanStopPower,
+    'stopFlip': Settings.I.adhanStopFlip,
+    'stopShake': Settings.I.adhanStopShake,
     'vibrate': Settings.I.vibrate,
     'quietPrayer': Settings.I.quietDuringPrayer,
     'quietPrayerMode': Settings.I.quietPrayerMode,
@@ -1503,6 +1528,8 @@ class AdhanNative {
     final t = PrayerEngine.forDate(PrayerEngine.now()).times;
     final f = t[Prayer.fajr]!;
     final poolItems = sideAdhkarFor(DateTime.now(), adjust: s.hijriAdjust);
+    await AdhkarMeanings.load(); // T-50: the capsule's meaning line
+    await HisnTakhrij.load(); // T-63: the isnad word
     try {
       await _ch.invokeMethod('sideDhikr', {
         'json': jsonEncode({
@@ -1510,9 +1537,16 @@ class AdhanNative {
           'every': s.effectiveDhikrEvery * 60,
           'from': f.hour * 60 + f.minute + 30,
           'to': s.quietFrom >= 24 * 60 ? 24 * 60 - 1 : s.quietFrom,
-          'pool': [for (final d in poolItems) d.ar],
+          'pool': [for (final d in poolItems) d.capsuleText],
           'items': [
-            for (final d in poolItems) {'t': d.ar, 's': d.sideMeta},
+            // T-62: the native capsule names the kind (دعاء / ذكر / قرآن…)
+            // at the start of its second line
+            for (final d in poolItems)
+              {
+                't': d.capsuleText, // ≤ 160, cut at a word
+                // T-62/T-63: «دعاء، حسنه الألباني، …» (kind · isnad · meaning)
+                's': d.capsuleLine,
+              },
           ],
           // T-39: the user's look for the capsule (validated again natively)
           'secs': s.sideSecs,

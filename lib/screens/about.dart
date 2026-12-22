@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/l10n.dart';
 import '../data/settings.dart';
 import '../services/audio.dart';
+import '../services/qaf.dart';
 import '../services/updates.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
@@ -12,11 +13,12 @@ import '../widgets/motion.dart';
 import 'features.dart';
 import 'more.dart';
 import '../services/haptics.dart';
+import '../widgets/pro_list.dart';
 
 const appVersion = String.fromEnvironment(
   'AWBAH_APP_VERSION',
   // Builds without the define (local runs) report this; CI always passes the real tag.
-  defaultValue: '1.2.6.3',
+  defaultValue: '1.2.7.0',
 );
 
 /// Lead developer of the redesigned 1.0.0 official edition & Art Director credit.
@@ -59,7 +61,7 @@ Future<void> openLink(BuildContext context, Uri uri) async {
       SnackBar(
         backgroundColor: SK.plum,
         content: Text(
-          L10n.tr('ماقدرناش نفتح الرابط', 'Could not open link'),
+          L10n.tr('الرابط مارضيش يفتح', 'Could not open link'),
           style: SK.t(13),
         ),
       ),
@@ -99,11 +101,7 @@ class AboutScreen extends StatelessWidget {
             height: 60,
             child: Row(
               children: [
-                LilacGlass(
-                  radius: 12,
-                  padding: const EdgeInsets.all(8),
-                  child: Ico(icon, size: 17, color: SK.lilacSoft),
-                ),
+                ProIcon(icon),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -392,7 +390,11 @@ class AboutScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   social('facebook', 'Facebook', Uri.parse(Dev.facebook)),
                   const SizedBox(width: 8),
-                  social('mail', 'Email', mailTo(L10n.tr('أوبة · رسالة', 'AWBAH · Message'))),
+                  social(
+                    'mail',
+                    'Email',
+                    mailTo(L10n.tr('أوبة · رسالة', 'AWBAH · Message')),
+                  ),
                 ],
               ),
             ),
@@ -441,12 +443,15 @@ class AboutScreen extends StatelessWidget {
                   for (final (i, t) in [
                     (
                       'shield',
-                      L10n.tr('من غير إعلانات، ولا هيبقى فيه', 'No ads, ever'),
+                      L10n.tr(
+                        'مفيش إعلانات، ولا هيبقى فيه أبداً',
+                        'No ads, ever',
+                      ),
                     ),
                     (
                       'lock',
                       L10n.tr(
-                        'من غير تتبّع: مواقيتك وسجلّك على موبايلك',
+                        'مفيش تتبّع: مواقيتك وسجلّك فاضلين عندك على الموبايل',
                         'Zero tracking: your data stays on your device',
                       ),
                     ),
@@ -497,7 +502,7 @@ class AboutScreen extends StatelessWidget {
               ),
               row(
                 'bug',
-                L10n.tr('بلّغ عن مشكلة', 'Report a bug'),
+                L10n.tr('قولّنا على مشكلة', 'Report a bug'),
                 L10n.tr(
                   'صفحة التواصل في البورتفوليو',
                   'Open the portfolio contact page',
@@ -513,11 +518,7 @@ class AboutScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
                         children: [
-                          LilacGlass(
-                            radius: 12,
-                            padding: const EdgeInsets.all(8),
-                            child: Ico('loop', size: 17, color: SK.lilacSoft),
-                          ),
+                          ProIcon('loop'),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -645,7 +646,7 @@ class AboutScreen extends StatelessWidget {
             child: group([
               row(
                 'quran',
-                L10n.tr('نص القرآن وخطّه', 'Qur’an Text & Font'),
+                L10n.tr('نص المصحف وخطّه', 'Qur’an Text & Font'),
                 L10n.tr(
                   'مجمع الملك فهد لطباعة المصحف الشريف',
                   'King Fahd Glorious Qur’an Printing Complex',
@@ -684,7 +685,10 @@ class AboutScreen extends StatelessWidget {
               row(
                 'info',
                 L10n.tr('سياسة الخصوصية', 'Privacy Policy'),
-                L10n.tr('إيه اللي بنحفظه، وفين', 'What is stored and where'),
+                L10n.tr(
+                  'بياناتك: إيه اللي بيتحفظ وفين',
+                  'What is stored and where',
+                ),
                 () => _privacy(context),
               ),
             ]),
@@ -725,59 +729,72 @@ class AboutScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 for (final (h, b)
-                    in L10n.isEn
-                        ? const [
-                            (
-                              'Your data stays on your device',
-                              'Location, prayer times, prayer log, khatma, bookmarks and settings are stored locally on your device. A Google account is optional and only if you choose it.',
-                            ),
-                            (
-                              'Google account (optional)',
-                              'If you sign in with Google, AWBAH keeps a copy of your record (without your location) in a hidden AWBAH-only folder on your own Google Drive, so you can bring it back on another phone. There is no AWBAH server and no one else can see it. Delete it any time from Profile → “Delete my Drive copy”.',
-                            ),
-                            (
-                              'Moving to a new device or app',
-                              'From the profile, save a JSON file to a folder you choose, then open the new copy and pick “Restore backup”. Updating the app with the same package id keeps its data automatically; installing an app with a different id does not move Android’s private data by itself.',
-                            ),
-                            (
-                              'Location',
-                              'Used to work out prayer times and the Qibla on the phone itself. It is never sent to anyone.',
-                            ),
-                            (
-                              'Audio and the internet',
-                              'Recitations, tafsir and adhan voices are downloaded from their credited sources. No ads and no trackers.',
-                            ),
-                            (
-                              'Contact',
-                              'Portfolio · morfi28i.github.io/portfolio',
-                            ),
-                          ]
-                        : const [
-                            (
-                              'بياناتك على جهازك',
-                              'الموقع، والمواقيت، وسجل الصلوات، والختمة، والمحفوظات، والإعدادات محفوظة محليًا على جهازك. حساب Google اختياري، لو إنت عايزه بس.',
-                            ),
-                            (
-                              'حساب Google (اختياري)',
-                              'لو دخلت بحساب Google، أوبة بتحفظ نسخة من سجلّك (من غير مكانك) في فولدر مخفي خاص بأوبة جوه Drive بتاعك إنت، عشان ترجّعه على موبايل تاني. مفيش سيرفر لأوبة ومحدش غيرك يقدر يشوفها، وتقدر تمسحها في أي وقت من البروفايل ← «مسح نسختي من Drive».',
-                            ),
-                            (
-                              'نقل بياناتك لجهاز أو تطبيق جديد',
-                              'من البروفايل احفظ ملف JSON في مجلد تختاره، ثم افتح النسخة الجديدة واختر «استرجاع نسخة». تحديث التطبيق بنفس معرّف الحزمة يحتفظ ببياناته تلقائيًا؛ تثبيت التطبيق الجديد بمعرّف مختلف لا ينقل بيانات Android الخاصة تلقائيًا.',
-                            ),
-                            (
-                              'الموقع',
-                              'بنستخدمه عشان نحسب المواقيت والقبلة على الموبايل نفسه. مش بنبعته لأي حد.',
-                            ),
-                            (
-                              'الصوت والإنترنت',
-                              'التلاوات والتفسير وأصوات الأذان بتتحمّل من مصادرها المذكورة. مفيش إعلانات ولا أدوات تتبّع.',
-                            ),
-                            (
-                              'تواصل',
-                              'Portfolio · morfi28i.github.io/portfolio',
-                            ),
-                          ]) ...[
+                    in (L10n.isEn
+                            ? const [
+                                (
+                                  'Your data stays on your device',
+                                  'Location, prayer times, prayer log, khatma, bookmarks and settings are stored locally on your device. A Google account is optional and only if you choose it.',
+                                ),
+                                (
+                                  'Google account (optional)',
+                                  'If you sign in with Google, AWBAH keeps a copy of your record (without your location) in a hidden AWBAH-only folder on your own Google Drive, so you can bring it back on another phone. There is no AWBAH server and no one else can see it. Delete it any time from Profile → “Delete my Drive copy”.',
+                                ),
+                                (
+                                  'Moving to a new device or app',
+                                  'From the profile, save a JSON file to a folder you choose, then open the new copy and pick “Restore backup”. Updating the app with the same package id keeps its data automatically; installing an app with a different id does not move Android’s private data by itself.',
+                                ),
+                                (
+                                  'Location',
+                                  'Used to work out prayer times and the Qibla on the phone itself. It is never sent to anyone.',
+                                ),
+                                (
+                                  'Audio and the internet',
+                                  'Recitations, tafsir and adhan voices are downloaded from their credited sources. No ads and no trackers.',
+                                ),
+                                (
+                                  'Ask Qaf (optional)',
+                                  'Qaf is an independent AI service. AWBAH sends it nothing: your question is only copied on your device, and reaches Qaf when you paste it on their page, under their own privacy policy.',
+                                ),
+                                (
+                                  'Contact',
+                                  'Portfolio · morfi28i.github.io/portfolio',
+                                ),
+                              ]
+                            : const [
+                                (
+                                  'بياناتك على جهازك',
+                                  'الموقع، والمواقيت، وسجل الصلوات، والختمة، والمحفوظات، والإعدادات محفوظة محليًا على جهازك. حساب Google اختياري، لو إنت عايزه بس.',
+                                ),
+                                (
+                                  'حساب Google (اختياري)',
+                                  'لو دخلت بحساب Google، أوبة بتحفظ نسخة من سجلّك (من غير مكانك) في فولدر مخفي خاص بأوبة جوه Drive بتاعك إنت، عشان ترجّعه على موبايل تاني. مفيش سيرفر لأوبة ومحدش غيرك يقدر يشوفها، وتقدر تمسحها في أي وقت من البروفايل ← «مسح نسختي من Drive».',
+                                ),
+                                (
+                                  'نقل بياناتك لجهاز أو تطبيق جديد',
+                                  'من البروفايل احفظ ملف JSON في مجلد تختاره، ثم افتح النسخة الجديدة واختر «استرجاع نسخة». تحديث التطبيق بنفس معرّف الحزمة يحتفظ ببياناته تلقائيًا؛ تثبيت التطبيق الجديد بمعرّف مختلف لا ينقل بيانات Android الخاصة تلقائيًا.',
+                                ),
+                                (
+                                  'الموقع',
+                                  'المواقيت والقبلة بتتحسب بيه جوه موبايلك، ومابيخرجش منه لأي حد.',
+                                ),
+                                (
+                                  'الصوت والإنترنت',
+                                  'التلاوات والتفسير وأصوات الأذان بتنزل من مصادرها المكتوبة هنا، ومفيش إعلانات ولا أي أداة تتبّع.',
+                                ),
+                                (
+                                  'اسأل قاف (اختياري)',
+                                  'قاف خدمة ذكاء اصطناعي مستقلة. أوبة مش بتبعتلها حاجة: سؤالك بيتنسخ على جهازك بس، وبيوصل لقاف لما تلصقه في صفحتهم، وساعتها بتمشي عليه سياسة الخصوصية بتاعتهم.',
+                                ),
+                                (
+                                  'تواصل',
+                                  'Portfolio · morfi28i.github.io/portfolio',
+                                ),
+                              ])
+                        .where(
+                          (e) =>
+                              !Qaf.onHold ||
+                              !(e.$1.contains('Qaf') || e.$1.contains('قاف')),
+                        )) ...[
                   Text(h, style: SK.t(15, c: SK.candle)),
                   const SizedBox(height: 4),
                   Text(b, style: SK.t(13.5, c: SK.text2, h: 1.7)),

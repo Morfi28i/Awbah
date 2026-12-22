@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-50: lets Android 13+ offer «App language» for AWBAH in system settings.
+     Keep in sync with L10n.languages (lib/data/l10n.dart). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="ar"/>
+    <locale android:name="en"/>
+    <locale android:name="fr"/>
+    <locale android:name="es"/>
+    <locale android:name="de"/>
+    <locale android:name="tr"/>
+    <locale android:name="ru"/>
+    <locale android:name="id"/>
+    <locale android:name="ms"/>
+    <locale android:name="ur"/>
+    <locale android:name="fa"/>
+    <locale android:name="bn"/>
+    <locale android:name="sw"/>
+</locale-config>

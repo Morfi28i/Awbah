@@ -21,13 +21,65 @@ enum class P(val ar: String) { fajr("الفجر"), dhuhr("الظهر"), asr("ا�
 data class Slot(val p: P, val at: Long, val label: String)
 
 /**
+ * T-50: the watch's words in the phone app's language. The phone sends them with its state
+ * (`lib/services/wear.dart` → `NativeText.wear()`); Arabic, or a watch that hasn't synced yet,
+ * keeps the watch's own Arabic text.
+ */
+object Tx {
+    @Volatile private var app: Context? = null
+    @Volatile private var raw: String? = null
+    @Volatile private var words: JSONObject? = null
+    @Volatile private var lang = "ar"
+    @Volatile private var rtlV = true
+
+    fun init(ctx: Context) { if (app == null) app = ctx.applicationContext }
+
+    private fun fresh() {
+        val c = app ?: return
+        val r = c.getSharedPreferences("sakina_wear", Context.MODE_PRIVATE).getString("state", "{}")
+        if (r === raw) return
+        raw = r
+        val s = try { JSONObject(r ?: "{}") } catch (_: Exception) { JSONObject() }
+        lang = s.optString("lang", "ar").ifBlank { "ar" }
+        rtlV = s.optBoolean("rtl", true)
+        words = if (lang == "ar") null else s.optJSONObject("w")
+    }
+
+    val isAr: Boolean get() { fresh(); return lang == "ar" }
+    val rtl: Boolean get() { fresh(); return rtlV }
+
+    fun w(key: String, ar: String): String {
+        fresh()
+        if (lang == "ar") return ar
+        return words?.optString(key, "")?.takeIf { it.isNotBlank() }?.take(120) ?: ar
+    }
+
+    fun wt(key: String, ar: String, vararg args: Any): String {
+        var out = w(key, ar)
+        args.forEachIndexed { i, a -> out = out.replace("{$i}", a.toString()) }
+        return out
+    }
+
+    /** A list the phone sends (weekday / month names), or the Arabic one. */
+    fun list(key: String, ar: List<String>): List<String> {
+        fresh()
+        val a = words?.optJSONArray(key) ?: return ar
+        return if (a.length() == ar.size) List(a.length()) { a.optString(it).ifBlank { ar[it] }.take(40) } else ar
+    }
+}
+
+/** The prayer's name in the app language. */
+fun P.label(friday: Boolean = false): String =
+    if (friday && this == P.dhuhr) Tx.w("jumuah", "الجمعة") else Tx.w(name, ar)
+
+/**
  * Everything the watch knows. Settings come from the phone (Data Layer); times are computed here,
  * on the watch, with the same parameters as the phone: Egyptian method tuned to AlMosaly
  * (Fajr 20°, Isha 17.5°, no extra minute on Dhuhr), so it keeps working away from the phone.
  */
 object Store {
     private const val PREFS = "sakina_wear"
-    private fun sp(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun sp(ctx: Context) = ctx.also(Tx::init).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun state(ctx: Context): JSONObject = try { JSONObject(sp(ctx).getString("state", "{}")!!) } catch (_: Exception) { JSONObject() }
     fun hasPhoneState(ctx: Context) = state(ctx).has("lat")
@@ -114,11 +166,11 @@ object Store {
         fun at(p: P, ms: Long) = ms + (((offsets[p.name] ?: 0) + dst * 60) * 60_000L)
         val friday = day.dayOfWeek == java.time.DayOfWeek.FRIDAY
         return listOf(
-            Slot(P.fajr, at(P.fajr, t.fajr.toEpochMilliseconds()), P.fajr.ar),
-            Slot(P.dhuhr, at(P.dhuhr, t.dhuhr.toEpochMilliseconds()), if (friday) "الجمعة" else P.dhuhr.ar),
-            Slot(P.asr, at(P.asr, t.asr.toEpochMilliseconds()), P.asr.ar),
-            Slot(P.maghrib, at(P.maghrib, t.maghrib.toEpochMilliseconds()), P.maghrib.ar),
-            Slot(P.isha, at(P.isha, t.isha.toEpochMilliseconds()), P.isha.ar),
+            Slot(P.fajr, at(P.fajr, t.fajr.toEpochMilliseconds()), P.fajr.label()),
+            Slot(P.dhuhr, at(P.dhuhr, t.dhuhr.toEpochMilliseconds()), P.dhuhr.label(friday)),
+            Slot(P.asr, at(P.asr, t.asr.toEpochMilliseconds()), P.asr.label()),
+            Slot(P.maghrib, at(P.maghrib, t.maghrib.toEpochMilliseconds()), P.maghrib.label()),
+            Slot(P.isha, at(P.isha, t.isha.toEpochMilliseconds()), P.isha.label()),
         )
     }
 
@@ -153,19 +205,22 @@ object Store {
 private val zone: ZoneId get() = ZoneId.systemDefault()
 private val hm = DateTimeFormatter.ofPattern("h:mm")
 fun clock(ms: Long): String = hm.format(java.time.Instant.ofEpochMilli(ms).atZone(zone))
-fun ampm(ms: Long): String = if (java.time.Instant.ofEpochMilli(ms).atZone(zone).hour < 12) "ص" else "م"
+fun ampm(ms: Long): String = if (java.time.Instant.ofEpochMilli(ms).atZone(zone).hour < 12) Tx.w("am", "ص") else Tx.w("pm", "م")
 
 private val days = mapOf(1 to "الاثنين", 2 to "الثلاثاء", 3 to "الأربعاء", 4 to "الخميس", 5 to "الجمعة", 6 to "السبت", 7 to "الأحد")
 private val months = listOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
-fun dateLabel(d: LocalDate = LocalDate.now()) = "${days[d.dayOfWeek.value]} ${d.dayOfMonth} ${months[d.monthValue - 1]}"
+fun dateLabel(d: LocalDate = LocalDate.now()) = Tx.wt(
+    "date", "{0} {1} {2}",
+    Tx.list("days", days.values.toList())[d.dayOfWeek.value - 1], d.dayOfMonth, Tx.list("months", months)[d.monthValue - 1],
+)
 
 /** "بعد 47 دقيقة" / "بعد ساعة و10 دقايق". */
 fun inLabel(ms: Long, now: Long = System.currentTimeMillis()): String {
     val m = ((ms - now) / 60_000).coerceAtLeast(0)
     return when {
-        m < 1 -> "دلوقتي"
-        m < 60 -> "بعد $m دقيقة"
-        m % 60 == 0L -> "بعد ${m / 60} ساعة"
-        else -> "بعد ${m / 60} س و${m % 60} د"
+        m < 1 -> Tx.w("now", "دلوقتي")
+        m < 60 -> Tx.wt("inM", "بعد {0} دقيقة", m)
+        m % 60 == 0L -> Tx.wt("inH", "بعد {0} ساعة", m / 60)
+        else -> Tx.wt("inHM", "بعد {0} س و{1} د", m / 60, m % 60)
     }
 }

@@ -6,7 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/hisn_takhrij.dart';
+import '../data/isnad.dart';
 import '../data/adhkar.dart';
+import '../data/adhkar_meanings.dart';
+import '../data/dhikr_kind.dart';
 import '../data/hijri_virtues.dart';
 import '../data/short_adhkar.dart';
 import '../data/l10n.dart';
@@ -31,7 +35,9 @@ import 'profile.dart';
 import 'quran_screens.dart';
 import 'settings_screen.dart';
 import 'customize.dart';
+import 'qibla.dart';
 import '../services/haptics.dart';
+import '../widgets/pro_list.dart';
 
 class TodayTab extends StatefulWidget {
   const TodayTab({super.key, required this.onGo});
@@ -172,6 +178,13 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                   hot: s.muted,
                 ),
                 _capSep(),
+                // T-72: Qibla left the bar — one tap from Today
+                _capBtn(
+                  'qibla',
+                  L10n.tr('القبلة', 'Qibla'),
+                  () => _push(const QiblaScreen()),
+                ),
+                _capSep(),
                 _capBtn(
                   'sliders',
                   L10n.tr('تخصيص الواجهة', 'Customize'),
@@ -254,7 +267,7 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
             index: 0,
             child: _MihrabHero(
               label: next == Prayer.dhuhr && isFriday(at)
-                  ? L10n.tr('صلاة الجمعة بعد', 'Jumu’ah in')
+                  ? L10n.tr('فاضل على الجمعة', 'Jumu’ah in')
                   : L10n.tr('الصلاة القادمة', 'Next Prayer'),
               prayer: uiPrayerLabel(next, at),
               sub:
@@ -926,7 +939,10 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
     final passed = t.isBefore(now) && !isNext;
     final isSunrise = p == Prayer.sunrise;
     final today = dayOffset == 0;
-    final prayed = today && (s.prayedToday[p.name] ?? false);
+    // T-60: earlier days show what was marked then (not «not prayed» for everything)
+    final prayed = today
+        ? (s.prayedToday[p.name] ?? false)
+        : s.prayedOn(Settings.dayKey(day.date), p.name);
     final alert = s.alerts[p.name];
 
     final mode = alert?.mode ?? 3;
@@ -1003,11 +1019,11 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
       node = Tooltip(
         message: !can
             ? (isNext || !passed
-                  ? L10n.tr('لسه وقتها مجاش', 'Not time yet')
+                  ? L10n.tr('وقتها لسه', 'Not time yet')
                   : uiPrayerLabel(p, day.date))
             : (prayed
                   ? L10n.tr('إلغاء: صلّيت', 'Undo: prayed')
-                  : L10n.tr('سجّل إنك صلّيت', 'Mark as prayed')),
+                  : L10n.tr('علّم إنك صلّيت', 'Mark as prayed')),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: can
@@ -1122,7 +1138,7 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
       Prayer.dhuhr || Prayer.asr => (
         'sun',
         L10n.tr('أذكار الصباح', 'Morning adhkar'),
-        L10n.tr('لو لسه ما قريتهاش', 'If you haven\'t read them yet'),
+        L10n.tr('لو فاتتك الصبح', 'If you haven\'t read them yet'),
         () => openChapter(context, chapters[0]),
       ),
       _ => (
@@ -1139,11 +1155,7 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            LilacGlass(
-              radius: 14,
-              padding: const EdgeInsets.all(11),
-              child: Ico(icon, size: 20, color: SK.lilacSoft),
-            ),
+            ProIcon(icon),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -1285,7 +1297,7 @@ Future<void> showMuteSheet(BuildContext context) {
             ),
             Text(
               L10n.tr(
-                'اكتم صوت الأذان للمدة اللي تختارها. هيوصلك تنبيه هادي بدل الأذان.',
+                'سكّت الأذان شوية، وفي الوقت ده هيجيلك تنبيه هادي مكانه.',
                 'Mute the adhan for as long as you choose. A quiet alert reaches you instead.',
               ),
               textAlign: TextAlign.center,
@@ -1293,22 +1305,22 @@ Future<void> showMuteSheet(BuildContext context) {
             ),
             const SizedBox(height: 16),
             opt(
-              L10n.tr('الصلاة القادمة فقط', 'Next prayer only'),
+              L10n.tr('الصلاة الجاية بس', 'Next prayer only'),
               nextAt.add(const Duration(minutes: 1)),
             ),
             opt(
               L10n.tr(
-                'كل التنبيهات لنهاية اليوم',
+                'كل التنبيهات لحد آخر النهارده',
                 'All alerts until the end of today',
               ),
               endOfDay,
             ),
             opt(
-              L10n.tr('كل التنبيهات لثلاثة أيام', 'All alerts for three days'),
+              L10n.tr('كل التنبيهات ٣ أيام', 'All alerts for three days'),
               now.add(const Duration(days: 3)),
             ),
             opt(
-              L10n.tr('كل التنبيهات لخمسة أيام', 'All alerts for five days'),
+              L10n.tr('كل التنبيهات ٥ أيام', 'All alerts for five days'),
               now.add(const Duration(days: 5)),
             ),
             // T-48: any length (up to a week)
@@ -1334,7 +1346,7 @@ Future<void> showMuteSheet(BuildContext context) {
             if (s.muted) ...[
               const SizedBox(height: 4),
               PearlButton(
-                L10n.tr('رجّع الأذان دلوقتي', 'Bring the adhan back now'),
+                L10n.tr('شغّل الأذان تاني', 'Bring the adhan back now'),
                 onTap: () => pick(null),
               ),
             ],
@@ -1452,6 +1464,14 @@ class _MihrabHeroState extends State<_MihrabHero> {
   @override
   void initState() {
     super.initState();
+    // T-50: the dhikr's meaning in the app language (Hisn al-Muslim tables)
+    AdhkarMeanings.load().then((_) {
+      if (mounted) setState(() {});
+    });
+    // T-63: the book's grading for the home dhikr's isnad word
+    HisnTakhrij.load().then((_) {
+      if (mounted) setState(() {});
+    });
     if (_openSeed == null) {
       _openSeed = 0;
       SharedPreferences.getInstance().then((p) {
@@ -1479,7 +1499,9 @@ class _MihrabHeroState extends State<_MihrabHero> {
           children: [
             Positioned.fill(
               child: RepaintBoundary(
-                child: CustomPaint(painter: MihrabPainter(rise: rise)),
+                child: CustomPaint(
+                  painter: MihrabPainter(rise: rise, arch: true),
+                ),
               ),
             ),
             Positioned(
@@ -1509,7 +1531,8 @@ class _MihrabHeroState extends State<_MihrabHero> {
                     textAlign: TextAlign.center,
                     style: SK.t(30, w: FontWeight.w600, h: 1.25),
                   ),
-                  widget.countdown,
+                  // big system text: shrink to the arch instead of touching it
+                  FittedBox(fit: BoxFit.scaleDown, child: widget.countdown),
                   const SizedBox(height: 4),
                   Text(
                     widget.sub,
@@ -1567,17 +1590,35 @@ class _MihrabHeroState extends State<_MihrabHero> {
                                 color: SK.pearl,
                               ),
                             ),
-                            if (L10n.isEn)
+                            if (d.meaning case final m?)
                               Text(
-                                d.en,
+                                m.text,
                                 textAlign: TextAlign.center,
+                                textDirection: m.rtl
+                                    ? TextDirection.rtl
+                                    : TextDirection.ltr,
                                 style: SK.t(12, c: SK.text2, h: 1.4),
                               ),
                             const SizedBox(height: 2),
-                            Text(
-                              L10n.tr(d.src, d.srcEn),
-                              textAlign: TextAlign.center,
-                              style: SK.t(10.5, c: SK.text3),
+                            // T-62: what it is (Qur'an / dua / dhikr…) + its source
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Ico(
+                                  kindOf(d.ar, source: d.src).icon,
+                                  size: 11,
+                                  color: SK.text3,
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    // T-66: + «حسنه الألباني» when the book's footnote says so
+                                    '${kindOf(d.ar, source: d.src).label}${L10n.sep}${withIsnad(L10n.tr(d.src, d.srcEn), d.src, takhrij: HisnTakhrij.of(d.ar), grading: HisnTakhrij.gradingOf(d.ar))}',
+                                    textAlign: TextAlign.center,
+                                    style: SK.t(10.5, c: SK.text3),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
