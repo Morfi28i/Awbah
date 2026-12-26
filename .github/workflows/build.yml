@@ -92,6 +92,7 @@ jobs:
           [[ "${PUB_BUILD:-0}" -gt $((100 + GITHUB_RUN_NUMBER)) ]] || { echo "Raise the build number in pubspec.yaml above $((100 + GITHUB_RUN_NUMBER))" >&2; exit 1; }
           BUILD_NUMBER=$PUB_BUILD
           flutter build apk --release --flavor awbah --build-name="$BASE_VERSION" --build-number="$BUILD_NUMBER" --dart-define=AWBAH_LEGACY_TRACK=false --dart-define="AWBAH_APP_VERSION=$VERSION" $GOOGLE_DEFINES
+          unzip -p build/app/outputs/flutter-apk/app-awbah-release.apk lib/arm64-v8a/libapp.so | grep -ac 'apps.googleusercontent.com' >/dev/null || { echo "Google client ID missing from the APK" >&2; exit 1; }
           cp build/app/outputs/flutter-apk/app-awbah-release.apk "dist/AWBAH-${TAG}-awbah-mobile-universal.apk"
 
       - name: Build Wear OS Watch Release APKs (one per phone track)
@@ -235,6 +236,8 @@ jobs:
           # fallback for browsers without WasmGC (the loader picks one; CSP already allows wasm).
           flutter build web --wasm --release --source-maps --base-href "/" --dart-define=AWBAH_APP_VERSION="${TAG#v}" $GOOGLE_DEFINES
           mkdir -p build/web/sounds && cp android/app/src/main/res/raw/*.mp3 android/app/src/main/res/raw/*.wav build/web/sounds/ 2>/dev/null || cp android/app/src/main/res/raw/*.mp3 build/web/sounds/
+          # sign-in was missing from every published build up to 1.2.7.1: never again silently
+          grep -q 'apps.googleusercontent.com' build/web/main.dart.js || { echo "Google client ID missing from the web build" >&2; exit 1; }
           mkdir -p dist && (cd build/web && zip -qr "../../dist/AWBAH-${TAG}-web-pwa.zip" .)
       - name: Upload web bundle
         uses: actions/upload-artifact@v4

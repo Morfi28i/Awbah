@@ -8,7 +8,7 @@
 تطبيق يومي هادئ على **أندرويد (Mobile)**، **ساعات Wear OS**، **الأيفون (iOS)**، و**الويب (PWA)**. مجاني بالكامل، من غير إعلانات، ومن غير أي تتبّع.
 
 <p align="right">
-  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.2.7.1-819595?style=for-the-badge" alt="Version 1.2.7.0"></a>
+  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.2.7.2-819595?style=for-the-badge" alt="Version 1.2.7.0"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Android-APK-363946?style=for-the-badge&logo=android&logoColor=F2F5F5" alt="Android APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Wear_OS-APK-363946?style=for-the-badge&logo=wearos&logoColor=F2F5F5" alt="Wear OS APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/iOS-IPA-000000?style=for-the-badge&logo=apple&logoColor=F2F5F5" alt="iOS IPA"></a>
@@ -22,6 +22,7 @@
 
 ## الجديد والمميزات في أَوْبَة
 
+- **جديد `v1.2.7.2`**: رجوع تسجيل الدخول بجوجل اللي كان مستخبي في النسخ المنشورة.
 - **جديد `v1.2.7.1`**: التسميع جوه التطبيق من غير إعداد في الموبايل ومن غير نت، وتحديثات بتكمّل لو النت قطع، وحسابك كله في البروفايل، وحركة أنعم للشريط اللي تحت.
 - **جديد `v1.2.7.0`**: راديو القرآن مباشر من ١٢ بلد، ١٣ لغة، التسميع جوه المصحف و«تجويدي»، أكتر من ٤٠ ذكر جديد بمصادرها وشرحها والبحث فيها، خشوع للموبايل كله، والإعدادات والقوائم في شكل واحد أوضح.
 - **جديد `v1.2.6.x`**: «ما الجديد» بيجمع كل الإصدارات اللي فاتتك (والنسخة المستقرة بتضم مميزات كل البيتات اللي قبلها)، إشعارات الويب والأذان و«نسمة ذكر» بتوصل لإشعارات التليفون نفسه عن طريق Service Worker، البسملة على الويب، والبحث عن مدينتك بأي تهجئة (Bilbays / Belbeis ← بلبيس).

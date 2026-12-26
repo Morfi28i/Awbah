@@ -17,25 +17,30 @@ import 'os.dart';
 /// Privacy: AWBAH asks only for `drive.appdata` — a hidden folder that belongs
 /// to AWBAH alone. The app cannot see any other file in the user's Drive, and
 /// there is no AWBAH server: the phone talks to Google directly.
-/// The whole feature is hidden until the OAuth client IDs are compiled in:
+/// The OAuth client IDs are built in; to use others:
 ///   --dart-define=AWBAH_GOOGLE_WEB_CLIENT_ID=…apps.googleusercontent.com
 ///   --dart-define=AWBAH_GOOGLE_IOS_CLIENT_ID=…apps.googleusercontent.com
 class DriveBackup extends ChangeNotifier {
   static final I = DriveBackup._();
   DriveBackup._();
 
-  // A public OAuth *client ID* (never the secret): baked in so every build
-  // (local, CI, web) offers Google sign-in; a --dart-define still overrides it.
-  static const webClientId = String.fromEnvironment(
+  // Public OAuth *client IDs* (never the secret), baked in so every build offers
+  // Google sign-in. A --dart-define overrides them only when it holds a value:
+  // CI passed an empty one while its variables were unset, and that hid sign-in
+  // in every published build up to 1.2.7.1.
+  static const _webDefine = String.fromEnvironment(
     'AWBAH_GOOGLE_WEB_CLIENT_ID',
-    defaultValue: '103200137243-03tlce8iu5rvt9bhjqdo8atamtmge77q.apps.googleusercontent.com',
   );
-  static const iosClientId = String.fromEnvironment(
+  static const _iosDefine = String.fromEnvironment(
     'AWBAH_GOOGLE_IOS_CLIENT_ID',
-    // public iOS client of the AWBAH Cloud project (matches Info.plist
-    // GIDClientID + reversed URL scheme) — not a secret
-    defaultValue: '103200137243-vqrstjiclpqlld9eahst7p9vsg58rlv3.apps.googleusercontent.com',
   );
+  static const webClientId = _webDefine != ''
+      ? _webDefine
+      : '103200137243-03tlce8iu5rvt9bhjqdo8atamtmge77q.apps.googleusercontent.com';
+  // matches Info.plist GIDClientID + reversed URL scheme
+  static const iosClientId = _iosDefine != ''
+      ? _iosDefine
+      : '103200137243-vqrstjiclpqlld9eahst7p9vsg58rlv3.apps.googleusercontent.com';
   static const _scopes = ['https://www.googleapis.com/auth/drive.appdata'];
   static const _fileName = 'awbah-backup.json';
   static const _api = 'https://www.googleapis.com';

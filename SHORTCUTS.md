@@ -334,7 +334,7 @@
 - **تنوّع الفضائل + إشعارات القرآن والذكر + توسيع المواقع + تبسيط الإعدادات:** `MonthEvidence` + `dayAndTimeVirtues` ([`hijri_virtues.dart`](lib/data/hijri_virtues.dart)) · `Planner.reflections` وتنبيهات الجمعة والإثنين/الخميس والضحى ([`planner.dart`](lib/services/planner.dart)) · فهرسة الدول مع المدن في [`Places`](lib/data/places.dart) وتوسيع `cities` ([`settings.dart`](lib/data/settings.dart)) و[`pickCity`](lib/screens/onboarding.dart) · إعادة هيكلة الإعدادات بدون تكرار في [`more.dart`](lib/screens/more.dart) و[`profile.dart`](lib/screens/profile.dart) و[`settings_screen.dart`](lib/screens/settings_screen.dart).
 | «عِقد» اختصارات اليوم (لؤلؤ على خيط) | [lib/screens/today.dart](lib/screens/today.dart#L809) | `_strand` (`L809`), `_ThreadPainter` (`L1690`) | بدل شبكة البلاطات؛ ٥ اختصارات مش موجودة في الشريط السفلي. |
 | عُدّة المسلم (كروت أفقية) + ختم الوعود | [lib/screens/more.dart](lib/screens/more.dart#L564) | `_toolCard` (`L564`), `_promiseSeal` (`L610`) | شريط بيتسحب أفقياً + شريط «بلا إعلانات ✦ بلا تتبّع ✦ بياناتك عندك». |
-| Drive API متقفلة vs موافقة ناقصة | [lib/services/drive_backup.dart](lib/services/drive_backup.dart#L425) | `_DriveDisabled` (`L581`) | 403 accessNotConfigured ← رسالة واضحة. |
+| Drive API متقفلة vs موافقة ناقصة | [lib/services/drive_backup.dart](lib/services/drive_backup.dart#L425) | `_DriveDisabled` (`L586`) | 403 accessNotConfigured ← رسالة واضحة. |
 | صفحات الخصوصية والشروط (ستاتيك) | [web/privacy.html](web/privacy.html) · [web/terms.html](web/terms.html) · [web/legal.js](web/legal.js) | `python3 -I tool/build_legal.py web` | لازمين لـ Branding في Google Cloud قبل Publish. |
 | استضافة Firebase (Branding في Google) | [firebase.json](firebase.json) · [.firebaserc](.firebaserc) · [hosting/public/](hosting/public/) | `firebase deploy --only hosting --project awbah-516703` | انسخ privacy/terms/legal.js من `web/` لـ `hosting/public/` بعد أي تعديل. Live: https://awbah-516703.web.app |
 
@@ -472,7 +472,7 @@
 - [lib/services/achievements.dart](lib/services/achievements.dart): `ActivityKind` 12 · `ActivityEntry` 15 · `AchievementBanner` 67 · `Achievements` 106
 - [lib/services/ask_awbah.dart](lib/services/ask_awbah.dart): `AskAwbah` 17 · `AskError` 156 · `AskReply` 158 · `AskSource` 176 · `AskTurn` 257
 - [lib/services/audio.dart](lib/services/audio.dart): `AdhanGroup` 17 · `RemoteAdhan` 27 · `remoteAdhanById` 128 · `Reciter` 135 · `AyahTiming` 835 · `reciterById` 866 · `surahUrl` 869 · `ayahUrl` 880 · `_reciteKey` 885 · `AudioCache` 890 · `Listen` 937 · `Recitation` 982 · `_dir` 1403 · `localFile` 1409 · `download` 1418 · `_dropStaleParts` 1469 · `NativeFiles` 1483 · `HisnAudio` 1600
-- [lib/services/drive_backup.dart](lib/services/drive_backup.dart): `DriveBackup` 23 · `_NeedsConsent` 575 · `_DriveDisabled` 581
+- [lib/services/drive_backup.dart](lib/services/drive_backup.dart): `DriveBackup` 23 · `_NeedsConsent` 580 · `_DriveDisabled` 586
 - [lib/services/haptics.dart](lib/services/haptics.dart): `Haptics` 12
 - [lib/services/khushoo.dart](lib/services/khushoo.dart): `KhushooMode` 28
 - [lib/services/local_backup.dart](lib/services/local_backup.dart): `LocalBackup` 20

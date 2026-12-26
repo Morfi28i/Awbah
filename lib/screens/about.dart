@@ -18,7 +18,7 @@ import '../widgets/pro_list.dart';
 const appVersion = String.fromEnvironment(
   'AWBAH_APP_VERSION',
   // Builds without the define (local runs) report this; CI always passes the real tag.
-  defaultValue: '1.2.7.1',
+  defaultValue: '1.2.7.2',
 );
 
 /// Lead developer of the redesigned 1.0.0 official edition & Art Director credit.
