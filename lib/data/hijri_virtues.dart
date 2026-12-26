@@ -1,5 +1,6 @@
 import 'package:hijri/hijri_calendar.dart';
 
+import 'days.dart';
 import 'l10n.dart';
 import 'quran.dart' show sepAr, uiDigits;
 
@@ -290,7 +291,7 @@ const blessedHijriMonths = <int, HijriMonthVirtue>{
 };
 
 HijriCalendar _hijriFor(DateTime date, int adjust) =>
-    HijriCalendar.fromDate(date.add(Duration(days: adjust)));
+    HijriCalendar.fromDate(date.plusDays(adjust));
 
 /// Returns the current blessed Hijri month if active, otherwise the nearest
 /// upcoming blessed Hijri month with the number of days remaining until day 1.
@@ -318,7 +319,7 @@ HijriMonthHighlight? hijriMonthHighlight(
     );
   }
   for (var offset = 1; offset <= 190; offset++) {
-    final probe = _hijriFor(date.add(Duration(days: offset)), adjust);
+    final probe = _hijriFor(date.plusDays(offset), adjust);
     final hit = blessedHijriMonths[probe.hMonth];
     if (hit != null && probe.hDay == 1) {
       final idx =

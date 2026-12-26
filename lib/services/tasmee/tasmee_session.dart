@@ -1,10 +1,10 @@
 // T-51: a Tasmee session — the microphone, the recognizer, the start/stop
 // cues, and the aligner that decides which words to reveal.
 //
-// The recognizer sits behind [TasmeeEngine] so the one-time offline pack
-// (sherpa_onnx + Tarteel's Quran Whisper, per T-54) can replace the phone's
-// own recognizer without touching the screen. Today's engine is the system
-// one: Android SpeechRecognizer, iOS SFSpeechRecognizer, Web Speech API.
+// The recognizer sits behind [TasmeeEngine]. The normal one is AWBAH's own
+// (tasmee_quran_engine.dart, T-77): on the device, with nothing to set up on
+// the phone. The phone's or browser's recognizer is only a way out where the
+// model cannot run.
 
 import 'dart:async';
 
@@ -16,13 +16,16 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../audio.dart';
 import '../haptics.dart';
 import '../radio.dart';
+import 'tajweed/tajweed_pack.dart';
 import 'tasmee_aligner.dart';
+import 'tasmee_quran_engine.dart';
 import 'tasmee_text.dart';
 
 typedef HeardFn = void Function(String transcript, bool isFinal);
 
 /// What made a session impossible to start.
-enum TasmeeBlock { none, permission, unavailable, noArabic }
+/// [pack]: the model is not on the device yet; [broken]: it cannot run here.
+enum TasmeeBlock { none, permission, unavailable, noArabic, pack, broken }
 
 abstract class TasmeeEngine {
   /// Starts listening; [onHeard] gets the running transcript of each utterance.
@@ -173,10 +176,51 @@ class TasmeeSession extends ChangeNotifier {
       aligner = TasmeeAligner(words);
 
   final List<TasmeeWord> words;
-  final TasmeeEngine engine;
+  TasmeeEngine engine;
   final TasmeeAligner aligner;
 
   bool listening = false;
+
+  /// Download of the model, 0..1, or null when nothing is being fetched.
+  double? getting;
+
+  /// Why the last download failed, or null.
+  TajweedPackError? packError;
+  bool _gone = false;
+
+  /// One tap: fetch the model (once, ever), then start listening.
+  Future<void> getPack() async {
+    final e = engine;
+    if (e is! QuranEngine || getting != null) return;
+    getting = 0;
+    packError = null;
+    notifyListeners();
+    try {
+      await e.prepare(
+        progress: (p) {
+          if (_gone || (p - (getting ?? 0)).abs() < 0.01) return;
+          getting = p;
+          notifyListeners();
+        },
+      );
+    } on TajweedPackException catch (x) {
+      packError = x.error;
+    } catch (_) {
+      block = TasmeeBlock.broken;
+    }
+    if (_gone) return;
+    getting = null;
+    notifyListeners();
+    if (packError == null && block == TasmeeBlock.pack) await start();
+  }
+
+  /// The way out where the model cannot run: the phone's own recognizer.
+  Future<void> usePhone() async {
+    await engine.stop();
+    engine = SystemSpeechEngine();
+    await start();
+  }
+
   bool starting = false;
   TasmeeBlock block = TasmeeBlock.none;
   int hints = 0;
@@ -200,6 +244,25 @@ class TasmeeSession extends ChangeNotifier {
 
   Future<void> start() async {
     if (listening || starting || done) return;
+    final e = engine;
+    if (e is QuranEngine) {
+      if (!await e.ready()) {
+        block = TasmeeBlock.pack;
+        if (!_gone) notifyListeners();
+        return;
+      }
+      if (_gone || listening || starting) return;
+      e.follow(
+        words,
+        aligner,
+        onSaid: _moved,
+        onStopped: (why) {
+          if (!listening) return;
+          block = why;
+          stop();
+        },
+      );
+    }
     starting = true;
     block = TasmeeBlock.none;
     notifyListeners();
@@ -207,7 +270,12 @@ class TasmeeSession extends ChangeNotifier {
     if (Recitation.I.playing) await Recitation.I.stop();
     await QuranRadio.I.stop();
     await TasmeeCues.start();
-    block = await engine.start(_heard, notifyListeners);
+    block = await engine.start(_heard, _level);
+    if (_gone) {
+      // closed while the microphone was opening: let it go again
+      await engine.stop();
+      return;
+    }
     starting = false;
     listening = block == TasmeeBlock.none;
     if (listening) _since = DateTime.now();
@@ -217,8 +285,21 @@ class TasmeeSession extends ChangeNotifier {
   void _heard(String transcript, bool isFinal) {
     if (!listening) return;
     lastHeard = transcript;
-    final before = aligner.revealed;
     aligner.hear(transcript, isFinal: isFinal);
+    _moved();
+  }
+
+  void _level() {
+    if (!_gone) notifyListeners();
+  }
+
+  int _shown = 0;
+
+  /// The aligner took in what was heard: answer it with a touch.
+  void _moved() {
+    if (!listening) return;
+    final before = _shown;
+    _shown = aligner.revealed;
     final missed = aligner.progress.missed.length;
     if (missed > _mistakesFelt) {
       // a word was passed over: a firmer pulse than the word-by-word tick
@@ -264,6 +345,7 @@ class TasmeeSession extends ChangeNotifier {
 
   @override
   void dispose() {
+    _gone = true;
     _pause();
     if (listening) {
       listening = false;

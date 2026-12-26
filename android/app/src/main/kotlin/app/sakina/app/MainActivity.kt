@@ -15,6 +15,7 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     companion object {
+        private const val ASK_INSTALL = 7707
         private var wear: MethodChannel? = null
         private var adhanCh: MethodChannel? = null
         private var radioCh: MethodChannel? = null
@@ -231,28 +232,36 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "awbah/files").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
-                    // Install an APK downloaded inside Awbah. Android still asks the user to confirm installation.
-                    "installApk" -> {
-                        val apk = ownedFile(call.argument<String>("path"))
-                        if (apk == null || !apk.isFile || !apk.name.endsWith(".apk", ignoreCase = true)) {
-                            result.error("INVALID_APK", "Downloaded update APK was not found.", null)
-                        } else if (!sameAppAndSigner(apk)) {
-                            // T-07: refuse to hand Android anything that is not this app signed by this app's key (or its rotated lineage).
-                            try { apk.delete() } catch (_: Exception) {}
-                            result.error("UNTRUSTED_APK", "The update is not signed by AWBAH.", null)
-                        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
-                            !packageManager.canRequestPackageInstalls()) {
-                            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-                            result.success(false)
-                        } else {
-                            val uri = FileProvider.getUriForFile(this, "$packageName.sounds", apk)
-                            val install = Intent(Intent.ACTION_VIEW)
-                                .setDataAndType(uri, "application/vnd.android.package-archive")
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                            startActivity(install)
-                            result.success(true)
+                    // T-77: updates (UpdateInstall.kt). May AWBAH install apps? Asked before the download, not after it.
+                    "canInstall" -> result.success(mayInstall())
+                    "askInstall" -> {
+                        if (mayInstall()) result.success(true) else {
+                            askInstall?.success(false)
+                            askInstall = result
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")), ASK_INSTALL)
                         }
                     }
+                    "savedUpdate" -> result.success(UpdateInstall.saved(this, call.argument<String>("version") ?: ""))
+                    // checks a finished download and moves it to the Download folder: «ok» or the reason it can't be used
+                    "keepUpdate" -> {
+                        val apk = ownedFile(call.argument<String>("path"))
+                        val version = (call.argument<String>("version") ?: "").replace(Regex("[^0-9A-Za-z._-]"), "")
+                        val sha = call.argument<String>("sha256")
+                        if (apk == null || !apk.isFile) result.success("missing") else inBackground(result) {
+                            val why = UpdateInstall.check(this, apk, sha)
+                            if (why == "ok") UpdateInstall.publish(this, apk, "AWBAH-$version.apk", call.argument<String>("version") ?: "", sha)
+                            else apk.delete()
+                            why
+                        }
+                    }
+                    "installUpdate" -> {
+                        val version = call.argument<String>("version") ?: ""
+                        val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "awbah/files")
+                        UpdateInstall.onStatus = { st -> try { ch.invokeMethod("updateStatus", st) } catch (_: Exception) {} }
+                        inBackground(result) { UpdateInstall.install(applicationContext, version); true }
+                    }
+                    "openUpdateFile" -> result.success(UpdateInstall.openFile(this, call.argument<String>("version") ?: ""))
                     // content:// URI for a sound file in app storage, readable by the system's notification player
                     "soundUri" -> {
                         val f = ownedFile(call.argument<String>("path"))
@@ -358,28 +367,32 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) { null }
     }
 
-    /** True when the APK is this package and shares a signing certificate (current or rotated lineage) with the installed app. */
-    @Suppress("DEPRECATION")
-    private fun sameAppAndSigner(apk: File): Boolean = try {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            val flag = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
-            val info = packageManager.getPackageArchiveInfo(apk.path, flag)
-            val mine = packageManager.getPackageInfo(packageName, flag).signingInfo
-            val theirs = info?.signingInfo
-            if (info?.packageName != packageName || mine == null || theirs == null) false
-            else {
-                fun certs(s: android.content.pm.SigningInfo) =
-                    (if (s.hasMultipleSigners()) s.apkContentsSigners else s.signingCertificateHistory).map { it.toCharsString() }.toSet()
-                certs(mine).intersect(certs(theirs)).isNotEmpty()
-            }
-        } else {
-            val flag = android.content.pm.PackageManager.GET_SIGNATURES
-            val info = packageManager.getPackageArchiveInfo(apk.path, flag)
-            val mine = packageManager.getPackageInfo(packageName, flag).signatures?.map { it.toCharsString() }?.toSet() ?: emptySet()
-            val theirs = info?.signatures?.map { it.toCharsString() }?.toSet() ?: emptySet()
-            info?.packageName == packageName && mine.isNotEmpty() && mine == theirs
+    // ── T-77 updates ────────────────────────────────────────────────────────
+    private var askInstall: MethodChannel.Result? = null
+
+    private fun mayInstall() =
+        android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == ASK_INSTALL) {
+            askInstall?.success(mayInstall())
+            askInstall = null
+            return
         }
-    } catch (_: Exception) { false }
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    /** Runs [work] off the main thread and answers Flutter on it. */
+    private fun inBackground(result: MethodChannel.Result, work: () -> Any?) {
+        Thread {
+            val r = runCatching(work)
+            runOnUiThread {
+                r.fold({ result.success(it) }, { result.error("ERR", it.message, null) })
+            }
+        }.start()
+    }
 
     private val RAW_NAME = Regex("^[a-z0-9_]{1,64}$")
 

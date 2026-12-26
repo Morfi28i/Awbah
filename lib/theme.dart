@@ -25,6 +25,32 @@ class SK {
   static bool get isDark => _dark;
 
   /// Called at the root of Awbah whenever the active ThemeMode / platform brightness changes.
+  static (bool, Color)? _painted;
+
+  /// T-77: after the look flips (dark / light, or the accent) while the app is
+  /// open, every painter draws once more. Painters read [SK] themselves, so
+  /// their own `shouldRepaint` cannot see the flip: the prayer card stayed
+  /// white on the night page until it was reopened.
+  static void repaintOnFlip() {
+    final now = (_dark, lilac);
+    if (_painted == null || _painted == now) {
+      _painted = now;
+      return;
+    }
+    _painted = now;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      void again(RenderObject r) {
+        r.markNeedsPaint();
+        r.visitChildren(again);
+      }
+
+      for (final v in WidgetsBinding.instance.renderViews) {
+        again(v);
+      }
+      WidgetsBinding.instance.ensureVisualUpdate();
+    });
+  }
+
   static void sync(Brightness b) => _dark = b == Brightness.dark;
 
   // --- Core surface & ink palette (adaptive Dark / Light) ---

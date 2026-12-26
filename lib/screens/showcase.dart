@@ -72,7 +72,29 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
-  // Draft for the unified batch: rename the key if another number is chosen.
+  '1.2.7.1': [
+    (
+      'mic',
+      'التسميع جوه أوبة',
+      'Recitation check, inside AWBAH',
+      'من غير أي إعداد في الموبايل: تنزيل مرة واحدة ٢٣ ميجا، وبعدها بيسمعك من غير نت وصوتك مابيخرجش من جهازك.',
+      'Nothing to set up on the phone: one 23 MB download, then it listens offline and your voice never leaves your device.',
+    ),
+    (
+      'download',
+      'تحديثات أسهل',
+      'Easier updates',
+      'على أندرويد، التنزيل بيكمّل لو النت قطع، والملف بينزل في التنزيلات ويتمسح لوحده بعد التثبيت.',
+      'On Android, the download carries on after a lost connection, lands in Downloads and is removed once installed.',
+    ),
+    (
+      'user',
+      'حسابك في مكان واحد',
+      'Your account in one place',
+      'سجّل دخول أو خروج، وغيّر اسمك وصورتك من البروفايل.',
+      'Sign in or out, and change your name and photo from your profile.',
+    ),
+  ],
   '1.2.7.0': [
     (
       'grid',

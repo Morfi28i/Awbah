@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
+import '../data/days.dart';
 import '../data/astro.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
@@ -329,12 +330,11 @@ class _LivingBackgroundState extends State<LivingBackground>
         DateTime nightEnd;
         if (now.isBefore(rise)) {
           nightEnd = rise;
-          nightStart = PrayerEngine.forDate(
-            now.subtract(const Duration(days: 1)),
-          ).times[Prayer.maghrib]!;
+          nightStart = PrayerEngine.forDate(now.plusDays(-1))
+              .times[Prayer.maghrib]!;
         } else {
           nightStart = set;
-          nightEnd = PrayerEngine.forDate(now.add(const Duration(days: 1)))
+          nightEnd = PrayerEngine.forDate(now.plusDays(1))
               .times[Prayer.sunrise]!;
         }
         final nightSec = nightEnd.difference(nightStart).inSeconds;

@@ -5,6 +5,7 @@ import '../data/l10n.dart';
 import '../data/settings.dart';
 import '../services/haptics.dart';
 import '../theme.dart';
+import '../widgets/google_sign_in_tile.dart';
 import '../widgets/ico.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/motion.dart';
@@ -435,6 +436,8 @@ class _SettingsHubState extends State<SettingsHub> {
               ),
             ),
           ),
+          if (folded.isEmpty)
+            const GoogleSignInTile(padding: EdgeInsets.only(top: 12)),
           if (folded.isNotEmpty) ...[
             const SizedBox(height: 12),
             if (hits.isEmpty)

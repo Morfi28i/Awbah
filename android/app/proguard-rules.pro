@@ -7,3 +7,9 @@
 -keep class com.google.android.gms.wearable.** { *; }
 -dontwarn com.google.android.play.core.**
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+
+# T-77: ONNX Runtime's native code looks its Java classes up by name. Without this
+# R8 strips them and AWBAH closes the moment the recitation model runs (in-app
+# Tasmee and «صحّح تجويدك»); it only shows in release builds.
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**

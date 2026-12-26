@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/achievements.dart';
+import 'days.dart';
 import 'l10n.dart';
 import 'settings.dart';
 
@@ -401,13 +402,7 @@ class KhatmaPlan {
   }
 
   int get daysLeft =>
-      (days -
-              DateTime.now()
-                  .difference(
-                    DateTime(started.year, started.month, started.day),
-                  )
-                  .inDays)
-          .clamp(1, days);
+      (days - daysBetween(started, DateTime.now())).clamp(1, days);
 
   void _newDay(int page) {
     dayKey = _today();

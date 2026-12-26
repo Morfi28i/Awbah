@@ -222,6 +222,57 @@ class TasmeeAligner {
     return progress;
   }
 
+  /// Feeds the words found by the in-app model ([said]: indices in order) for
+  /// the stretch being heard. Same rules as [hear], with exact places: a word
+  /// passed over counts once two words after it were said (or the stretch is
+  /// over), and a far jump needs a run of words.
+  TasmeeProgress hearAt(List<int> said, {int stray = 0, bool isFinal = false}) {
+    final skips = <int>{..._committedSkips};
+    final gaps = [..._committedGaps];
+    var pos = _committed, matched = 0;
+    for (var i = 0; i < said.length; i++) {
+      final w = said[i];
+      if (w < pos || w >= words.length) continue;
+      final between = [
+        for (var p = pos; p < w; p++)
+          if (words[p].spoken) p,
+      ];
+      if (between.isNotEmpty) {
+        final after = said.length - i;
+        if (between.length > lookahead) {
+          if (after < (_placed || matched > 0 ? moveRun : startRun)) break;
+          gaps.add((pos, w));
+        } else if (!_placed && matched == 0 && pos == 0 && after >= startRun) {
+          gaps.add((pos, w)); // started a little after the first word
+        } else {
+          if (after < 2 && !isFinal) break;
+          skips.addAll(between);
+        }
+      }
+      pos = _skipSilent(w + 1);
+      matched++;
+    }
+    _revealed = pos;
+    _skips = skips;
+    _gaps = gaps;
+    _stray = matched > 0 && stray == 0 ? 0 : stray;
+    if (isFinal) {
+      if (matched > 0) _placed = true;
+      _committed = pos;
+      _committedSkips
+        ..clear()
+        ..addAll(skips);
+      _committedGaps
+        ..clear()
+        ..addAll(gaps);
+    }
+    return progress;
+  }
+
+  /// The words settled so far, and whether the recitation was found.
+  int get settled => _committed;
+  bool get placed => _placed;
+
   TasmeeProgress get progress =>
       TasmeeProgress(_revealed, _skips, _stray, _gaps, {..._hinted});
 

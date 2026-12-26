@@ -26,6 +26,9 @@ class HomeShell extends StatefulWidget {
   /// opens [QiblaScreen] instead (see `_route` in main.dart).
   static final tabRequest = ValueNotifier<int?>(null);
 
+  /// T-77: the open tab was tapped again: its page glides back to the top.
+  static final toTop = ValueNotifier<int>(0);
+
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
@@ -106,6 +109,7 @@ class _HomeShellState extends State<HomeShell> {
           Positioned.fill(
             child: _SharedSkyScope(
               scrollOffset: _scrollOffset,
+              tab: tab,
               child: AnimatedSwitcher(
                 // T-26: tabs open through a mihrab arch rising from the dock
                 duration: const Duration(milliseconds: 460),
@@ -121,12 +125,13 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ),
           ),
-          // soft scroll-edge fade under the floating bar (kept translucent so sky/content refracts through dock)
+          // T-77: the page dissolves before it reaches the bar, so no line of
+          // text is ever cut by the orb, the labels or the phone's buttons
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            height: 98 + bottom,
+            height: 132 + bottom,
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -135,9 +140,11 @@ class _HomeShellState extends State<HomeShell> {
                     end: Alignment.bottomCenter,
                     colors: [
                       SK.bg.withValues(alpha: 0),
-                      SK.bg.withValues(alpha: SK.isDark ? 0.36 : 0.28),
+                      SK.bg.withValues(alpha: 0.62),
+                      SK.bg.withValues(alpha: 0.93),
+                      SK.bg.withValues(alpha: 0.98),
                     ],
-                    stops: const [0, 0.85],
+                    stops: const [0, 0.32, 0.62, 1],
                   ),
                 ),
               ),
@@ -154,7 +161,12 @@ class _HomeShellState extends State<HomeShell> {
               centre: 0,
               labels: Settings.I.dockLabels,
               onTap: (i) {
-                if (i != tab) go(i);
+                if (i != tab) {
+                  go(i);
+                } else {
+                  Haptics.selectionClick();
+                  HomeShell.toTop.value++;
+                }
               },
             ),
           ),
@@ -250,8 +262,13 @@ class _FrostGateState extends State<_FrostGate> {
 }
 
 class _SharedSkyScope extends InheritedWidget {
-  const _SharedSkyScope({required this.scrollOffset, required super.child});
+  const _SharedSkyScope({
+    required this.scrollOffset,
+    required this.tab,
+    required super.child,
+  });
   final ValueNotifier<double> scrollOffset;
+  final int tab;
 
   static ValueNotifier<double>? of(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<_SharedSkyScope>()
@@ -263,7 +280,15 @@ class _SharedSkyScope extends InheritedWidget {
 }
 
 class _TabPageState extends State<TabPage> {
-  final sc = ScrollController();
+  /// Where each tab was left (this run of the app only): switching tabs and
+  /// coming back finds the page where it was.
+  static final _left = <int, double>{};
+
+  /// This page's tab, or null outside the home shell.
+  late final int? _tab = context
+      .getInheritedWidgetOfExactType<_SharedSkyScope>()
+      ?.tab;
+  late final sc = ScrollController(initialScrollOffset: _left[_tab] ?? 0);
   ValueNotifier<double>? _shared;
 
   // T-08: while the sheet is far below the header, everything under the
@@ -289,22 +314,39 @@ class _TabPageState extends State<TabPage> {
   void initState() {
     super.initState();
     sc.addListener(_sync);
+    if (_tab != null) HomeShell.toTop.addListener(_toTop);
     // re-check once the header has its real height
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _shareCapture.value = _farBelow(sc.hasClients ? sc.offset : 0);
+        _sync();
       }
     });
   }
 
+  void _toTop() {
+    if (!sc.hasClients || sc.offset <= 0) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      sc.jumpTo(0);
+      return;
+    }
+    sc.animateTo(
+      0,
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   void _sync() {
     if (!sc.hasClients) return;
+    if (_tab != null) _left[_tab] = sc.offset;
     if (_shared != null) _shared!.value = sc.offset.clamp(0.0, 500.0);
     _shareCapture.value = _farBelow(sc.offset);
   }
 
   @override
   void dispose() {
+    HomeShell.toTop.removeListener(_toTop);
     sc.removeListener(_sync);
     sc.dispose();
     _shareCapture.dispose();

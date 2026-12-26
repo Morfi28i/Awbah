@@ -23,6 +23,7 @@ import '../services/tasmee/tajweed/log_mel.dart';
 import '../services/tasmee/tajweed/tajweed_engine.dart';
 import '../services/tasmee/tajweed/tajweed_listen.dart';
 import '../services/tasmee/tajweed/tajweed_pack.dart';
+import '../services/tasmee/tajweed/tajweed_ref.dart';
 import '../services/tasmee/tasmee_live.dart';
 import '../theme.dart';
 import 'ico.dart';
@@ -47,26 +48,6 @@ Future<void> showTajweedSheet(BuildContext context, Surah surah, int ayah) {
       ),
     ),
   );
-}
-
-/// The app's words of an ayah (waqf marks are not words) and which of them
-/// each reference word belongs to: in three ayat the phonetic reference
-/// splits one written word in two (لَّوۡمَا ← لو ما، مَالِيَ ← ما لي).
-List<String> tajweedAppWords(String text) => text
-    .replaceAll(' ', ' ')
-    .split(' ')
-    .where((w) => w.isNotEmpty && !RegExp(r'^[ۖ-۞۩]+$').hasMatch(w))
-    .toList();
-
-int tajweedAppWordOf(int surah, int ayah, int refWord) {
-  const merged = {
-    (15, 7): 0,
-    (27, 20): 3,
-    (36, 22): 0,
-  }; // the split word's first reference index
-  final m = merged[(surah, ayah)];
-  if (m == null || refWord <= m) return refWord;
-  return refWord - 1;
 }
 
 enum _Stage {

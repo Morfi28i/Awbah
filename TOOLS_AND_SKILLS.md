@@ -49,6 +49,8 @@
 | **codeagentswarm-tasks** | MCP | `check_active` الأول؛ لو `false` تجاهله. |
 | Skills: `morfi-engineering-blueprint` (رابط في `~/.claude/skills`) · `functionality-planning` · `frontend-design` · `code-review` · `security-review` · `simplify` · `run` · `dataviz` · `morfi-motion` / `motion-design` / `launch-video` (الإطلاق) | Skills | البلوبرينت إلزامي لكل تاسك كبير؛ `security-review` لبوابة `T-09`؛ سكيلز الموشن لـ `T-23`. |
 
+**مكتبة السكيلز (T-76، ٢٠٢٦-١٢-٢٦):** ٧ ريبوهات في `~/.claude/skill-library/` (`anatomy` · `ECC` · `impeccable` · `mattpocock/skills` · `ponytail` · `security-audit-skill` · `agency-agents`)، والفهرس `INDEX.md` (ابحث فيه بـ `grep`)، + بلاجين **EGM** (`egm@egm`، أوامره `/egm:…`). **أنهي سكيل يتفتح إمتى:** `references/06-skill-library-by-phase.md` في البلوبرنت. الأقرب لأوبة: `flutter-dart-code-review` · `dart-flutter-patterns` · `kotlin-patterns` · `liquid-glass-design` · `ponytail-audit` · `security-audit`. ممنوع تشغيل hooks أو install scripts أو فحص متعدد الـ agents من غير موافقة المستخدم.
+
 **مقترح من المتجر (متعرض على المستخدم كارت تثبيت، غير متسطّب):** **Dart and Flutter** (رسمي من Flutter — `flutter-setup-localization` مفيد لـ `T-50` + `dart-setup-ffi-assets` لـ `T-51` + Dart MCP). بدائل اتفحصت ومش ضرورية: Very Good AI Flutter Plugin، Flutter Skills (Riverpod — مش مستخدم في أوبة)، Android Emulator QA (ARTEMIS + adb بيغطّوه)، Oh My Android (محتاج تطبيق brew).
 
 ---

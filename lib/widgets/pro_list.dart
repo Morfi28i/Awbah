@@ -141,12 +141,21 @@ class ProRow extends StatelessWidget {
     this.sub,
     this.value,
     this.onTap,
+    this.leading,
+    this.trailing,
+    this.danger = false,
   });
   final String icon;
   final String title;
   final String? sub;
   final String? value;
   final VoidCallback? onTap;
+
+  /// In place of [icon] (a face, a brand mark) and of the arrow.
+  final Widget? leading, trailing;
+
+  /// Something that cannot be undone.
+  final bool danger;
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -162,7 +171,7 @@ class ProRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: [
-            ProIcon(icon),
+            leading ?? ProIcon(icon),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -172,7 +181,7 @@ class ProRow extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: SK.t(15.5),
+                    style: SK.t(15.5, c: danger ? SK.danger : null),
                   ),
                   if (sub != null && sub!.isNotEmpty)
                     Text(
@@ -197,7 +206,7 @@ class ProRow extends StatelessWidget {
               ),
             ],
             const SizedBox(width: 6),
-            Ico('fwd', size: 13, color: SK.text3),
+            trailing ?? Ico('fwd', size: 13, color: SK.text3),
           ],
         ),
       ),

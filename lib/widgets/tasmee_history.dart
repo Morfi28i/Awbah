@@ -3,6 +3,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/days.dart';
 import '../data/l10n.dart';
 import '../data/quran.dart';
 import '../services/tasmee/tasmee_history.dart';
@@ -55,12 +56,7 @@ class _History extends StatelessWidget {
   String _name(int s) => all[s - 1].displayName;
 
   String _when(DateTime t) {
-    final now = DateTime.now();
-    final d = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(DateTime(t.year, t.month, t.day)).inDays;
+    final d = daysBetween(t, DateTime.now());
     if (d == 0) return L10n.tr('النهارده', 'Today');
     if (d == 1) return L10n.tr('امبارح', 'Yesterday');
     return L10n.isEn

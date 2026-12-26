@@ -422,6 +422,24 @@ class LocalBackup extends ChangeNotifier {
     unawaited(savePrivateSnapshot());
   }
 
+  /// Takes the picture off the profile. Kept as an empty path, so the Google
+  /// picture does not come back in its place by itself.
+  Future<void> removeProfilePhoto() async {
+    final old = profilePhoto;
+    profilePhoto = '';
+    await (await SharedPreferences.getInstance()).setString(
+      'profile.photo.path',
+      '',
+    );
+    if (!kIsWeb && old != null && old.startsWith('/')) {
+      try {
+        await File(old).delete();
+      } catch (_) {}
+    }
+    notifyListeners();
+    unawaited(savePrivateSnapshot());
+  }
+
   Future<void> _applyPrefs(Map<String, dynamic> prefs) async {
     final sp = await SharedPreferences.getInstance();
     for (final entry in prefs.entries) {

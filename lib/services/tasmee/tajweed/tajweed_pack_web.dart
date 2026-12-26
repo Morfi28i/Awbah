@@ -76,14 +76,16 @@ class TajweedPack {
     }
     final client = http.Client();
     try {
-      final res = await client.send(
-        http.Request('GET', Uri.parse(TajweedModel.url)),
-      );
+      final res = await client
+          .send(http.Request('GET', Uri.parse(TajweedModel.url)))
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200) {
         throw const TajweedPackException(TajweedPackError.network);
       }
       final buf = BytesBuilder(copy: false);
-      await for (final chunk in res.stream) {
+      await for (final chunk in res.stream.timeout(
+        const Duration(seconds: 45),
+      )) {
         buf.add(chunk);
         if (buf.length > TajweedModel.bytes) {
           throw const TajweedPackException(TajweedPackError.corrupt);

@@ -1410,6 +1410,10 @@ Future<File> localFile(String key) async => File(
   '${(await _dir('audio')).path}/${key.replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_')}.mp3',
 );
 
+/// How long a download may go without receiving anything before it fails.
+@visibleForTesting
+Duration downloadStall = const Duration(seconds: 45);
+
 /// Downloads [url] atomically into the app's storage (.part -> .mp3); reports 0..1 progress.
 Future<File?> download(
   String key,
@@ -1420,20 +1424,30 @@ Future<File?> download(
   final part = File('${f.path}.${DateTime.now().microsecondsSinceEpoch}.part');
   final client = http.Client();
   try {
-    final req = await client.send(
-      http.Request('GET', Uri.parse(url))
-        ..headers['User-Agent'] = 'Mozilla/5.0 AWBAH/1.2.1',
-    );
+    await _dropStaleParts(f.parent);
+    final req = await client
+        .send(
+          http.Request('GET', Uri.parse(url))
+            ..headers['User-Agent'] = 'Mozilla/5.0 AWBAH/1.2.1',
+        )
+        .timeout(downloadStall);
     if (req.statusCode != 200 && req.statusCode != 206) return null;
+    // a server's "not found" page answered with 200 is not a recitation
+    if ((req.headers['content-type'] ?? '').startsWith('text/html')) {
+      return null;
+    }
     final total = req.contentLength ?? 0;
     final sink = part.openWrite();
     var got = 0;
-    await for (final chunk in req.stream) {
-      sink.add(chunk);
-      got += chunk.length;
-      if (total > 0) progress?.call(got / total);
+    try {
+      await for (final chunk in req.stream.timeout(downloadStall)) {
+        sink.add(chunk);
+        got += chunk.length;
+        if (total > 0) progress?.call(got / total);
+      }
+    } finally {
+      await sink.close();
     }
-    await sink.close();
     if (got < 256) {
       if (await part.exists()) await part.delete();
       return null;
@@ -1449,6 +1463,20 @@ Future<File?> download(
   } finally {
     client.close();
   }
+}
+
+/// Removes half downloads left behind when the app was closed mid-download.
+Future<void> _dropStaleParts(Directory d) async {
+  final old = DateTime.now().subtract(const Duration(days: 1));
+  try {
+    await for (final e in d.list()) {
+      if (e is File &&
+          e.path.endsWith('.part') &&
+          (await e.lastModified()).isBefore(old)) {
+        await e.delete();
+      }
+    }
+  } catch (_) {} // cleaning up must never stop a download
 }
 
 /// Native helpers (MainActivity): a content:// URI the system can play as a notification sound.

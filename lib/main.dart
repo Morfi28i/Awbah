@@ -46,6 +46,7 @@ Future<void> main() async {
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
       statusBarIconBrightness: Brightness.light,
     ),
   );
@@ -322,11 +323,18 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
           builder: (context, child) {
             final b = Theme.of(context).brightness;
             SK.sync(b);
+            SK.repaintOnFlip();
             SystemChrome.setSystemUIOverlayStyle(
               SystemUiOverlayStyle(
                 statusBarColor: Colors.transparent,
                 systemNavigationBarColor: Colors.transparent,
                 statusBarIconBrightness: b == Brightness.dark
+                    ? Brightness.light
+                    : Brightness.dark,
+                // T-77: no grey slab behind the phone's buttons, and buttons
+                // that can be seen on a light page
+                systemNavigationBarContrastEnforced: false,
+                systemNavigationBarIconBrightness: b == Brightness.dark
                     ? Brightness.light
                     : Brightness.dark,
               ),

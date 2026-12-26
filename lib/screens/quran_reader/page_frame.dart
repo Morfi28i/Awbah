@@ -144,9 +144,27 @@ class RoyalMushafPageFrame extends StatelessWidget {
                               width: 0.8,
                             ),
                           ),
-                          child: Text(
-                            arabicDigits(pageNumber!),
-                            style: SK.t(12, w: FontWeight.w600, c: SK.candle),
+                          child: Semantics(
+                            label: mushafSideLabel(pageNumber!),
+                            excludeSemantics: true,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                MushafSideMark(
+                                  page: pageNumber!,
+                                  color: SK.candle,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  arabicDigits(pageNumber!),
+                                  style: SK.t(
+                                    12,
+                                    w: FontWeight.w600,
+                                    c: SK.candle,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -165,6 +183,90 @@ class RoyalMushafPageFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// In the printed Madani Mushaf odd pages lie on the right, even on the left.
+bool isRightPage(int page) => page.isOdd;
+
+String mushafSideLabel(int page) => isRightPage(page)
+    ? L10n.tr(
+        'صفحة ${arabicDigits(page)}، الصفحة اليمين من المصحف',
+        'Page $page, the right-hand page',
+      )
+    : L10n.tr(
+        'صفحة ${arabicDigits(page)}، الصفحة الشمال من المصحف',
+        'Page $page, the left-hand page',
+      );
+
+/// T-77: a tiny open Mushaf with the side you are on filled and written, the
+/// other side only outlined.
+class MushafSideMark extends StatelessWidget {
+  const MushafSideMark({
+    super.key,
+    required this.page,
+    required this.color,
+    this.width = 24,
+  });
+  final int page;
+  final Color color;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(width, width * 0.66),
+    painter: _MushafSidePainter(isRightPage(page), color, SK.isDark),
+  );
+}
+
+class _MushafSidePainter extends CustomPainter {
+  const _MushafSidePainter(this.right, this.color, this.dark);
+  final bool right;
+  final Color color;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width, h = s.height, c = w / 2;
+    // physical sides: never mirrored, the Mushaf opens the same everywhere
+    Path leaf(int d) => Path()
+      ..moveTo(c, h * 0.20)
+      ..cubicTo(
+        c + d * w * .12,
+        h * .02,
+        c + d * w * .32,
+        0,
+        c + d * w * .48,
+        h * .08,
+      )
+      ..lineTo(c + d * w * .48, h * .82)
+      ..cubicTo(c + d * w * .32, h * .74, c + d * w * .12, h * .78, c, h * .96)
+      ..close();
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..strokeJoin = StrokeJoin.round;
+    final on = right ? 1 : -1;
+    canvas
+      ..drawPath(leaf(-on), line..color = color.withValues(alpha: .55))
+      ..drawPath(leaf(on), Paint()..color = color)
+      ..drawPath(leaf(on), line..color = color);
+    // three lines of writing on the open side
+    final ink = Paint()
+      ..color = dark ? Tone.black : Colors.white
+      ..strokeWidth = .9
+      ..strokeCap = StrokeCap.round;
+    for (final y in const [.28, .44, .60]) {
+      canvas.drawLine(
+        Offset(c + on * w * .13, h * (y + .03)),
+        Offset(c + on * w * .37, h * y),
+        ink,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MushafSidePainter old) =>
+      old.right != right || old.color != color || old.dark != dark;
 }
 
 class _MushafCornersPainter extends CustomPainter {

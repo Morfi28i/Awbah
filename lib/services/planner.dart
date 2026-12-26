@@ -1,3 +1,4 @@
+import '../data/days.dart';
 import '../data/astro.dart';
 
 import 'package:hijri/hijri_calendar.dart';
@@ -186,7 +187,7 @@ class Planner {
         now.millisecondsSinceEpoch ~/
         step.inMilliseconds; // stable rotation through the pool
     for (var d = 0; d < 3 && out.length < max; d++) {
-      final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
+      final day = DateTime(now.year, now.month, now.day).plusDays(d);
       final t = PrayerEngine.forDate(day, s).times;
       final adhans = [
         t[Prayer.fajr]!,
@@ -264,7 +265,7 @@ class Planner {
     var n =
         now.millisecondsSinceEpoch ~/ Duration(minutes: every).inMilliseconds;
     for (var d = 0; d < 3 && out.length < max; d++) {
-      final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
+      final day = DateTime(now.year, now.month, now.day).plusDays(d);
       final friday = day.weekday == DateTime.friday && s.salawatFriday;
       final step = Duration(
         // T-48: halve on Friday only when that still leaves ≥ 5 minutes
@@ -336,7 +337,7 @@ class Planner {
     final s = settings ?? Settings.I;
     final out = <Ping>[];
     for (var d = 0; d < days; d++) {
-      final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
+      final day = DateTime(now.year, now.month, now.day).plusDays(d);
       out.addAll(
         _day(
           day,
@@ -642,9 +643,9 @@ class Planner {
     DateTime maghrib,
   ) {
     HijriCalendar h(DateTime d) =>
-        HijriCalendar.fromDate(d.add(Duration(days: s.hijriAdjust)));
+        HijriCalendar.fromDate(d.plusDays(s.hijriAdjust));
     final today = h(day);
-    final tomorrow = h(day.add(const Duration(days: 1)));
+    final tomorrow = h(day.plusDays(1));
     final eve = maghrib.add(const Duration(minutes: 20));
     final morning = fajr.add(const Duration(minutes: 60));
     final out = <Ping>[];
@@ -750,7 +751,7 @@ class Planner {
     // Blessed Hijri month arrival eve & morning reminders across the full Hijri year
     final nextMonth = blessedHijriMonths[tomorrow.hMonth];
     if (tomorrow.hDay == 1 && nextMonth != null) {
-      final ev = nextMonth.entryFor(day.add(const Duration(days: 1)));
+      final ev = nextMonth.entryFor(day.plusDays(1));
       add(
         eve,
         L10n.tr(

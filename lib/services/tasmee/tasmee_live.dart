@@ -10,6 +10,7 @@ import '../../data/quran.dart';
 import '../../theme.dart';
 import '../audio.dart';
 import 'tasmee_history.dart';
+import 'tasmee_quran_engine.dart';
 import 'tasmee_session.dart';
 import 'tasmee_text.dart';
 
@@ -114,7 +115,8 @@ class TasmeeLive extends ChangeNotifier {
         last = words[i].ayah;
       }
     }
-    session = TasmeeSession(words, engine: engine)..addListener(_changed);
+    session = TasmeeSession(words, engine: engine ?? QuranEngine(s.n))
+      ..addListener(_changed);
     _readFirstWords();
     notifyListeners();
     if (listen) await session!.start();

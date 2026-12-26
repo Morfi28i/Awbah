@@ -49,6 +49,8 @@ class Ico extends StatelessWidget {
     'play': 'M8 5.5v13l11-6.5z',
     'pause': 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
     'search': 'M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M16 16l4.5 4.5',
+    'edit': 'M4 20h4L19 9a2.1 2.1 0 0 0 0-3l-1-1a2.1 2.1 0 0 0-3 0L4 16zM13.5 6.5l4 4',
+    'image': 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9.5h.01',
     'user': 'M12 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8M4 21a8 8 0 0 1 16 0',
     'mail': 'M3 6h18v12H3zM3 7l9 6 9-6',
     'lock': 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',

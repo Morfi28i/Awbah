@@ -73,7 +73,11 @@ void main() {
     expect(files.length, greaterThanOrEqualTo(11));
     for (final f in files) {
       final table = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
-      for (final (_, _, en, _, why) in [...fullTour, ...whatsNew['1.2.7.0']!]) {
+      for (final (_, _, en, _, why) in [
+        ...fullTour,
+        ...whatsNew['1.2.7.1']!,
+        ...whatsNew['1.2.7.0']!,
+      ]) {
         expect(table, contains(en), reason: f.path);
         expect(table, contains(why), reason: f.path);
       }

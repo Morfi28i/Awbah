@@ -166,9 +166,20 @@ class DriveBackup extends ChangeNotifier {
     }
   }
 
-  Future<void> _syncGoogleAvatar(String? url) async {
+  /// The profile takes the Google account's own name and picture.
+  Future<void> useGoogleIdentity() async {
+    final name = (accountName ?? '').trim();
+    if (name.isNotEmpty) {
+      Settings.I.name = name;
+      await Settings.I.save();
+    }
+    await _syncGoogleAvatar(accountPhotoUrl, replace: true);
+    notifyListeners();
+  }
+
+  Future<void> _syncGoogleAvatar(String? url, {bool replace = false}) async {
     if (kIsWeb || url == null || url.trim().isEmpty) return;
-    if ((LocalBackup.I.profilePhoto ?? '').isNotEmpty) return;
+    if (!replace && (LocalBackup.I.profilePhoto ?? '').isNotEmpty) return;
     try {
       final res = await http
           .get(Uri.parse(url.trim()))

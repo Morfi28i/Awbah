@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/days.dart';
+
 /// One finished or stopped run.
 class TasmeeEntry {
   const TasmeeEntry({
@@ -150,9 +152,7 @@ class TasmeeHistory {
   int streak([DateTime? now]) {
     final today = _day(now ?? DateTime.now());
     final days = {for (final e in sessions) _day(e.at)};
-    var d = days.contains(today)
-        ? today
-        : today.subtract(const Duration(days: 1));
+    var d = days.contains(today) ? today : today.plusDays(-1);
     var n = 0;
     while (days.contains(d)) {
       n++;

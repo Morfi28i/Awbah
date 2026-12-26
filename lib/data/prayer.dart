@@ -5,6 +5,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'days.dart';
 import 'l10n.dart';
 import 'settings.dart';
 
@@ -157,8 +158,7 @@ class PrayerEngine {
   /// Middle of the night and the start of its last third (from maghrib to the next fajr).
   static (DateTime, DateTime) night(DateTime day) {
     final t = forDate(day).times;
-    final nextFajr = forDate(day.add(const Duration(days: 1)))
-        .times[Prayer.fajr]!;
+    final nextFajr = forDate(day.plusDays(1)).times[Prayer.fajr]!;
     final len = nextFajr.difference(t[Prayer.maghrib]!);
     return (
       t[Prayer.maghrib]!.add(len ~/ 2),
@@ -183,7 +183,7 @@ class PrayerEngine {
     ]) {
       if (t[p]!.isAfter(n)) return (p, t[p]!);
     }
-    final tm = forDate(n.add(const Duration(days: 1))).times;
+    final tm = forDate(n.plusDays(1)).times;
     return (Prayer.fajr, tm[Prayer.fajr]!);
   }
 
@@ -289,7 +289,7 @@ String gregorianFull(DateTime d) =>
 String weekday(DateTime d) => _wd[d.weekday - 1];
 
 String hijriLabel(DateTime d, {int adjust = 0}) {
-  final h = HijriCalendar.fromDate(d.add(Duration(days: adjust)));
+  final h = HijriCalendar.fromDate(d.plusDays(adjust));
   return '${h.hDay} ${_hMonths[h.hMonth - 1]} ${h.hYear}';
 }
 
@@ -350,7 +350,7 @@ String uiGregorianLabel(DateTime d) => L10n.isEn
     : gregorianLabel(d);
 String uiHijriLabel(DateTime d, {int adjust = 0}) {
   if (!L10n.isEn) return hijriLabel(d, adjust: adjust);
-  final h = HijriCalendar.fromDate(d.add(Duration(days: adjust)));
+  final h = HijriCalendar.fromDate(d.plusDays(adjust));
   return L10n.t('${h.hDay} ${L10n.t(_enHMonths[h.hMonth - 1])} ${h.hYear} AH');
 }
 

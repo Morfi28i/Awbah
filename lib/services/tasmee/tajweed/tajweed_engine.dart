@@ -66,7 +66,21 @@ class TajweedHearing {
   final String heard;
   final List<double> probs; // per symbol
   final List<double> times; // per symbol (s), plus the end of the last one
-  const TajweedHearing(this.heard, this.probs, this.times);
+
+  /// The model's log-probabilities, [frames × classes], for a single clip;
+  /// frame f sounds at `f * step - lead` seconds. Empty for a joined hearing.
+  final List<double> lp;
+  final int classes;
+  final double step, lead;
+  const TajweedHearing(
+    this.heard,
+    this.probs,
+    this.times, {
+    this.lp = const [],
+    this.classes = 0,
+    this.step = 0,
+    this.lead = 0,
+  });
 }
 
 /// CTC best path over [lp] (log-probs, row-major [frames × classes]) of a
@@ -100,7 +114,15 @@ TajweedHearing ctcDecode(
     prev = best;
   }
   times.add(last >= 0 ? (last + 1) * step - lead : 0.0);
-  return TajweedHearing(out.toString(), probs, times);
+  return TajweedHearing(
+    out.toString(),
+    probs,
+    times,
+    lp: lp,
+    classes: classes,
+    step: step,
+    lead: lead,
+  );
 }
 
 /// Where to cut a long recitation: the quietest 0.2 s between [from] and

@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../data/l10n.dart';
 import '../data/quran.dart';
 import '../services/haptics.dart';
+import '../services/tasmee/tajweed/tajweed_pack.dart';
 import '../services/tasmee/tasmee_live.dart';
 import '../services/tasmee/tasmee_session.dart';
 import '../services/tasmee/tasmee_text.dart';
@@ -94,7 +95,101 @@ class _TasmeeDockState extends State<TasmeeDock> with WidgetsBindingObserver {
     return (shown, total);
   }
 
+  /// Before the first Tasmee ever: one tap fetches the model, inside the app.
+  Widget _pack(TasmeeSession s) {
+    final got = s.getting;
+    final broken = s.block == TasmeeBlock.broken;
+    final mb = TajweedModel.megabytes;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                broken
+                    ? L10n.tr(
+                        'محرك أوبة مش قادر يشتغل على الجهاز ده',
+                        'AWBAH’s engine can’t run on this device',
+                      )
+                    : L10n.tr(
+                        'التسميع جوه أوبة، من غير أي إعدادات',
+                        'Tasmee inside AWBAH, nothing to set up',
+                      ),
+                style: SK.t(14, w: FontWeight.w700, c: SK.candle),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _small(
+              'close',
+              L10n.tr('إنهاء التسميع', 'End Tasmee'),
+              TasmeeLive.I.end,
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(switch (s.packError) {
+          TajweedPackError.network => L10n.tr(
+            'التنزيل ماكملش. اتأكد من النت وجرّب تاني.',
+            'The download didn’t finish. Check your connection and try again.',
+          ),
+          TajweedPackError.corrupt => L10n.tr(
+            'الملف نزل ناقص فاتمسح. جرّب تاني.',
+            'The file arrived incomplete and was removed. Try again.',
+          ),
+          TajweedPackError.storage => L10n.tr(
+            'مفيش مساحة كفاية على الجهاز.',
+            'Not enough storage on this device.',
+          ),
+          null when broken => L10n.tr(
+            'تقدر تكمّل بمحرك الكلام بتاع التليفون.',
+            'You can go on with the phone’s own speech recognizer.',
+          ),
+          null => L10n.tr(
+            'تنزيل مرة واحدة (${arabicDigits(mb)} ميجا)، وبعدها يشتغل من غير نت. صوتك بيفضل على جهازك.',
+            'One download ($mb MB), then it works offline. Your voice stays on your device.',
+          ),
+        }, style: SK.t(12, c: SK.text2, h: 1.5)),
+        const SizedBox(height: 10),
+        if (got != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: got == 0 ? null : got,
+              minHeight: 4,
+              backgroundColor: SK.track,
+              valueColor: AlwaysStoppedAnimation(SK.candle),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            L10n.tr(
+              'بينزّل… ${arabicDigits((got * 100).round())}٪',
+              'Downloading… ${(got * 100).round()}%',
+            ),
+            textAlign: TextAlign.center,
+            style: SK.t(11, c: SK.text2),
+          ),
+        ] else
+          _action(
+            broken ? 'mic' : 'download',
+            broken
+                ? L10n.tr('كمّل بمحرك التليفون', 'Use the phone’s recognizer')
+                : L10n.tr('نزّل وابدأ التسميع', 'Download and start'),
+            broken ? s.usePhone : s.getPack,
+            strong: true,
+          ),
+      ],
+    );
+  }
+
   Widget _running(TasmeeSession s) {
+    if (s.getting != null ||
+        s.block == TasmeeBlock.pack ||
+        s.block == TasmeeBlock.broken) {
+      return _pack(s);
+    }
     final (shown, total) = _counts(s);
     final blocked = s.block == TasmeeBlock.permission;
     return Row(
@@ -202,7 +297,7 @@ class _TasmeeDockState extends State<TasmeeDock> with WidgetsBindingObserver {
           'فعّل اللغة العربية في التعرّف على الكلام من إعدادات الجهاز.',
           'Add Arabic to speech recognition in your device settings.',
         );
-      case TasmeeBlock.none:
+      case TasmeeBlock.none || TasmeeBlock.pack || TasmeeBlock.broken:
     }
     if (s.starting) return L10n.tr('ثانية…', 'One moment…');
     if (s.letterAt != null &&

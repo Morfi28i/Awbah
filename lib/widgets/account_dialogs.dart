@@ -96,6 +96,23 @@ Future<bool> askRestoreFromDrive(
   return r == true;
 }
 
+/// Confirms signing out of Google.
+Future<bool> confirmSignOut(BuildContext context) async {
+  final r = await _glassChoice(
+    context,
+    icon: 'logout',
+    iconColor: SK.lilac,
+    title: L10n.tr('تسجيل الخروج من Google؟', 'Sign out of Google?'),
+    body: L10n.tr(
+      'سجلّك هيفضل على الجهاز ده زي ما هو، ونسختك على Drive هتفضل موجودة. الحفظ التلقائي بس هيقف لحد ما تدخل تاني.',
+      'Your record stays on this device and your Drive copy stays too. Only auto-save stops until you sign in again.',
+    ),
+    yes: L10n.tr('تسجيل الخروج', 'Sign out'),
+    no: L10n.tr('إلغاء', 'Cancel'),
+  );
+  return r == true;
+}
+
 /// Confirms deleting AWBAH's copy from Drive.
 Future<bool> confirmDeleteDriveCopy(BuildContext context) async {
   final r = await _glassChoice(

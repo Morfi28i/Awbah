@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/l10n.dart';
+import '../data/quran.dart' show uiDigits;
 import '../data/settings.dart';
 import '../screens/about.dart';
 import '../theme.dart';
@@ -16,6 +18,7 @@ import '../widgets/ico.dart';
 import 'notify.dart';
 import 'release_notes.dart';
 import 'os.dart';
+import 'update_job.dart';
 
 /// Information about a newer release published on GitHub (Morfi28i/Awbah), including direct binary links.
 class UpdateInfo {
@@ -28,6 +31,8 @@ class UpdateInfo {
     this.mobileUniversalUrl,
     this.watchApkUrl,
     this.iosIpaUrl,
+    this.apkSha256,
+    this.apkSize,
   });
 
   final String version;
@@ -38,6 +43,10 @@ class UpdateInfo {
   final String? mobileUniversalUrl;
   final String? watchApkUrl;
   final String? iosIpaUrl;
+
+  /// What GitHub publishes about the universal APK, to check the download.
+  final String? apkSha256;
+  final int? apkSize;
 
   /// Best direct one-tap download link for the current device platform.
   String get directDownloadUrl {
@@ -74,7 +83,6 @@ class UpdateChecker {
   static UpdateInfo? _cached;
   static Future<UpdateInfo?>? _inFlight;
   static int _lastProcessCheckMs = 0;
-  static const _files = MethodChannel('awbah/files');
 
   static bool get isLegacyTrack => _legacyTrack;
 
@@ -115,95 +123,54 @@ class UpdateChecker {
       final universal = (release['assets'] as List)
           .whereType<Map>()
           .where((asset) => _isTrackUniversalAsset(asset, 'awbah'))
-          .map((asset) => asset['browser_download_url'] as String)
           .first;
+      final (sha, size) = assetFacts(universal);
       return UpdateInfo(
         version: _cleanVersion((release['tag_name'] as String? ?? '').trim()),
         notes: (release['body'] as String? ?? '').trim(),
         url: (release['html_url'] as String? ?? '').trim(),
-        mobileUniversalUrl: universal,
+        mobileUniversalUrl: universal['browser_download_url'] as String,
+        apkSha256: sha,
+        apkSize: size,
       );
     } catch (_) {
       return null;
     }
   }
 
-  /// Downloads an Android APK into the app's private storage so GitHub and the browser stay closed.
-  static Future<File> downloadAndroidUpdate(
-    UpdateInfo update, {
-    void Function(double)? onProgress,
-  }) async {
-    if (!OS.android) throw UnsupportedError('APK updates require Android.');
-    final downloadUrl = update.mobileUniversalUrl;
-    if (downloadUrl == null || downloadUrl.isEmpty) {
-      throw StateError(
-        'No universal Android APK is available for this release.',
-      );
-    }
-    final uri = Uri.tryParse(downloadUrl);
+  /// The APK's address, only if it is one of AWBAH's own releases.
+  static Uri checkedApkUrl(UpdateInfo update) {
+    final uri = Uri.tryParse(update.mobileUniversalUrl ?? '');
     if (uri == null ||
         uri.scheme != 'https' ||
         uri.host != 'github.com' ||
         !uri.path.startsWith('/Morfi28i/Awbah/releases/download/')) {
       throw const FormatException('Unexpected universal APK download URL.');
     }
-    final dir = await getApplicationSupportDirectory();
-    final safeVer = update.version.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '');
-    final file = File('${dir.path}/AWBAH-$safeVer-update.apk');
-    if (await file.exists() && await file.length() > 10 * 1024 * 1024) {
-      onProgress?.call(1);
-      return file;
-    }
-
-    final partial = File('${file.path}.part');
-    final client = http.Client();
-    try {
-      final request = http.Request('GET', uri)
-        ..headers['User-Agent'] = 'AWBAH/$appVersion';
-      final response = await client
-          .send(request)
-          .timeout(const Duration(seconds: 30));
-      if (response.statusCode != 200) {
-        throw HttpException(
-          'APK download returned HTTP ${response.statusCode}.',
-        );
-      }
-      final sink = partial.openWrite();
-      var received = 0;
-      try {
-        await for (final chunk in response.stream.timeout(
-          const Duration(seconds: 45),
-        )) {
-          sink.add(chunk);
-          received += chunk.length;
-          final total = response.contentLength;
-          if (total != null && total > 0) onProgress?.call(received / total);
-        }
-        await sink.flush();
-        await sink.close();
-      } catch (_) {
-        await sink.close();
-        rethrow;
-      }
-      if (await partial.length() < 10 * 1024 * 1024) {
-        throw const FormatException(
-          'Downloaded update is too small to be a valid APK.',
-        );
-      }
-      if (await file.exists()) await file.delete();
-      return await partial.rename(file.path);
-    } catch (_) {
-      if (await partial.exists()) await partial.delete();
-      rethrow;
-    } finally {
-      client.close();
-    }
+    return uri;
   }
 
-  /// Starts Android's package installer for the downloaded APK; the OS displays its required confirmation.
-  static Future<bool> installDownloadedAndroidUpdate(File file) async =>
-      await _files.invokeMethod<bool>('installApk', {'path': file.path}) ??
-      false;
+  /// SHA-256 and size of a GitHub release asset (null where not published).
+  static (String?, int?) assetFacts(Map<dynamic, dynamic> asset) {
+    final d = asset['digest'] as String? ?? '';
+    final size = asset['size'];
+    return (
+      RegExp(r'^sha256:([0-9a-fA-F]{64})$').firstMatch(d)?.group(1),
+      size is int && size > 0 ? size : null,
+    );
+  }
+
+  /// Deletes downloaded update APKs that are not newer than [current].
+  static Future<void> dropInstalledApks(
+    Directory dir, {
+    String current = appVersion,
+  }) async {
+    final name = RegExp(r'AWBAH-(.+)-update\.apk(\.part)?$');
+    await for (final e in dir.list()) {
+      final v = name.firstMatch(e.path)?.group(1);
+      if (e is File && v != null && !isNewer(v, current)) await e.delete();
+    }
+  }
 
   static const _watch = MethodChannel('awbah/adhan');
 
@@ -212,6 +179,9 @@ class UpdateChecker {
   /// notified about, so the app never posts the same update twice.
   static Future<String> syncBackgroundCheck() async {
     if (!OS.android || _legacyTrack) return '';
+    try {
+      await dropInstalledApks(await getApplicationSupportDirectory());
+    } catch (_) {}
     try {
       final s = Settings.I;
       final sp = await SharedPreferences.getInstance();
@@ -441,6 +411,8 @@ class UpdateChecker {
 
       String? arm64;
       String? universal;
+      String? sha;
+      int? size;
       String? watch;
       String? ipa;
       final assets = j['assets'];
@@ -459,6 +431,7 @@ class UpdateChecker {
           if (_isTrackUniversalAsset(item, expectedTrack)) {
             if (universal == null || name.contains('universal')) {
               universal = dl;
+              (sha, size) = assetFacts(item);
             }
           }
           if (_legacyTrack &&
@@ -484,6 +457,8 @@ class UpdateChecker {
         mobileUniversalUrl: universal,
         watchApkUrl: watch,
         iosIpaUrl: ipa,
+        apkSha256: sha,
+        apkSize: size,
       );
       _cached = info;
       latest.value = info;
@@ -598,86 +573,17 @@ Future<void> showUpdateSheet(
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) {
-      var downloading = false;
-      double? downloadProgress;
-      File? downloadedApk;
-      String? downloadStatus;
-
-      Future<void> downloadOrInstall(StateSetter setSheetState) async {
-        if (downloadedApk != null) {
-          try {
-            final started = await UpdateChecker.installDownloadedAndroidUpdate(
-              downloadedApk!,
-            );
-            if (!started && ctx.mounted) {
-              setSheetState(
-                () => downloadStatus = L10n.tr(
-                  'تم تنزيل التحديث. اسمح لأوبة بالتثبيت من هذا المصدر ثم اضغط تثبيت مرة أخرى.',
-                  'The update is downloaded. Allow AWBAH to install apps from this source, then tap Install again.',
-                ),
-              );
-            }
-          } catch (_) {
-            if (ctx.mounted) {
-              setSheetState(
-                () => downloadStatus = L10n.tr(
-                  'تعذر بدء التثبيت. حاول تثبيت الملف الذي تم تنزيله.',
-                  'Could not start the installer. Try opening the downloaded APK again.',
-                ),
-              );
-            }
-          }
-          return;
-        }
-        setSheetState(() {
-          downloading = true;
-          downloadProgress = 0;
-          downloadStatus = null;
-        });
-        try {
-          final file = await UpdateChecker.downloadAndroidUpdate(
-            u,
-            onProgress: (value) {
-              if (ctx.mounted) setSheetState(() => downloadProgress = value);
-            },
-          );
-          if (!ctx.mounted) return;
-          setSheetState(() {
-            downloadedApk = file;
-            downloading = false;
-            downloadProgress = 1;
-            downloadStatus = L10n.tr(
-              'اكتمل التنزيل. جاري فتح مثبت أندرويد.',
-              'Download complete. Opening the Android installer.',
-            );
-          });
-          final started = await UpdateChecker.installDownloadedAndroidUpdate(
-            file,
-          );
-          if (!started && ctx.mounted) {
-            setSheetState(
-              () => downloadStatus = L10n.tr(
-                'تم تنزيل التحديث. اسمح لأوبة بالتثبيت من هذا المصدر ثم اضغط تثبيت مرة أخرى.',
-                'The update is downloaded. Allow AWBAH to install apps from this source, then tap Install again.',
-              ),
-            );
-          }
-        } catch (_) {
-          if (ctx.mounted) {
-            setSheetState(() {
-              downloading = false;
-              downloadStatus = L10n.tr(
-                'تعذر تنزيل التحديث. تحقق من اتصال الإنترنت وحاول مرة أخرى.',
-                'Could not download the update. Check your connection and try again.',
-              );
-            });
-          }
-        }
-      }
-
-      return StatefulBuilder(
-        builder: (ctx, setSheetState) => Sheet(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      final job = UpdateJob.I;
+      unawaited(job.look(u));
+      return ListenableBuilder(
+        listenable: job,
+        builder: (ctx, _) => Sheet(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            20 + MediaQuery.paddingOf(ctx).bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -742,65 +648,23 @@ Future<void> showUpdateSheet(
                 ),
               ],
               const SizedBox(height: 16),
-              PearlButton(
-                OS.ios
-                    ? L10n.tr(
-                        'تحميل نسخة الأيفون (IPA) مباشرةً',
-                        'Download iOS IPA Directly',
-                      )
-                    : L10n.tr(
-                        downloadedApk == null && u.hasDirectDownload
-                            ? 'تنزيل Universal وتثبيتها من داخل أوبة'
-                            : downloadedApk == null
-                            ? 'نسخة Universal غير متاحة حاليًا'
-                            : 'تثبيت التحديث الآن',
-                        downloadedApk == null && u.hasDirectDownload
-                            ? 'Download Universal APK in AWBAH'
-                            : downloadedApk == null
-                            ? 'Universal APK is not available yet'
-                            : 'Install Update Now',
-                      ),
-                onTap: !u.hasDirectDownload
-                    ? null
-                    : downloading
-                    ? () {}
-                    : OS.android
-                    ? () => downloadOrInstall(setSheetState)
-                    : () {
-                        Navigator.pop(ctx);
-                        launchUrlStr(u.directDownloadUrl);
-                      },
-              ),
-              if (downloading) ...[
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: downloadProgress,
-                  color: SK.candle,
-                  backgroundColor: SK.glassBorder,
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  downloadProgress == null || downloadProgress == 0
+              if (OS.android)
+                _UpdateAction(job: job, info: u)
+              else
+                PearlButton(
+                  OS.ios
                       ? L10n.tr(
-                          'جارٍ تنزيل التحديث داخل أوبة…',
-                          'Downloading the update in AWBAH…',
+                          'تحميل نسخة الأيفون (IPA) مباشرةً',
+                          'Download iOS IPA Directly',
                         )
-                      : L10n.tr(
-                          'جارٍ تنزيل التحديث · ${(downloadProgress! * 100).round()}٪',
-                          'Downloading update · ${(downloadProgress! * 100).round()}%',
-                        ),
-                  textAlign: TextAlign.center,
-                  style: SK.t(11.5, c: SK.text2),
+                      : L10n.tr('افتح صفحة الإصدار', 'Open the release page'),
+                  onTap: !u.hasDirectDownload
+                      ? null
+                      : () {
+                          Navigator.pop(ctx);
+                          launchUrlStr(u.directDownloadUrl);
+                        },
                 ),
-              ],
-              if (downloadStatus != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  downloadStatus!,
-                  textAlign: TextAlign.center,
-                  style: SK.t(11.5, c: SK.text2, h: 1.5),
-                ),
-              ],
               const SizedBox(height: 10),
             ],
           ),
@@ -808,4 +672,101 @@ Future<void> showUpdateSheet(
       );
     },
   );
+}
+
+/// The update sheet's one button, and what is happening under it.
+class _UpdateAction extends StatelessWidget {
+  const _UpdateAction({required this.job, required this.info});
+  final UpdateJob job;
+  final UpdateInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = job.version == info.version;
+    final stage = mine ? job.stage : UpdateStage.idle;
+    final why = mine ? job.trouble : null;
+    final busy = mine && job.busy;
+    final pct = (job.progress * 100).floor();
+    final mb = info.apkSize == null ? null : (info.apkSize! / 1e6).round();
+    String n(int x) => L10n.isEn ? '$x' : uiDigits(x);
+    final label = !info.hasDirectDownload
+        ? L10n.tr('الملف لسه بيترفع', 'The file is still uploading')
+        : switch (stage) {
+            UpdateStage.permission => L10n.tr('ثانية…', 'One moment…'),
+            UpdateStage.downloading => L10n.tr(
+              'بينزّل… ${n(pct)}٪',
+              'Downloading… $pct%',
+            ),
+            UpdateStage.checking => L10n.tr(
+              'بنتأكد من الملف…',
+              'Checking the file…',
+            ),
+            UpdateStage.installing ||
+            UpdateStage.ready => L10n.tr('ثبّت التحديث', 'Install the update'),
+            UpdateStage.idle when why == UpdateTrouble.network => L10n.tr(
+              'كمّل التنزيل',
+              'Carry on downloading',
+            ),
+            UpdateStage.idle => L10n.tr(
+              mb == null ? 'نزّل وثبّت' : 'نزّل وثبّت (${n(mb)} ميجا)',
+              mb == null
+                  ? 'Download and install'
+                  : 'Download and install ($mb MB)',
+            ),
+          };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PearlButton(
+          label,
+          onTap: !info.hasDirectDownload || why == UpdateTrouble.older
+              ? null
+              : busy
+              ? () {}
+              : () => job.run(info),
+        ),
+        if (busy) ...[
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: stage == UpdateStage.downloading && job.progress > 0
+                  ? job.progress
+                  : null,
+              minHeight: 4,
+              color: SK.candle,
+              backgroundColor: SK.glassBorder,
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          why?.message ??
+              (stage == UpdateStage.ready || stage == UpdateStage.installing
+                  ? L10n.tr(
+                      'الملف في مجلد التنزيلات، وهيتمسح لوحده بعد التثبيت.',
+                      'The file is in your Downloads folder and is removed by itself after installing.',
+                    )
+                  : L10n.tr(
+                      'بينزل في مجلد التنزيلات ويتمسح لوحده بعد التثبيت. تقدر تقفل الشاشة دي وهو بينزّل.',
+                      'It goes to your Downloads folder and is removed after installing. You can close this sheet meanwhile.',
+                    )),
+          textAlign: TextAlign.center,
+          style: SK.t(11.5, c: why == null ? SK.text2 : SK.pearl, h: 1.5),
+        ),
+        if (why != null && why.canOpenFile && stage == UpdateStage.ready) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: job.openFile,
+              child: Text(
+                L10n.tr('افتح الملف من التنزيلات', 'Open the file'),
+                style: SK.t(13, w: FontWeight.w600, c: SK.candle),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }

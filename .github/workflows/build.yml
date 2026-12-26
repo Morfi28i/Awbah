@@ -87,8 +87,10 @@ jobs:
           VERSION="${TAG#v}"
           BASE_VERSION="${VERSION%%-*}"
           PUB_BUILD=$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' pubspec.yaml)
-          RUN_BUILD=$((100 + GITHUB_RUN_NUMBER))
-          BUILD_NUMBER=$(( ${PUB_BUILD:-0} > RUN_BUILD ? PUB_BUILD : RUN_BUILD ))
+          # T-77: pubspec's number is the only one, so a local beta and the store build never cross
+          # (v1.2.7.0 went out as 211 while its beta was 205, and Android refused every update between them).
+          [[ "${PUB_BUILD:-0}" -gt $((100 + GITHUB_RUN_NUMBER)) ]] || { echo "Raise the build number in pubspec.yaml above $((100 + GITHUB_RUN_NUMBER))" >&2; exit 1; }
+          BUILD_NUMBER=$PUB_BUILD
           flutter build apk --release --flavor awbah --build-name="$BASE_VERSION" --build-number="$BUILD_NUMBER" --dart-define=AWBAH_LEGACY_TRACK=false --dart-define="AWBAH_APP_VERSION=$VERSION" $GOOGLE_DEFINES
           cp build/app/outputs/flutter-apk/app-awbah-release.apk "dist/AWBAH-${TAG}-awbah-mobile-universal.apk"
 
@@ -99,8 +101,10 @@ jobs:
           VERSION="${TAG#v}"
           BASE_VERSION="${VERSION%%-*}"
           PUB_BUILD=$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' pubspec.yaml)
-          RUN_BUILD=$((100 + GITHUB_RUN_NUMBER))
-          BUILD_NUMBER=$(( ${PUB_BUILD:-0} > RUN_BUILD ? PUB_BUILD : RUN_BUILD ))
+          # T-77: pubspec's number is the only one, so a local beta and the store build never cross
+          # (v1.2.7.0 went out as 211 while its beta was 205, and Android refused every update between them).
+          [[ "${PUB_BUILD:-0}" -gt $((100 + GITHUB_RUN_NUMBER)) ]] || { echo "Raise the build number in pubspec.yaml above $((100 + GITHUB_RUN_NUMBER))" >&2; exit 1; }
+          BUILD_NUMBER=$PUB_BUILD
           ./android/gradlew -p android :wear:assembleLegacyRelease :wear:assembleAwbahRelease -PawbahVersionName="$BASE_VERSION" -PawbahVersionCode="$BUILD_NUMBER"
           LEGACY_WEAR=$(find build/wear android/wear/build -path "*legacy*" -name "*release*.apk" 2>/dev/null | head -n 1)
           AWBAH_WEAR=$(find build/wear android/wear/build -path "*awbah*" -name "*release*.apk" 2>/dev/null | head -n 1)
@@ -190,8 +194,10 @@ jobs:
           VERSION="${TAG#v}"
           BASE_VERSION="${VERSION%%-*}"
           PUB_BUILD=$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' pubspec.yaml)
-          RUN_BUILD=$((100 + GITHUB_RUN_NUMBER))
-          BUILD_NUMBER=$(( ${PUB_BUILD:-0} > RUN_BUILD ? PUB_BUILD : RUN_BUILD ))
+          # T-77: pubspec's number is the only one, so a local beta and the store build never cross
+          # (v1.2.7.0 went out as 211 while its beta was 205, and Android refused every update between them).
+          [[ "${PUB_BUILD:-0}" -gt $((100 + GITHUB_RUN_NUMBER)) ]] || { echo "Raise the build number in pubspec.yaml above $((100 + GITHUB_RUN_NUMBER))" >&2; exit 1; }
+          BUILD_NUMBER=$PUB_BUILD
           flutter pub get
           if [[ -n "$AWBAH_GOOGLE_IOS_CLIENT_ID" ]]; then
             # Google Sign-In on iOS returns through the reversed client ID URL scheme.

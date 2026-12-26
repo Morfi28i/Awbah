@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/days.dart';
 import '../data/hisn_takhrij.dart';
 import '../data/isnad.dart';
 import '../data/adhkar.dart';
@@ -125,7 +126,7 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final s = Settings.I;
-    final viewDay = PrayerEngine.todayDate().add(Duration(days: dayOffset));
+    final viewDay = PrayerEngine.todayDate().plusDays(dayOffset);
     final day = PrayerEngine.forDate(viewDay);
     final (next, at) = PrayerEngine.next(now);
     final left = at.difference(now);
@@ -1361,7 +1362,7 @@ Future<void> showMuteSheet(BuildContext context) {
 (String, int)? nextOccasion(DateTime now, int adjust) {
   final today = DateTime(now.year, now.month, now.day);
   for (var d = 0; d <= 120; d++) {
-    final h = HijriCalendar.fromDate(today.add(Duration(days: d + adjust)));
+    final h = HijriCalendar.fromDate(today.plusDays(d + adjust));
     final name = switch ((h.hMonth, h.hDay)) {
       (9, 1) => L10n.tr('رمضان', 'Ramadan'),
       (10, 1) => L10n.tr('عيد الفطر', 'Eid al-Fitr'),

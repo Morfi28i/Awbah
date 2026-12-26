@@ -38,9 +38,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('حساب Google والمزامنة'), findsWidgets);
         expect(find.text('تسجيل الدخول بحساب Google'), findsOneWidget);
-        expect(find.text('اختياري'), findsOneWidget);
+        expect(find.text('تغيير الاسم'), findsOneWidget);
+        expect(find.text('تسجيل الخروج من Google'), findsNothing);
         // the sign-in button is on the first screen, no scrolling needed
         expect(
           tester.getBottomLeft(find.text('تسجيل الدخول بحساب Google')).dy,
@@ -69,6 +69,32 @@ void main() {
         expect(find.text('متصل ✓'), findsOneWidget);
         expect(find.text('مزامنة وحفظ الآن'), findsOneWidget);
         expect(find.text('تسجيل الخروج من Google'), findsOneWidget);
+        // T-77: everything the account offers, in one place
+        for (final t in [
+          'تغيير الاسم',
+          'تغيير الصورة',
+          'حفظ تلقائي',
+          'استرجع من Drive',
+          'حفظ نسخة على الجهاز',
+          'مسح نسختي من Drive',
+          'تبديل الحساب',
+        ]) {
+          expect(find.text(t), findsOneWidget, reason: t);
+        }
+        // leaving is the last thing on the page, below settings
+        expect(
+          tester.getTopLeft(find.text('تسجيل الخروج من Google')).dy,
+          greaterThan(tester.getTopLeft(find.text('الإعدادات')).dy),
+        );
+        // signing out asks first, and «cancel» leaves the account alone
+        await tester.ensureVisible(find.text('تسجيل الخروج من Google'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('تسجيل الخروج من Google'));
+        await tester.pumpAndSettle();
+        expect(find.text('تسجيل الخروج من Google؟'), findsOneWidget);
+        await tester.tap(find.text('إلغاء'));
+        await tester.pumpAndSettle();
+        expect(d.linked, isTrue);
         expect(tester.takeException(), isNull);
       } finally {
         debugDefaultTargetPlatformOverride = null;

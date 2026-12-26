@@ -2,6 +2,7 @@ import 'dart:math' show pi, sin;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/days.dart';
 import '../data/l10n.dart';
 import 'watch_faces.dart';
 import 'widgets_gallery.dart';
@@ -9,6 +10,8 @@ import '../data/prayer.dart';
 import '../data/quran.dart';
 import '../data/settings.dart';
 import '../theme.dart';
+import '../widgets/profile_face.dart';
+import '../widgets/google_sign_in_tile.dart';
 import '../widgets/header_veil.dart';
 import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
@@ -207,6 +210,7 @@ class _MoreTabState extends State<MoreTab> {
             index: 3,
             child: _profileCard(() => push(const ProfileScreen())),
           ),
+          const GoogleSignInTile(padding: EdgeInsets.only(top: 10)),
           for (var gi = 0; gi < groups.length; gi++) ...[
             ProLabel(groups[gi].$1),
             MotionReveal(
@@ -309,13 +313,11 @@ class _MoreTabState extends State<MoreTab> {
                 shape: BoxShape.circle,
                 color: SK.lilac.withValues(alpha: 0.18),
               ),
-              child: Center(
-                child: name.isEmpty
-                    ? Ico('user', size: 20, color: SK.lilac)
-                    : Text(
-                        name.characters.first,
-                        style: SK.t(20, w: FontWeight.w700, c: SK.lilac),
-                      ),
+              clipBehavior: Clip.antiAlias,
+              child: ProfileFace(
+                size: 48,
+                letter: SK.t(20, w: FontWeight.w700, c: SK.lilac),
+                empty: Ico('user', size: 20, color: SK.lilac),
               ),
             ),
             const SizedBox(width: 14),
@@ -341,8 +343,8 @@ class _MoreTabState extends State<MoreTab> {
                               'Your record is saved to your account',
                             )
                           : L10n.tr(
-                              'تسجيل الدخول بحساب Google',
-                              'Sign in with Google',
+                              'البروفايل · بياناتك على الجهاز',
+                              'Profile · stored on this device',
                             ),
                       style: SK.t(11, c: SK.text3),
                     ),
@@ -779,7 +781,7 @@ class MonthlyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final days = [for (var i = 0; i < 30; i++) today.add(Duration(days: i))];
+    final days = [for (var i = 0; i < 30; i++) today.plusDays(i)];
     String t(DateTime d) =>
         '${d.hour % 12 == 0 ? 12 : d.hour % 12}:${two(d.minute)}';
     const ps = [
@@ -810,9 +812,7 @@ class MonthlyScreen extends StatelessWidget {
                     child: Text(
                       uiPrayerLabel(
                         p,
-                        now.weekday == DateTime.friday
-                            ? now
-                            : now.add(const Duration(days: 1)),
+                        now.weekday == DateTime.friday ? now : now.plusDays(1),
                       ),
                       textAlign: TextAlign.center,
                       style: SK.t(10.5, c: SK.text3),

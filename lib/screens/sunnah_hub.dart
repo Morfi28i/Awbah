@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/days.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/quran.dart' show uiDigits;
@@ -76,7 +77,7 @@ class _SunnahHubScreenState extends State<SunnahHubScreen> {
     final now = PrayerEngine.now();
     final today = PrayerEngine.forDate(now, s).times;
     final tomorrowFajr = PrayerEngine.forDate(
-      now.add(const Duration(days: 1)),
+      now.plusDays(1),
       s,
     ).times[Prayer.fajr]!;
     final sunrise = today[Prayer.sunrise]!;
@@ -450,8 +451,8 @@ class _FastingCalendarScreen extends StatelessWidget {
     final adj = Settings.I.hijriAdjust;
     final items = <({DateTime g, HijriCalendar h, String reason})>[];
     for (var i = 0; i < 32; i++) {
-      final d = now.add(Duration(days: i));
-      final h = HijriCalendar.fromDate(d.add(Duration(days: adj)));
+      final d = now.plusDays(i);
+      final h = HijriCalendar.fromDate(d.plusDays(adj));
       final reasons = <String>[];
       if (d.weekday == DateTime.monday) {
         reasons.add(L10n.tr('الإثنين', 'Monday'));
@@ -624,7 +625,7 @@ class _HifzPlannerScreenState extends State<HifzPlannerScreen> {
   @override
   Widget build(BuildContext context) {
     final days = (604 / pagesPerDay).ceil();
-    final finishDate = DateTime.now().add(Duration(days: days));
+    final finishDate = DateTime.now().plusDays(days);
     return FeaturePage(
       title: L10n.tr('حاسبة خطة حفظ القرآن', 'Qur’an Memorization Planner'),
       image: 'assets/bg/quran.jpg',
@@ -1206,7 +1207,7 @@ class _SeasonsCountdownScreen extends StatelessWidget {
   int _daysUntil(int targetMonth, int targetDay, int adj) {
     final now = DateTime.now();
     for (var d = 0; d < 360; d++) {
-      final h = HijriCalendar.fromDate(now.add(Duration(days: d + adj)));
+      final h = HijriCalendar.fromDate(now.plusDays(d + adj));
       if (h.hMonth == targetMonth && h.hDay == targetDay) return d;
     }
     return 0;

@@ -52,10 +52,7 @@ class _DeedsScreenState extends State<DeedsScreen> {
     final day = Set<String>.from(data[today] ?? []);
     var streak = 0;
     for (var i = 1; i < 60; i++) {
-      final d = DateTime.now()
-          .subtract(Duration(days: i))
-          .toIso8601String()
-          .substring(0, 10);
+      final d = DateTime.now().plusDays(-i).toIso8601String().substring(0, 10);
       if ((data[d] as List?)?.isNotEmpty ?? false) {
         streak++;
       } else {

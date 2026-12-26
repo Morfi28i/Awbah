@@ -35,9 +35,9 @@ class TajweedPack {
     final part = File('${f.path}.part');
     final client = http.Client();
     try {
-      final res = await client.send(
-        http.Request('GET', Uri.parse(TajweedModel.url)),
-      );
+      final res = await client
+          .send(http.Request('GET', Uri.parse(TajweedModel.url)))
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200) {
         throw const TajweedPackException(TajweedPackError.network);
       }
@@ -46,7 +46,9 @@ class TajweedPack {
       final hasher = sha256.startChunkedConversion(digest);
       var got = 0;
       try {
-        await for (final chunk in res.stream) {
+        await for (final chunk in res.stream.timeout(
+          const Duration(seconds: 45),
+        )) {
           got += chunk.length;
           if (got > TajweedModel.bytes) {
             throw const TajweedPackException(TajweedPackError.corrupt);

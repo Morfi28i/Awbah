@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 
+import '../data/days.dart';
 import 'web_notify.dart';
 
 import 'dart:convert';
@@ -718,7 +719,7 @@ class Notify {
     final mute = s.muteUntilTime;
     final out = <WebPing>[];
     for (var d = 0; d < 2; d++) {
-      final day = PrayerEngine.todayDate().add(Duration(days: d));
+      final day = PrayerEngine.todayDate().plusDays(d);
       final t = PrayerEngine.forDate(day).times;
       for (final p in [
         Prayer.fajr,
@@ -813,7 +814,7 @@ class Notify {
     var id = 100;
     // 10 days ahead, so the adhan keeps coming even if the app isn't opened for a while
     for (var d = 0; d < 10; d++) {
-      final day = PrayerEngine.todayDate().add(Duration(days: d));
+      final day = PrayerEngine.todayDate().plusDays(d);
       final t = PrayerEngine.forDate(day).times;
       for (final p in [
         Prayer.fajr,
@@ -956,7 +957,7 @@ class Notify {
     final now = PrayerEngine.now();
     final out = <(Prayer, DateTime)>[];
     for (var d = 0; d < 10 && out.length < count; d++) {
-      final day = PrayerEngine.todayDate().add(Duration(days: d));
+      final day = PrayerEngine.todayDate().plusDays(d);
       final t = PrayerEngine.forDate(day).times;
       for (final p in [
         Prayer.fajr,
@@ -977,16 +978,14 @@ class Notify {
     final s = Settings.I;
     final now = PrayerEngine.now();
     final today = PrayerEngine.forDate(now).times;
-    final h = HijriCalendar.fromDate(now.add(Duration(days: s.hijriAdjust)));
+    final h = HijriCalendar.fromDate(now.plusDays(s.hijriAdjust));
     // rough days until Ramadan 1 (0 if currently in Ramadan)
     int ramadanDays = 0;
     if (h.hMonth != 9) {
-      var probe = now;
+      DateTime probe = now;
       for (var d = 1; d <= 360; d++) {
-        probe = now.add(Duration(days: d));
-        final ph = HijriCalendar.fromDate(
-          probe.add(Duration(days: s.hijriAdjust)),
-        );
+        probe = now.plusDays(d);
+        final ph = HijriCalendar.fromDate(probe.plusDays(s.hijriAdjust));
         if (ph.hMonth == 9 && ph.hDay == 1) {
           ramadanDays = d;
           break;
@@ -1047,11 +1046,7 @@ class Notify {
         (2, 186),
       ];
       final all = await Quran.load();
-      final day = DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).difference(DateTime(now.year)).inDays;
+      final day = daysBetween(DateTime(now.year), now);
       for (var k = 0; k < refs.length; k++) {
         final (sn, an) = refs[(day + k) % refs.length];
         final t = all[sn - 1].ayat[an - 1];
@@ -1569,7 +1564,7 @@ class AdhanNative {
     final adhans = <String, List<int>>{};
     final today = PrayerEngine.todayDate();
     for (var d = 0; d < 14; d++) {
-      final day = today.add(Duration(days: d));
+      final day = today.plusDays(d);
       final t = PrayerEngine.forDate(day, s).times;
       String two(int v) => v.toString().padLeft(2, '0');
       adhans['${day.year}-${two(day.month)}-${two(day.day)}'] = [

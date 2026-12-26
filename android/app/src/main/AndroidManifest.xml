@@ -2,6 +2,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- T-77: the update APK goes to the Download folder; Android 10+ needs no permission for that -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -174,6 +176,14 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_prayed_info" />
+        </receiver>
+
+        <!-- T-77: how an update's installation goes, and its APK's removal once it is in -->
+        <receiver android:name="app.sakina.app.UpdateStatusReceiver" android:exported="false" />
+        <receiver android:name="app.sakina.app.UpdateDoneReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
 
         <!-- shares downloaded / picked adhan files with the system so they can ring as alarm sounds -->

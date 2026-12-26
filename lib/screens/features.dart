@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/days.dart';
 import '../data/adhkar.dart';
 import '../data/l10n.dart';
 import '../data/quran.dart';
