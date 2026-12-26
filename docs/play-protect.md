@@ -18,7 +18,8 @@ Play Protect بيفحص أي APK متثبّت من برّه Google Play. لو ج
 1. **للمستخدم دلوقتي:** يدوس **Scan app**. الفحص بيعدّي، والتثبيت بيكمل. كل فحص بيعرّف جوجل بالنسخة.
 2. **طلب مراجعة من جوجل (Appeal):** [نموذج Play Protect Appeals](https://support.google.com/googleplay/android-developer/contact/protectappeals)، ويتملى بحساب Google بتاع المطوّر:
    - اسم الحزمة: `app.awbah.app`
-   - SHA-256 للـ APK (أحدث إصدار `v1.2.7.0` · `AWBAH-v1.2.7.0-awbah-mobile-universal.apk`): `6e01c50e6760f0c2a233d11066ba61dcafcee1fb2231cf99c9ffe30989ff9747`
+   - SHA-256 للـ APK (أحدث إصدار `v1.2.7.1` · `AWBAH-v1.2.7.1-awbah-mobile-universal.apk`): `fa3b8fac1f9e78a7f8a30b4a87906869d4f7a3322059f096404fd8bc346e79d5`
+   - SHA-256 للـ APK (`v1.2.7.0`): `6e01c50e6760f0c2a233d11066ba61dcafcee1fb2231cf99c9ffe30989ff9747`
    - SHA-256 للـ APK (`v1.2.6.6`): `fae5e9bc93d57697f36a216ad0245300d88a052d6d5f436bf52a3fcf645adca3`
    - SHA-256 للـ APK (`v1.2.6.5`): `98e6e5dd49f3ce12e486f0f934813bdcf5534a2463e0f40c196d8361feddb15d`
    - (`v1.2.6.3`: `39fccd3dbf656a2c081c7a950919eecb3286e728d6acdbefb9a78149bd620c32`)
