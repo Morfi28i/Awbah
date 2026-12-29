@@ -173,3 +173,15 @@
   - `T-69` gradings found through Qaf (`assets/adhkar/gradings.json`): not shown (`HisnTakhrij.gradingOf` returns null). The Hisn book's own takhrij is not from Qaf and stays.
 - The code and data all stay in the repo. Before ANY work on these — switching a hold off, deploying or configuring `worker/ask/` (`wrangler deploy`, `secret put`, KV), searching Qaf for new content, or changing these screens — **ask the owner whether to continue**, and do only what they decide. It depends on the talk with Qaf (draft in `docs/qaf-email.md`). Never make extra Qaf or Cloudflare accounts to get around limits.
 - **الإلزام بالعربية:** كل حاجة اتعملت على قاف (اسأل أوبة، باب اسأل قاف، أحكام الأحاديث اللي اتجابت من قاف) متوقفة وتحت الإنشاء بقرار صاحب المشروع. أي حد يشتغل بعد كده لازم يسأله الأول «نكمّل شغل قاف ولا لأ؟» ومايعملش أي حاجة فيها غير بعد قراره.
+
+## 16. Safe Deploys: Never Upload a Folder by Accident (قاعدة الرفع الآمن — 2026-12-29)
+
+- **What happened (`T-97`):** `wrangler pages project create`, run by an agent, did not make an empty project: it uploaded the folder it was run from. An old website prototype was public for some minutes.
+- **Before any command that changes something online** (wrangler, gh, firebase…):
+  1. Read the command's `--help` for the installed version, and use `--dry-run` where there is one.
+  2. Run it only from the folder made for it, with the project name and the upload folder written out: the website from `site/` with `npx wrangler pages deploy --branch main` (it sends `dist/` only), the web app with `npx wrangler pages deploy <release folder> --project-name awbah --branch main`.
+  3. Create a new project only from an **empty** folder. For Pages add `--force`, or wrangler sends the folder to Workers instead.
+  4. If it fails or answers unexpectedly, read its log first. Never run it again just to see the message.
+- **After it:** open the live address and check that it serves what was meant, and that nothing else is reachable.
+- **Dropped by the owner (2026-12-29):** buying `awbah.app`, redirecting `awbah.surge.sh`, and testing on a real phone or watch. Do not ask about them or list them as remaining; test on the emulator and the web.
+- **الإلزام بالعربية:** أي أمر بيغيّر حاجة على الإنترنت: اقرا مساعدته الأول، وشغّله من الفولدر المخصص ليه وباسم المشروع والفولدر مكتوبين، والمشروع الجديد يتعمل من فولدر فاضي، ولو طلع رد غريب اقرا اللوج وماتعيدش الأمر. والدومين وتحويله وتجربة الجهاز الحقيقي اتقفلوا بقرار صاحب المشروع، ماتسألش عنهم.

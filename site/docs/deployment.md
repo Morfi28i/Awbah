@@ -6,13 +6,12 @@ The site is static files on Cloudflare Pages, in **its own project** `awbah-site
 
 **Nothing is published without the owner's yes for that release.**
 
-> Be careful with `wrangler pages project create`: run by an agent, wrangler 4.177 uploads the folder it is run from instead of making an empty project, unless it is given `--force`. Deploying to a project that already exists is not affected.
+> Never run `wrangler pages project create` outside an empty folder: run by an agent, wrangler 4.177 uploads the folder it is run from instead of making an empty project, unless it is given `--force`. The full rule is in `AGENTS.md` §16.
 
 ## Set up once
 
 - [x] Licences of the eight sounds confirmed for use on a public website (by the owner, 2026-12-29)
 - [x] AWBAH v1.2.8.0 released: `AWBAH-Watch.apk` exists from that release on, and the watch button points to it
-- [ ] Put off by the owner (2026-12-29): buying `awbah.app` and adding it to the project as a custom domain, and redirecting the old `awbah.surge.sh`
 
 ## Each time
 
