@@ -19,7 +19,9 @@ import '../data/prayer.dart';
 import '../data/quran.dart' show sepAr, uiDigits;
 import '../data/settings.dart';
 import '../services/achievements.dart';
+import '../services/muhasabah.dart';
 import '../services/notify.dart';
+import 'record.dart' show showMuhasabahSheet;
 import '../services/release_notes.dart';
 import '../services/updates.dart';
 import '../theme.dart';
@@ -218,7 +220,7 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${L10n.tr('نسخة جديدة من أوبة', 'New AWBAH version')} (${arabicDigitsStr(update!.version)})',
+                          '${L10n.tr('نسخة جديدة من أوبة', 'New AWBAH version')} (${L10n.isEn ? update!.version : arabicDigitsStr(update!.version)})',
                           style: SK.t(13.5, w: FontWeight.w500),
                         ),
                       ),
@@ -371,6 +373,68 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
               ),
             ),
           ],
+          // T-86: from Isha until it is done, above every card and not hideable
+          ListenableBuilder(
+            listenable: Muhasabah.I,
+            builder: (context, _) => Muhasabah.I.due(now)
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: PressScale(
+                      onTap: () => showMuhasabahSheet(context),
+                      child: Glass(
+                        radius: 20,
+                        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                        border: SK.candle.withValues(alpha: 0.45),
+                        child: Row(
+                          children: [
+                            Ico('moon', size: 20, color: SK.candle),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    L10n.tr(
+                                      'محاسبة النفس',
+                                      'Nightly self-reflection',
+                                    ),
+                                    style: SK.t(14.5, w: FontWeight.w600),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    // «٠» alone reads like a stray dot
+                                    Muhasabah.I.count == 0
+                                        ? L10n.tr(
+                                            'راجع يومك قبل ما تنام',
+                                            'Look back on your day before you sleep',
+                                          )
+                                        : L10n.tr(
+                                            'جاوبت ${uiDigits(Muhasabah.I.count)} من ${uiDigits(Muhasabah.total)}',
+                                            'Answered ${Muhasabah.I.count} of ${Muhasabah.total}',
+                                          ),
+                                    style: SK.t(12, c: SK.text2),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              Muhasabah.I.count == 0
+                                  ? L10n.tr('ابدأ', 'Start')
+                                  : L10n.tr('كمّل', 'Continue'),
+                              style: SK.t(
+                                13.5,
+                                w: FontWeight.w700,
+                                c: SK.candle,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
           // Today's cards, in the order chosen in Customize (Settings.todayOrder).
           for (final id in s.todayOrder.where(
             (c) => !s.todayHidden.contains(c),

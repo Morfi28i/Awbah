@@ -1,0 +1,19 @@
+// The few lines this page adds to content/<lang>.json and film-words.mjs. One row per language, the same order everywhere.
+const K = ['sun_h', 'sun_p', 'parts_h', 'parts_p', 'sound'];
+const V = {
+  ar: ['من الشمس نفسها', 'أَوْبَة يحسب مواقيتك من موضع الشمس في سماء مدينتك، وينبّهك قبل الكسوف والخسوف بيوم.', 'كلّ شيء في مكانه', 'الصلاة، والتاريخ الهجري وفضل الشهر، والقرآن والأذكار على بُعد لمسة.', 'الصوت'],
+  en: ['Straight from the sun', 'AWBAH works out your prayer times from where the sun stands over your city, and tells you a day before an eclipse.', 'Everything in its place', 'The prayer, the Hijri date and the virtue of the month, with the Qur’an and adhkar one tap away.', 'Sound'],
+  fr: ['Tout part du soleil', 'AWBAH calcule vos heures de prière d’après la position du soleil au-dessus de votre ville, et vous prévient la veille d’une éclipse.', 'Chaque chose à sa place', 'La prière, la date hégirienne et le mérite du mois, avec le Coran et les adhkar à portée de main.', 'Son'],
+  es: ['Directo desde el sol', 'AWBAH calcula tus horarios según la posición del sol sobre tu ciudad y te avisa un día antes de un eclipse.', 'Cada cosa en su sitio', 'La oración, la fecha hijri y la virtud del mes, con el Corán y los adhkar a un toque.', 'Sonido'],
+  de: ['Direkt von der Sonne', 'AWBAH berechnet deine Gebetszeiten aus dem Stand der Sonne über deiner Stadt und meldet sich einen Tag vor einer Finsternis.', 'Alles an seinem Platz', 'Das Gebet, das Hidschri-Datum und der Vorzug des Monats, dazu Koran und Adhkar mit einem Tippen.', 'Ton'],
+  tr: ['Doğrudan güneşten', 'AWBAH namaz vakitlerinizi güneşin şehrinizin üzerindeki konumundan hesaplar, tutulmadan bir gün önce de haber verir.', 'Her şey yerli yerinde', 'Namaz, hicri tarih ve ayın fazileti; Kur’an ve zikirler bir dokunuş uzağınızda.', 'Ses'],
+  ru: ['Прямо от солнца', 'AWBAH рассчитывает время молитв по положению солнца над вашим городом и предупреждает о затмении за день.', 'Всё на своих местах', 'Молитва, дата по хиджре и достоинство месяца, а Коран и азкары в одном касании.', 'Звук'],
+  id: ['Langsung dari matahari', 'AWBAH menghitung waktu salatmu dari posisi matahari di atas kotamu, dan mengabarimu sehari sebelum gerhana.', 'Semua di tempatnya', 'Salat, tanggal Hijriah dan keutamaan bulan ini, dengan Al-Qur’an dan zikir sekali sentuh.', 'Suara'],
+  ms: ['Terus dari matahari', 'AWBAH mengira waktu solat anda daripada kedudukan matahari di atas bandar anda, dan memberitahu sehari sebelum gerhana.', 'Semuanya di tempatnya', 'Solat, tarikh Hijrah dan kelebihan bulan ini, dengan al-Quran dan zikir hanya satu sentuhan.', 'Bunyi'],
+  ur: ['سیدھا سورج سے', 'اوبہ آپ کے شہر کے آسمان پر سورج کے مقام سے نماز کے اوقات نکالتی ہے، اور گرہن سے ایک دن پہلے بتاتی ہے۔', 'ہر چیز اپنی جگہ پر', 'نماز، ہجری تاریخ اور مہینے کی فضیلت، اور قرآن و اذکار بس ایک لمس پر۔', 'آواز'],
+  fa: ['مستقیم از خورشید', 'اوبه اوقات نماز شما را از جای خورشید در آسمان شهرتان حساب می‌کند و یک روز پیش از گرفتگی خبر می‌دهد.', 'هر چیز سر جای خودش', 'نماز، تاریخ هجری و فضیلت ماه، و قرآن و اذکار با یک لمس.', 'صدا'],
+  bn: ['সরাসরি সূর্য থেকে', 'আপনার শহরের আকাশে সূর্যের অবস্থান থেকে AWBAH নামাজের সময় হিসাব করে, আর গ্রহণের এক দিন আগে জানায়।', 'সবকিছু যার যার জায়গায়', 'নামাজ, হিজরি তারিখ ও মাসের ফজিলত, আর কুরআন ও যিকির এক ছোঁয়াতেই।', 'শব্দ'],
+  sw: ['Moja kwa moja kutoka kwa jua', 'AWBAH huhesabu nyakati zako za swala kutokana na mahali jua lilipo juu ya mji wako, na hukujulisha siku moja kabla ya kupatwa.', 'Kila kitu mahali pake', 'Swala, tarehe ya Hijria na fadhila za mwezi, pamoja na Qur’ani na adhkari kwa mguso mmoja.', 'Sauti'],
+};
+const table = (T, K) => Object.fromEntries(Object.entries(T).map(([l, v]) => { if (v.length !== K.length) throw new Error('web words: ' + l); return [l, Object.fromEntries(K.map((k, i) => [k, v[i]]))]; })), a = table(V, K);
+export const more = a;

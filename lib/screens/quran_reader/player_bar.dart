@@ -153,7 +153,11 @@ class ReaderPlayerBar extends StatefulWidget {
     required this.onPlay,
     required this.label,
     this.onClose,
+    this.place,
   });
+
+  /// The ayah in view, where a repeated passage starts by default.
+  final (Surah, int)? Function()? place;
   final VoidCallback onPlay;
   final String label;
 
@@ -383,7 +387,12 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
                                               ),
                                             ),
                                             Text(
-                                              c == null
+                                              r.echoing
+                                                  ? L10n.tr(
+                                                      'دورك، ردّد الآية',
+                                                      'Your turn: say it back',
+                                                    )
+                                                  : c == null
                                                   ? '${widget.label}${style == null ? '' : ' · $style'}'
                                                   : L10n.tr(
                                                       'الآية ${arabicDigits(c.$2)} — ${arabicDigits(r.index + 1)} من ${arabicDigits(r.queue.length)}',
@@ -590,45 +599,56 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceEvenly,
                                   children: [
-                                    tag(
-                                      'headphones',
-                                      L10n.tr('القارئ', 'Reciter'),
-                                      () => pickReciter(context),
-                                    ),
-                                    tag(
-                                      'loop',
-                                      L10n.tr('كرّر', 'Repeat'),
-                                      r.toggleRepeat,
-                                      on: r.repeatAyah,
-                                      tip: L10n.tr('كرر الآية', 'Repeat ayah'),
-                                    ),
-                                    tag(
-                                      null,
-                                      '$sp×',
-                                      r.cycleSpeed,
-                                      on: r.speed != 1,
-                                      tip: L10n.tr('السرعة', 'Speed'),
-                                    ),
-                                    tag(
-                                      'moon',
-                                      r.sleepOn
-                                          ? (r.sleepMinutes != null
-                                                ? L10n.tr(
-                                                    '${arabicDigits(r.sleepMinutes!)}د',
-                                                    '${r.sleepMinutes!}m',
-                                                  )
-                                                : L10n.tr(
-                                                    'آخر السورة',
-                                                    'End of surah',
-                                                  ))
-                                          : L10n.tr('مؤقّت', 'Timer'),
-                                      () => showSleepSheet(context),
-                                      on: r.sleepOn,
-                                      tip: L10n.tr(
-                                        'مؤقّت النوم',
-                                        'Sleep timer',
+                                    for (final x in [
+                                      tag(
+                                        'headphones',
+                                        L10n.tr('القارئ', 'Reciter'),
+                                        () => pickReciter(context),
                                       ),
-                                    ),
+                                      tag(
+                                        'loop',
+                                        _repeatLabel(r),
+                                        () => showRepeatSheet(
+                                          context,
+                                          widget.place?.call(),
+                                        ),
+                                        on: r.repeatAyah || r.loop != null,
+                                        tip: L10n.tr('التكرار', 'Repeat'),
+                                      ),
+                                      tag(
+                                        null,
+                                        '$sp×',
+                                        r.cycleSpeed,
+                                        on: r.speed != 1,
+                                        tip: L10n.tr('السرعة', 'Speed'),
+                                      ),
+                                      tag(
+                                        'moon',
+                                        r.sleepOn
+                                            ? (r.sleepMinutes != null
+                                                  ? L10n.tr(
+                                                      '${arabicDigits(r.sleepMinutes!)}د',
+                                                      '${r.sleepMinutes!}m',
+                                                    )
+                                                  : L10n.tr(
+                                                      'آخر السورة',
+                                                      'End of surah',
+                                                    ))
+                                            : L10n.tr('مؤقّت', 'Timer'),
+                                        () => showSleepSheet(context),
+                                        on: r.sleepOn,
+                                        tip: L10n.tr(
+                                          'مؤقّت النوم',
+                                          'Sleep timer',
+                                        ),
+                                      ),
+                                    ])
+                                      Flexible(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: x,
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -652,6 +672,19 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
       },
     );
   }
+}
+
+/// «كرّر», «الآية», or the round of the repeated passage: «٢ من ٥».
+String _repeatLabel(Recitation r) {
+  final l = r.loop;
+  if (r.repeatAyah) return L10n.tr('الآية', 'Ayah');
+  if (l == null) return L10n.tr('كرّر', 'Repeat');
+  return l.times == 0
+      ? L10n.tr('المرة ${uiDigits(r.round)}', 'Round ${r.round}')
+      : L10n.tr(
+          '${uiDigits(r.round)} من ${uiDigits(l.times)}',
+          '${r.round} of ${l.times}',
+        );
 }
 
 String _formatAudioTime(Duration value) {
@@ -1009,6 +1042,7 @@ Future<void> pickReciter(
                                               rc.queue,
                                               r.id,
                                               from: rc.index,
+                                              loop: rc.loop,
                                             );
                                           }
                                           Navigator.pop(ctx);

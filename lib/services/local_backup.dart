@@ -1,4 +1,5 @@
 import 'tasmee/tasmee_history.dart';
+import 'tasmee/tasmee_review.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -14,6 +15,7 @@ import '../data/l10n.dart';
 import '../data/settings.dart';
 import 'achievements.dart';
 import 'audio.dart';
+import 'muhasabah.dart';
 import 'notify.dart';
 
 /// Device-only profile, autosave and portable backup/restore. No account or cloud auth.
@@ -30,6 +32,14 @@ class LocalBackup extends ChangeNotifier {
     'mushaf.last',
     'quran.last',
   ];
+
+  /// Tonight's self-reflection is private and gone by the next night, and the
+  /// app says it stays on this device: it is in no copy, and no copy sets it.
+  static const _neverInBackup = {Muhasabah.storeKey};
+
+  static bool _isBackupKey(String key) =>
+      !_neverInBackup.contains(key) &&
+      (_keys.contains(key) || key.startsWith('sakina.f.'));
 
   /// Embedded adhan recordings are capped so a backup stays a sane size.
   static const _maxVoiceBytes = 8 * 1024 * 1024;
@@ -113,9 +123,7 @@ class LocalBackup extends ChangeNotifier {
     final sp = await SharedPreferences.getInstance();
     final prefs = <String, dynamic>{};
     for (final key in sp.getKeys()) {
-      if (!_keys.contains(key) &&
-          !key.startsWith('sakina.f.') &&
-          !TasmeeHistory.backupKeys.containsKey(key)) {
+      if (!_isBackupKey(key) && !TasmeeHistory.backupKeys.containsKey(key)) {
         continue;
       }
       prefs[key] = sp.get(key);
@@ -449,8 +457,7 @@ class LocalBackup extends ChangeNotifier {
       // T-51: Tasmee history comes back too, but only well-formed values.
       if (TasmeeHistory.backupKeys.containsKey(entry.key)) {
         if (!TasmeeHistory.restorable(entry.key, value)) continue;
-      } else if (!_keys.contains(entry.key) &&
-          !entry.key.startsWith('sakina.f.')) {
+      } else if (!_isBackupKey(entry.key)) {
         continue;
       }
       // Each key is read back as one type; another type would throw on every
@@ -482,6 +489,7 @@ class LocalBackup extends ChangeNotifier {
     await KhatmaPlan.load();
     await Achievements.I.reload();
     try {
+      await TasmeeReview.load();
       await TasmeeHistory.load();
     } catch (_) {}
     try {

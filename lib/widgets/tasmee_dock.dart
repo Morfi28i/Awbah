@@ -14,6 +14,8 @@ import '../theme.dart';
 import 'ico.dart';
 import 'motion.dart';
 import 'tasmee_history.dart';
+import 'tasmee_review.dart';
+import '../screens/quran_screens.dart' show openReview;
 
 class TasmeeDock extends StatefulWidget {
   const TasmeeDock({super.key});
@@ -521,11 +523,36 @@ class _TasmeeDockState extends State<TasmeeDock> with WidgetsBindingObserver {
                 'loop',
                 L10n.tr('سمّع تاني', 'Again'),
                 TasmeeLive.I.again,
-                strong: r.mistakeAyat.isEmpty,
+                strong: r.mistakeAyat.isEmpty && r.next == null,
               ),
             ),
           ],
         ),
+        // T-79: the review goes on with the next ayat due today
+        if (r.next case final next?) ...[
+          const SizedBox(height: 8),
+          FutureBuilder<List<Surah>>(
+            future: Quran.load(),
+            builder: (_, snap) => snap.hasData
+                ? _action(
+                    'fwd',
+                    L10n.tr(
+                      'كمّل المراجعة: ${reviewName(next, snap.data!)}',
+                      'Continue: ${reviewName(next, snap.data!)}',
+                    ),
+                    () => openReview(context, next, replace: true),
+                    strong: r.mistakeAyat.isEmpty,
+                  )
+                : const SizedBox(height: 40),
+          ),
+        ] else if (r.review && r.counted) ...[
+          const SizedBox(height: 8),
+          Text(
+            L10n.tr('خلصت مراجعة النهارده.', 'Today’s review is done.'),
+            textAlign: TextAlign.center,
+            style: SK.t(12, c: SK.text2),
+          ),
+        ],
       ],
     );
   }

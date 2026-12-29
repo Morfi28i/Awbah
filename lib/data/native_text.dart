@@ -83,6 +83,10 @@ class NativeText {
       'cityTimes': L10n.tr('أوبة · مواقيت مدينتك', 'AWBAH · your city’s times'),
       'continueFrom': L10n.tr('تابع من حيث وصلت', 'Continue where you stopped'),
       'dailyWird': L10n.tr('وِردك اليومي', 'Your daily wird'),
+      'dayDone': L10n.tr(
+        'اتسجّلت العشاء، ودي مواقيت بكرة',
+        'Isha is marked. These are tomorrow’s times',
+      ),
       'daysToRamadan': L10n.tr('$a يوماً على رمضان', '$a days to Ramadan'),
       'daysToRamadanShort': L10n.tr('يوماً على رمضان', 'days to Ramadan'),
       'dhikrNofM': L10n.tr('الذكر $a من $b', 'Dhikr $a of $b'),

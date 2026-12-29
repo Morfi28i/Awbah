@@ -80,3 +80,6 @@ dist/
 # local working files (kept on disk, not in Git)
 /adhkar.json
 /docs/qaf-email.md
+
+# sounds cut from paid libraries (made by site/web/sfx.py), never in Git
+/site/web/sfx/

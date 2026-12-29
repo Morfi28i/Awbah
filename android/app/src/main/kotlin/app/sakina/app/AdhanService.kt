@@ -307,6 +307,11 @@ class AdhanReceiver : BroadcastReceiver() {
                 } catch (_: Exception) {
                     fallback(ctx, obj) // never lose an adhan
                 }
+                // T-80: the widgets move on with the adhan, once it has started
+                val app = ctx.applicationContext
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    try { AwbahWidgets.refreshAll(app) } catch (_: Exception) {}
+                }, 3000)
             }
             Adhan.ACTION_STOP -> ctx.stopService(Intent(ctx, AdhanService::class.java))
             Adhan.ACTION_PRAYED -> {

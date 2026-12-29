@@ -147,6 +147,8 @@ class Settings extends ChangeNotifier {
   bool occasionReminder = true; // Arafah, Ashura, Ramadan, the white days…
   bool eclipseReminder =
       true; // a day before a solar / lunar eclipse visible from this city
+  bool nightReminder = false; // T-79: as the last third of the night begins
+  int reflectEvery = 30; // T-86: minutes between «محاسبة النفس» reminders after Isha, until it is done
   bool fridayHour = true; // the last hour of Friday, before maghrib
   int dhikrEvery = 30; // T-11: minutes between short dhikr reminders (0 = off) — on by default (T-28)
   bool dhikrFloat = true; // T-11/T-28 (Android): side-screen «نسمة ذكر» capsule instead of a notification — default on, user can turn it off
@@ -461,6 +463,10 @@ class Settings extends ChangeNotifier {
       wirdReminder = j['wird'] ?? true;
       occasionReminder = j['occasions'] ?? true;
       eclipseReminder = j['eclipse'] ?? true;
+      nightReminder = j['qiyam'] == true;
+      reflectEvery = const {15, 30, 60}.contains(j['reflectEvery'])
+          ? j['reflectEvery']
+          : 30;
       accent =
           const {'sage', 'emerald', 'sky', 'sand', 'mono'}.contains(j['accent'])
           ? j['accent']
@@ -768,6 +774,8 @@ class Settings extends ChangeNotifier {
     'wird': wirdReminder,
     'occasions': occasionReminder,
     'eclipse': eclipseReminder,
+    'qiyam': nightReminder,
+    'reflectEvery': reflectEvery,
     'accent': accent,
     'sky': skyStyle,
     'glass': glassLevel,

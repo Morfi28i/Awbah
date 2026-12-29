@@ -1011,6 +1011,39 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 _apply();
               }),
             ),
+            // T-86: always on by the owner's choice; only its rhythm is chosen
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    L10n.tr('محاسبة النفس', 'Nightly self-reflection'),
+                    style: SK.t(15),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    L10n.tr(
+                      'بعد العشاء، وتتكرر لحد ما تخلّصها',
+                      'After Isha, repeating until you finish it',
+                    ),
+                    style: SK.t(11.5, c: SK.text3),
+                  ),
+                  const SizedBox(height: 10),
+                  _seg(
+                    [
+                      for (final m in Muhasabah.intervals)
+                        Notify.formatDhikrInterval(m),
+                    ],
+                    Muhasabah.intervals.indexOf(s.reflectEvery).clamp(0, 2),
+                    (i) => setState(() {
+                      s.reflectEvery = Muhasabah.intervals[i];
+                      _apply();
+                    }),
+                  ),
+                ],
+              ),
+            ),
             _switch(
               L10n.tr('المناسبات', 'Occasions'),
               L10n.tr(
@@ -1020,6 +1053,18 @@ class _AlertsSettingsState extends State<AlertsSettings> {
               s.occasionReminder,
               (v) => setState(() {
                 s.occasionReminder = v;
+                _apply();
+              }),
+            ),
+            _switch(
+              L10n.tr('قيام الليل', 'Night prayer'),
+              L10n.tr(
+                'تنبيه أول ما يبدأ الثلث الأخير من الليل',
+                'As the last third of the night begins',
+              ),
+              s.nightReminder,
+              (v) => setState(() {
+                s.nightReminder = v;
                 _apply();
               }),
             ),

@@ -9,6 +9,7 @@ import '../data/salawat.dart';
 import '../data/settings.dart';
 import '../services/audio.dart';
 import '../services/location.dart';
+import '../services/muhasabah.dart';
 import '../services/notify.dart';
 import '../theme.dart';
 import '../widgets/duration_picker.dart';

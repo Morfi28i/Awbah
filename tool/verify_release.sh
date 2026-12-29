@@ -25,6 +25,11 @@ if [[ "$TAG" == *-beta* ]]; then [[ "$pre" == true ]] && ok "Beta is a prereleas
 else [[ "$pre" == false ]] && ok "Stable (not prerelease)" || bad "Stable marked prerelease"
   latest=$(gh release list -R "$REPO" --limit 20 --json tagName,isLatest --jq '.[]|select(.isLatest).tagName')
   [[ "$latest" == "$TAG" ]] && ok "marked Latest" || bad "Latest is $latest, not $TAG"
+  # the website and «Share AWBAH» link to these names, so they always serve the newest build
+  for f in AWBAH-Android.apk AWBAH-iPhone.ipa AWBAH-Watch.apk; do
+    code=$(curl -sIL -o /dev/null -w '%{http_code}' "https://github.com/$REPO/releases/latest/download/$f")
+    [[ "$code" == 200 ]] && ok "latest/download/$f" || bad "latest/download/$f answers $code (the website's download button is broken)"
+  done
 fi
 
 echo "== 2. Live web (awbah.pages.dev)"

@@ -6,10 +6,19 @@ class MushafReader extends StatefulWidget {
     this.page = 1,
     this.highlightSurah,
     this.highlightAyah,
+    this.review,
+    this.tasmee = false,
   });
   final int page;
   final int? highlightSurah;
   final int? highlightAyah;
+
+  /// T-79: ayat to recite from memory as soon as the page is up.
+  final ReviewGroup? review;
+
+  /// T-79: opens ready to recite the page from memory; the microphone waits
+  /// for the reader's own tap.
+  final bool tasmee;
   @override
   State<MushafReader> createState() => _MushafReaderState();
 }
@@ -61,8 +70,12 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
     // The Mushaf opens as the bare page: the bars are all there, hidden until
     // the reader taps the page (and the ayah popup until they tap an ayah).
     chrome = false;
-    Future.wait([Quran.load(), QuranMeta.load()])
-        .then((v) => setState(() => all = v[0] as List<Surah>));
+    Future.wait([Quran.load(), QuranMeta.load()]).then((v) {
+      if (!mounted) return;
+      setState(() => all = v[0] as List<Surah>);
+      _beginReview(widget.review, all);
+      if (widget.tasmee) _recitePage(listen: false);
+    });
     // «وقفت هنا» stays: the saved reading position is always marked.
     ReadMark.load().then((m) {
       if (m == null || !mounted) return;
@@ -70,7 +83,9 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
       _flashMark(const Duration(seconds: 6));
     });
     Recitation.I.addListener(_follow);
-    TasmeeLive.I.addListener(_tasmee);
+    TasmeeLive.I
+      ..enter(this)
+      ..addListener(_tasmee);
     TasmeeHistory.weakAyat.addListener(_tasmee);
     TasmeeHistory.load().ignore();
     SharedPreferences.getInstance().then((sp) {
@@ -109,6 +124,15 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
     }
   }
 
+  /// Tasmee from the page's first ayah on to the end of its surah; the pages
+  /// turn by themselves.
+  void _recitePage({bool listen = true}) {
+    final on = QuranMeta.ayatOn(page, all);
+    if (on.isEmpty) return;
+    final (s, a) = on.first;
+    TasmeeLive.I.begin(all[s - 1], a, listen: listen);
+  }
+
   /// T-51: Tasmee turns the page by itself when it reaches the next one.
   void _tasmee() {
     if (!mounted) return;
@@ -132,9 +156,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
     KhushooMode.I.exit();
     TasmeeLive.I.removeListener(_tasmee);
     TasmeeHistory.weakAyat.removeListener(_tasmee);
-    TasmeeLive.I
-      ..end(summary: false)
-      ..dismiss(); // leaving the reader leaves no summary behind
+    TasmeeLive.I.leave(this); // leaving the reader leaves no summary behind
     Recitation.I.removeListener(_follow);
     Recitation.I.stop();
     for (final r in _tap.values) {
@@ -460,15 +482,7 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                           BarIcon(
                             'mic',
                             tip: L10n.tr('التسميع', 'Tasmee'),
-                            onTap: () {
-                              // from the page's first ayah, on to the end of
-                              // its surah; the pages turn by themselves
-                              final on = QuranMeta.ayatOn(
-                                page,
-                                all,
-                              ).where((x) => x.$1 == first.$1).map((x) => x.$2);
-                              TasmeeLive.I.begin(all[first.$1 - 1], on.first);
-                            },
+                            onTap: _recitePage,
                           ),
                         BarIcon(
                           'khushoo',
@@ -587,6 +601,13 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                           keep: true,
                           child: ReaderPlayerBar(
                             onClose: () => setState(() => _player = false),
+                            place: () {
+                              if (all.isEmpty) return null;
+                              final at =
+                                  Recitation.I.current ??
+                                  QuranMeta.ayatOn(page, all).first;
+                              return (all[at.$1 - 1], at.$2);
+                            },
                             label: L10n.tr(
                               'استمع للصفحة',
                               'Listen to the page',
@@ -659,13 +680,14 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
 }
 
 /// Opens the mushaf at the last page read.
-Future<void> openMushaf(BuildContext context) async {
+Future<void> openMushaf(BuildContext context, {bool tasmee = false}) async {
   final sp = await SharedPreferences.getInstance();
   if (!context.mounted) return;
   Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (_) => MushafReader(page: sp.getInt('mushaf.last') ?? 1),
+      builder: (_) =>
+          MushafReader(page: sp.getInt('mushaf.last') ?? 1, tasmee: tasmee),
     ),
   );
 }

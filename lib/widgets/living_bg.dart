@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
@@ -362,87 +363,92 @@ class _LivingBackgroundState extends State<LivingBackground>
       orbRise: timed.orbRise,
     );
     final eclipse = _eclipseNow(now);
-    return Stack(
-      children: [
-        Positioned.fill(child: ColoredBox(color: SK.bg)),
-        Positioned.fill(
-          child: RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_t, _tilt, _scroll]),
-              builder: (_, _) => TweenAnimationBuilder<double>(
-                key: ValueKey(widget.pulse),
-                tween: Tween(begin: widget.pulse == 0 ? 1.0 : 1.55, end: 1.0),
-                duration: const Duration(milliseconds: 600),
-                curve: Curves.easeOutCubic,
-                builder: (_, pulseScale, _) => CustomPaint(
-                  painter: _published(
-                    viewSize,
-                    dark,
-                    _SkyPainter(
-                      phase: phase,
-                      dark: dark,
-                      bg: SK.bg,
-                      t: _t.value,
-                      tilt: _tilt.value,
-                      scroll: _scroll.value,
-                      orbAt: widget.orbAt,
-                      orbXFrac: widget.orbX,
-                      sunWarm: sunWarm,
-                      sunDay: sunDay,
-                      sunPeakLift: sunPeakLift,
-                      nightArc: nightArc,
-                      southern: southern,
-                      nearness: widget.nearness,
-                      pulse: pulseScale,
-                      moon: moon,
-                      eclipse: eclipse?.eclipse.kind,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: ValueListenableBuilder<double>(
-            valueListenable: _scroll,
-            // T-08: fully transparent until the page scrolls — skip the
-            // full-screen blend instead of painting alpha 0 every frame.
-            builder: (_, sc, _) => sc <= 0
-                ? const SizedBox.shrink()
-                : IgnorePointer(
-                    child: ColoredBox(
-                      color: SK.bg.withValues(
-                        alpha: (sc / 500 * 0.55).clamp(0, 0.55),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // the clock and battery sit on the top of this sky, which is black at
+      // every hour and in both themes
+      value: SK.bars(lightStatus: true),
+      child: Stack(
+        children: [
+          Positioned.fill(child: ColoredBox(color: SK.bg)),
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_t, _tilt, _scroll]),
+                builder: (_, _) => TweenAnimationBuilder<double>(
+                  key: ValueKey(widget.pulse),
+                  tween: Tween(begin: widget.pulse == 0 ? 1.0 : 1.55, end: 1.0),
+                  duration: const Duration(milliseconds: 600),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, pulseScale, _) => CustomPaint(
+                    painter: _published(
+                      viewSize,
+                      dark,
+                      _SkyPainter(
+                        phase: phase,
+                        dark: dark,
+                        bg: SK.bg,
+                        t: _t.value,
+                        tilt: _tilt.value,
+                        scroll: _scroll.value,
+                        orbAt: widget.orbAt,
+                        orbXFrac: widget.orbX,
+                        sunWarm: sunWarm,
+                        sunDay: sunDay,
+                        sunPeakLift: sunPeakLift,
+                        nightArc: nightArc,
+                        southern: southern,
+                        nearness: widget.nearness,
+                        pulse: pulseScale,
+                        moon: moon,
+                        eclipse: eclipse?.eclipse.kind,
                       ),
                     ),
                   ),
+                ),
+              ),
+            ),
           ),
-        ),
-        // T-08: this veil is transparent below Alignment(0, -0.58) = 21% of
-        // the height, so paint only that band (same gradient, same pixels)
-        // instead of filling the whole screen.
-        Positioned.fill(
-          child: IgnorePointer(
-            child: FractionallySizedBox(
-              alignment: Alignment.topCenter,
-              heightFactor: 0.21,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      const Color(0xFF000000).withValues(alpha: 0.55),
-                      const Color(0xFF000000).withValues(alpha: 0),
-                    ],
+          Positioned.fill(
+            child: ValueListenableBuilder<double>(
+              valueListenable: _scroll,
+              // T-08: fully transparent until the page scrolls — skip the
+              // full-screen blend instead of painting alpha 0 every frame.
+              builder: (_, sc, _) => sc <= 0
+                  ? const SizedBox.shrink()
+                  : IgnorePointer(
+                      child: ColoredBox(
+                        color: SK.bg.withValues(
+                          alpha: (sc / 500 * 0.55).clamp(0, 0.55),
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+          // T-08: this veil is transparent below Alignment(0, -0.58) = 21% of
+          // the height, so paint only that band (same gradient, same pixels)
+          // instead of filling the whole screen.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: FractionallySizedBox(
+                alignment: Alignment.topCenter,
+                heightFactor: 0.21,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        const Color(0xFF000000).withValues(alpha: 0.55),
+                        const Color(0xFF000000).withValues(alpha: 0),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

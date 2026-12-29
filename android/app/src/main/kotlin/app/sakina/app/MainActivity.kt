@@ -50,7 +50,16 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun renderPreviews() {
-        val out = File(filesDir, "previews").apply { mkdirs() }
+        // `--es awbah.previewDp 165x100,165x210`: every widget at those cell sizes instead (3 px per dp),
+        // to see how small each one can really go.
+        val at = intent?.getStringExtra("awbah.previewDp")?.split(',')?.mapNotNull { one ->
+            one.split('x').mapNotNull { it.trim().toIntOrNull() }.takeIf { it.size == 2 }?.let { it[0] * 3 to it[1] * 3 }
+        }.orEmpty()
+        if (at.isEmpty()) renderPreviews(null) else at.forEach { renderPreviews(it) }
+    }
+
+    private fun renderPreviews(all: Pair<Int, Int>?) {
+        val out = File(filesDir, if (all == null) "previews" else "previews/${all.first / 3}x${all.second / 3}").apply { mkdirs() }
         val mgr = android.appwidget.AppWidgetManager.getInstance(this)
         val fake = intArrayOf(Int.MAX_VALUE - 1)
         // previews always show each widget's first face
@@ -77,7 +86,7 @@ class MainActivity : FlutterActivity() {
             Triple("qibla", 560 to 560) { QiblaWidget.render(this, mgr, fake) },
         )
         for ((name, size, run) in jobs) {
-            AwbahWidgets.previewSize = size
+            AwbahWidgets.previewSize = all ?: size
             var first = true
             AwbahWidgets.previewSink = { bmp ->
                 if (first) {
@@ -101,7 +110,9 @@ class MainActivity : FlutterActivity() {
             }
             runCatching { run() }.onFailure { android.util.Log.w("AWBAH", "preview $name", it) }
         }
-        remoteShot("next", 900, 560) { SakinaWidget.render(this, mgr, fake) }
+        remoteShot("next", all?.first ?: 900, all?.second ?: 560) { SakinaWidget.render(this, mgr, fake) }
+        // the smallest «اليوم» carries a live countdown too
+        if (all != null) remoteShot("today", all.first, all.second) { TodayWidget.render(this, mgr, fake) }
         AwbahWidgets.previewRemote = null
         AwbahWidgets.previewSize = null
         AwbahWidgets.previewSink = null
@@ -128,6 +139,29 @@ class MainActivity : FlutterActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             findViewById<android.view.View>(FLUTTER_VIEW_ID)?.defaultFocusHighlightEnabled = false
         }
+    }
+
+    /** T-79: Mushaf, Tasmee, Adhkar and Qibla behind a long press on the icon, in the app's language. */
+    private fun setShortcuts(call: io.flutter.plugin.common.MethodCall) {
+        val icons = listOf(
+            "mushaf" to R.drawable.ic_shortcut_mushaf,
+            "tasmee" to R.drawable.ic_shortcut_tasmee,
+            "adhkar" to R.drawable.ic_shortcut_adhkar,
+            "tab:3" to R.drawable.ic_shortcut_qibla,
+        )
+        val list = icons.mapNotNull { (route, icon) ->
+            val label = call.argument<String>(route)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            android.content.pm.ShortcutInfo.Builder(this, route)
+                .setShortLabel(label)
+                .setIcon(android.graphics.drawable.Icon.createWithResource(this, icon))
+                .setIntent(
+                    Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
+                        .putExtra(Adhan.EXTRA_ROUTE, route)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                )
+                .build()
+        }
+        getSystemService(android.content.pm.ShortcutManager::class.java)?.dynamicShortcuts = list
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -184,6 +218,7 @@ class MainActivity : FlutterActivity() {
                         "launchRoute" -> { result.success(pendingRoute); pendingRoute = null }
                         // background update check (UpdateWatch.kt): settings in, last notified version out
                         "updateWatch" -> result.success(UpdateWatch.configure(this, call.argument<String>("json") ?: "{}"))
+                        "shortcuts" -> { setShortcuts(call); result.success(true) }
                         // T-11: floating dhikr pill (opt-in, see SideDhikr.kt)
                         "sideDhikr" -> { SideDhikr.configure(this, call.argument<String>("json") ?: "{}"); result.success(true) }
                         "salawat" -> { Salawat.configure(this, call.argument<String>("json") ?: "{}"); result.success(true) }

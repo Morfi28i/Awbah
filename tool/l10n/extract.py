@@ -175,18 +175,40 @@ def main():
     arabic = re.compile('[\u0600-\u06FF]')
     named = re.compile(r'\b[a-z][A-Za-z]*En:\s*')
     blocks = ['_enPrayerNames', '_enCities', '_chapterEn', 'hisnMoreEn', '_deedsEn',
-              'groupLabel', '_enGMonths', '_enWd', '_enHMonths']
+              'groupLabel', '_enGMonths', '_enWd', '_enHMonths', 'streakTargets']
     for base, _, files in os.walk(os.path.join(ROOT, 'lib')):
         for f in files:
             if not f.endswith('.dart'):
                 continue
             s = open(os.path.join(base, f), encoding='utf-8').read()
             for m in named.finditer(s):
-                en, _ = parse_arg(s, m.end())
+                en, k = parse_arg(s, m.end())
                 if en:
                     text, n = render(en)
                     if text.strip() and not arabic.search(text):
                         (templates if n else keys).add(text)
+                    continue
+                # `xxxEn: cond ? 'this' : 'that'`: every literal up to the comma
+                depth, k = 0, m.end()
+                while k < len(s):
+                    c = s[k]
+                    if c in '\'"':
+                        lit = parse_literal(s, k)
+                        if lit:
+                            text, n = render(lit[0])
+                            if ' ' in text and re.search('[A-Za-z]{2}', text) and not arabic.search(text):
+                                (templates if n else keys).add(text)
+                            k = lit[1]
+                            continue
+                    if c in '([{':
+                        depth += 1
+                    elif c in ')]}':
+                        if depth == 0:
+                            break
+                        depth -= 1
+                    elif c in ',;' and depth == 0:
+                        break
+                    k += 1
             for name in blocks:
                 for m in re.finditer(r'\b' + re.escape(name) + r'\b[^{\[;]*?([{\[])', s):
                     i, depth = m.end(), 1

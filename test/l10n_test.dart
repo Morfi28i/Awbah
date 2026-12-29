@@ -7,11 +7,19 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina/data/l10n.dart';
 import 'package:sakina/data/quran.dart';
+import 'package:sakina/data/settings.dart' show cities;
 import 'package:sakina/services/tafsir.dart';
 
 final _ph = RegExp(r'(?<!\{)\{(\d+)\}(?!\})');
 
 void main() {
+  test('every built-in city has a name outside Arabic', () {
+    L10n.sync(const Locale('en'));
+    for (final c in cities) {
+      expect(L10n.city(c.name), isNot(matches(RegExp('[\u0600-\u06FF]'))));
+    }
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(() => L10n.sync(const Locale('ar')));
 
@@ -137,5 +145,26 @@ void main() {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();
     expect(manifest, contains('android:localeConfig="@xml/locales_config"'));
+  });
+
+  test('a sentence that only holds «in» is never half translated', () {
+    const dhikr =
+        'Allah is sufficient for me. There is no god but Him. '
+        'I put my trust in Him, Lord of the Mighty Throne.';
+    for (final code in others) {
+      L10n.sync(Locale(code));
+      L10n.useTable(
+        code,
+        (jsonDecode(File('assets/l10n/$code.json').readAsStringSync()) as Map)
+            .cast<String, String>(),
+      );
+      expect(L10n.t(dhikr), dhikr, reason: code);
+      if (code == 'de') continue; // «in» is the German word too
+      expect(
+        L10n.t('Fajr in 25 min'),
+        isNot(contains(' in 25 ')),
+        reason: code,
+      );
+    }
   });
 }

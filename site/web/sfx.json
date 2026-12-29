@@ -1,0 +1,122 @@
+{
+ "far": {
+  "hit": 0.55,
+  "len": 1.45,
+  "file": "Whoosh - Long Soft Air"
+ },
+ "far2": {
+  "hit": 0.5,
+  "len": 1.3,
+  "file": "Whoosh - Medium Deep"
+ },
+ "far3": {
+  "hit": 0.5,
+  "len": 1.2,
+  "file": "SFX- Fire3"
+ },
+ "near": {
+  "hit": 0.3,
+  "len": 0.8,
+  "file": "Whoosh - Short Soft Wind"
+ },
+ "near2": {
+  "hit": 0.3,
+  "len": 0.7,
+  "file": "SFX- Swoosh02"
+ },
+ "near3": {
+  "hit": 0.3,
+  "len": 0.7,
+  "file": "Eytan Krief - Short Deep Whoosh Dry"
+ },
+ "tap": {
+  "hit": 0.02,
+  "len": 0.17,
+  "file": "ui_select"
+ },
+ "tap2": {
+  "hit": 0.02,
+  "len": 0.17,
+  "file": "ES_Button, Press, Click, Video Game, Variations - Epidemic Sound"
+ },
+ "tap3": {
+  "hit": 0.02,
+  "len": 0.07,
+  "file": "Keyboard 2"
+ },
+ "page": {
+  "hit": 0.35,
+  "len": 0.64,
+  "file": "micro-air-swoosh_G18j6H4u"
+ },
+ "page2": {
+  "hit": 0.25,
+  "len": 0.54,
+  "file": "SFX- Swoosh05"
+ },
+ "page3": {
+  "hit": 0.3,
+  "len": 0.65,
+  "file": "woosh"
+ },
+ "swipe": {
+  "hit": 0.15,
+  "len": 0.4,
+  "file": "SFX- Swoosh16"
+ },
+ "swipe2": {
+  "hit": 0.15,
+  "len": 0.35,
+  "file": "SFX- Swoosh14"
+ },
+ "swipe3": {
+  "hit": 0.2,
+  "len": 0.45,
+  "file": "SFX- Swoosh05"
+ },
+ "bead": {
+  "hit": 0.015,
+  "len": 0.06,
+  "file": "Keyboard 2"
+ },
+ "bead2": {
+  "hit": 0.007,
+  "len": 0.21,
+  "file": "Click 05"
+ },
+ "bead3": {
+  "hit": 0.015,
+  "len": 0.17,
+  "file": "ES_Classic, Airy - Epidemic Sound"
+ },
+ "light": {
+  "hit": 0.02,
+  "len": 0.17,
+  "file": "InspectorJ - Retro - Camera Switch Click"
+ },
+ "light2": {
+  "hit": 0.02,
+  "len": 0.22,
+  "file": "Switch - Mechanical Button Clicks"
+ },
+ "light3": {
+  "hit": 0.02,
+  "len": 0.17,
+  "file": "ES_Button, Press, Click, Video Game, Variations - Epidemic Sound"
+ },
+ "grains": {
+  "hit": 0.6,
+  "len": 1.3,
+  "file": "SFX- Fire3"
+ },
+ "grains2": {
+  "hit": 0.596,
+  "len": 2.4,
+  "file": "shimmer"
+ },
+ "grains3": {
+  "hit": 0.6,
+  "len": 1.5,
+  "file": "Whoosh - Long Soft Air"
+ }
+}

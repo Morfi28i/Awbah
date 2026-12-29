@@ -6,6 +6,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:sakina/data/settings.dart';
 import 'package:sakina/services/local_backup.dart';
+import 'package:sakina/services/muhasabah.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakePaths extends PathProviderPlatform with MockPlatformInterfaceMixin {
@@ -168,6 +169,27 @@ void main() {
       expect(sp.get('tasmee.ayahMistakes'), isNull);
       expect(sp.get('tasmee.last'), isNull);
       expect(sp.getBool('tasmee.firstWords'), isTrue);
+    },
+  );
+
+  test(
+    'tonight\'s self-reflection is in no backup, and no backup sets it',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        Muhasabah.storeKey: '{"day":"2026-12-29","items":{"fajr":3}}',
+        'sakina.f.rawatib.v1': '{}',
+      });
+      final out = await LocalBackup.I.buildBackup();
+      expect(jsonEncode(out), isNot(contains('muhasabah')));
+      expect(jsonEncode(out), contains('sakina.f.rawatib.v1'));
+      SharedPreferences.setMockInitialValues({});
+      await LocalBackup.I.restoreBackup({
+        'app': 'AWBAH',
+        'schemaVersion': 1,
+        'prefs': {Muhasabah.storeKey: '{"day":"x","items":{}}'},
+      });
+      final sp = await SharedPreferences.getInstance();
+      expect(sp.getString(Muhasabah.storeKey), isNull);
     },
   );
 }

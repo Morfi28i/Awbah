@@ -68,6 +68,13 @@ class QuranEngine implements TasmeeEngine {
   Future<void> prepare({void Function(double)? progress}) =>
       TajweedEngine.open(progress: progress);
 
+  /// Opens the model ahead of the first tap, when it is on the device.
+  Future<void> warm() async {
+    try {
+      if (await ready()) await TajweedEngine.open();
+    } catch (_) {} // the tap itself will say what is wrong
+  }
+
   late List<TasmeeWord> _words;
   late TasmeeAligner _aligner;
   late void Function() _said;
@@ -88,6 +95,7 @@ class QuranEngine implements TasmeeEngine {
   @override
   Future<TasmeeBlock> start(HeardFn onHeard, void Function() onLevel) async {
     if (!await ready()) return TasmeeBlock.pack;
+    warm().ignore(); // while the microphone is being asked for
     final rec = _rec ??= AudioRecorder();
     if (!await rec.hasPermission()) return TasmeeBlock.permission;
     final TajweedEngine model;

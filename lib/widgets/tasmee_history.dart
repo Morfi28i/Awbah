@@ -78,7 +78,10 @@ class _History extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            L10n.tr('محفوظ على جهازك بس.', 'Kept on this device only.'),
+            L10n.tr(
+              'محفوظ على جهازك، وفي نسختك الاحتياطية لو عملتها.',
+              'Kept on this device, and in your backup if you make one.',
+            ),
             style: SK.t(11.5, c: SK.text3),
           ),
           const SizedBox(height: 14),

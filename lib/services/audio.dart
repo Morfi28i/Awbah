@@ -979,6 +979,24 @@ class Listen {
 
 /// Ayah-by-ayah recitation: plays a queue of ayat, exposes the one being read (for highlighting),
 /// can repeat the current ayah, and uses downloaded files when present (offline).
+/// T-79: a passage repeated to memorize it, from one ayah to another.
+class RangeLoop {
+  const RangeLoop(
+    this.surah,
+    this.from,
+    this.to, {
+    this.times = 5,
+    this.echo = false,
+  }) : assert(from <= to);
+  final int surah, from, to;
+
+  /// How many rounds; 0 goes on until it is stopped.
+  final int times;
+
+  /// A silence as long as each ayah after it, to say it back.
+  final bool echo;
+}
+
 class Recitation extends ChangeNotifier {
   static final I = Recitation._();
   Recitation._() {
@@ -1014,6 +1032,65 @@ class Recitation extends ChangeNotifier {
   List<(int, int)> queue = [];
   int index = -1;
   bool repeatAyah = false;
+
+  /// The passage being repeated, or null, and its round (from 1).
+  RangeLoop? loop;
+  int round = 1;
+
+  // the silence after an ayah: what comes after it, while it lasts or is held
+  Timer? _gapT;
+  VoidCallback? _afterGap;
+
+  /// True in the silence that leaves room to say the ayah back.
+  bool get echoing => _afterGap != null;
+
+  void _dropGap() {
+    _gapT?.cancel();
+    _gapT = null;
+    _afterGap = null;
+  }
+
+  /// Runs [then] after a silence as long as [ayah], or at once without echo.
+  void _echo(Duration ayah, VoidCallback then) {
+    _dropGap();
+    if (!(loop?.echo ?? false) || ayah <= Duration.zero) {
+      then();
+      return;
+    }
+    _afterGap = then;
+    _gapT = Timer(ayah * (1 / speed), _endGap);
+    notifyListeners();
+  }
+
+  void _endGap() {
+    final then = _afterGap;
+    _dropGap();
+    then?.call();
+  }
+
+  /// Repeats [l] with [reciter]; false when he has no ayah-by-ayah recording.
+  Future<bool> startLoop(RangeLoop l, String reciter) async {
+    final r = reciterById(reciter);
+    if (!r.byAyah) return false;
+    repeatAyah = false;
+    await start(
+      [for (var a = l.from; a <= l.to; a++) (l.surah, a)],
+      reciter,
+      loop: l,
+    );
+    return playing;
+  }
+
+  /// Another round of the passage? Moves back to its first ayah if so.
+  bool _again() {
+    final l = loop;
+    if (l == null || sleepEndOfSurah) return false;
+    if (l.times > 0 && round >= l.times) return false;
+    round++;
+    index = 0;
+    return true;
+  }
+
   String reciterId = reciters.first.id;
   double speed = 1.0;
   static const speeds = [0.75, 1.0, 1.25, 1.5];
@@ -1067,6 +1144,8 @@ class Recitation extends ChangeNotifier {
   /// Jumps to the previous (-1) or next (+1) ayah (or surah when surah-only reciter) in the queue.
   Future<void> skip(int d) async {
     if (!playing) return;
+    final held = echoing;
+    _dropGap();
     final r = reciterById(reciterId);
     int i;
     if (!r.byAyah) {
@@ -1094,14 +1173,16 @@ class Recitation extends ChangeNotifier {
       }
     } else {
       i = (index + d).clamp(0, queue.length - 1);
-      if (i == index) return;
+      if (i == index && !held) return;
     }
     final c = queue[i];
     if (r.timed && _timing != null && c.$1 == _timedSurah) {
       // same surah file: jump inside it instead of reloading
       index = i;
+      _advancing = false;
       notifyListeners();
       await _seekAyah(c.$2);
+      if (held) await _p.resume();
       return;
     }
     index = i;
@@ -1112,10 +1193,20 @@ class Recitation extends ChangeNotifier {
   (int, int)? get current =>
       index >= 0 && index < queue.length ? queue[index] : null;
   bool get playing => current != null;
-  bool get paused => _p.state == PlayerState.paused;
+  bool get paused => echoing ? _gapT == null : _p.state == PlayerState.paused;
 
   Future<void> togglePause() async {
     if (!playing) return;
+    if (echoing) {
+      if (_gapT == null) {
+        _endGap(); // held during the silence: straight on to the next ayah
+      } else {
+        _gapT?.cancel();
+        _gapT = null;
+      }
+      notifyListeners();
+      return;
+    }
     if (paused) {
       await _p.resume();
     } else {
@@ -1127,6 +1218,11 @@ class Recitation extends ChangeNotifier {
   /// Seeks within the currently playing recitation track.
   Future<void> seek(Duration value) async {
     if (!playing || duration <= Duration.zero) return;
+    final held = echoing;
+    if (held) {
+      _dropGap();
+      _advancing = false;
+    }
     final target = Duration(
       microseconds: value.inMicroseconds
           .clamp(0, duration.inMicroseconds)
@@ -1142,6 +1238,7 @@ class Recitation extends ChangeNotifier {
       final k = queue.indexWhere((q) => q.$1 == c.$1 && q.$2 == a);
       if (k >= 0) index = k;
     }
+    if (held) await _p.resume();
     notifyListeners();
   }
 
@@ -1176,6 +1273,10 @@ class Recitation extends ChangeNotifier {
       unawaited(_seekAyah(a));
       return;
     }
+    if (loop != null) {
+      _loopTiming(t, a);
+      return;
+    }
     final nx = index + 1 < queue.length ? queue[index + 1] : null;
     if (nx != null && nx.$1 == c.$1 && nx.$2 == a + 1) {
       index++;
@@ -1193,6 +1294,31 @@ class Recitation extends ChangeNotifier {
     unawaited(_play().whenComplete(() => _advancing = false));
   }
 
+  /// The end of ayah [a] while a passage repeats inside a surah file.
+  void _loopTiming(List<int> t, int a) {
+    final echo = loop!.echo;
+    if (!echo && index + 1 < queue.length) {
+      index++;
+      notifyListeners();
+      return;
+    }
+    _advancing = true;
+    if (echo) unawaited(_p.pause());
+    _echo(Duration(milliseconds: t[a] - (a == 1 ? 0 : t[a - 1])), () async {
+      if (index + 1 < queue.length) {
+        index++;
+      } else if (!_again()) {
+        await stop();
+        _advancing = false;
+        return;
+      }
+      notifyListeners();
+      await _seekAyah(queue[index].$2);
+      if (echo) await _p.resume();
+      _advancing = false;
+    });
+  }
+
   /// T-36: set when a play request hits a surah the reciter never recorded
   /// (reciter name, surah number); the app shows a warning and plays nothing.
   final gap = ValueNotifier<(String, int)?>(null);
@@ -1204,6 +1330,7 @@ class Recitation extends ChangeNotifier {
     List<(int, int)> ayat,
     String reciter, {
     int from = 0,
+    RangeLoop? loop,
   }) async {
     final rec = reciterById(reciter);
     if (ayat.isNotEmpty) {
@@ -1216,6 +1343,10 @@ class Recitation extends ChangeNotifier {
     }
     await Listen.stop();
     await QuranRadio.I.stop();
+    _dropGap();
+    _advancing = false;
+    this.loop = rec.byAyah ? loop : null;
+    round = 1;
     queue = ayat;
     reciterId = reciter;
     index = from;
@@ -1302,9 +1433,28 @@ class Recitation extends ChangeNotifier {
   }
 
   void _next() {
-    if (!playing) return;
+    if (!playing || echoing) return;
     final c = current!;
     final r = reciterById(reciterId);
+    if (loop != null && !repeatAyah) {
+      // the file of an ayah ended (or of the surah, at its last ayah)
+      final t = _timing;
+      final whole = duration > position ? duration : position;
+      _echo(
+        t == null ? whole : whole - Duration(milliseconds: t[c.$2 - 1]),
+        () {
+          if (index + 1 < queue.length) {
+            index++;
+          } else if (!_again()) {
+            stop();
+            return;
+          }
+          notifyListeners();
+          _play();
+        },
+      );
+      return;
+    }
     if (r.timed && _timing != null && repeatAyah) {
       _play(); // repeat the last ayah: reload and jump back to it
       return;
@@ -1348,10 +1498,21 @@ class Recitation extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// No repeat at all; a passage goes on to its end once, then rests.
+  void clearRepeat() {
+    repeatAyah = false;
+    loop = null;
+    round = 1;
+    notifyListeners();
+  }
+
   Future<void> stop() async {
     _sleepT?.cancel();
     sleepAt = null;
     sleepEndOfSurah = false;
+    _dropGap();
+    loop = null;
+    round = 1;
     _trackGeneration++;
     _timing = null;
     _timedSurah = 0;
@@ -1362,6 +1523,16 @@ class Recitation extends ChangeNotifier {
     index = -1;
     queue = [];
     notifyListeners();
+  }
+
+  @visibleForTesting
+  void debugEnded() => _next();
+
+  @visibleForTesting
+  void debugAt(Duration v) {
+    position = v;
+    _seekUntil = DateTime(0);
+    if (_timing != null) _followTiming(v);
   }
 
   /// Downloads every ayah (or the full surah MP3 for surah-only reciters) for offline listening.

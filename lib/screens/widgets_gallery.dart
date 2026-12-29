@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/l10n.dart';
+import '../data/quran.dart' show uiDigits;
 import '../services/haptics.dart';
 import '../theme.dart';
+import '../widgets/motion.dart';
 import 'more.dart';
 
 /// T-20: the 13 Android home-screen widgets, shown in the web PWA.
@@ -93,6 +97,29 @@ class WidgetsGalleryScreen extends StatelessWidget {
     ),
   ];
 
+  /// T-85: how many home-screen cells the smallest face takes (across, down).
+  /// The same numbers as `targetCell*` in `res/xml/*_info.xml`.
+  static const cells = <String, (int, int)>{
+    'next': (1, 1),
+    'hijri': (1, 1),
+    'tasbih': (1, 1),
+    'qibla': (1, 1),
+    'line': (2, 1),
+    'wird': (2, 1),
+    'five': (3, 1),
+    'prayed': (3, 1),
+    'today': (2, 2),
+    'sun': (2, 2),
+    'night': (2, 2),
+    'dhikr': (2, 2),
+    'ayah': (2, 2),
+  };
+
+  static String sizeOf(String id) {
+    final (w, h) = cells[id]!;
+    return '${uiDigits(w)} × ${uiDigits(h)}';
+  }
+
   @override
   Widget build(BuildContext context) => FeaturePage(
     title: L10n.tr('ويدجتس أوبة', 'AWBAH widgets'),
@@ -101,70 +128,104 @@ class WidgetsGalleryScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 16),
           child: Text(
             L10n.tr(
-              '١٣ ويدجت على شاشة أندرويد الرئيسية — تفاعلية، بتترسم من نفس كود الويدجت. المس أي كارت.',
-              '13 Android home-screen widgets — interactive, drawn by the widgets’ own code. Tap any card.',
+              '١٣ ويدجت لشاشة أندرويد الرئيسية، كل واحدة هنا بأصغر مقاس ليها زي ما هتنزل عندك. تقدر تكبّرها من الشاشة نفسها، والمس أي واحدة تعرف بتعمل إيه.',
+              '13 widgets for the Android home screen, each at its smallest size, just as it lands on yours. Resize them there, and tap one here to see what it does.',
             ),
             style: SK.t(13.5, c: SK.text2, h: 1.7),
           ),
         ),
-        for (final it in items) _Card(it),
+        LayoutBuilder(
+          builder: (context, box) {
+            // a home screen is four cells across; on a tablet they stop growing
+            final cell = math.min(box.maxWidth / 4, 96.0);
+            final by = {for (final it in items) it.$1: it};
+            return Wrap(
+              alignment: WrapAlignment.center,
+              runSpacing: 18,
+              children: [
+                for (final id in cells.keys)
+                  SizedBox(width: cell * cells[id]!.$1, child: _Tile(by[id]!)),
+              ],
+            );
+          },
+        ),
       ],
     ),
   );
 }
 
-class _Card extends StatefulWidget {
-  const _Card(this.it);
+class _Tile extends StatelessWidget {
+  const _Tile(this.it);
   final (String, String, String, String, String) it;
-  @override
-  State<_Card> createState() => _CardState();
-}
 
-class _CardState extends State<_Card> {
-  bool open = false;
+  Widget _picture() => Image.asset(
+    'assets/widgets/${it.$1}.png',
+    fit: BoxFit.contain,
+    excludeFromSemantics: true,
+    errorBuilder: (_, _, _) => const SizedBox(height: 60),
+  );
+
+  void _open(BuildContext context) {
+    final (id, ar, en, dAr, dEn) = it;
+    Haptics.selectionClick();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => Sheet(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 84.0 * WidgetsGalleryScreen.cells[id]!.$1,
+              child: _picture(),
+            ),
+            const SizedBox(height: 14),
+            Text(L10n.tr(ar, en), style: SK.t(17, w: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text(
+              WidgetsGalleryScreen.sizeOf(id),
+              style: SK.t(13, c: SK.candle),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              L10n.tr(dAr, dEn),
+              textAlign: TextAlign.center,
+              style: SK.t(13.5, c: SK.text2, h: 1.7),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final (id, ar, en, dAr, dEn) = widget.it;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GestureDetector(
-        onTap: () {
-          Haptics.selectionClick();
-          setState(() => open = !open);
-        },
-        child: Glass(
-          radius: 22,
-          padding: const EdgeInsets.all(12),
+    final (id, ar, en, _, _) = it;
+    return Semantics(
+      button: true,
+      child: PressScale(
+        onTap: () => _open(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  'assets/widgets/$id.png',
-                  fit: BoxFit.contain,
-                  semanticLabel: L10n.tr(ar, en),
-                  errorBuilder: (_, _, _) => const SizedBox(height: 60),
-                ),
+              _picture(),
+              const SizedBox(height: 7),
+              Text(
+                L10n.tr(ar, en),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: SK.t(12.5, w: FontWeight.w600, h: 1.3),
               ),
-              const SizedBox(height: 10),
-              Text(L10n.tr(ar, en), style: SK.t(15.5)),
-              AnimatedCrossFade(
-                duration: const Duration(milliseconds: 260),
-                crossFadeState: open
-                    ? CrossFadeState.showSecond
-                    : CrossFadeState.showFirst,
-                firstChild: const SizedBox(width: double.infinity),
-                secondChild: Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    L10n.tr(dAr, dEn),
-                    style: SK.t(13, c: SK.text3, h: 1.6),
-                  ),
-                ),
+              Text(
+                WidgetsGalleryScreen.sizeOf(id),
+                style: SK.t(11.5, c: SK.text3),
               ),
             ],
           ),

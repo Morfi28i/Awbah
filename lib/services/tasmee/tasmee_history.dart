@@ -70,6 +70,7 @@ class TasmeeHistory {
   static const ayahKey = 'tasmee.ayahMistakes',
       lastKey = 'tasmee.last',
       sessionsKey = 'tasmee.sessions',
+      reviewKey = 'tasmee.review',
       keep = 100,
       weakAt = 3;
 
@@ -186,6 +187,7 @@ class TasmeeHistory {
     ayahKey: String,
     lastKey: String,
     sessionsKey: String,
+    reviewKey: String,
     'tasmee.firstWords': bool,
   };
   static const _maxBackupChars = 256 * 1024;

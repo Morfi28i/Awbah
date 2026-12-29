@@ -31,6 +31,7 @@ import java.util.Calendar
 import java.util.Random
 import kotlin.math.cos
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -113,6 +114,30 @@ object AwbahWidgets {
         }
     }
 
+    /**
+     * T-94: where now is among [rows] on a rail: 2.5 is half way from the third to the fourth.
+     * From Isha on it is a new lap: it comes in from -0.5 and reaches the first (0) at Fajr.
+     */
+    fun railAt(rows: List<PrayerEntry>, next: PrayerEntry?, now: Long): Float? {
+        if (rows.size < 2 || rows.any { it.millis <= 0L }) return null
+        fun part(from: Long, to: Long) = ((now - from).toFloat() / (to - from).coerceAtLeast(1L)).coerceIn(0f, 1f)
+        val i = rows.indexOfLast { it.millis <= now }
+        return when (i) {
+            -1 -> -0.5f + 0.5f * part(rows.last().millis - 86_400_000L, rows.first().millis)
+            rows.lastIndex -> -0.5f + 0.5f * part(rows[i].millis, next?.millis ?: (rows.first().millis + 86_400_000L))
+            else -> i + part(rows[i].millis, rows[i + 1].millis)
+        }
+    }
+
+    /** The way already walked on a rail, and the star that nears the next prayer. */
+    fun drawWalker(c: Canvas, from: Float, x: Float, y: Float, r: Float, phase: Float) {
+        c.drawLine(from, y, x, y, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            strokeWidth = max(1.6f, r * 0.26f); strokeCap = Paint.Cap.ROUND; color = ac(0xE6AEC0C0)
+        })
+        drawBreathingHalo(c, x, y, r * 2.6f, phase, 0.9f)
+        drawOctStar(c, x, y, r * (if (phase < 0.5f) 0.92f else 1.06f), COL_PEARL)
+    }
+
     /** The prayer whose time most recently passed today (not sunrise), if any. */
     fun lastPassed(snap: Snapshot, now: Long): PrayerEntry? =
         todayFive(snap, now).filter { it.millis in 1..now }.maxByOrNull { it.millis }
@@ -128,6 +153,7 @@ object AwbahWidgets {
         }
         val fromToday = snap.today.filter { it.key != "sunrise" }
         if (fromToday.isNotEmpty() && fromToday.any { sameLocalDay(it.millis) }) return fromToday
+        if (fromToday.isNotEmpty() && fromToday.first().millis > now) return fromToday // T-88: turned to tomorrow
         val fromUpcoming = snap.upcoming.filter { it.key != "sunrise" && sameLocalDay(it.millis) }.take(5)
         if (fromUpcoming.size == 5) return fromUpcoming
         if (fromToday.isNotEmpty()) return fromToday
@@ -220,7 +246,7 @@ object AwbahWidgets {
         }
     }
 
-    data class PrayerEntry(val key: String, val name: String, val millis: Long, val timeStr: String)
+    data class PrayerEntry(val key: String, val name: String, val millis: Long, val timeStr: String, val muezzin: String = "")
 
     data class Snapshot(
         val upcoming: List<PrayerEntry>,
@@ -281,7 +307,7 @@ object AwbahWidgets {
         val out = ArrayList<PrayerEntry>(arr.length())
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            out.add(PrayerEntry(o.optString("k", ""), o.optString("n", ""), o.optLong("t", 0L), o.optString("s", "")))
+            out.add(PrayerEntry(o.optString("k", ""), o.optString("n", ""), o.optLong("t", 0L), o.optString("s", ""), o.optString("m", "")))
         }
         return out
     }
@@ -423,7 +449,7 @@ object AwbahWidgets {
         defaultW: Int,
         defaultH: Int,
     ): Pair<Int, Int> {
-        previewSize?.let { theme = THEME_OBSIDIAN; return it }
+        previewSize?.let { theme = THEME_OBSIDIAN; cellDp = it.first / 3 to it.second / 3; return it }
         theme = themeFor(ctx, id)
         val dm = ctx.resources.displayMetrics
         val maxDualFramePixels = min(740_000.0, (dm.widthPixels.toDouble() * dm.heightPixels.toDouble()) * 0.42)
@@ -444,6 +470,7 @@ object AwbahWidgets {
             opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)?.takeIf { it > 0 }
                 ?: opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
         }
+        cellDp = if (dpW > 0 && dpH > 0) dpW to dpH else NO_CELL
         val refW = if (dpW > 0) dpW.toDouble() else defaultW.toDouble()
         val refH = if (dpH > 0) dpH.toDouble() else defaultH.toDouble()
         val scale = sqrt(cappedArea / (refW * refH))
@@ -451,6 +478,14 @@ object AwbahWidgets {
         val h = (refH * scale).toInt().coerceIn(100, 1200)
         return w to h
     }
+
+    private val NO_CELL = 10_000 to 10_000
+
+    /** The size in dp of the card [cellPixels] measured last (huge when the launcher doesn't say). */
+    @Volatile var cellDp: Pair<Int, Int> = NO_CELL
+
+    /** Less room than the full card needs: draw its [SmallWidgets] face. */
+    fun small(minW: Int, minH: Int): Boolean = cellDp.first < minW || cellDp.second < minH
 
     /** Debug-only picker-preview capture (MainActivity `awbah.renderPreviews`). */
     @Volatile var previewSize: Pair<Int, Int>? = null
@@ -504,6 +539,32 @@ object AwbahWidgets {
         }
     }
 
+    /** Start of the day the ticks made on a widget belong to. */
+    const val TICKS_DAY = "local_prayed_from"
+
+    /** The entry of "days" that [now] falls in; null for data saved by an older version. */
+    private fun currentDay(obj: JSONObject, now: Long): JSONObject? {
+        val days = obj.optJSONArray("days") ?: return null
+        var cur = days.optJSONObject(0)
+        for (i in 1 until days.length()) {
+            val d = days.optJSONObject(i) ?: continue
+            if (d.optLong("from", Long.MAX_VALUE) <= now) cur = d
+        }
+        return cur
+    }
+
+    /** Remembers a tick made on a widget, for the current day only. */
+    fun tickPrayer(ctx: Context, prayer: String, on: Boolean) {
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val obj = try { JSONObject(prefs.getString("data", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+        val from = currentDay(obj, System.currentTimeMillis())?.optLong("from", 0L) ?: 0L
+        val ed = prefs.edit()
+        if (prefs.getLong(TICKS_DAY, 0L) != from) {
+            for (k in listOf("fajr", "dhuhr", "asr", "maghrib", "isha")) ed.remove("local_prayed_$k")
+        }
+        ed.putLong(TICKS_DAY, from).putBoolean("local_prayed_$prayer", on).apply()
+    }
+
     fun load(ctx: Context): Snapshot {
         useLanguage(ctx)
         loadWidgetFonts(ctx)
@@ -515,8 +576,15 @@ object AwbahWidgets {
             JSONObject()
         }
         accent = obj.optString("accent", "sage")
+        // T-80: the app sends the coming days ready-made; the widget picks its own day, so
+        // the date, times and ticks turn over at midnight even if AWBAH is never opened.
+        val now = System.currentTimeMillis()
+        val day = currentDay(obj, now)
+        val dayFrom = day?.optLong("from", 0L) ?: 0L
+        val savedToday = day == null || dayFrom == obj.optJSONArray("days")?.optJSONObject(0)?.optLong("from", 0L)
+        fun dayStr(k: String): String = (day ?: obj).optString(k, "")
         val upcoming = parseEntries(obj.optJSONArray("upcoming"))
-        val today = parseEntries(obj.optJSONArray("today"))
+        val today = parseEntries((day ?: obj).optJSONArray("today"))
         val fajrMillis = today.firstOrNull { it.key == "fajr" }?.millis ?: 0L
         val sunriseMillis = today.firstOrNull { it.key == "sunrise" }?.millis ?: 0L
         val maghribMillis = today.firstOrNull { it.key == "maghrib" }?.millis ?: 0L
@@ -531,12 +599,18 @@ object AwbahWidgets {
         }
 
         val prayedMap = mutableMapOf<String, Boolean>()
-        val pObj = obj.optJSONObject("prayed")
+        val pObj = if (savedToday) obj.optJSONObject("prayed") else null
+        val localTicks = prefs.getLong(TICKS_DAY, 0L) == dayFrom
         for (k in listOf("fajr", "dhuhr", "asr", "maghrib", "isha")) {
             val localKey = "local_prayed_$k"
-            prayedMap[k] = if (prefs.contains(localKey)) prefs.getBoolean(localKey, false) else (pObj?.optBoolean(k, false) ?: false)
+            prayedMap[k] = if (localTicks && prefs.contains(localKey)) prefs.getBoolean(localKey, false) else (pObj?.optBoolean(k, false) ?: false)
         }
-        val dhikrArr = obj.optJSONArray("dhikrList")
+        val hour = if (dayFrom > 0L) ((now - dayFrom) / 3_600_000L).toInt() else -1
+        val part = when (hour) {
+            in 4..11 -> "morning"; in 12..14 -> "general"; in 15..20 -> "evening"; else -> "sleep"
+        }
+        val dhikrArr = (if (hour >= 0) obj.optJSONObject("dhikrSets")?.optJSONArray(part) else null)
+            ?: obj.optJSONArray("dhikrList")
         val dhikrList = mutableListOf<Triple<String, String, String>>()
         if (dhikrArr != null) {
             for (i in 0 until dhikrArr.length()) {
@@ -548,9 +622,10 @@ object AwbahWidgets {
             dhikrList.add(Triple(AwbahWidgets.w("dhikrOfTime", "ذكر الوقت"), "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", "متفق عليه"))
         }
         // Auto-rotates every 10 minutes; a tap (ACTION_DHIKR_NEXT) adds a manual offset on top.
-        val idx = (prefs.getInt("dhikr_idx", 0) + (System.currentTimeMillis() / DHIKR_PERIOD_MS).toInt())
+        val idx = (prefs.getInt("dhikr_idx", 0) + (now / DHIKR_PERIOD_MS).toInt())
             .mod(dhikrList.size)
         val curD = dhikrList[idx]
+        val ayah = day?.optJSONObject("ayah") ?: obj.optJSONObject("ayah")
         val tasbihBase = obj.optInt("tasbih", 0)
         val tasbihDelta = prefs.getInt("tasbih_delta", 0)
         return Snapshot(
@@ -559,16 +634,16 @@ object AwbahWidgets {
             city = obj.optString("city", "").ifBlank { AwbahWidgets.w("cairo", "القاهرة") },
             nextAfterName = obj.optString("nextAfterName", ""),
             nextAfterTime = obj.optString("nextAfterTime", ""),
-            imsak = obj.optString("imsak", "").ifBlank { fallbackImsak },
-            duha = obj.optString("duha", "").ifBlank { fallbackDuha },
-            lastThird = obj.optString("lastThird", "").ifBlank { fallbackLastThird },
+            imsak = dayStr("imsak").ifBlank { fallbackImsak },
+            duha = dayStr("duha").ifBlank { fallbackDuha },
+            lastThird = dayStr("lastThird").ifBlank { fallbackLastThird },
             streak = max(0, obj.optInt("streak", 0)),
-            hijriDay = obj.optString("hijriDay", ""),
-            hijriMonth = obj.optString("hijriMonth", ""),
-            hijriYear = obj.optString("hijriYear", ""),
-            greg = obj.optString("greg", ""),
-            weekday = obj.optString("weekday", ""),
-            ramadanDays = obj.optInt("ramadanDays", -1),
+            hijriDay = dayStr("hijriDay"),
+            hijriMonth = dayStr("hijriMonth"),
+            hijriYear = dayStr("hijriYear"),
+            greg = dayStr("greg"),
+            weekday = dayStr("weekday"),
+            ramadanDays = (day ?: obj).optInt("ramadanDays", -1),
             prayed = prayedMap,
             tasbih = max(0, tasbihBase + tasbihDelta),
             wirdTitle = obj.optString("wirdTitle", "ابدأ من الفاتحة"),
@@ -581,22 +656,50 @@ object AwbahWidgets {
             dhikrCat = curD.first,
             dhikrText = curD.second,
             dhikrSource = curD.third,
-            moonK = obj.optDouble("moonK", -1.0),
-            moonWax = obj.optBoolean("moonWax", true),
-            ayahText = obj.optJSONObject("ayah")?.optString("t", "") ?: "",
-            ayahSurah = obj.optJSONObject("ayah")?.optString("sn", "") ?: "",
-            ayahS = obj.optJSONObject("ayah")?.optInt("s", 1) ?: 1,
-            ayahA = obj.optJSONObject("ayah")?.optInt("a", 1) ?: 1,
+            moonK = (day ?: obj).optDouble("moonK", -1.0),
+            moonWax = (day ?: obj).optBoolean("moonWax", true),
+            ayahText = ayah?.optString("t", "") ?: "",
+            ayahSurah = ayah?.optString("sn", "") ?: "",
+            ayahS = ayah?.optInt("s", 1) ?: 1,
+            ayahA = ayah?.optInt("a", 1) ?: 1,
             lat = obj.optDouble("lat", 30.0444),
             lng = obj.optDouble("lng", 31.2357),
-            muezzin = obj.optString("muezzin", ""),
+            muezzin = upcoming.firstOrNull { it.millis > now }?.muezzin?.ifBlank { null } ?: obj.optString("muezzin", ""),
             dhikrList = dhikrList,
+        )
+    }
+
+    /**
+     * T-88: what the widgets you tick show. Isha is the day's last prayer, so once it
+     * is marked they turn to the next day at once — its times, its date, fresh ticks —
+     * instead of waiting for midnight. The ticks of the day just finished stay saved.
+     */
+    fun loadBoard(ctx: Context): Snapshot {
+        val snap = load(ctx)
+        val now = System.currentTimeMillis()
+        val isha = snap.today.firstOrNull { it.key == "isha" }?.millis ?: 0L
+        if (snap.prayed["isha"] != true || isha !in 1..now) return snap
+        val days = try {
+            JSONObject(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", "{}") ?: "{}").optJSONArray("days")
+        } catch (_: Exception) { null } ?: return snap
+        val next = (0 until days.length()).mapNotNull { days.optJSONObject(it) }
+            .firstOrNull { it.optLong("from", 0L) > now } ?: return snap
+        val rows = parseEntries(next.optJSONArray("today"))
+        if (rows.none { it.key == "fajr" && it.millis > now }) return snap
+        return snap.copy(
+            today = rows,
+            prayed = mutableMapOf(),
+            hijriDay = next.optString("hijriDay", ""),
+            hijriMonth = next.optString("hijriMonth", ""),
+            hijriYear = next.optString("hijriYear", ""),
+            greg = next.optString("greg", ""),
+            weekday = next.optString("weekday", ""),
         )
     }
 
     fun save(ctx: Context, json: String) {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val ed = prefs.edit().putString("data", json).putInt("tasbih_delta", 0)
+        val ed = prefs.edit().putString("data", json).putInt("tasbih_delta", 0).remove(TICKS_DAY)
         for (k in listOf("fajr", "dhuhr", "asr", "maghrib", "isha")) ed.remove("local_prayed_$k")
         ed.apply()
         refreshAll(ctx)
@@ -702,7 +805,18 @@ object AwbahWidgets {
         c.restoreToCount(save)
     }
 
-    fun refreshAll(ctx: Context) {
+    /** The last full drawing: which dhikr turn, which next prayer, which day. */
+    private var lastFull = ""
+
+    private fun turn(ctx: Context, now: Long): String {
+        val snap = load(ctx)
+        return "${now / DHIKR_PERIOD_MS}|${snap.next(now)?.millis}|${snap.hijriDay}"
+    }
+
+    /** One step of the clock: the widgets with something that walks, or all of them when more than the time changed. */
+    fun tick(ctx: Context) = refreshAll(ctx, onlyMoving = lastFull.isNotEmpty() && lastFull == turn(ctx, System.currentTimeMillis()))
+
+    fun refreshAll(ctx: Context, onlyMoving: Boolean = false) {
         val m = AppWidgetManager.getInstance(ctx)
         fun upd(cls: Class<out AppWidgetProvider>, fn: (Context, AppWidgetManager, IntArray) -> Unit) {
             // one failing widget must never leave the others on a stale «Can't load widget» view
@@ -717,6 +831,8 @@ object AwbahWidgets {
         upd(FivePrayersWidget::class.java, FivePrayersWidget::render)
         upd(SunPathWidget::class.java, SunPathWidget::render)
         upd(TodayWidget::class.java, TodayWidget::render)
+        if (onlyMoving) return scheduleTick(ctx)
+        lastFull = turn(ctx, System.currentTimeMillis())
         upd(HijriWidget::class.java, HijriWidget::render)
         upd(TransparentLineWidget::class.java, TransparentLineWidget::render)
         upd(DhikrWidget::class.java, DhikrWidget::render)
@@ -726,31 +842,58 @@ object AwbahWidgets {
         upd(AyahWidget::class.java, AyahWidget::render)
         upd(NightTimesWidget::class.java, NightTimesWidget::render)
         upd(QiblaWidget::class.java, QiblaWidget::render)
-        scheduleDhikrTick(ctx)
+        scheduleTick(ctx)
+    }
+
+    private val providers = listOf(
+        SakinaWidget::class.java, FivePrayersWidget::class.java, SunPathWidget::class.java, TodayWidget::class.java,
+        HijriWidget::class.java, TransparentLineWidget::class.java, DhikrWidget::class.java, TasbihWidget::class.java,
+        WirdWidget::class.java, PrayedWidget::class.java, AyahWidget::class.java, NightTimesWidget::class.java,
+        QiblaWidget::class.java,
+    )
+
+    /** When the widgets next need drawing: a step of the clock, a prayer, or a new day. */
+    private fun nextTick(ctx: Context, now: Long): Long {
+        val obj = try {
+            JSONObject(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", "{}") ?: "{}")
+        } catch (_: Exception) { JSONObject() }
+        val prayer = parseEntries(obj.optJSONArray("upcoming")).firstOrNull { it.millis > now }?.millis
+        // small steps, and smaller ones in the last half hour before a prayer
+        val step = if (prayer != null && prayer - now <= 1_800_000L) 60_000L else 300_000L
+        var at = (now / step + 1) * step + 500
+        if (prayer != null) at = min(at, prayer + 1500)
+        val days = obj.optJSONArray("days")
+        for (i in 0 until (days?.length() ?: 0)) {
+            val from = days!!.optJSONObject(i)?.optLong("from", 0L) ?: 0L
+            if (from > now) { at = min(at, from + 1500); break }
+        }
+        return at
     }
 
     /**
-     * Re-renders the dhikr-bearing widgets at the next 10-minute boundary. Uses a
-     * non-wakeup RTC alarm: it never wakes a sleeping phone, it simply fires on the
-     * next screen-on, so the home screen is always current at zero battery cost.
+     * T-80: one alarm keeps every widget moving. It is non-wakeup, so it never wakes a
+     * sleeping phone: it fires as soon as the screen comes on. Exact where allowed,
+     * because a plain alarm may be held back for up to an hour (Isha → Fajr).
      */
-    fun scheduleDhikrTick(ctx: Context) {
+    fun scheduleTick(ctx: Context) {
         val m = AppWidgetManager.getInstance(ctx)
-        val needed = m.getAppWidgetIds(ComponentName(ctx, TodayWidget::class.java)).isNotEmpty() ||
-            m.getAppWidgetIds(ComponentName(ctx, DhikrWidget::class.java)).isNotEmpty()
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pi = PendingIntent.getBroadcast(
             ctx, 21,
             signed(ctx, Intent(ctx, DhikrWidget::class.java).setAction(ACTION_DHIKR_TICK)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        if (!needed) {
+        if (providers.none { m.getAppWidgetIds(ComponentName(ctx, it)).isNotEmpty() }) {
             am.cancel(pi)
             return
         }
-        val now = System.currentTimeMillis()
-        val nextTick = (now / DHIKR_PERIOD_MS + 1) * DHIKR_PERIOD_MS
-        am.set(AlarmManager.RTC, nextTick + 500, pi)
+        val at = nextTick(ctx, System.currentTimeMillis())
+        val exact = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+        try {
+            if (exact) am.setExact(AlarmManager.RTC, at, pi) else am.set(AlarmManager.RTC, at, pi)
+        } catch (_: SecurityException) {
+            am.set(AlarmManager.RTC, at, pi)
+        }
     }
 
     /** Draws an ornate 8-pointed Rub el Hizb geometric star rosette matching AWBAH's signature corners. */
@@ -1040,6 +1183,12 @@ object AwbahWidgets {
         })
     }
 
+    /** [p] made just small enough for [text] to stay inside [room]. */
+    fun fitted(text: String, p: TextPaint, room: Float): TextPaint {
+        while (p.textSize > 6f && p.measureText(text) > room) p.textSize -= 0.5f
+        return p
+    }
+
     /** A cell taller than the design has room to spare: how much the words may grow into it (1..1.28). */
     fun tall(sx: Float, sy: Float): Float = 1f + 0.28f * ((sy / sx - 1f) / 0.55f).coerceIn(0f, 1f)
 
@@ -1058,7 +1207,10 @@ object AwbahWidgets {
 
 /** 1. الصلاة الجاية: next prayer, adhan time, live 1s chronometer, next-after footer & 2-phase living sky. */
 class SakinaWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -1089,6 +1241,9 @@ class SakinaWidget : AppWidgetProvider() {
                 "${AwbahWidgets.arDigits(snap.hijriDay)} ${snap.hijriMonth}".trim()
             }
             val target = next?.millis ?: 0L
+            // T-94: how much of the way from the last prayer to the next is behind us
+            val five = AwbahWidgets.todayFive(snap, now)
+            val walked = AwbahWidgets.railAt(five, next, now)?.let { if (it < 0f) (it + 0.5f) * 2f else it - floor(it) }
             val open = AwbahWidgets.openIntent(context, reqCode = 10)
             // T-02: if the prayer that just passed isn't ticked yet, the card asks — one tap marks it prayed.
             val due = AwbahWidgets.lastPassed(snap, now)?.takeIf { snap.prayed[it.key] != true }
@@ -1103,6 +1258,19 @@ class SakinaWidget : AppWidgetProvider() {
             val isFriday = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(context, manager, id, 560, 350)
+                if (AwbahWidgets.small(215, 130)) {
+                    // T-84: one cell is enough for the prayer, its countdown and its time
+                    val b = SmallWidgets.box(w)
+                    val shown = if (next?.key == "dhuhr" && isFriday) AwbahWidgets.w("jumuah", "الجمعة") else name
+                    val v = AwbahWidgets.bindFlipperFrames(context, R.layout.widget_small_clock, w, h) { c, phase ->
+                        SmallWidgets.next(c, b, phase, shown, if (next != null) AwbahWidgets.arDigits(next.timeStr) else AwbahWidgets.w("openAwbah", "افتح أوبة"))
+                    }
+                    SmallWidgets.clock(context, v, b, target, now, b.h * 0.38f, b.h * 0.72f, SmallWidgets.nextClock(b))
+                    v.setOnClickPendingIntent(R.id.w_root, open)
+                    val shot = AwbahWidgets.previewRemote
+                    if (shot != null) shot(v) else manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 560f; val sy = h / 350f; val s = min(sx, sy)
                 val v = AwbahWidgets.bindFlipperFrames(context, R.layout.sakina_widget, w, h) { c, phase ->
                     val wf = w.toFloat(); val hf = h.toFloat()
@@ -1146,6 +1314,12 @@ class SakinaWidget : AppWidgetProvider() {
                     c.drawLine(24f * sx, hf - 64f * sy, wf - 24f * sx, hf - 64f * sy, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = 0x44696773; strokeWidth = max(1f, 1.4f * s)
                     })
+                    if (walked != null) {
+                        val a = if (AwbahWidgets.rtl) wf - 24f * sx else 24f * sx
+                        val z = wf - a
+                        c.drawCircle(z, hf - 64f * sy, 5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.8f * s; color = AwbahWidgets.COL_PEARL })
+                        AwbahWidgets.drawWalker(c, a, a + (z - a) * walked, hf - 64f * sy, 8f * s, phase)
+                    }
                     val footCol = if (due != null) AwbahWidgets.COL_ORB else AwbahWidgets.COL_SAGE_SOFT
                     val footPaint = AwbahWidgets.tp(17.5f * s, footCol, Paint.Align.RIGHT, bold = due != null)
                     val footTxt = TextUtils.ellipsize(afterShown, footPaint, wf - 52f * sx, TextUtils.TruncateAt.END).toString()
@@ -1163,18 +1337,16 @@ class SakinaWidget : AppWidgetProvider() {
                 if (preview != null) { preview(v); continue }
                 manager.updateAppWidget(id, v)
             }
-            if (target > 0) {
-                val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                val pi = PendingIntent.getBroadcast(context, 7, AwbahWidgets.signed(context, Intent(context, SakinaWidget::class.java).setAction(ACTION_REFRESH)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                am.set(AlarmManager.RTC, target + 1500, pi)
-            }
         }
     }
 }
 
 /** 2. الخمس صلوات: horizontal Liquid Glass strip of the 5 obligatory prayers with breathing active halo. */
 class FivePrayersWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -1193,7 +1365,7 @@ class FivePrayersWidget : AppWidgetProvider() {
 
     companion object {
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = AwbahWidgets.load(ctx)
+            val snap = AwbahWidgets.loadBoard(ctx)
             val now = System.currentTimeMillis()
             val next = snap.next(now)
             val five = AwbahWidgets.todayFive(snap, now)
@@ -1201,6 +1373,7 @@ class FivePrayersWidget : AppWidgetProvider() {
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 210)
                 val sx = w / 780f; val sy = h / 210f; val s = min(sx, sy)
+                val ts = s * AwbahWidgets.tall(sx, sy)
                 val nextIdx = five.indexOfFirst { next != null && (it.key == next.key || it.name == next.name) }.coerceAtLeast(0)
                 val padX = 20f * sx
                 val colW = (w - padX * 2f) / 5f
@@ -1208,6 +1381,9 @@ class FivePrayersWidget : AppWidgetProvider() {
 
                 val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.widget_five_img, w, h) { c, phase ->
                     AwbahWidgets.drawLivingCard(c, w.toFloat(), h.toFloat(), 44f * s, phase, activeCx, h * 0.52f)
+                    val at = AwbahWidgets.railAt(five, next, now)
+                    // one size for the five names: the longest decides
+                    val nameSize = five.minOfOrNull { AwbahWidgets.fitted(it.name, AwbahWidgets.tp(24f * ts, 0, Paint.Align.CENTER, true), colW * 0.88f).textSize / ts } ?: 24f
                     for (i in 0 until min(5, five.size)) {
                         val p = five[i]
                         val cx = w - padX - colW * (AwbahWidgets.slot(i, 5) + 0.5f)
@@ -1223,32 +1399,31 @@ class FivePrayersWidget : AppWidgetProvider() {
                                 color = 0x38696773; strokeWidth = 1.2f * s
                             })
                         }
-                        c.drawText(
-                            p.name,
-                            cx,
-                            68f * sy,
-                            AwbahWidgets.tp(24f * s, if (isNext) AwbahWidgets.COL_ORB else AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, isNext),
-                        )
-                        val cleanTime = AwbahWidgets.arDigits(p.timeStr.substringBefore(" "))
-                        c.drawText(
-                            cleanTime,
-                            cx,
-                            126f * sy,
-                            AwbahWidgets.tp(36f * s, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, isNext),
-                        )
+                        // the words grow into a tall row and never leave their own column
+                        fun put(text: String, y: Float, size: Float, color: Int, bold: Boolean) =
+                            c.drawText(text, cx, y, AwbahWidgets.fitted(text, AwbahWidgets.tp(size * ts, color, Paint.Align.CENTER, bold), colW * 0.88f))
+                        put(p.name, 68f * sy, nameSize, if (isNext) AwbahWidgets.COL_ORB else AwbahWidgets.COL_SAGE_SOFT, isNext)
+                        val cleanTime = AwbahWidgets.arDigits((if (isNext) next!!.timeStr else p.timeStr).substringBefore(" "))
+                        put(cleanTime, 126f * sy, 36f, AwbahWidgets.COL_PEARL, isNext)
                         when {
                             isNext && next != null -> {
-                                c.drawText(
-                                    AwbahWidgets.wt("inX", "بعد {0}", AwbahWidgets.formatLeft(next.millis - now)),
-                                    cx,
-                                    168f * sy,
-                                    AwbahWidgets.tp(19f * s, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true),
-                                )
+                                put(AwbahWidgets.wt("inX", "بعد {0}", AwbahWidgets.formatLeft(next.millis - now)), 168f * sy, 21f, AwbahWidgets.COL_ORB, true)
                             }
                             isDone -> {
-                                c.drawText(AwbahWidgets.w("doneMark", "✓ تمّت"), cx, 168f * sy, AwbahWidgets.tp(18f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER))
+                                put(AwbahWidgets.w("doneMark", "✓ تمّت"), 168f * sy, 19f, AwbahWidgets.COL_SAGE_SOFT, false)
                             }
                         }
+                    }
+                    // T-94: the five hang on one thread, and the star walks it towards the next
+                    if (at != null) {
+                        val y = 24f * sy
+                        fun x(pos: Float) = w - padX - colW * ((if (AwbahWidgets.rtl) pos else 4f - pos) + 0.5f)
+                        c.drawLine(x(-0.5f), y, x(4.5f), y, Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = max(1f, 1.5f * s); color = ac(0x55AEC0C0) })
+                        AwbahWidgets.drawWalker(c, x(-0.5f), x(at), y, 9f * s, phase)
+                        for (i in five.indices) c.drawCircle(x(i.toFloat()), y, 4.6f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            if (i > at) { style = Paint.Style.STROKE; strokeWidth = 1.7f * s }
+                            color = if (i > at && five[i].key != next?.key) ac(0xAAAEC0C0) else AwbahWidgets.COL_PEARL
+                        })
                     }
                 }
                 v.setOnClickPendingIntent(R.id.wf_gl, open)
@@ -1258,7 +1433,7 @@ class FivePrayersWidget : AppWidgetProvider() {
                 for ((i, cid) in cells.withIndex()) {
                     // the tap cells sit right-to-left in the layout; each one ticks the prayer drawn above it
                     val p = five.getOrNull(AwbahWidgets.slot(i, 5))
-                    val pi = if (p != null && p.millis in 1..now) PendingIntent.getBroadcast(
+                    val pi = if (p != null && p.key != next?.key && p.millis in 1..now) PendingIntent.getBroadcast(
                         ctx, 50 + i,
                         AwbahWidgets.signed(ctx, Intent(ctx, PrayedWidget::class.java)
                             .setAction(AwbahWidgets.ACTION_PRAYED_TOGGLE).putExtra("prayer", p.key)),
@@ -1268,23 +1443,16 @@ class FivePrayersWidget : AppWidgetProvider() {
                 }
                 manager.updateAppWidget(id, v)
             }
-            if (AwbahWidgets.previewSize == null && next != null) {
-                val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                val tickAt = min(next.millis + 1500L, now + 300_000L)
-                val pi = PendingIntent.getBroadcast(
-                    ctx, 8,
-                    AwbahWidgets.signed(ctx, Intent(ctx, FivePrayersWidget::class.java).setAction(AwbahWidgets.ACTION_REFRESH)),
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-                am.set(AlarmManager.RTC, tickAt, pi)
-            }
         }
     }
 }
 
 /** 3. رحلة الشمس: AWBAH living sky arc with sanctuary hills, celestial mandala orb & prayer points. */
 class SunPathWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -1293,6 +1461,24 @@ class SunPathWidget : AppWidgetProvider() {
     ) = render(context, appWidgetManager, intArrayOf(appWidgetId))
 
     companion object {
+        /** Where the sun / moon is: [frac] along the sky (0 = its start, 1 = its end), on the day or the night path. */
+        data class SkyAt(val frac: Float, val night: Boolean)
+
+        /**
+         * It moves with the clock, dot by dot, from one prayer's point to the next. From Isha to
+         * Fajr it takes a path of its own, lower in the sky, so the long night is walked too.
+         */
+        fun skyAt(snap: AwbahWidgets.Snapshot, next: AwbahWidgets.PrayerEntry?, now: Long, at: Map<String, Float>): SkyAt? {
+            val to = at[next?.key] ?: return null
+            val fard = snap.today.filter { it.key in at && it.millis > 0L }
+            val last = fard.filter { it.millis <= now }.maxByOrNull { it.millis }
+            // after midnight the last prayer was yesterday's Isha
+            val prev = last ?: fard.firstOrNull { it.key == "isha" }?.let { it.copy(millis = it.millis - 86_400_000L) } ?: return null
+            val from = at[prev.key] ?: return null
+            val t = ((now - prev.millis).toFloat() / (next!!.millis - prev.millis).coerceAtLeast(1L)).coerceIn(0f, 1f)
+            return SkyAt(from + (to - from) * t, night = next.key == "fajr")
+        }
+
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
             val snap = AwbahWidgets.load(ctx)
             val now = System.currentTimeMillis()
@@ -1308,59 +1494,98 @@ class SunPathWidget : AppWidgetProvider() {
 
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 380)
-                val sx = w / 780f; val sy = h / 380f; val s = min(sx, sy)
+                // T-84: in two cells the sky keeps its steps and drops the small print
+                val tiny = AwbahWidgets.small(215, 150)
+                val b = SmallWidgets.box(w)
+                val sx = w / 780f; val sy = h / 380f; val s = if (tiny) b.d * 0.72f else min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
-                val marginX = 86f * sx
-                val horY = hf * 0.66f
+                val marginX = (if (tiny) 74f else 86f) * sx
+                val horY = hf * (if (tiny) 0.80f else 0.66f)
                 val activeFrac = pts.firstOrNull { next != null && (it.first == next.key || it.second == next.name) }?.third ?: 0.44f
-                val orbX = wf - marginX - activeFrac * (wf - marginX * 2f)
-                val orbY = horY + 26f * sy - sin(activeFrac * Math.PI).toFloat() * 168f * sy
+                // T-80: where the sun / moon really is now, between the last prayer and the next
+                val sky = skyAt(snap, next, now, pts.associate { it.first to it.third }) ?: SkyAt(activeFrac, night = false)
+                val dawn = pts.first().third; val dusk = pts.last().third
+                fun skyX(frac: Float) = wf - marginX - frac * (wf - marginX * 2f)
+                fun dayY(frac: Float) = horY + 26f * sy - sin(frac * Math.PI).toFloat() * 168f * sy
+                fun nightY(frac: Float) = dayY(dawn) - sin((dusk - frac) / (dusk - dawn) * Math.PI).toFloat() * 62f * sy
+                val orbX = skyX(sky.frac)
+                val orbY = if (sky.night) nightY(sky.frac) else dayY(sky.frac)
+                val rise = snap.today.firstOrNull { it.key == "sunrise" }?.millis ?: 0L
+                val set = snap.today.firstOrNull { it.key == "maghrib" }?.millis ?: 0L
+                val isDay = now in rise until set
 
                 val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
-                    AwbahWidgets.drawLivingCard(c, wf, hf, 48f * s, phase, orbX, orbY, showHills = true)
+                    AwbahWidgets.drawLivingCard(c, wf, hf, if (tiny) 22f * b.d else 48f * s, phase, orbX, orbY, showHills = true)
                     AwbahWidgets.drawCelestialMandala(c, orbX, orbY, 64f * s, phase, ac(0x2CAEC0C0))
                     AwbahWidgets.drawBreathingHalo(c, orbX, orbY, 68f * s, phase, 1.0f)
 
                     // Header eyebrow
-                    c.drawText(AwbahWidgets.w("skyJourney", "رحلة السماء"), wf - 38f * sx, 50f * sy, AwbahWidgets.tp(24f * s, AwbahWidgets.COL_ORB, Paint.Align.RIGHT, true))
-                    c.drawText(snap.city, 38f * sx, 50f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
+                    if (tiny) SmallWidgets.skyHead(
+                        c, b,
+                        if (next != null) next.name else AwbahWidgets.w("awbah", "أوبة"),
+                        if (next != null) AwbahWidgets.formatLeftWords(next.millis - now) else snap.city,
+                        if (next != null) AwbahWidgets.arDigits(next.timeStr) else "",
+                    ) else {
+                        c.drawText(AwbahWidgets.w("skyJourney", "رحلة السماء"), wf - 38f * sx, 50f * sy, AwbahWidgets.tp(24f * s, AwbahWidgets.COL_ORB, Paint.Align.RIGHT, true))
+                        c.drawText(snap.city, 38f * sx, 50f * sy, AwbahWidgets.tp(20f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.LEFT))
+                    }
 
                     // Horizon line
                     c.drawLine(34f * sx, horY, wf - 34f * sx, horY, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = ac(0x55819595); strokeWidth = 1.6f * s
                     })
 
-                    // Celestial arc dots
+                    // The steps of the sky: the ones already walked are lit
+                    fun step(x: Float, y: Float, passed: Boolean) =
+                        c.drawCircle(x, y, (if (passed) 3.4f else 2.4f) * (if (tiny) 0.62f else 1f) * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = if (passed) ac(0xE6AEC0C0) else ac(0x80819595)
+                        })
                     for (i in 0..32) {
                         val frac = i / 32f
-                        val x = wf - marginX - frac * (wf - marginX * 2f)
-                        val y = horY + 26f * sy - sin(frac * Math.PI).toFloat() * 168f * sy
-                        val passed = frac <= activeFrac
-                        c.drawCircle(x, y, (if (passed) 3.2f else 2.3f) * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            color = if (passed) ac(0xCCAEC0C0) else 0x55696773
-                        })
+                        step(skyX(frac), dayY(frac), !sky.night && frac in dawn..sky.frac)
+                    }
+                    if (sky.night) for (i in 1 until 28) {
+                        val frac = dusk - (dusk - dawn) * i / 28f
+                        step(skyX(frac), nightY(frac), frac >= sky.frac)
                     }
 
                     for ((key, defaultLabel, frac) in pts) {
                         val label = snap.today.firstOrNull { it.key == key }?.name?.takeIf { it.isNotBlank() } ?: defaultLabel
-                        val x = wf - marginX - frac * (wf - marginX * 2f)
-                        val y = horY + 26f * sy - sin(frac * Math.PI).toFloat() * 168f * sy
+                        val x = skyX(frac)
+                        val y = dayY(frac)
                         val isNext = next != null && (next.key == key || next.name == label)
                         if (isNext) {
-                            val rOuter = (if (phase < 0.5f) 17f else 22f) * s
-                            c.drawCircle(x, y, rOuter, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ac(0x48AEC0C0) })
-                            c.drawCircle(x, y, 10.5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AwbahWidgets.COL_PEARL })
+                            // an open ring: the place still to be reached, not where the sun / moon is
+                            c.drawCircle(x, y, (if (phase < 0.5f) 9f else 11f) * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                color = AwbahWidgets.COL_PEARL; style = Paint.Style.STROKE; strokeWidth = 2.4f * s
+                            })
                         } else {
-                            c.drawCircle(x, y, 5.5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ac(0xCCAEC0C0) })
+                            c.drawCircle(x, y, (if (tiny) 4.4f else 5.5f) * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ac(0xCCAEC0C0) })
                         }
-                        c.drawText(
+                        // the sun / moon standing over the name: the name steps down out of its light
+                        val covered = abs(orbX - x) < 78f * s && orbY - y in -84f * s..30f * s
+                        if (!tiny) c.drawText(
                             label,
                             x,
-                            y - 18f * sy,
+                            if (covered) y + 36f * sy else y - 18f * sy,
                             AwbahWidgets.tp(21f * s, if (isNext) AwbahWidgets.COL_PEARL else AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, isNext),
                         )
                     }
 
+                    // The sun by day, the moon (its real phase) by night
+                    if (isDay || snap.moonK < 0) {
+                        val ray = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AwbahWidgets.COL_PEARL; strokeWidth = 2.2f * s; strokeCap = Paint.Cap.ROUND }
+                        for (k in 0 until 8) {
+                            val a = k * Math.PI / 4
+                            val dx = cos(a).toFloat(); val dy = sin(a).toFloat()
+                            c.drawLine(orbX + dx * 16f * s, orbY + dy * 16f * s, orbX + dx * 21f * s, orbY + dy * 21f * s, ray)
+                        }
+                        c.drawCircle(orbX, orbY, 11.5f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AwbahWidgets.COL_PEARL })
+                    } else {
+                        AwbahWidgets.drawMoonPhase(c, orbX, orbY, 14f * s, AwbahWidgets.COL_PEARL, snap.moonK, snap.moonWax)
+                    }
+
+                    if (tiny) return@bindFlipperFrames
                     // Bottom Liquid Glass info bar
                     val title = if (next != null) AwbahWidgets.formatLeftWords(next.millis - now) else AwbahWidgets.w("cityTimes", "أوبة · مواقيت مدينتك")
                     var pillEnd = 36f * sx
@@ -1393,7 +1618,10 @@ class SunPathWidget : AppWidgetProvider() {
  * six-times timetable, dual companion strip (daily wird + dhikr/tasbih), and 5-segment completion bar.
  */
 class TodayWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -1457,7 +1685,7 @@ class TodayWidget : AppWidgetProvider() {
          *   660..900 one-line dhikr strip, auto-rotating every 10 minutes (tap = next)
          */
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = AwbahWidgets.load(ctx)
+            val snap = AwbahWidgets.loadBoard(ctx)
             val now = System.currentTimeMillis()
             val next = snap.next(now)
             val nextAfter = snap.nextAfter(now)
@@ -1480,6 +1708,38 @@ class TodayWidget : AppWidgetProvider() {
 
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 1200, 900)
+                if (AwbahWidgets.small(215, 150)) {
+                    val b = SmallWidgets.box(w)
+                    val time = if (next != null) AwbahWidgets.arDigits(next.timeStr) else AwbahWidgets.w("openAwbah", "افتح أوبة")
+                    val title = next?.name ?: AwbahWidgets.w("awbah", "أوبة")
+                    val row = b.h < 150f // one row of cells: only the next prayer fits
+                    val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.widget_small_clock, w, h) { c, phase ->
+                        if (row) SmallWidgets.next(c, b, phase, title, time) else SmallWidgets.today(
+                            c, b, phase,
+                            hijri = listOf(AwbahWidgets.arDigits(snap.hijriDay), snap.hijriMonth).filter { it.isNotBlank() }.joinToString(" "),
+                            weekday = snap.weekday,
+                            name = title,
+                            time = time,
+                            after = if (nextAfter != null) AwbahWidgets.wt("then", "ثم {0} {1}", nextAfter.first, AwbahWidgets.arDigits(nextAfter.second)) else snap.city,
+                            day = AwbahWidgets.todayFive(snap, now).take(5).map {
+                                when {
+                                    next != null && it.key == next.key -> 3
+                                    snap.prayed[it.key] == true -> 2
+                                    it.millis in 1..now -> 1
+                                    else -> 0
+                                }
+                            },
+                            at = AwbahWidgets.railAt(AwbahWidgets.todayFive(snap, now).take(5), next, now),
+                        )
+                    }
+                    val at = SmallWidgets.todayClock(b)
+                    if (row) SmallWidgets.clock(ctx, v, b, next?.millis ?: 0L, now, b.h * 0.38f, b.h * 0.72f, SmallWidgets.nextClock(b))
+                    else SmallWidgets.clock(ctx, v, b, next?.millis ?: 0L, now, at[0], at[1], at[2])
+                    v.setOnClickPendingIntent(R.id.w_root, open)
+                    val shot = AwbahWidgets.previewRemote
+                    if (shot != null) shot(v) else manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 1200f
                 val sy = h / 900f
                 val s = min(sx, sy)
@@ -1524,7 +1784,7 @@ class TodayWidget : AppWidgetProvider() {
                     c.drawText(next?.name ?: AwbahWidgets.w("awbah", "أوبة"), ncx, nT + 158f * sy, AwbahWidgets.tp(84f * ts, AwbahWidgets.COL_PEARL, Paint.Align.CENTER, true))
                     if (next != null) {
                         val leftMs = max(0L, next.millis - now)
-                        c.drawText(AwbahWidgets.formatLeftClockAr(leftMs), ncx, nT + 240f * sy, AwbahWidgets.tp(58f * ts, AwbahWidgets.COL_ORB, Paint.Align.CENTER, false))
+                        c.drawText(AwbahWidgets.formatLeft(leftMs), ncx, nT + 240f * sy, AwbahWidgets.tp(58f * ts, AwbahWidgets.COL_ORB, Paint.Align.CENTER, false))
                         c.drawText(AwbahWidgets.wt("adhanAt", "الأذان {0}", AwbahWidgets.arDigits(next.timeStr)), ncx, nT + 288f * sy, AwbahWidgets.tp(24f * ts, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, true))
                     } else {
                         c.drawText(AwbahWidgets.w("openAwbah", "افتح أوبة"), ncx, nT + 240f * sy, AwbahWidgets.tp(34f * ts, AwbahWidgets.COL_ORB, Paint.Align.CENTER, true))
@@ -1548,6 +1808,17 @@ class TodayWidget : AppWidgetProvider() {
                     c.drawLine(lastX, railY, firstX, railY, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         strokeWidth = max(1.4f, 2f * s); color = ac(0x55AEC0C0)
                     })
+                    // T-94: the star walks the rail; the next prayer is an open ring until it gets there
+                    val at = AwbahWidgets.railAt(rows, next, now)
+                    fun railX(pos: Float) = firstX - (if (AwbahWidgets.rtl) pos else rows.size - 1 - pos) * cellW
+                    if (at != null) {
+                        c.drawLine(railX(-0.5f), railY, railX(rows.size - 0.5f), railY, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            strokeWidth = max(1.4f, 2f * s); color = ac(0x55AEC0C0)
+                        })
+                        c.drawLine(railX(-0.5f), railY, railX(at), railY, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            strokeWidth = max(1.8f, 3.2f * s); color = ac(0xE6AEC0C0)
+                        })
+                    }
                     for ((index, p) in rows.withIndex()) {
                         val isSunrise = p.key == "sunrise"
                         val isNext = !isSunrise && next != null && p.key == next.key
@@ -1561,9 +1832,15 @@ class TodayWidget : AppWidgetProvider() {
                             else -> AwbahWidgets.COL_ORB
                         }
                         c.drawText(p.name, x, yHero + 70f * sy, AwbahWidgets.tp((if (isSunrise) 25f else 30f) * ts, nameCol, Paint.Align.CENTER, isNext))
-                        c.drawText(AwbahWidgets.arDigits(p.timeStr), x, yHero + 128f * sy,
+                        c.drawText(AwbahWidgets.arDigits(if (isNext) next!!.timeStr else p.timeStr), x, yHero + 128f * sy,
                             AwbahWidgets.tp((if (isNext) 34f else if (isSunrise) 25f else 30f) * ts, if (isNext) AwbahWidgets.COL_PEARL else nameCol, Paint.Align.CENTER, isNext))
                         when {
+                            isNext && at != null -> {
+                                c.drawCircle(x, railY, 11f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() })
+                                c.drawCircle(x, railY, 11f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                    style = Paint.Style.STROKE; strokeWidth = 2.6f * s; color = AwbahWidgets.COL_PEARL
+                                })
+                            }
                             isNext -> {
                                 AwbahWidgets.drawBreathingHalo(c, x, railY, 34f * s, phase, 0.9f)
                                 AwbahWidgets.drawOctStar(c, x, railY, (if (phase < 0.5f) 13f else 15f) * s, AwbahWidgets.COL_PEARL)
@@ -1587,6 +1864,8 @@ class TodayWidget : AppWidgetProvider() {
                             }
                         }
                     }
+
+                    if (at != null) AwbahWidgets.drawWalker(c, railX(at), railX(at), railY, 14f * s, phase)
 
                     // ── 3. one quiet dhikr line (660..900) ──
                     val yGrid = 660f * sy
@@ -1637,7 +1916,7 @@ class TodayWidget : AppWidgetProvider() {
                 v.setOnClickPendingIntent(R.id.wt_dhikr, dhikrNext)
                 for ((index, cid) in cellIds.withIndex()) {
                     val p = rows.getOrNull(AwbahWidgets.slot(index, rows.size))
-                    val tickable = p != null && p.key != "sunrise" && p.millis in 1..now
+                    val tickable = p != null && p.key != "sunrise" && p.key != next?.key && p.millis in 1..now
                     val pi = if (tickable) {
                         PendingIntent.getBroadcast(
                             ctx, 40 + index,
@@ -1650,14 +1929,16 @@ class TodayWidget : AppWidgetProvider() {
                 }
                 manager.updateAppWidget(id, v)
             }
-            AwbahWidgets.scheduleDhikrTick(ctx)
         }
     }
 }
 
 /** 5. التقويم الهجري: living sky with pearl crescent, celestial mandala & Ramadan progress bar. */
 class HijriWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -1688,6 +1969,33 @@ class HijriWidget : AppWidgetProvider() {
             val face = AwbahWidgets.face(ctx, "hijri", faces)
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 420, 420)
+                if (AwbahWidgets.small(125, 135)) {
+                    val b = SmallWidgets.box(w)
+                    val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                        val g = AwbahWidgets.gregAr(snap.greg)
+                        when (face) {
+                            1 -> SmallWidgets.hijri(
+                                c, b, phase, snap.weekday,
+                                AwbahWidgets.arDigits(Calendar.getInstance().get(Calendar.DAY_OF_MONTH)),
+                                g.replace(Regex("[\\p{Nd},،]"), "").trim(), faces, face,
+                            )
+                            2 -> SmallWidgets.hijri(
+                                c, b, phase, AwbahWidgets.w("ramadan", "رمضان"),
+                                if (snap.ramadanDays == 0) "☾" else AwbahWidgets.arDigits(snap.ramadanDays),
+                                if (snap.ramadanDays == 0) AwbahWidgets.w("ramadanMubarak", "رمضان مبارك") else AwbahWidgets.w("daysToRamadanShort", "يوماً على رمضان"),
+                                faces, face,
+                            )
+                            else -> SmallWidgets.hijri(
+                                c, b, phase, snap.weekday.ifEmpty { AwbahWidgets.w("today", "اليوم") },
+                                if (snap.hijriDay.isEmpty()) "--" else AwbahWidgets.arDigits(snap.hijriDay),
+                                snap.hijriMonth.ifEmpty { AwbahWidgets.w("hijriCal", "التقويم الهجري") }, faces, face,
+                            )
+                        }
+                    }
+                    v.setOnClickPendingIntent(R.id.w_root, tap)
+                    manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 420f; val sy = h / 420f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
 
@@ -1761,7 +2069,10 @@ class HijriWidget : AppWidgetProvider() {
 
 /** 6. سطر شفاف: crystal translucent iOS 26 Liquid Glass strip with breathing sage-ice beacon. */
 class TransparentLineWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -1786,6 +2097,24 @@ class TransparentLineWidget : AppWidgetProvider() {
             val face = AwbahWidgets.face(ctx, "line", 3)
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 175)
+                if (AwbahWidgets.small(215, 0)) {
+                    val b = SmallWidgets.box(w)
+                    val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                        val day = "${AwbahWidgets.arDigits(snap.hijriDay)} ${snap.hijriMonth}".trim()
+                        when {
+                            face == 1 -> SmallWidgets.line(c, b, phase, listOf(snap.weekday, AwbahWidgets.gregAr(snap.greg)).filter { it.isNotBlank() }.joinToString(" "), null, day, face)
+                            face == 2 -> SmallWidgets.line(c, b, phase, snap.dhikrText.ifBlank { "سبحان الله وبحمده" }, null, snap.dhikrCat, face)
+                            next == null -> SmallWidgets.line(c, b, phase, AwbahWidgets.w("awbah", "أوبة"), null, day, face)
+                            else -> SmallWidgets.line(
+                                c, b, phase, AwbahWidgets.wt("nameIn", "{0} بعد {1}", next.name, AwbahWidgets.formatLeft(next.millis - now)),
+                                AwbahWidgets.arDigits(next.timeStr), day, face,
+                            )
+                        }
+                    }
+                    v.setOnClickPendingIntent(R.id.w_root, tap)
+                    manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 780f; val sy = h / 175f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
 
@@ -1838,7 +2167,10 @@ class TransparentLineWidget : AppWidgetProvider() {
 
 /** 7. ذكر الوقت: time-appropriate dhikr card with living mandala, indicator dots & tap-to-cycle. */
 class DhikrWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -1854,14 +2186,7 @@ class DhikrWidget : AppWidgetProvider() {
             prefs.edit().putInt("dhikr_idx", prefs.getInt("dhikr_idx", 0) + 1).apply()
             AwbahWidgets.refreshAll(context)
         } else if (intent.action == AwbahWidgets.ACTION_DHIKR_TICK) {
-            val m = AppWidgetManager.getInstance(context)
-            for (cls in listOf(TodayWidget::class.java, DhikrWidget::class.java)) {
-                val ids = m.getAppWidgetIds(ComponentName(context, cls))
-                if (ids.isEmpty()) continue
-                if (cls == TodayWidget::class.java) TodayWidget.render(context, m, ids)
-                else DhikrWidget.render(context, m, ids)
-            }
-            AwbahWidgets.scheduleDhikrTick(context)
+            AwbahWidgets.tick(context)
         }
     }
 
@@ -1871,6 +2196,15 @@ class DhikrWidget : AppWidgetProvider() {
             val nextPi = PendingIntent.getBroadcast(ctx, 16, AwbahWidgets.signed(ctx, Intent(ctx, DhikrWidget::class.java).setAction(AwbahWidgets.ACTION_DHIKR_NEXT)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 350)
+                if (AwbahWidgets.small(215, 150)) {
+                    val b = SmallWidgets.box(w)
+                    val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                        SmallWidgets.words(c, b, phase, snap.dhikrCat, snap.dhikrText, snap.dhikrSource, null)
+                    }
+                    v.setOnClickPendingIntent(R.id.w_root, nextPi)
+                    manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 780f; val sy = h / 350f; val s = min(sx, sy)
                 val ts = s * AwbahWidgets.tall(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
@@ -1919,14 +2253,16 @@ class DhikrWidget : AppWidgetProvider() {
                 v.setOnClickPendingIntent(R.id.w_root, nextPi)
                 manager.updateAppWidget(id, v)
             }
-            AwbahWidgets.scheduleDhikrTick(ctx)
         }
     }
 }
 
 /** 8. السبحة: interactive 33-bead tasbih counter with breathing active bead & round pill. */
 class TasbihWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -1956,6 +2292,15 @@ class TasbihWidget : AppWidgetProvider() {
 
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 420, 420)
+                if (AwbahWidgets.small(125, 135)) {
+                    val b = SmallWidgets.box(w)
+                    val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                        SmallWidgets.tasbih(c, b, phase, count, phrase)
+                    }
+                    v.setOnClickPendingIntent(R.id.w_root, tap)
+                    manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 420f; val sy = h / 420f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
                 val cx = wf * 0.5f; val cy = hf * 0.46f; val r = 136f * s
@@ -2001,7 +2346,10 @@ class TasbihWidget : AppWidgetProvider() {
 
 /** 9. وِردك: Face 0 current stop ↔ Face 1 Juz/Page progress visual (tap cycles faces). */
 class WirdWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -2034,6 +2382,22 @@ class WirdWidget : AppWidgetProvider() {
 
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 340)
+                if (AwbahWidgets.small(215, 150)) {
+                    val b = SmallWidgets.box(w)
+                    val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                        SmallWidgets.wird(
+                            c, b, phase,
+                            eye = if (face == 1) AwbahWidgets.w("khatmaProgress", "تقدم الختمة") else AwbahWidgets.w("dailyWird", "وِردك اليومي"),
+                            title = if (face == 1) AwbahWidgets.wt("juzNofM", "الجزء {0} من {1}", AwbahWidgets.arDigits(juz), AwbahWidgets.arDigits(30)) else snap.wirdTitle,
+                            sub = if (face == 1) AwbahWidgets.wt("remaining", "متبقي {0}", AwbahWidgets.arDigits(604 - page))
+                                else AwbahWidgets.wt("juzNofM", "الجزء {0} من {1}", AwbahWidgets.arDigits(juz), AwbahWidgets.arDigits(30)),
+                            progress = progress, pct = AwbahWidgets.wt("pct", "{0}٪", AwbahWidgets.arDigits(pct)), face = face,
+                        )
+                    }
+                    v.setOnClickPendingIntent(R.id.w_root, tap)
+                    manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 780f; val sy = h / 340f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
 
@@ -2159,7 +2523,10 @@ class WirdWidget : AppWidgetProvider() {
 
 /** 10. صلّيت؟: 5 interactive prayer circles over a 2-phase living AWBAH Liquid Glass surface. */
 class PrayedWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -2172,7 +2539,7 @@ class PrayedWidget : AppWidgetProvider() {
         if (intent.action == AwbahWidgets.ACTION_PRAYED_TOGGLE && AwbahWidgets.trusted(context, intent)) {
             val p = intent.getStringExtra("prayer") ?: return
             if (p !in setOf("fajr", "dhuhr", "asr", "maghrib", "isha")) return
-            val snap = AwbahWidgets.load(context)
+            val snap = AwbahWidgets.loadBoard(context)
             val nextVal = !(snap.prayed[p] ?: false)
             // A prayer can only be ticked once its time has come (un-ticking is always allowed).
             val five = AwbahWidgets.todayFive(snap, System.currentTimeMillis())
@@ -2181,14 +2548,19 @@ class PrayedWidget : AppWidgetProvider() {
                 android.widget.Toast.makeText(context, AwbahWidgets.w("notYet", "لسه وقت الصلاة ما دخلش"), android.widget.Toast.LENGTH_SHORT).show()
                 return
             }
-            context.getSharedPreferences(AwbahWidgets.PREFS, Context.MODE_PRIVATE).edit().putBoolean("local_prayed_$p", nextVal).apply()
+            AwbahWidgets.tickPrayer(context, p, nextVal)
             Adhan.inbox(context, "prayed_set", "$p:${if (nextVal) 1 else 0}")
             AwbahWidgets.refreshAll(context)
+            // the row has just become tomorrow's: say that the tap was kept
+            if (p == "isha" && nextVal) {
+                android.widget.Toast.makeText(context, AwbahWidgets.w("dayDone", "اتسجّلت العشاء، ودي مواقيت بكرة"), android.widget.Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
     companion object {
-        private val mapping = listOf(
+        // read again at every drawing: the app's language may have changed since
+        private val mapping get() = listOf(
             Triple("fajr", R.id.wp_fajr, AwbahWidgets.w("fajr", "الفجر")),
             Triple("dhuhr", R.id.wp_dhuhr, AwbahWidgets.w("dhuhr", "الظهر")),
             Triple("asr", R.id.wp_asr, AwbahWidgets.w("asr", "العصر")),
@@ -2197,7 +2569,7 @@ class PrayedWidget : AppWidgetProvider() {
         )
 
         fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-            val snap = AwbahWidgets.load(ctx)
+            val snap = AwbahWidgets.loadBoard(ctx)
             val now = System.currentTimeMillis()
             val five = AwbahWidgets.todayFive(snap, now)
             val doneCount = mapping.count { snap.prayed[it.first] == true }
@@ -2205,6 +2577,7 @@ class PrayedWidget : AppWidgetProvider() {
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 190)
                 val sx = w / 780f; val sy = h / 190f; val s = min(sx, sy)
+                val ts = s * AwbahWidgets.tall(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
                 val rightMargin = 20f * sx
                 val scoreZoneW = 148f * sx
@@ -2225,10 +2598,11 @@ class PrayedWidget : AppWidgetProvider() {
                         AwbahWidgets.w("prayedQ", "صلّيت؟"),
                         scoreCx,
                         138f * sy,
-                        AwbahWidgets.tp(21f * s, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, bold = false),
+                        AwbahWidgets.fitted(AwbahWidgets.w("prayedQ", "صلّيت؟"), AwbahWidgets.tp(23f * ts, AwbahWidgets.COL_SAGE_SOFT, Paint.Align.CENTER, bold = false), scoreZoneW * 0.96f),
                     )
 
                     val cy = 72f * sy
+                    val nameSize = mapping.minOf { AwbahWidgets.fitted(it.third, AwbahWidgets.tp(24f * ts, 0, Paint.Align.CENTER, true), colW * 0.92f).textSize }
                     for ((idx, item) in mapping.withIndex()) {
                         val (key, _, label) = item
                         val done = snap.prayed[key] == true
@@ -2263,7 +2637,7 @@ class PrayedWidget : AppWidgetProvider() {
                             cx,
                             138f * sy,
                             AwbahWidgets.tp(
-                                20f * s,
+                                nameSize,
                                 if (done) AwbahWidgets.COL_PEARL else if (!upcoming) AwbahWidgets.COL_TEXT2 else AwbahWidgets.COL_SAGE_SOFT,
                                 Paint.Align.CENTER,
                                 bold = done,
@@ -2294,7 +2668,10 @@ class PrayedWidget : AppWidgetProvider() {
 
 /** 11. آية اليوم: curated verses from the bundled Uthmani Mushaf; pill/dots tap cycles, body tap opens reader at that verse. */
 class AyahWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) =
         render(context, appWidgetManager, intArrayOf(appWidgetId))
 
@@ -2340,6 +2717,24 @@ class AyahWidget : AppWidgetProvider() {
 
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 350)
+                if (AwbahWidgets.small(215, 150)) {
+                    val b = SmallWidgets.box(w)
+                    val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                        SmallWidgets.words(
+                            c, b, phase, AwbahWidgets.w("ayahOfDay", "آية اليوم"), cur.text,
+                            AwbahWidgets.sepAr(AwbahWidgets.wt("surahAyah", "سورة {0} · الآية {1}", cur.surah, AwbahWidgets.arDigits(cur.a))),
+                            quran(ctx), items.size to face,
+                        )
+                    }
+                    // the top band turns to another ayah, the rest opens this one
+                    v.setViewVisibility(R.id.w_split_overlay, android.view.View.VISIBLE)
+                    v.setOnClickPendingIntent(R.id.w_root, open)
+                    v.setOnClickPendingIntent(R.id.w_tap_body, open)
+                    v.setOnClickPendingIntent(R.id.w_tap_header, tapCycle)
+                    v.setOnClickPendingIntent(R.id.w_tap_cycle, tapCycle)
+                    manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 780f; val sy = h / 350f; val s = min(sx, sy)
                 val ts = s * AwbahWidgets.tall(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
@@ -2396,7 +2791,10 @@ class AyahWidget : AppWidgetProvider() {
 
 /** 12. أوقات الليل والضحى: Face 0 5 night/duha times ↔ Face 1 Qiyam countdown, midnight/last-third & moon phase. */
 class NightTimesWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) =
         render(context, appWidgetManager, intArrayOf(appWidgetId))
 
@@ -2452,11 +2850,39 @@ class NightTimesWidget : AppWidgetProvider() {
 
             val cells = listOf(
                 AwbahWidgets.w("imsak", "الإمساك") to snap.imsak, AwbahWidgets.w("sunrise", "الشروق") to sunrise, AwbahWidgets.w("duha", "الضحى") to snap.duha,
-                AwbahWidgets.w("midnight", "منتصف الليل") to midnightStr, AwbahWidgets.w("lastThird", "الثلث الأخير") to snap.lastThird,
+                AwbahWidgets.w("midnight", "منتصف الليل") to midnightStr, AwbahWidgets.w("lastThird", "الثلث الأخير") to lastThirdStr,
             )
 
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 780, 350)
+                if (AwbahWidgets.small(215, 150)) {
+                    val b = SmallWidgets.box(w)
+                    val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                        if (face == 0) SmallWidgets.night(c, b, phase, cells.map { it.first to AwbahWidgets.arDigits(it.second) }, face)
+                        else {
+                            val inThird = hasNight && now in lastThirdMs until nightEnd
+                            SmallWidgets.qiyam(
+                                c, b, phase,
+                                eye = if (inThird || !hasNight) AwbahWidgets.w("qiyam", "قيام الليل") else AwbahWidgets.w("lastThird", "الثلث الأخير"),
+                                main = when {
+                                    !hasNight -> AwbahWidgets.w("openAwbah", "افتح أوبة")
+                                    inThird -> AwbahWidgets.wt("leftToFajr", "باقي للفجر {0}", AwbahWidgets.formatLeft(nightEnd - now))
+                                    else -> AwbahWidgets.wt("inX", "بعد {0}", AwbahWidgets.formatLeft(lastThirdMs - now))
+                                },
+                                rows = listOf(
+                                    AwbahWidgets.w("midnight", "منتصف الليل") to AwbahWidgets.arDigits(midnightStr),
+                                    AwbahWidgets.w("lastThird", "الثلث الأخير") to AwbahWidgets.arDigits(lastThirdStr),
+                                ),
+                            ) { cc, x, y, r ->
+                                if (snap.moonK >= 0) AwbahWidgets.drawMoonPhase(cc, x, y, r, AwbahWidgets.COL_ORB, snap.moonK, snap.moonWax)
+                                else AwbahWidgets.drawCrescent(cc, x, y, r, AwbahWidgets.COL_ORB)
+                            }
+                        }
+                    }
+                    v.setOnClickPendingIntent(R.id.w_root, tap)
+                    manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 780f; val sy = h / 350f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
                 val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
@@ -2551,7 +2977,10 @@ class NightTimesWidget : AppWidgetProvider() {
 
 /** 13. القبلة والمؤذن: the Qibla bearing for the chosen city + the next prayer's muezzin. */
 class QiblaWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+        AwbahWidgets.scheduleTick(context)
+    }
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) =
         render(context, appWidgetManager, intArrayOf(appWidgetId))
 
@@ -2572,6 +3001,15 @@ class QiblaWidget : AppWidgetProvider() {
             val open = AwbahWidgets.openIntent(ctx, route = "tab:3", reqCode = 63)
             for (id in ids) {
                 val (w, h) = AwbahWidgets.cellPixels(ctx, manager, id, 400, 400)
+                if (AwbahWidgets.small(125, 135)) {
+                    val b = SmallWidgets.box(w)
+                    val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->
+                        SmallWidgets.qibla(c, b, phase, deg)
+                    }
+                    v.setOnClickPendingIntent(R.id.w_root, open)
+                    manager.updateAppWidget(id, v)
+                    continue
+                }
                 val sx = w / 400f; val sy = h / 400f; val s = min(sx, sy)
                 val wf = w.toFloat(); val hf = h.toFloat()
                 val v = AwbahWidgets.bindFlipperFrames(ctx, R.layout.sakina_widget_img, w, h) { c, phase ->

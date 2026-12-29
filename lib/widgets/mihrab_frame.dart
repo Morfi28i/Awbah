@@ -5,8 +5,8 @@ import '../theme.dart';
 /// T-01/T-26: AWBAH's mihrab arch (frosted obsidian body in Dark Mode, crisp
 /// frosted porcelain crystal in Light Mode, with specular rim and sage hairline).
 ///
-/// T-74: the arch is drawn only where [arch] is true (the next-prayer hero on
-/// Today, AWBAH's one signature mihrab). Everywhere else this paints the same
+/// T-74: the arch is drawn only where [arch] is true: the next-prayer hero on
+/// Today and, by the owner's choice (T-83), the adhan screen. Everywhere else this paints the same
 /// glass as a plain rounded card, so the motif no longer repeats app-wide.
 class MihrabPainter extends CustomPainter {
   const MihrabPainter({required this.rise, this.arch = false});
@@ -190,9 +190,7 @@ class NicheMark extends CustomPainter {
           ..strokeWidth = 2
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
-          ..color = (dark ? Tone.obsidian : Colors.white).withValues(
-            alpha: t,
-          ),
+          ..color = (dark ? Tone.obsidian : Colors.white).withValues(alpha: t),
       );
     }
   }

@@ -117,9 +117,15 @@ class L10n {
             e.key.replaceAll(_ph, '').length,
           ),
     ]..sort((x, y) => y.$4.compareTo(x.$4));
-    for (final (re, out, order, _) in tpl) {
+    for (final (re, out, order, glue) in tpl) {
       final m = re.firstMatch(en);
       if (m == null) continue;
+      // «{0} in {1}» joins short names; a whole sentence that merely holds
+      // «in» is not one, and must not come out half translated.
+      if (glue <= 6 &&
+          [for (var g = 1; g <= m.groupCount; g++) m[g]!].any(_long)) {
+        continue;
+      }
       return out
           .replaceAllMapped(_ph, (p) {
             // placeholder {n} is whichever group held {n} in the English key
@@ -131,6 +137,8 @@ class L10n {
     }
     return null;
   }
+
+  static bool _long(String s) => ' '.allMatches(s).length > 3;
 
   static RegExp _pattern(String key) {
     final b = StringBuffer('^');
@@ -205,6 +213,45 @@ class L10n {
     'لندن': 'London',
     'باريس': 'Paris',
     'نيويورك': 'New York',
+    'دمياط': 'Damietta',
+    'كفر الشيخ': 'Kafr El Sheikh',
+    'دمنهور': 'Damanhur',
+    'بنها': 'Banha',
+    'شبين الكوم': 'Shibin El Kom',
+    'العريش': 'Arish',
+    'مرسى مطروح': 'Marsa Matruh',
+    'الخارجة': 'Kharga',
+    'الدمام': 'Dammam',
+    'الطائف': 'Taif',
+    'أبها': 'Abha',
+    'تبوك': 'Tabuk',
+    'الشارقة': 'Sharjah',
+    'المنامة': 'Manama',
+    'مسقط': 'Muscat',
+    'صنعاء': 'Sanaa',
+    'عدن': 'Aden',
+    'غزة': 'Gaza',
+    'دمشق': 'Damascus',
+    'حلب': 'Aleppo',
+    'البصرة': 'Basra',
+    'أربيل': 'Erbil',
+    'بنغازي': 'Benghazi',
+    'الرباط': 'Rabat',
+    'مقديشو': 'Mogadishu',
+    'أنقرة': 'Ankara',
+    'جاكرتا': 'Jakarta',
+    'كوالالمبور': 'Kuala Lumpur',
+    'سنغافورة': 'Singapore',
+    'إسلام آباد': 'Islamabad',
+    'كراتشي': 'Karachi',
+    'دكا': 'Dhaka',
+    'برلين': 'Berlin',
+    'مدريد': 'Madrid',
+    'شيكاغو': 'Chicago',
+    'تورونتو': 'Toronto',
+    'سيدني': 'Sydney',
+    'الدار البيضاء': 'Casablanca',
+    'نواكشوط': 'Nouakchott',
   };
 
   /// The app language: the user's own pick, else the first of the device's

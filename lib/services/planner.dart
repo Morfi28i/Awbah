@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../data/days.dart';
 import '../data/astro.dart';
 
@@ -10,6 +12,7 @@ import '../data/notify_pool.dart';
 import '../data/prayer.dart';
 import '../data/salawat.dart';
 import '../data/settings.dart';
+import 'muhasabah.dart';
 
 /// What kind of reminder. The order is the priority when a day has more than the cap.
 enum PingKind {
@@ -23,6 +26,8 @@ enum PingKind {
   whiteDays,
   dhikr,
   salawat,
+  night,
+  reflection,
 }
 
 /// One calm, non-adhan reminder the planner decided to send.
@@ -356,7 +361,109 @@ class Planner {
       );
     }
     if (s.eclipseReminder) out.addAll(eclipsePings(now, s));
+    if (s.nightReminder) out.addAll(nightPings(now, s, days: days));
+    out.addAll(
+      reflectionPings(now, s, days: days, avoid: [for (final p in out) p.when]),
+    );
     out.sort((a, b) => a.when.compareTo(b.when));
+    return out;
+  }
+
+  /// T-86: «محاسبة النفس» keeps asking from a quarter of an hour after Isha,
+  /// every [Settings.reflectEvery] minutes until quiet hours, and stops as soon
+  /// as that night is done ([Muhasabah]). A late Isha still gets one. Outside the
+  /// daily cap: the owner asked for this rhythm. Later nights carry three each,
+  /// so a phone whose app stays closed is still asked and the queue stays small.
+  static List<Ping> reflectionPings(
+    DateTime now,
+    Settings s, {
+    int days = 10,
+    int perNight = 16,
+    List<DateTime> avoid = const [],
+  }) {
+    final out = <Ping>[];
+    final today = DateTime(now.year, now.month, now.day);
+    for (var d = 0; d < days; d++) {
+      final day = today.plusDays(d);
+      if (Muhasabah.I.doneOn(Settings.dayKey(day))) continue;
+      final first = PrayerEngine.forDate(
+        day,
+        s,
+      ).times[Prayer.isha]!.add(const Duration(minutes: 15));
+      final quiet = day.add(Duration(minutes: s.quietFrom));
+      final most = d == 0 ? perNight : math.min(3, perNight);
+      for (var i = 0, n = 0; n < most; i++) {
+        final at = first.add(Duration(minutes: i * s.reflectEvery));
+        if (i > 0 && !at.isBefore(quiet)) break;
+        if (i > 0 && avoid.any((a) => a.difference(at).inMinutes.abs() < 10)) {
+          continue;
+        }
+        n++;
+        if (!at.isAfter(now)) continue;
+        out.add(
+          Ping(
+            PingKind.reflection,
+            at,
+            L10n.tr('محاسبة النفس', 'Nightly self-reflection'),
+            switch (i % 3) {
+              0 => L10n.tr(
+                'خمس أسئلة ودقيقة هدوء قبل النوم',
+                'Five questions and a quiet minute before sleep',
+              ),
+              1 => L10n.tr(
+                'محاسبة الليلة لسه مستنياك',
+                'Tonight’s reflection is still waiting for you',
+              ),
+              _ => L10n.tr(
+                'قبل ما تنام، راجع يومك مع نفسك',
+                'Before you sleep, look back over your day',
+              ),
+            },
+            big: '﴿وَلْتَنظُرْ نَفْسٌ مَّا قَدَّمَتْ لِغَدٍ﴾ [الحشر: ١٨]',
+            payload: 'muhasabah',
+          ),
+        );
+      }
+    }
+    return out;
+  }
+
+  /// T-79: the night prayer, as the last third of the night begins (from
+  /// maghrib to the next fajr). Off until chosen, so it rings in quiet hours.
+  static List<Ping> nightPings(DateTime now, Settings s, {int days = 10}) {
+    final out = <Ping>[];
+    final today = DateTime(now.year, now.month, now.day);
+    // the night that began yesterday may still have its last third ahead
+    for (var d = -1; d < days; d++) {
+      final day = today.plusDays(d);
+      final at = PrayerEngine.night(day).$2;
+      if (!at.isAfter(now)) continue;
+      final fajr = fmtTimeUi(
+        PrayerEngine.forDate(day.plusDays(1), s).times[Prayer.fajr]!,
+      );
+      out.add(
+        Ping(
+          PingKind.night,
+          at,
+          L10n.tr('بدأ الثلث الأخير من الليل', 'The last third of the night'),
+          L10n.tr(
+            'وقت القيام والدعاء والاستغفار، والفجر $fajr',
+            'Time for night prayer and dua. Fajr is at $fajr',
+          ),
+          big: [
+            L10n.tr(
+              '«يَنْزِلُ رَبُّنَا كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الْآخِرُ يَقُولُ: مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ»',
+              '“Our Lord descends in the last third of the night saying: Who will supplicate to Me so I may answer him?”',
+            ),
+            L10n.tr(
+              'البخاري (١١٤٥) ومسلم (٧٥٨)',
+              'Bukhari (1145) & Muslim (758)',
+            ),
+          ].join('\n'),
+          payload: 'dua',
+        ),
+      );
+    }
     return out;
   }
 

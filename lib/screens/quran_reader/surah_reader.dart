@@ -1,11 +1,14 @@
 part of '../quran_reader.dart';
 
 class SurahReader extends StatefulWidget {
-  const SurahReader({super.key, required this.n, this.ayah});
+  const SurahReader({super.key, required this.n, this.ayah, this.review});
   final int n;
 
   /// Open at this ayah (e.g. from "continue reading"). When null, opens where you stopped in this surah.
   final int? ayah;
+
+  /// T-79: ayat to recite from memory as soon as the surah is up.
+  final ReviewGroup? review;
   @override
   State<SurahReader> createState() => _SurahReaderState();
 }
@@ -39,7 +42,9 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
     super.initState();
     QuranMeta.load().then((_) => mounted ? setState(() {}) : null);
     Recitation.I.addListener(_onRecite);
-    TasmeeLive.I.addListener(_tasmee);
+    TasmeeLive.I
+      ..enter(this)
+      ..addListener(_tasmee);
     TasmeeHistory.weakAyat.addListener(_tasmee);
     TasmeeHistory.load().ignore();
     if (Settings.I.autoKhushoo) {
@@ -62,7 +67,9 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
       }
     });
     Quran.load().then((v) {
+      if (!mounted) return;
       setState(() => s = v[widget.n - 1]);
+      _beginReview(widget.review, v);
       Recitation.I.viewingSurah = widget.n;
       Recitation.isDownloaded(
         Settings.I.reciter,
@@ -88,9 +95,7 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
     Recitation.I.removeListener(_onRecite);
     TasmeeLive.I.removeListener(_tasmee);
     TasmeeHistory.weakAyat.removeListener(_tasmee);
-    TasmeeLive.I
-      ..end(summary: false)
-      ..dismiss(); // leaving the reader leaves no summary behind
+    TasmeeLive.I.leave(this); // leaving the reader leaves no summary behind
     Recitation.I.stop(); // no player is left running with no way to stop it
     for (final r in _tap.values) {
       r.dispose();
@@ -708,6 +713,10 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                                 'Listen to the surah',
                               ),
                               onPlay: () => _play(0),
+                              place: () => (
+                                surah,
+                                Recitation.I.current?.$2 ?? _ayahAtReadLine(),
+                              ),
                             ),
                           ),
                       ],

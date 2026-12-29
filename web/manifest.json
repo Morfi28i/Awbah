@@ -40,6 +40,28 @@
             "purpose": "maskable"
         }
     ],
+    "shortcuts": [
+        {
+            "name": "المصحف · Mushaf",
+            "url": "/mushaf",
+            "icons": [{ "src": "icons/shortcut-mushaf.png", "sizes": "192x192", "type": "image/png" }]
+        },
+        {
+            "name": "التسميع · Tasmee",
+            "url": "/tasmee",
+            "icons": [{ "src": "icons/shortcut-tasmee.png", "sizes": "192x192", "type": "image/png" }]
+        },
+        {
+            "name": "الأذكار · Adhkar",
+            "url": "/adhkar",
+            "icons": [{ "src": "icons/shortcut-adhkar.png", "sizes": "192x192", "type": "image/png" }]
+        },
+        {
+            "name": "القبلة · Qibla",
+            "url": "/qibla",
+            "icons": [{ "src": "icons/shortcut-qibla.png", "sizes": "192x192", "type": "image/png" }]
+        }
+    ],
     "lang": "ar",
     "dir": "rtl"
 }

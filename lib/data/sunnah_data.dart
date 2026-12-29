@@ -855,35 +855,6 @@ const fridaySunan = <(String id, String ar, String en)>[
   ),
 ];
 
-/// Daily Muhasabah (calm nightly self-reflection questions).
-const muhasabahChecks = <(String id, String ar, String en)>[
-  (
-    'prayers_time',
-    'أدّيت الصلوات في أوقاتها بخشوع؟',
-    'Prayed today’s five on time with focus?',
-  ),
-  (
-    'quran_wird',
-    'قرأت وردي من القرآن ولم أهجره؟',
-    'Read my Qur’an portion today?',
-  ),
-  (
-    'adhkar_day',
-    'حافظت على أذكار الصباح والمساء؟',
-    'Kept morning and evening adhkar?',
-  ),
-  (
-    'people_right',
-    'صنت لساني وأحسنت لأهلي والناس؟',
-    'Guarded my tongue & treated others kindly?',
-  ),
-  (
-    'tawbah',
-    'استغفرت الله وجدّدت التوبة قبل النوم؟',
-    'Sought forgiveness & renewed repentance?',
-  ),
-];
-
 /// Prayer & Worship Fiqh essentials (Istikharah, Sunnah types, Kaffarah).
 const prayerGuides =
     <

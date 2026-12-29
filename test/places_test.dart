@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina/data/l10n.dart';
+import 'package:sakina/data/prayer.dart';
 import 'package:sakina/data/settings.dart';
 import 'package:sakina/screens/record.dart';
+import 'package:sakina/services/muhasabah.dart';
 import 'package:sakina/services/web_routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -61,7 +63,7 @@ void main() {
       'push(const FiqhGuidesScreen())',
       'push(const SocialAdabDuasScreen())',
       'RuqyahAndCalmScreen(calmMode: false)',
-      'muhasabahChecks',
+      'muhasabahSections',
       'sakina.f.fastQada.v1',
     ]) {
       expect(hub, isNot(contains(w)), reason: w);
@@ -98,9 +100,10 @@ void main() {
     final prev = FlutterError.onError;
     FlutterError.onError = (d) => errors.add(d.exceptionAsString());
     SharedPreferences.setMockInitialValues({
-      MuhasabahCard.storeKey:
-          '{"day":"${Settings.dayKey()}","items":{"prayers_time":true}}',
+      Muhasabah.storeKey:
+          '{"day":"${Settings.dayKey(Muhasabah.nightOf(PrayerEngine.now()))}","items":{"fajr":0}}',
     });
+    await Muhasabah.I.load();
     await tester.binding.setSurfaceSize(const Size(412, 915));
     await tester.pumpWidget(
       const MaterialApp(
@@ -114,12 +117,13 @@ void main() {
     for (final t in ['الطاعات', 'الإنجازات', 'المحاسبة']) {
       expect(find.text(t), findsOneWidget);
     }
-    expect(find.textContaining('محاسبة النفس المسائية: ١ من'), findsOneWidget);
+    expect(find.text('متأخرة'), findsNWidgets(5));
+    expect(Muhasabah.I.count, 1);
     await tester.tap(find.text('الطاعات'), warnIfMissed: false);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining('محاسبة النفس المسائية'), findsNothing);
+    expect(find.text('متأخرة'), findsNothing);
     FlutterError.onError = prev;
     expect(errors.where((e) => e.contains('overflowed')), isEmpty);
   });

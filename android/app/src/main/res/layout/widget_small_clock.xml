@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-84: the smallest «الصلاة القادمة» and «اليوم»: the drawn card with a live
+     countdown laid over it. SmallWidgets.clock() sets the band (as padding) and the size. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="0dp">
+
+    <ViewFlipper
+        android:id="@+id/w_flipper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="3200"
+        android:inAnimation="@android:anim/fade_in"
+        android:outAnimation="@android:anim/fade_out">
+
+        <ImageView
+            android:id="@+id/w_img_a"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:adjustViewBounds="false"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/app_name" />
+
+        <ImageView
+            android:id="@+id/w_img_b"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:adjustViewBounds="false"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/app_name" />
+    </ViewFlipper>
+
+    <FrameLayout
+        android:id="@+id/w_clock"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <Chronometer
+            android:id="@+id/w_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:fontFamily="@font/thmanyah_font_bold"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#F2F5F5"
+            android:textSize="16dp" />
+    </FrameLayout>
+</FrameLayout>

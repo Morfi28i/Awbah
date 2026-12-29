@@ -157,7 +157,26 @@ class TajweedEngine {
   static Future<TajweedEngine> open({void Function(double)? progress}) async {
     if (_open != null) return _open!;
     final path = await TajweedPack.open(progress: progress);
-    return _open = TajweedEngine._(await TajweedRunner.open(path));
+    // two callers at once (the screen opening, the first tap) share one model
+    final wait = _opening ??= _load(path);
+    try {
+      return await wait;
+    } finally {
+      if (identical(_opening, wait)) _opening = null;
+    }
+  }
+
+  static Future<TajweedEngine>? _opening;
+
+  static Future<TajweedEngine> _load(String path) async {
+    if (_open != null) return _open!;
+    final e = TajweedEngine._(await TajweedRunner.open(path));
+    // the very first run sets the model up and is far slower than the rest:
+    // spend it on silence, not on the user's first word
+    try {
+      await e._hear(Float32List(melSampleRate));
+    } catch (_) {}
+    return _open = e;
   }
 
   static Future<void> close() async {

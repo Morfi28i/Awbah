@@ -45,7 +45,7 @@ abstract final class WebRoutes {
   static int? get initialTab {
     final first =
         '/${initialPath.split('/').where((e) => e.isNotEmpty).firstOrNull ?? ''}';
-    if (first == '/mushaf') return 1;
+    if (first == '/mushaf' || first == '/tasmee') return 1;
     final i = tabPaths.indexOf(first == '/' ? '/' : first);
     return i < 0 ? null : i;
   }
@@ -116,6 +116,13 @@ abstract final class WebRoutes {
   static void openInitialDeepLink(BuildContext context) {
     if (!kIsWeb || _deepLinkDone) return;
     _deepLinkDone = true;
+    if (initialPath == '/mushaf' || initialPath == '/tasmee') {
+      // T-79: the app icon's shortcuts, at the last page read
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => openMushaf(context, tasmee: initialPath == '/tasmee'),
+      );
+      return;
+    }
     final page = pageFor(initialPath);
     if (page != null) {
       final p = page;

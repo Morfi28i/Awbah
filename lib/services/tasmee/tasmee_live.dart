@@ -11,6 +11,7 @@ import '../../theme.dart';
 import '../audio.dart';
 import 'tasmee_history.dart';
 import 'tasmee_quran_engine.dart';
+import 'tasmee_review.dart';
 import 'tasmee_session.dart';
 import 'tasmee_text.dart';
 
@@ -27,6 +28,8 @@ class TasmeeResult {
     required this.recited,
     required this.complete,
     required this.took,
+    this.clean = const [],
+    this.review = false,
   });
 
   final Surah surah;
@@ -40,6 +43,18 @@ class TasmeeResult {
   final int recited;
   final bool complete;
   final Duration took;
+
+  /// Ayat said whole, without a mistake or a peek.
+  final List<int> clean;
+
+  /// T-79: this run was part of the spaced review.
+  final bool review;
+
+  /// The next ayat due for review, once this run is counted.
+  ReviewGroup? next;
+
+  /// True once the run is saved, so [next] is known.
+  bool counted = false;
 
   /// Mistakes the last time this same range was recited (null: first time).
   int? before;
@@ -78,6 +93,9 @@ class TasmeeLive extends ChangeNotifier {
   int from = 1, to = 0;
   TasmeeEngine? _engine;
 
+  /// T-79: the current run reviews ayat that slipped before.
+  bool reviewing = false;
+
   /// The last run's summary, until the reader closes it.
   TasmeeResult? result;
 
@@ -96,9 +114,11 @@ class TasmeeLive extends ChangeNotifier {
     int? to,
     TasmeeEngine? engine,
     bool listen = true,
+    bool review = false,
   }) async {
     end(summary: false);
     result = null;
+    reviewing = review;
     _engine = engine;
     surah = s;
     this.from = from.clamp(1, s.ayat.length);
@@ -119,6 +139,8 @@ class TasmeeLive extends ChangeNotifier {
       ..addListener(_changed);
     _readFirstWords();
     notifyListeners();
+    final e = session!.engine;
+    if (!listen && e is QuranEngine) e.warm().ignore();
     if (listen) await session!.start();
   }
 
@@ -132,7 +154,7 @@ class TasmeeLive extends ChangeNotifier {
   Future<void> again() async {
     final s = surah;
     if (s == null) return;
-    await begin(s, from, to: to, engine: _engine);
+    await begin(s, from, to: to, engine: _engine, review: reviewing);
   }
 
   /// Again, from the first ayah that had a mistake to the last one.
@@ -144,7 +166,21 @@ class TasmeeLive extends ChangeNotifier {
       r.mistakeAyat.first,
       to: r.mistakeAyat.last,
       engine: _engine,
+      review: reviewing,
     );
+  }
+
+  Object? _reader;
+
+  /// The reader on screen. One that is replaced by another must not end the
+  /// run the new one has started, so only the last to [enter] can [leave].
+  void enter(Object reader) => _reader = reader;
+
+  void leave(Object reader) {
+    if (_reader != null && !identical(_reader, reader)) return;
+    _reader = null;
+    end(summary: false);
+    dismiss();
   }
 
   /// Ends Tasmee: the page comes back whole. With [summary], a run that
@@ -156,8 +192,15 @@ class TasmeeLive extends ChangeNotifier {
     s.removeListener(_changed);
     final p = s.progress;
     var recited = 0;
+    final slipped = <int>{}, said = <int>{};
     for (var i = 0; i < s.words.length; i++) {
-      if (s.words[i].spoken && p.shows(i)) recited++;
+      final w = s.words[i];
+      if (!w.spoken) continue;
+      if (p.shows(i)) recited++;
+      said.add(w.ayah);
+      if (!p.shows(i) || p.missed.contains(i) || p.hinted.contains(i)) {
+        slipped.add(w.ayah);
+      }
     }
     if (summary && recited > 0) {
       result = TasmeeResult(
@@ -170,6 +213,8 @@ class TasmeeLive extends ChangeNotifier {
         recited: recited,
         complete: s.done,
         took: s.took,
+        clean: said.difference(slipped).toList(),
+        review: reviewing,
       );
       _record(result!);
     }
@@ -204,6 +249,13 @@ class TasmeeLive extends ChangeNotifier {
       r
         ..before = before
         ..weak = weak;
+      await TasmeeReview.record(
+        r.surah.n,
+        slipped: r.mistakeAyat,
+        clean: r.clean,
+      );
+      if (r.review) r.next = TasmeeReview.groups().firstOrNull;
+      r.counted = true;
       if (identical(result, r)) notifyListeners();
     } catch (_) {}
   }

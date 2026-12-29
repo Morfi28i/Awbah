@@ -12,7 +12,10 @@ import 'quran_reader.dart';
 import 'features.dart' show KhatmaScreen;
 import 'more.dart' show SavedAyatScreen;
 import 'sunnah_hub.dart' show HifzPlannerScreen, SurahVirtuesScreen;
+import '../services/tasmee/tasmee_live.dart';
+import '../services/tasmee/tasmee_review.dart';
 import '../widgets/place_tiles.dart';
+import '../widgets/tasmee_review.dart';
 import '../services/radio.dart';
 import 'quran_radio.dart';
 
@@ -126,6 +129,30 @@ Future<void> openSurah(BuildContext context, int n, {int? ayah}) async {
   await ReadMark.load();
 }
 
+/// T-79: recites [g] from memory: here when its surah is already open,
+/// otherwise in a reader of its own ([replace]: in place of the open one).
+Future<void> openReview(
+  BuildContext context,
+  ReviewGroup g, {
+  bool replace = false,
+}) async {
+  final all = await Quran.load();
+  await QuranMeta.load();
+  if (!context.mounted) return;
+  if (replace && TasmeeLive.I.surah?.n == g.surah) {
+    await TasmeeLive.I.begin(all[g.surah - 1], g.from, to: g.to, review: true);
+    return;
+  }
+  final route = MaterialPageRoute<void>(
+    builder: (_) => Settings.I.quranMushafMode
+        ? MushafReader(page: QuranMeta.pageOf(g.surah, g.from), review: g)
+        : SurahReader(n: g.surah, ayah: g.from, review: g),
+  );
+  final nav = Navigator.of(context);
+  await (replace ? nav.pushReplacement(route) : nav.push(route));
+  await ReadMark.load();
+}
+
 class QuranTab extends StatefulWidget {
   const QuranTab({super.key});
   @override
@@ -167,6 +194,7 @@ class _QuranTabState extends State<QuranTab> {
     Quran.load().then((v) => setState(() => all = v));
     QuranMeta.load().then((_) => mounted ? setState(() {}) : null);
     _loadPlan();
+    TasmeeReview.load().ignore();
     ReadMark.load();
     ReadMark.notifier.addListener(_onMark);
   }
@@ -295,7 +323,10 @@ class _QuranTabState extends State<QuranTab> {
             MotionReveal(
               index: 1,
               child: ListenableBuilder(
-                listenable: QuranRadio.I,
+                listenable: Listenable.merge([
+                  QuranRadio.I,
+                  TasmeeReview.items,
+                ]),
                 builder: (_, _) => PlaceTiles([
                   (
                     'book',
@@ -316,6 +347,17 @@ class _QuranTabState extends State<QuranTab> {
                     L10n.tr('خطة الحفظ', 'Memorization plan'),
                     '',
                     () => _open(const HifzPlannerScreen()),
+                  ),
+                  (
+                    'mic',
+                    L10n.tr('مراجعة الغلطات', 'Review your mistakes'),
+                    reviewLine(),
+                    () async {
+                      final g = await showTasmeeReview(context);
+                      if (g != null && context.mounted) {
+                        await openReview(context, g);
+                      }
+                    },
                   ),
                   (
                     'star',

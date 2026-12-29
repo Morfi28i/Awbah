@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/adhkar.dart';
@@ -90,16 +91,16 @@ class _AdhanScreenState extends State<AdhanScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Ico(icon, size: 18, color: SK.lilacSoft),
+            Ico(icon, size: 18, color: Tone.mist),
             const SizedBox(height: 6),
             Text(
               label,
               textAlign: TextAlign.center,
               style: SK
-                  .t(12.5, c: SK.text2)
+                  .t(12.5, c: Tone.dew)
                   .copyWith(
                     decoration: TextDecoration.underline,
-                    decorationColor: SK.lilac.withValues(alpha: 0.5),
+                    decorationColor: Tone.sage.withValues(alpha: 0.6),
                     decorationThickness: 0.8,
                   ),
             ),
@@ -120,6 +121,8 @@ class _AdhanScreenState extends State<AdhanScreen>
         .items
         .first
         .text;
+    // This screen is always a dark sky with an OLED floor, in Light Mode too:
+    // everything outside the mihrab is written in night tones, never in SK's.
     return Scaffold(
       body: Stack(
         children: [
@@ -155,13 +158,13 @@ class _AdhanScreenState extends State<AdhanScreen>
                 // header line: AWBAH wordmark · the time of this prayer
                 Row(
                   children: [
-                    Text('AWBAH', style: SK.t(11, c: SK.text3, ls: 3.2)),
+                    Text('AWBAH', style: SK.t(11, c: Tone.mist, ls: 3.2)),
                     const Spacer(),
                     Directionality(
                       textDirection: TextDirection.ltr,
                       child: Text(
                         fmtTime(t),
-                        style: SK.t(13, c: SK.text2, ls: 0.6),
+                        style: SK.t(13, c: Tone.dew, ls: 0.6),
                       ),
                     ),
                   ],
@@ -201,9 +204,9 @@ class _AdhanScreenState extends State<AdhanScreen>
                       );
                     },
                     child: CustomPaint(
-                      painter: const MihrabPainter(rise: 64),
+                      painter: const MihrabPainter(rise: 64, arch: true),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 56, 16, 22),
+                        padding: const EdgeInsets.fromLTRB(16, 92, 16, 22),
                         child: Column(
                           children: [
                             Text(
@@ -247,20 +250,20 @@ class _AdhanScreenState extends State<AdhanScreen>
                     Expanded(
                       child: Container(
                         height: 0.7,
-                        color: SK.lilac.withValues(alpha: 0.25),
+                        color: Tone.sage.withValues(alpha: 0.4),
                       ),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       child: Transform.rotate(
                         angle: math.pi / 4,
-                        child: Container(width: 6, height: 6, color: SK.candle),
+                        child: Container(width: 6, height: 6, color: Tone.mist),
                       ),
                     ),
                     Expanded(
                       child: Container(
                         height: 0.7,
-                        color: SK.lilac.withValues(alpha: 0.25),
+                        color: Tone.sage.withValues(alpha: 0.4),
                       ),
                     ),
                   ],
@@ -268,7 +271,7 @@ class _AdhanScreenState extends State<AdhanScreen>
                 const SizedBox(height: 12),
                 Text(
                   L10n.tr('لما المؤذن يخلّص، قول', 'When the call ends, say'),
-                  style: SK.t(12, c: SK.lilacSoft),
+                  style: SK.t(12, c: Tone.mist),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -279,12 +282,12 @@ class _AdhanScreenState extends State<AdhanScreen>
                     fontFamilyFallback: [SK.naskh],
                     fontSize: 17.5,
                     height: 1.95,
-                    color: SK.pearl,
+                    color: Tone.pearl,
                   ),
                 ),
                 Text(
                   L10n.tr('البخاري', 'al-Bukhari'),
-                  style: SK.t(11, c: SK.text3),
+                  style: SK.t(11, c: Tone.mist),
                 ),
                 const Spacer(),
                 // one candle diamond silences the call; text links either side
@@ -367,7 +370,7 @@ class _AdhanScreenState extends State<AdhanScreen>
                               playing
                                   ? L10n.tr('سكّت النداء', 'Silence')
                                   : L10n.tr('اقفل', 'Close'),
-                              style: SK.t(12.5, c: SK.pearl),
+                              style: SK.t(12.5, c: Tone.pearl),
                             ),
                           ],
                         ),
@@ -383,6 +386,15 @@ class _AdhanScreenState extends State<AdhanScreen>
                   ],
                 ),
               ],
+            ),
+          ),
+          // white clock and battery at every hour, day skies included
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SK.bars(lightStatus: true),
+                child: const SizedBox.expand(),
+              ),
             ),
           ),
         ],

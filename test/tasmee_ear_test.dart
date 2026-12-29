@@ -2,10 +2,13 @@
 // hears (the model itself is measured outside the suite; see PROJECT_STATUS).
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sakina/services/tasmee/tajweed/tajweed_engine.dart';
 import 'package:sakina/services/tasmee/tajweed/tajweed_ref.dart';
 import 'package:sakina/services/tasmee/tasmee_aligner.dart';
+import 'package:sakina/services/tasmee/tasmee_ear.dart';
 import 'package:sakina/services/tasmee/tasmee_quran_engine.dart';
 import 'package:sakina/services/tasmee/tasmee_sounds.dart';
 import 'package:sakina/services/tasmee/tasmee_text.dart';
@@ -63,6 +66,43 @@ void main() {
     al.hearAt([0, 1, 2, 4, 5, 6, 7], isFinal: true);
     expect(al.progress.missed, {3});
     expect(al.progress.revealed, 8);
+  });
+
+  // T-82: a stretch in which the model misses word 3, and what it hears when
+  // it is asked again about that spot alone.
+  Future<Set<int>> missedAfter(String again) async {
+    final al = TasmeeAligner(words);
+    final ear = TasmeeEar(
+      line: line,
+      next: () => al.settled,
+      placed: () => al.placed,
+      onSaid: (said, stray, over) =>
+          al.hearAt(said, stray: stray, isFinal: over),
+      hear: (clip) async {
+        final sec = clip.length / 16000;
+        final h = sec > 2.5 ? sounds(0, 3) + sounds(4, 8) : again;
+        return TajweedHearing(h, List.filled(h.length, 1), [
+          for (var i = 0; i <= h.length; i++) i * sec / h.length,
+        ]);
+      },
+    );
+    ear.add(Float32List(16000 * 3)..fillRange(0, 16000 * 3, 0.3));
+    ear.add(Float32List(16000));
+    await pumpEventQueue();
+    ear.close();
+    return al.progress.missed;
+  }
+
+  test('no word is called a slip on one hearing', () async {
+    expect(await missedAfter(sounds(2, 5)), isEmpty);
+  });
+
+  test('a word really left out stays a slip after the second one', () async {
+    expect(await missedAfter(sounds(2, 3) + sounds(4, 5)), {3});
+  });
+
+  test('the word alone, without its neighbours, proves nothing', () async {
+    expect(await missedAfter(sounds(3, 4)), {3});
   });
 
   test('release builds keep the engine classes R8 used to strip', () {

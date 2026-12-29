@@ -1,0 +1,14 @@
+{
+  "name": "awbah-site",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node web/build.mjs", "release": "INDEX=1 node web/build.mjs", "serve": "python3 serve.py dist 5196", "test": "node test.mjs", "fonts": "node fonts.mjs" },
+  "devDependencies": {
+    "@fontsource/ibm-plex-sans": "^5.0.0",
+    "@fontsource/noto-sans-bengali": "^5.0.0",
+    "adhan": "4.4.6",
+    "esbuild": "0.28.2",
+    "subset-font": "2.10.0",
+    "three": "0.188.0"
+  }
+}

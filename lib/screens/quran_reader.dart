@@ -28,16 +28,25 @@ import '../services/web_routes.dart';
 import '../services/tafsir.dart';
 import '../services/tasmee/tasmee_history.dart';
 import '../services/tasmee/tasmee_live.dart';
+import '../services/tasmee/tasmee_review.dart';
 import '../widgets/tasmee_dock.dart';
+import '../widgets/tasmee_review.dart' show ayatCount;
 import '../widgets/tajweed_sheet.dart';
 
 part 'quran_reader/reader_bars.dart';
 part 'quran_reader/page_frame.dart';
 part 'quran_reader/player_bar.dart';
+part 'quran_reader/repeat_sheet.dart';
 part 'quran_reader/ayah_actions.dart';
 part 'quran_reader/pinch_zoom.dart';
 part 'quran_reader/surah_reader.dart';
 part 'quran_reader/mushaf_reader.dart';
+
+/// T-79: a reader opened from the review starts reciting its ayat by itself.
+void _beginReview(ReviewGroup? g, List<Surah> all) {
+  if (g == null) return;
+  TasmeeLive.I.begin(all[g.surah - 1], g.from, to: g.to, review: true);
+}
 
 // ---------- shared ayah actions ----------
 

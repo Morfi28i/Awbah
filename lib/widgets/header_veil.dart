@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
@@ -45,23 +46,26 @@ class HeaderVeil extends StatelessWidget {
     );
   }
 
-  Widget _veil() => ClipRect(
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              SK.bg.withValues(alpha: 0.96),
-              SK.bg.withValues(alpha: 0.78),
-            ],
-          ),
-          border: Border(
-            bottom: BorderSide(
-              color: Tone.smoke.withValues(alpha: 0.35),
-              width: 0.7,
+  Widget _veil() => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SK.bars(),
+    child: ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                SK.bg.withValues(alpha: 0.96),
+                SK.bg.withValues(alpha: 0.78),
+              ],
+            ),
+            border: Border(
+              bottom: BorderSide(
+                color: Tone.smoke.withValues(alpha: 0.35),
+                width: 0.7,
+              ),
             ),
           ),
         ),

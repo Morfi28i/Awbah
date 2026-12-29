@@ -37,8 +37,8 @@ const fullTour = <Slide>[
     'book',
     'المصحف كما تعرفه',
     'The Mushaf as you know it',
-    '٦٠٤ صفحة ثابتة زي المصحف الورقي، تكبير بإصبعين، شاشة كاملة للقراءة، و٥٥ قارئ تسمعهم آية بآية.',
-    '604 fixed pages like the printed Mushaf, two-finger zoom, a full-screen reader, and 55 reciters verse by verse.',
+    '٦٠٤ صفحة ثابتة زي المصحف الورقي، تكبير بإصبعين، شاشة كاملة للقراءة، و٥٣ قارئ معظمهم آية بآية.',
+    '604 fixed pages like the printed Mushaf, two-finger zoom, a full-screen reader, and 53 reciters, most of them ayah by ayah.',
   ),
   (
     'sound',
@@ -72,6 +72,50 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.8.0': [
+    (
+      'heart',
+      'محاسبة النفس كل ليلة',
+      'Self-reflection every night',
+      'من بعد العشاء أوبة بتسألك عن كل صلاة وعن بقية يومك، وتفضل تفكّرك لحد ما تخلّص. إجاباتك على جهازك بس.',
+      'After Isha, AWBAH asks about each prayer and the rest of your day, and reminds you until you finish. Your answers stay on your device.',
+    ),
+    (
+      'sun',
+      'ويدجتس بتمشي مع الوقت',
+      'Widgets that move with time',
+      'النجمة بتقرب من الصلاة الجاية شوية شوية، بدل ما تنط من صلاة لصلاة.',
+      'The star draws nearer to the next prayer little by little, instead of jumping from one prayer to the next.',
+    ),
+    (
+      'mic',
+      'غلطاتك بترجعلك في وقتها',
+      'Your mistakes come back on time',
+      'الآية اللي تغلط فيها في التسميع بترجع بعد يوم، وبعدين ٣ أيام، وأسبوع، لحد ما تثبت. هتلاقيها في صفحة القرآن: «مراجعة الغلطات».',
+      'An ayah you slip in returns after a day, then 3 days, then a week, until it holds. Find it on the Qur’an page: «Review your mistakes».',
+    ),
+    (
+      'loop',
+      'كرّر مقطع للحفظ',
+      'Repeat a passage to memorize',
+      'اختار من آية لآية وعدد المرات، ومعاهم سكتة بعد كل آية تردّدها فيها. من زرار «كرّر» في المشغّل.',
+      'Choose from which ayah to which, how many times, and a pause to say each ayah back. It is under «Repeat» in the player.',
+    ),
+    (
+      'moon',
+      'تنبيه قيام الليل',
+      'A night prayer reminder',
+      'أول ما يبدأ الثلث الأخير من الليل، حسب مواقيت مدينتك. مقفول لحد ما تفعّله من التنبيهات أو «تخصيص الواجهة».',
+      'As the last third of the night begins, by your city’s times. It stays off until you turn it on in Alerts or Customize.',
+    ),
+    (
+      'grid',
+      'اختصارات على أيقونة أوبة',
+      'Shortcuts on AWBAH’s icon',
+      'دوس مطوّل على الأيقونة: المصحف، التسميع، الأذكار، القبلة. والويدجتس بقت تكمّل لوحدها بعد العشاء ولليوم الجديد.',
+      'Press and hold the icon: Mushaf, Tasmee, Adhkar, Qibla. The widgets now carry on by themselves after Isha and into the new day.',
+    ),
+  ],
   '1.2.7.1': [
     (
       'mic',
@@ -497,6 +541,9 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final last = page == widget.slides.length - 1;
+    // the words stand on the sky, which is dark at night in Light mode too
+    final night = SK.isDark || LivingBackground.isSkyDarkNow();
+    final body = night ? Tone.dew : SK.text2;
     return Scaffold(
       backgroundColor: SK.bg,
       body: Stack(
@@ -520,7 +567,7 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
                   style: SK.t(
                     15,
                     w: FontWeight.w600,
-                    c: SK.lilacSoft,
+                    c: night ? Tone.mist : SK.lilacSoft,
                     ls: widget.whatsNew ? 0 : 3,
                   ),
                 ),
@@ -530,7 +577,7 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
                     onPressed: _done,
                     child: Text(
                       L10n.tr('هشوفها بعدين', 'Later'),
-                      style: SK.t(14, c: SK.text3),
+                      style: SK.t(14, c: night ? Tone.ash : SK.text3),
                     ),
                   ),
               ],
@@ -609,7 +656,7 @@ class _ShowcaseScreenState extends State<ShowcaseScreen> {
                       Text(
                         L10n.tr(arWhy, enWhy),
                         textAlign: TextAlign.center,
-                        style: SK.t(15, c: SK.text2, h: 1.75),
+                        style: SK.t(15, c: body, h: 1.75),
                       ),
                     ],
                   ),

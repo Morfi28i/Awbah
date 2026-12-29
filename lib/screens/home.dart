@@ -12,8 +12,11 @@ import 'hisn.dart';
 import 'more.dart';
 import 'ask_awbah.dart';
 import 'quran_screens.dart';
+import 'record.dart' show showMuhasabahSheet;
 import 'today.dart';
 import '../services/haptics.dart';
+import '../services/muhasabah.dart';
+import '../services/notify.dart';
 import '../services/web_routes.dart';
 
 /// Five tabs under a floating liquid-glass bar with a sliding lens.
@@ -51,6 +54,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     HomeShell.tabRequest.removeListener(_onTabRequest);
+    Notify.resumeTick.removeListener(_askReflection);
     _scrollOffset.dispose();
     _frost.dispose();
     super.dispose();
@@ -61,6 +65,16 @@ class _HomeShellState extends State<HomeShell> {
     if (i == null || !mounted) return;
     HomeShell.tabRequest.value = null;
     if (i >= 0 && i < tabs.length && i != tab) go(i);
+  }
+
+  /// T-86: once a night, on opening AWBAH after Isha. Never over another page
+  /// (the Mushaf, the adhan, a Khushoo session): the card on Today waits there.
+  void _askReflection({bool opening = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (opening && (Notify.launchPayload?.isNotEmpty ?? false)) return;
+      if (Muhasabah.I.takeAutoOpen()) showMuhasabahSheet(context);
+    });
   }
 
   void go(int i) {
@@ -74,6 +88,8 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     HomeShell.tabRequest.addListener(_onTabRequest);
+    Notify.resumeTick.addListener(_askReflection);
+    _askReflection(opening: true);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onTabRequest());
     WebRoutes.tab(tab);
     WebRoutes.openInitialDeepLink(context);

@@ -25,7 +25,9 @@ import 'screens/quran_reader.dart';
 import 'screens/splash.dart';
 import 'services/local_backup.dart';
 import 'services/audio.dart';
+import 'services/muhasabah.dart';
 import 'services/notify.dart';
+import 'screens/record.dart' show showMuhasabahSheet;
 import 'services/updates.dart';
 import 'services/wear.dart';
 import 'theme.dart';
@@ -75,6 +77,9 @@ Future<void> main() async {
   // T-67: a Khushoo session from a force-closed run gives the phone back
   unawaited(KhushooMode.recover());
   KhushooMode.onChange = Notify.rescheduleAll;
+  await Muhasabah.I.load();
+  Muhasabah.autoOpen = true;
+  Muhasabah.onDone = Notify.reflectionDone;
   Notify.onOpen = _route;
   // tapped the floating adhan notification: open on the adhan screen
   Notify.launchPayload =
@@ -147,6 +152,17 @@ void _route(String payload) {
     HomeShell.tabRequest.value = tabIndex;
     return;
   }
+  if (payload == 'mushaf' || payload == 'tasmee' || payload == 'adhkar') {
+    // T-79: the shortcuts on AWBAH's icon (Qibla uses `tab:3`)
+    if (!Settings.I.onboarded) return;
+    nav.popUntil((r) => r.isFirst);
+    if (payload == 'adhkar') {
+      HomeShell.tabRequest.value = 2;
+    } else {
+      openMushaf(nav.context, tasmee: payload == 'tasmee');
+    }
+    return;
+  }
   if (payload.startsWith('adhan:')) {
     final prayer = payload.substring(6);
     if (!Prayer.values.any((e) => e.name == prayer && e != Prayer.sunrise)) {
@@ -172,6 +188,11 @@ void _route(String payload) {
     // T-75: the radio's notification; it may already be on screen
     nav.popUntil((r) => r.isFirst);
     nav.push(MaterialPageRoute(builder: (_) => const QuranRadioScreen()));
+  } else if (payload == 'muhasabah') {
+    // T-86: over whatever tab is open; the answers save as they are given
+    if (!Settings.I.onboarded) return;
+    nav.popUntil((r) => r.isFirst);
+    showMuhasabahSheet(nav.context);
   } else if (payload == 'khatma') {
     nav.push(MaterialPageRoute(builder: (_) => const KhatmaScreen()));
   } else if (payload == 'dua') {
@@ -324,21 +345,6 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
             final b = Theme.of(context).brightness;
             SK.sync(b);
             SK.repaintOnFlip();
-            SystemChrome.setSystemUIOverlayStyle(
-              SystemUiOverlayStyle(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: Colors.transparent,
-                statusBarIconBrightness: b == Brightness.dark
-                    ? Brightness.light
-                    : Brightness.dark,
-                // T-77: no grey slab behind the phone's buttons, and buttons
-                // that can be seen on a light page
-                systemNavigationBarContrastEnforced: false,
-                systemNavigationBarIconBrightness: b == Brightness.dark
-                    ? Brightness.light
-                    : Brightness.dark,
-              ),
-            );
             // Customization hub: overall text size and the calm-motion switch.
             final mq = MediaQuery.of(context);
             // Web on tablets/desktops: AWBAH keeps its phone-shaped layout in a
@@ -365,10 +371,14 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
                 disableAnimations:
                     mq.disableAnimations || Settings.I.reduceMotion,
               ),
-              child: Directionality(
-                textDirection: L10n.direction,
-                child: SideDhikrHost(
-                  child: CelebrationHost(navigatorKey: navKey, child: child!),
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                // where nothing nearer says otherwise (a sky, a sheet)
+                value: SK.bars(),
+                child: Directionality(
+                  textDirection: L10n.direction,
+                  child: SideDhikrHost(
+                    child: CelebrationHost(navigatorKey: navKey, child: child!),
+                  ),
                 ),
               ),
             );

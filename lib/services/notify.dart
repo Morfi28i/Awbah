@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show ValueNotifier, kIsWeb, visibleForTesting;
 
 import '../data/days.dart';
 import 'web_notify.dart';
@@ -31,6 +32,7 @@ import '../data/short_adhkar.dart';
 import '../widgets/duration_picker.dart';
 import '../widgets/side_dhikr_overlay.dart';
 import 'audio.dart';
+import 'muhasabah.dart';
 import 'planner.dart';
 import 'khushoo.dart';
 import 'os.dart';
@@ -543,6 +545,44 @@ class Notify {
         ),
     ],
   );
+
+  /// T-86: «محاسبة النفس» has its own channel, and each reminder leaves as the
+  /// next one arrives, so a night never piles up in the shade.
+  static AndroidNotificationDetails _reflection(Ping p) =>
+      AndroidNotificationDetails(
+        reflectionChannel,
+        L10n.tr('محاسبة النفس', 'Nightly self-reflection'),
+        channelDescription: L10n.tr(
+          'بعد العشاء، وتتكرر لحد ما تخلّصها',
+          'After Isha, repeating until you finish it',
+        ),
+        importance: Importance.defaultImportance,
+        category: AndroidNotificationCategory.reminder,
+        color: _candle,
+        timeoutAfter: Settings.I.reflectEvery * 60 * 1000,
+        styleInformation: BigTextStyleInformation(
+          '${p.body}\n\n${p.big}',
+          contentTitle: p.title,
+        ),
+      );
+  static const reflectionChannel = 'reflection';
+
+  /// Tonight's questions are answered: the one on screen goes, and the rest of
+  /// the night's reminders with it.
+  static Future<void> reflectionDone() async {
+    if (!kIsWeb) {
+      try {
+        for (final n in await plugin.getActiveNotifications()) {
+          if (n.id != null &&
+              (n.channelId == reflectionChannel || n.payload == 'muhasabah')) {
+            await plugin.cancel(id: n.id!, tag: n.tag);
+          }
+        }
+      } catch (_) {}
+    }
+    await rescheduleAll();
+  }
+
   static AndroidNotificationDetails get _soft => _toneRaw == null
       ? AndroidNotificationDetails(
           'reminders',
@@ -754,7 +794,7 @@ class Notify {
               when.subtract(Duration(minutes: a.preMinutes)),
               L10n.tr(
                 'فاضل ${uiDigits(a.preMinutes)} دقايق على $name',
-                '$name in ${a.preMinutes} ${a.preMinutes == 1 ? 'minute' : 'minutes'}',
+                '$name in ${a.preMinutes} min',
               ),
               L10n.tr('النداء ${fmtTime(when)}', 'Call at ${fmtTime(when)}'),
               'pre-${p.name}',
@@ -776,12 +816,23 @@ class Notify {
         ),
       );
     }
+    for (final p in Planner.reflectionPings(now, s, days: 2)) {
+      out.add(
+        WebPing(
+          p.when,
+          p.title,
+          p.body,
+          'reflection-${p.when.millisecondsSinceEpoch}',
+        ),
+      );
+    }
     WebNotify.schedule(out);
   }
 
   /// Rebuild the next 4 days of alarms from the current settings. Called on launch and after any settings change.
   /// Runs one at a time (launch, resume, location and settings can overlap).
   static Future<void> rescheduleAll() {
+    AdhanNative.shortcuts();
     NativeText.publish(); // T-50: native screens follow the app language too
     final run = _queue.then((_) => _rescheduleAll());
     _queue = run.catchError((_) {});
@@ -793,6 +844,7 @@ class Notify {
   static Future<void> _rescheduleAll() async {
     // T-61: the dhikr reminders carry the meaning in the app language
     await AdhkarMeanings.load();
+    await Muhasabah.I.load();
     if (kIsWeb) return _rescheduleWeb(); // browser: in-page timers (T-20)
     final s = Settings.I;
     // only the scheduled ones (diffed in _flushBatch): an adhan that is
@@ -859,7 +911,7 @@ class Notify {
             when.subtract(Duration(minutes: a.preMinutes)),
             L10n.tr(
               'فاضل ${uiDigits(a.preMinutes)} دقايق على $name',
-              '$name in ${a.preMinutes} ${a.preMinutes == 1 ? 'minute' : 'minutes'}',
+              '$name in ${a.preMinutes} min',
             ),
             L10n.tr('الأذان ${fmtTimeAr(when)}', 'Adhan ${_clock(when)}'),
             _soft,
@@ -893,7 +945,14 @@ class Notify {
     bool waits(DateTime t) => held != null && t.isBefore(held);
     for (final p in Planner.plan(now: now, wird: await _wird())) {
       if (waits(p.when)) continue;
-      await _at(pid++, p.when, p.title, p.body, _ping(p), p.payload);
+      await _at(
+        pid++,
+        p.when,
+        p.title,
+        p.body,
+        p.kind == PingKind.reflection ? _reflection(p) : _ping(p),
+        p.payload,
+      );
     }
     // T-11: the periodic dhikr — a notification, or (Android, opted in) the floating pill
     final ds = Settings.I;
@@ -972,6 +1031,96 @@ class Notify {
     return out;
   }
 
+  /// What the widgets show on each of the next [count] days: times, dates, the
+  /// Moon and the ayah. `from` is the start of that day in the chosen city.
+  @visibleForTesting
+  static List<Map<String, Object>> widgetDays(
+    DateTime now,
+    int ramadanDays,
+    List<Surah> mushaf, {
+    int count = 10,
+  }) {
+    final s = Settings.I;
+    final first = PrayerEngine.todayDate();
+    return [
+      for (var i = 0; i < count; i++)
+        () {
+          final day = first.plusDays(i);
+          // the time of day the app was opened, so day 0 matches the app itself
+          final at = i == 0 ? now : day.add(const Duration(hours: 12));
+          final t = PrayerEngine.forDate(day).times;
+          final h = HijriCalendar.fromDate(at.plusDays(s.hijriAdjust));
+          final moon = MoonPhase.at(at);
+          return <String, Object>{
+            'from': day.millisecondsSinceEpoch,
+            'today': [
+              for (final p in Prayer.values)
+                {
+                  'k': p.name,
+                  'n': uiPrayerLabel(p, day),
+                  't': t[p]!.millisecondsSinceEpoch,
+                  's': fmtTimeUi(t[p]!),
+                },
+            ],
+            'imsak': fmtTimeUi(
+              t[Prayer.fajr]!.subtract(const Duration(minutes: 10)),
+            ),
+            'duha': fmtTimeUi(
+              t[Prayer.sunrise]!.add(const Duration(minutes: 15)),
+            ),
+            'lastThird': fmtTimeUi(PrayerEngine.night(day).$2),
+            'hijriDay': '${h.hDay}',
+            'hijriMonth': uiHijriMonth(h.hMonth),
+            'hijriYear': '${h.hYear}',
+            'greg': uiGregorianFull(day),
+            'weekday': uiWeekday(day),
+            'ramadanDays': h.hMonth == 9
+                ? 0
+                : ramadanDays > i
+                ? ramadanDays - i
+                : -1, // just after Ramadan: no countdown until the app opens
+            'moonK': moon.illumination,
+            'moonWax': moon.waxing,
+            'ayah': ?_ayahOfDay(day, mushaf),
+          };
+        }(),
+    ];
+  }
+
+  /// Ayah of the day — references only; the text always comes from the bundled
+  /// Uthmani Mushaf so it is exact.
+  static Map<String, Object>? _ayahOfDay(DateTime date, List<Surah> all) {
+    if (all.length != 114) return null;
+    const refs = [
+      (13, 28),
+      (2, 152),
+      (94, 5),
+      (94, 6),
+      (93, 3),
+      (93, 5),
+      (20, 46),
+      (40, 60),
+      (16, 128),
+      (33, 41),
+      (33, 42),
+      (2, 153),
+      (65, 3),
+      (3, 139),
+      (39, 53),
+      (2, 186),
+    ];
+    final day = daysBetween(DateTime(date.year), date);
+    for (var k = 0; k < refs.length; k++) {
+      final (sn, an) = refs[(day + k) % refs.length];
+      final t = all[sn - 1].ayat[an - 1];
+      if (t.length > 160) continue;
+      // Urdu / Persian read the surah's Arabic name; Latin languages the transliteration
+      final sName = L10n.isRtl ? all[sn - 1].name : all[sn - 1].displayName;
+      return {'t': t, 'sn': sName, 's': sn, 'a': an};
+    }
+    return null;
+  }
+
   /// Pushes the unified snapshot consumed by all 10 Android home-screen widgets.
   static Future<void> refreshWidgets() async {
     if (kIsWeb) return; // no OS alarms / widgets in the browser PWA
@@ -1023,70 +1172,34 @@ class Notify {
       }
     } catch (_) {}
 
-    // Ayah of the day for the Ayah widget — references only; the text always
-    // comes from the bundled Uthmani Mushaf so it is exact.
-    Map<String, Object>? ayahOfDay;
+    List<Surah> mushaf = const [];
     try {
-      const refs = [
-        (13, 28),
-        (2, 152),
-        (94, 5),
-        (94, 6),
-        (93, 3),
-        (93, 5),
-        (20, 46),
-        (40, 60),
-        (16, 128),
-        (33, 41),
-        (33, 42),
-        (2, 153),
-        (65, 3),
-        (3, 139),
-        (39, 53),
-        (2, 186),
-      ];
-      final all = await Quran.load();
-      final day = daysBetween(DateTime(now.year), now);
-      for (var k = 0; k < refs.length; k++) {
-        final (sn, an) = refs[(day + k) % refs.length];
-        final t = all[sn - 1].ayat[an - 1];
-        if (t.length > 160) continue;
-        // Urdu / Persian read the surah's Arabic name; Latin languages the transliteration
-        final sName = L10n.isRtl ? all[sn - 1].name : all[sn - 1].displayName;
-        ayahOfDay = {'t': t, 'sn': sName, 's': sn, 'a': an};
-        break;
-      }
+      mushaf = await Quran.load();
     } catch (_) {}
 
-    // Pick time-appropriate adhkar list for the Dhikr widget
-    // morning 4–12, general 12–15 (no sleep adhkar at midday), evening 15–21, sleep 21–4
-    final hr = now.hour;
-    final ch = hr >= 4 && hr < 12
-        ? chapters[0]
-        : hr >= 12 && hr < 15
-        ? null
-        : (hr >= 15 && hr < 21 ? chapters[1] : chapters[2]);
-    final dhikrList = ch == null
-        ? [
-            for (final t in Planner.dhikrPool)
-              {'c': L10n.tr('ذكر', 'Dhikr'), 't': t, 's': ''},
-          ]
-        : [
-            for (final d in ch.items.take(8))
-              {
-                'c': L10n.isEn
-                    ? L10n.t(hisnMoreEn[ch.title] ?? ch.displayName)
-                    : ch.title,
-                't': d.text,
-                's': d.source,
-              },
-          ];
+    List<Map<String, String>> dhikr(Chapter ch) => [
+      for (final d in ch.items.take(8))
+        {
+          'c': L10n.isEn
+              ? L10n.t(hisnMoreEn[ch.title] ?? ch.displayName)
+              : ch.title,
+          't': d.text,
+          's': d.source,
+        },
+    ];
+    // The Dhikr widget picks the list of its hour: morning 4–12, general 12–15
+    // (no sleep adhkar at midday), evening 15–21, sleep 21–4
+    final dhikrSets = {
+      'morning': dhikr(chapters[0]),
+      'general': [
+        for (final t in Planner.dhikrPool)
+          {'c': L10n.tr('ذكر', 'Dhikr'), 't': t, 's': ''},
+      ],
+      'evening': dhikr(chapters[1]),
+      'sleep': dhikr(chapters[2]),
+    };
 
-    final upcomingList = upcoming(45);
-    final (_, lastThirdDt) = PrayerEngine.night(now);
-    final imsakDt = today[Prayer.fajr]!.subtract(const Duration(minutes: 10));
-    final duhaDt = today[Prayer.sunrise]!.add(const Duration(minutes: 15));
-
+    final upcomingList = upcoming(50);
     final payload = {
       'upcoming': [
         for (final e in upcomingList)
@@ -1095,8 +1208,11 @@ class Notify {
             'n': uiPrayerLabel(e.$1, e.$2),
             't': e.$2.millisecondsSinceEpoch,
             's': fmtTimeUi(e.$2),
+            'm': voiceTitle(s.voiceFor(e.$1), ar: !L10n.isEn),
           },
       ],
+      // T-80: ten days ready-made, so the widgets turn over by themselves
+      'days': widgetDays(now, ramadanDays, mushaf),
       'today': [
         for (final p in Prayer.values)
           {
@@ -1113,16 +1229,7 @@ class Notify {
       'nextAfterTime': upcomingList.length > 1
           ? fmtTimeUi(upcomingList[1].$2)
           : '',
-      'imsak': fmtTimeUi(imsakDt),
-      'duha': fmtTimeUi(duhaDt),
-      'lastThird': fmtTimeUi(lastThirdDt),
       'streak': s.streak,
-      'hijriDay': '${h.hDay}',
-      'hijriMonth': uiHijriMonth(h.hMonth),
-      'hijriYear': '${h.hYear}',
-      'greg': uiGregorianFull(now),
-      'weekday': uiWeekday(now),
-      'ramadanDays': ramadanDays,
       'prayed': s.prayedToday,
       'tasbih': s.tasbihTotal,
       'wirdTitle': wirdTitle,
@@ -1132,17 +1239,13 @@ class Notify {
       'wirdFresh': wirdFresh,
       'accent': s.accent,
       'wirdRoute': wirdRoute,
-      'dhikrList': dhikrList,
-      // the Moon's real phase, drawn by the Hijri widget
-      'moonK': MoonPhase.at(now).illumination,
-      'ayah': ?ayahOfDay,
+      'dhikrSets': dhikrSets,
       // Qibla widget: the city and the muezzin of the next prayer
       'lat': s.lat,
       'lng': s.lng,
       'muezzin': upcomingList.isEmpty
           ? ''
           : voiceTitle(s.voiceFor(upcomingList.first.$1), ar: !L10n.isEn),
-      'moonWax': MoonPhase.at(now).waxing,
     };
     await NativeFiles.updateWidget(jsonEncode(payload));
   }
@@ -1684,6 +1787,23 @@ class AdhanNative {
     } catch (_) {
       return null;
     }
+  }
+
+  static String? _shortcutLang;
+
+  /// T-79: the shortcuts behind a long press on AWBAH's icon (Android, iOS),
+  /// in the app's language. The web app has its own in `manifest.json`.
+  static Future<void> shortcuts() async {
+    if (kIsWeb || _shortcutLang == L10n.lang) return;
+    _shortcutLang = L10n.lang;
+    try {
+      await _ch.invokeMethod('shortcuts', {
+        'mushaf': L10n.tr('المصحف', 'Mushaf'),
+        'tasmee': L10n.tr('التسميع', 'Tasmee'),
+        'adhkar': L10n.tr('الأذكار', 'Adhkar'),
+        'tab:3': L10n.tr('القبلة', 'Qibla'),
+      });
+    } catch (_) {}
   }
 
   static void onRoute(void Function(String) go) => _ch.setMethodCallHandler((

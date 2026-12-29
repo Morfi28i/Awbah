@@ -102,6 +102,9 @@ class SoundLine {
     );
   }
 
+  /// Whether word [w] has a sound of its own.
+  bool has(int w) => start[w + 1] > start[w];
+
   final Uint16List codes;
   final Int32List wordOf;
   final List<int> start;

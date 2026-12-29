@@ -24,7 +24,8 @@ class TasmeeEar {
     required this.placed,
     required this.onSaid,
     this.onBroken,
-  });
+    double Function()? clock,
+  }) : clock = clock ?? _seconds;
 
   final SoundLine line;
   final Future<TajweedHearing> Function(Float32List audio) hear;
@@ -34,13 +35,18 @@ class TasmeeEar {
   final bool Function() placed;
   final SaidFn onSaid;
 
+  /// Seconds from any fixed moment (tests bring their own).
+  final double Function() clock;
+  static final _watch = Stopwatch()..start();
+  static double _seconds() => _watch.elapsedMicroseconds / 1e6;
+
   /// The model failed three times running: say so rather than sit silent.
   final void Function()? onBroken;
   int _failed = 0;
 
-  /// How much new sound is worth another look, and the pause that ends a
-  /// stretch.
-  static const lookEvery = 0.6, pause = 0.5;
+  /// How much new sound is worth another look (never less than the last look
+  /// took, so a slow phone keeps up), and the pause that ends a stretch.
+  static const lookEvery = 0.25, pause = 0.5;
 
   /// A stretch longer than this gives up its settled words.
   static const longest = 5.0, most = 10.0;
@@ -114,7 +120,7 @@ class TasmeeEar {
     }
     final over = _len - _lastVoice >= pause * _rate;
     if (!over &&
-        (_len - _looked < math.max(lookEvery, _cost * 2) * _rate ||
+        (_len - _looked < math.max(lookEvery, _cost) * _rate ||
             _lastVoice <= _looked)) {
       return;
     }
@@ -142,9 +148,9 @@ class TasmeeEar {
         : _len;
     _looked = end;
     looks++;
-    final clock = Stopwatch()..start();
+    final began = clock();
     final h = await hear(Float32List.fromList(_buf.sublist(0, end)));
-    _cost = clock.elapsedMicroseconds / 1e6;
+    _cost = clock() - began;
     if (_closed) return;
     final plain = plainSounds(h.heard);
     final at = next();
@@ -165,14 +171,18 @@ class TasmeeEar {
       }
     }
     final good = judge(h, plain.from, r, over: over);
-    final said = [
+    List<SaidWord> reached() => [
       for (final w in good)
         if (w.word >= at) w,
     ];
+    var said = reached();
     final stray = r.said.isEmpty
         ? (r.heard > 6 ? 2 : 0)
         : (said.isEmpty || r.tail > 7 ? (r.tail > 7 ? 2 : 0) : 0);
     if (over) {
+      await _again(h, plain.from, good, at, end, tail: r.tail > 2);
+      if (_closed) return;
+      said = reached();
       onSaid([for (final w in said) w.word], stray, true);
       _drop(end);
       return;
@@ -183,6 +193,9 @@ class TasmeeEar {
       if (good.length >= 4 && near) {
         // settle all but the last two words, and forget their sound
         final keep = good[good.length - 2];
+        await _again(h, plain.from, good, at, end, upTo: keep.word);
+        if (_closed) return;
+        said = reached();
         // (from two sounds earlier, so its first letter is whole)
         final t = h.times[plain.from[math.max(0, keep.from - 2)]];
         onSaid(
@@ -213,8 +226,77 @@ class TasmeeEar {
     onSaid([for (final w in said) w.word], stray, false);
   }
 
+  /// No word is called a slip on one hearing: each one missing from [good] is
+  /// listened to again, on its own between the words around it, and joins
+  /// [good] if it is there. [tail]: sound was left after the last good word.
+  Future<void> _again(
+    TajweedHearing h,
+    List<int> from,
+    List<SaidWord> good,
+    int at,
+    int end, {
+    int? upTo,
+    bool tail = false,
+  }) async {
+    if (good.isEmpty) return;
+    double timeAt(int plain) =>
+        plain < from.length ? h.times[from[plain]] : end / _rate;
+    for (var i = good.length; i >= 0; i--) {
+      final left = i == 0 ? null : good[i - 1];
+      final right = i == good.length ? null : good[i];
+      if (right == null && !tail) continue;
+      if (right != null && upTo != null && right.word > upTo) continue;
+      final lo = left?.word ?? at;
+      final hi = right == null ? math.min(lo + 3, line.words) : right.word + 1;
+      final missing = [
+        for (
+          var w = left == null ? lo : lo + 1;
+          w < hi - (right == null ? 0 : 1);
+          w++
+        )
+          if (w >= at && line.has(w)) w,
+      ];
+      if (missing.isEmpty || missing.length > 4) continue;
+      final a = left == null ? 0.0 : math.max(0.0, timeAt(left.from) - 0.3);
+      final b = right == null ? end / _rate : timeAt(right.to) + 0.3;
+      final cut = Float32List.fromList(
+        _buf.sublist(
+          (a * _rate).floor().clamp(0, end),
+          (b * _rate).ceil().clamp(0, end),
+        ),
+      );
+      if (cut.length < _rate ~/ 4) continue;
+      looks++;
+      final h2 = await hear(cut);
+      if (_closed) return;
+      final plain = plainSounds(h2.heard);
+      final found = judge(
+        h2,
+        plain.from,
+        locate(line, plain.text, near: lo, lo: lo, hi: hi),
+        over: true,
+        most: strict,
+      );
+      final sound = right?.from ?? from.length;
+      // its neighbours have to be there too, or another word alike was heard
+      final heard = {for (final w in found) w.word};
+      if (left != null && !heard.contains(left.word) ||
+          right != null && !heard.contains(right.word)) {
+        continue;
+      }
+      good.insertAll(i, [
+        for (final w in found)
+          if (missing.contains(w.word) && w.off < 0.3)
+            (word: w.word, from: sound, to: sound, off: 0, cut: false),
+      ]);
+    }
+  }
+
   /// Above this, the sound itself says another word was spoken.
   static double limit = 12;
+
+  /// The same, for a word being heard a second time.
+  static const strict = 8.0;
 
   /// Test hook: every doubt weighed.
   static void Function(int word, double doubt)? weighed;
@@ -229,7 +311,9 @@ class TasmeeEar {
     List<int> from,
     Located r, {
     bool over = false,
+    double? most,
   }) {
+    final limit = most ?? TasmeeEar.limit;
     final s = [
       for (final w in r.said)
         if (!w.cut || (over && w == r.said.last)) w,
@@ -238,10 +322,11 @@ class TasmeeEar {
     double timeAt(int plain) =>
         plain < from.length ? h.times[from[plain]] : h.times.last;
     final out = <SaidWord>[];
+    var bridged = -1; // the word whose gap before it was weighed already
     for (var i = 0; i < s.length;) {
       final prev = i == 0 ? null : s[i - 1];
       final gap = prev != null && s[i].word > prev.word + 1;
-      if (s[i].off < 0.01 && !gap) {
+      if (s[i].off < 0.01 && (!gap || bridged == i)) {
         out.add(s[i]);
         i++;
         continue;
@@ -260,7 +345,7 @@ class TasmeeEar {
           for (var k = i; k < j; k++)
             if (s[k].off < 1.2) s[k],
         ]);
-        i = j;
+        i = bridged = j;
         continue;
       }
       final d = doubts(
@@ -284,7 +369,7 @@ class TasmeeEar {
         }
         if (own != null) at = own.to;
       }
-      i = j;
+      i = bridged = j;
     }
     return out;
   }

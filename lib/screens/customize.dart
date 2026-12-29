@@ -8,6 +8,7 @@ import '../data/quran_radio.dart';
 import '../data/settings.dart';
 import '../services/radio.dart';
 import '../services/audio.dart';
+import '../services/muhasabah.dart';
 import '../services/notify.dart';
 import '../theme.dart';
 import '../widgets/duration_picker.dart';
@@ -903,6 +904,46 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                       await Notify.preview('salawat');
                     }),
                   ],
+                ],
+              ),
+              // T-79: same Settings field as Alerts (AGENTS.md §9)
+              _section(
+                'moon',
+                L10n.tr('قيام الليل', 'Night prayer'),
+                L10n.tr(
+                  'تنبيه أول ما يبدأ الثلث الأخير من الليل',
+                  'As the last third of the night begins',
+                ),
+                [
+                  _chip(L10n.tr('مقفول', 'Off'), !s.nightReminder, () {
+                    s.nightReminder = false;
+                    Notify.rescheduleAll();
+                  }),
+                  _chip(L10n.tr('مفعّل', 'On'), s.nightReminder, () async {
+                    s.nightReminder = true;
+                    await Notify.requestNotifications();
+                    await Notify.rescheduleAll();
+                  }),
+                ],
+              ),
+              // T-86: same Settings field as Alerts (AGENTS.md §9)
+              _section(
+                'moon',
+                L10n.tr('محاسبة النفس', 'Nightly self-reflection'),
+                L10n.tr(
+                  'بعد العشاء، وتتكرر لحد ما تخلّصها',
+                  'After Isha, repeating until you finish it',
+                ),
+                [
+                  for (final m in Muhasabah.intervals)
+                    _chip(
+                      Notify.formatDhikrInterval(m),
+                      s.reflectEvery == m,
+                      () {
+                        s.reflectEvery = m;
+                        Notify.rescheduleAll();
+                      },
+                    ),
                 ],
               ),
               // T-58: same Settings fields as Alerts (AGENTS.md §9)

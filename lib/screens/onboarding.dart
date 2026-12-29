@@ -188,7 +188,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                       SK.bg.withValues(alpha: 0.86),
                       SK.bg.withValues(alpha: 0.97),
                     ],
-                    stops: const [0, .28, .58, 1],
+                    // in Light the last two steps are written in dark ink right
+                    // under the sky, so the mist rises to meet their titles
+                    stops: SK.isDark || step == 0
+                        ? const [0, .28, .58, 1]
+                        : const [0, .17, .31, 1],
                   ),
                 ),
               ),
@@ -934,7 +938,13 @@ class _WelcomeLocalState extends State<WelcomeLocal> {
             'A quiet return to Allah, five times a day.',
           ),
           textAlign: TextAlign.center,
-          style: SK.t(compact ? 15 : 16.5, w: FontWeight.w300, c: SK.pearl),
+          // this line sits on the sky itself, which stays dark at night in
+          // Light mode too
+          style: SK.t(
+            compact ? 15 : 16.5,
+            w: FontWeight.w300,
+            c: LivingBackground.isSkyDarkNow() ? Tone.pearl : SK.pearl,
+          ),
         ),
         SizedBox(height: compact ? 12 : 16),
         ListenableBuilder(

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -162,231 +163,241 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    return Scaffold(
-      backgroundColor: SK.bg,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          if (c.value > 0.35) _go();
-        },
-        child: AnimatedBuilder(
-          animation: Listenable.merge([c, drift]),
-          builder: (_, _) {
-            final sky = _iv(0, .48, Curves.easeOut);
-            final draw = _iv(.08, .52, Curves.easeOutCubic);
-            final glow = _iv(.24, .78, Curves.easeOut);
-            final word = _iv(.50, .88);
-            final bar = _iv(.12, .98, Curves.easeInOut);
-            final d = drift.value;
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Opacity(
-                  opacity: 0.85 * sky,
-                  child: Transform.scale(
-                    scale: 1.10 - 0.06 * sky + 0.015 * math.sin(d * math.pi),
-                    child: Image.asset(
-                      'assets/bg/splash.jpg',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Image.asset(
-                        'assets/bg/welcome.jpg',
+    // Always the night picture, in Light Mode too: the phone's own launch
+    // screen before it is black, and AWBAH's name was lost on a greyed sky.
+    final (accent, soft) = SK.nightAccent;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SK.bars(lightStatus: true),
+      child: Scaffold(
+        backgroundColor: Tone.black,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (c.value > 0.35) _go();
+          },
+          child: AnimatedBuilder(
+            animation: Listenable.merge([c, drift]),
+            builder: (_, _) {
+              final sky = _iv(0, .48, Curves.easeOut);
+              final draw = _iv(.08, .52, Curves.easeOutCubic);
+              final glow = _iv(.24, .78, Curves.easeOut);
+              final word = _iv(.50, .88);
+              final bar = _iv(.12, .98, Curves.easeInOut);
+              final d = drift.value;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Opacity(
+                    opacity: 0.85 * sky,
+                    child: Transform.scale(
+                      scale: 1.10 - 0.06 * sky + 0.015 * math.sin(d * math.pi),
+                      child: Image.asset(
+                        'assets/bg/splash.jpg',
                         fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: -size.width * 0.48,
-                  height: size.width * 1.45,
-                  child: Opacity(
-                    opacity: (0.36 + 0.28 * glow) * (0.85 + 0.15 * d),
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          colors: [Color(0x70819595), Color(0x00819595)],
+                        errorBuilder: (_, _, _) => Image.asset(
+                          'assets/bg/welcome.jpg',
+                          fit: BoxFit.cover,
                         ),
                       ),
                     ),
                   ),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        SK.bg.withValues(alpha: 0.62),
-                        SK.bg.withValues(alpha: 0.08),
-                        SK.bg.withValues(alpha: 0.88),
-                      ],
-                      stops: const [0, .46, 1],
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: -size.width * 0.48,
+                    height: size.width * 1.45,
+                    child: Opacity(
+                      opacity: (0.36 + 0.28 * glow) * (0.85 + 0.15 * d),
+                      child: const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            colors: [Color(0x70819595), Color(0x00819595)],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                Center(
-                  child: Opacity(
-                    opacity: draw.clamp(0.0, 1.0),
-                    child: Transform.scale(
-                      scale: 0.92 + 0.08 * Curves.easeOutBack.transform(draw),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Container(
-                                width: 158,
-                                height: 158,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: SK.lilac.withValues(
-                                      alpha: 0.18 * glow,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Tone.black.withValues(alpha: 0.62),
+                          Tone.black.withValues(alpha: 0.08),
+                          Tone.black.withValues(alpha: 0.88),
+                        ],
+                        stops: const [0, .46, 1],
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: Opacity(
+                      opacity: draw.clamp(0.0, 1.0),
+                      child: Transform.scale(
+                        scale: 0.92 + 0.08 * Curves.easeOutBack.transform(draw),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Container(
+                                  width: 158,
+                                  height: 158,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: accent.withValues(
+                                        alpha: 0.18 * glow,
+                                      ),
+                                      width: 1,
                                     ),
-                                    width: 1,
+                                    gradient: RadialGradient(
+                                      colors: [
+                                        accent.withValues(alpha: 0.16 * glow),
+                                        Colors.transparent,
+                                      ],
+                                    ),
                                   ),
-                                  gradient: RadialGradient(
-                                    colors: [
-                                      SK.lilac.withValues(alpha: 0.16 * glow),
-                                      Colors.transparent,
+                                ),
+                                AwbahMark(
+                                  size: 112,
+                                  draw: draw,
+                                  rise: _iv(.16, .76, Curves.easeOutCubic),
+                                  glow: glow * (0.85 + 0.15 * d),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            ShaderMask(
+                              blendMode: BlendMode.srcIn,
+                              shaderCallback: (r) {
+                                final sweep = _iv(.42, .95, Curves.easeInOut);
+                                return LinearGradient(
+                                  begin: Alignment(-1.6 + 3.2 * sweep, -0.4),
+                                  end: Alignment(-0.6 + 3.2 * sweep, 0.4),
+                                  colors: [
+                                    soft,
+                                    const Color(0xFFF2F5F5),
+                                    accent,
+                                  ],
+                                  stops: const [0.2, 0.5, 0.8],
+                                ).createShader(r);
+                              },
+                              child: const Text(
+                                'أَوْبَة',
+                                textDirection: TextDirection.rtl,
+                                style: TextStyle(
+                                  fontFamily: 'ThmanyahSans',
+                                  fontSize: 48,
+                                  height: 1.32,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Opacity(
+                              opacity: word,
+                              child: Text(
+                                'AWBAH',
+                                textAlign: TextAlign.center,
+                                style: SK.t(
+                                  11.5,
+                                  w: FontWeight.w600,
+                                  c: accent,
+                                  ls: 6 + 4 * (1 - word),
+                                ),
+                              ),
+                            ),
+                            if (_introDhikr case final dhikr?) ...[
+                              const SizedBox(height: 18),
+                              Opacity(
+                                opacity: _iv(.14, .43),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: math.min(size.width - 48, 460),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        dhikr.text,
+                                        textAlign: TextAlign.center,
+                                        textDirection: TextDirection.rtl,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: SK.dhikr,
+                                          fontFamilyFallback: [SK.naskh],
+                                          fontSize: 18,
+                                          height: 1.7,
+                                          color: Tone.pearl,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        L10n.tr(
+                                          'ذكر من أذكار الصباح',
+                                          _introMeaning ??
+                                              'A morning remembrance',
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: SK.t(
+                                          10.5,
+                                          c: const Color(0xDEF2F5F5),
+                                          h: 1.35,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        L10n.tr(
+                                          'المصدر: ${dhikr.source}',
+                                          'Source: ${_sourceInEnglish(dhikr.source)}',
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        style: SK.t(9.5, c: Tone.ash),
+                                      ),
                                     ],
                                   ),
                                 ),
                               ),
-                              AwbahMark(
-                                size: 112,
-                                draw: draw,
-                                rise: _iv(.16, .76, Curves.easeOutCubic),
-                                glow: glow * (0.85 + 0.15 * d),
-                              ),
                             ],
-                          ),
-                          const SizedBox(height: 12),
-                          ShaderMask(
-                            blendMode: BlendMode.srcIn,
-                            shaderCallback: (r) {
-                              final sweep = _iv(.42, .95, Curves.easeInOut);
-                              return LinearGradient(
-                                begin: Alignment(-1.6 + 3.2 * sweep, -0.4),
-                                end: Alignment(-0.6 + 3.2 * sweep, 0.4),
-                                colors: [
-                                  SK.lilacSoft,
-                                  const Color(0xFFF2F5F5),
-                                  SK.lilac,
-                                ],
-                                stops: const [0.2, 0.5, 0.8],
-                              ).createShader(r);
-                            },
-                            child: const Text(
-                              'أَوْبَة',
-                              textDirection: TextDirection.rtl,
-                              style: TextStyle(
-                                fontFamily: 'ThmanyahSans',
-                                fontSize: 48,
-                                height: 1.32,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Opacity(
-                            opacity: word,
-                            child: Text(
-                              'AWBAH',
-                              textAlign: TextAlign.center,
-                              style: SK.t(
-                                11.5,
-                                w: FontWeight.w600,
-                                c: SK.lilac,
-                                ls: 6 + 4 * (1 - word),
-                              ),
-                            ),
-                          ),
-                          if (_introDhikr case final dhikr?) ...[
-                            const SizedBox(height: 18),
-                            Opacity(
-                              opacity: _iv(.14, .43),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth: math.min(size.width - 48, 460),
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      dhikr.text,
-                                      textAlign: TextAlign.center,
-                                      textDirection: TextDirection.rtl,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontFamily: SK.dhikr,
-                                        fontFamilyFallback: [SK.naskh],
-                                        fontSize: 18,
-                                        height: 1.7,
-                                        color: SK.pearl,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      L10n.tr(
-                                        'ذكر من أذكار الصباح',
-                                        _introMeaning ??
-                                            'A morning remembrance',
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: SK.t(10.5, c: SK.text2, h: 1.35),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      L10n.tr(
-                                        'المصدر: ${dhikr.source}',
-                                        'Source: ${_sourceInEnglish(dhikr.source)}',
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      style: SK.t(9.5, c: SK.text3),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: MediaQuery.paddingOf(context).bottom + 34,
-                  child: Opacity(
-                    opacity: word * 0.9,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 118,
-                          height: 3.5,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: ColoredBox(
-                              color: const Color(0xFF12141B)
-                                  .withValues(alpha: 0.82),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: FractionallySizedBox(
-                                  widthFactor: bar.clamp(0.05, 1.0),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(4),
-                                      gradient: LinearGradient(
-                                        colors: [SK.lilac, SK.lilacSoft],
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: MediaQuery.paddingOf(context).bottom + 34,
+                    child: Opacity(
+                      opacity: word * 0.9,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 118,
+                            height: 3.5,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: ColoredBox(
+                                color: const Color(0xFF12141B)
+                                    .withValues(alpha: 0.82),
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: FractionallySizedBox(
+                                    widthFactor: bar.clamp(0.05, 1.0),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(4),
+                                        gradient: LinearGradient(
+                                          colors: [accent, soft],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -394,23 +405,23 @@ class _SplashScreenState extends State<SplashScreen>
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          L10n.tr(
-                            'الصلاة · القرآن · حصن المسلم · بهدوء',
-                            'Prayer · Qur’an · Adhkar · In Peace',
+                          const SizedBox(height: 12),
+                          Text(
+                            L10n.tr(
+                              'الصلاة · القرآن · حصن المسلم · بهدوء',
+                              'Prayer · Qur’an · Adhkar · In Peace',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: SK.t(12, c: Tone.ash, ls: 0.4),
                           ),
-                          textAlign: TextAlign.center,
-                          style: SK.t(12, c: SK.text3, ls: 0.4),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

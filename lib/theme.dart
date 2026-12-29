@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -47,11 +48,40 @@ class SK {
       for (final v in WidgetsBinding.instance.renderViews) {
         again(v);
       }
+      // colours are read from [SK] while building too, and a page already open
+      // is not rebuilt by the root: the widgets gallery stayed dark
+      void rebuild(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(rebuild);
+      }
+
+      WidgetsBinding.instance.rootElement?.visitChildren(rebuild);
       WidgetsBinding.instance.ensureVisualUpdate();
     });
   }
 
   static void sync(Brightness b) => _dark = b == Brightness.dark;
+
+  /// The phone's own bars over AWBAH. [lightStatus]: white clock and battery,
+  /// for a dark sky under them; it follows what is really behind the status
+  /// bar, not the theme (night stays night in Light Mode). The nearest
+  /// [AnnotatedRegion] under the bar wins: page, then sky, then a sheet that
+  /// has been scrolled up over the sky.
+  static SystemUiOverlayStyle bars({bool? lightStatus}) {
+    final light = lightStatus ?? _dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      statusBarIconBrightness: light ? Brightness.light : Brightness.dark,
+      statusBarBrightness: light ? Brightness.dark : Brightness.light, // iOS
+      // T-77: no grey slab behind the phone's buttons, and buttons that can be
+      // seen on a light page
+      systemNavigationBarContrastEnforced: false,
+      systemNavigationBarIconBrightness: _dark
+          ? Brightness.light
+          : Brightness.dark,
+    );
+  }
 
   // --- Core surface & ink palette (adaptive Dark / Light) ---
   static Color get bg => _dark ? Tone.black : Tone.shell;
@@ -123,6 +153,14 @@ class SK {
 
   static Color get lilac => _acc(0); // accent
   static Color get lilacSoft => _acc(1);
+
+  /// The accent in its night tones whatever the theme, for screens that are
+  /// always a night sky (the splash).
+  static (Color, Color) get nightAccent {
+    final p = _accents[Settings.I.accent] ?? _accents['sage']!;
+    return (Color(p[0]), Color(p[1]));
+  }
+
   static Color get lilacDeep => _acc(2);
   static Color get candle => _acc(3); // highlight
 
@@ -836,92 +874,95 @@ class Sheet extends StatelessWidget {
     final isModal = backdropKey == null && frost == null;
     final modalFallback = SK.blurScale == 0;
     // T-74: a plain rounded sheet (the T-26 mihrab crown is gone).
-    return ClipPath(
-      clipper: const _CrownClipper(),
-      clipBehavior: SK.debugNoSheetClip ? Clip.none : Clip.antiAlias,
-      child: _BandBackdrop(
-        sigma: SK.debugNoSheetBlur ? 0 : 26 * SK.blurScale,
-        backdropKey: backdropKey,
-        frost: frost,
-        bandOnly: !isModal,
-        child: RepaintBoundary(
-          child: FrostedAbove(
-            frosted: SK.blurScale > 0,
-            child: CustomPaint(
-              foregroundPainter: _CrownRimPainter(dark),
-              child: Container(
-                padding: padding,
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(36),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SK.bars(),
+      child: ClipPath(
+        clipper: const _CrownClipper(),
+        clipBehavior: SK.debugNoSheetClip ? Clip.none : Clip.antiAlias,
+        child: _BandBackdrop(
+          sigma: SK.debugNoSheetBlur ? 0 : 26 * SK.blurScale,
+          backdropKey: backdropKey,
+          frost: frost,
+          bandOnly: !isModal,
+          child: RepaintBoundary(
+            child: FrostedAbove(
+              frosted: SK.blurScale > 0,
+              child: CustomPaint(
+                foregroundPainter: _CrownRimPainter(dark),
+                child: Container(
+                  padding: padding,
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(36),
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: isModal
+                          ? (dark
+                                ? [
+                                    Tone.obsidian.withValues(
+                                      alpha: modalFallback ? 0.96 : 0.84,
+                                    ),
+                                    Tone.night.withValues(
+                                      alpha: modalFallback ? 0.98 : 0.92,
+                                    ),
+                                    Tone.black.withValues(
+                                      alpha: modalFallback ? 0.99 : 0.96,
+                                    ),
+                                  ]
+                                : [
+                                    Colors.white.withValues(
+                                      alpha: modalFallback ? 0.98 : 0.94,
+                                    ),
+                                    Tone.porcelain.withValues(
+                                      alpha: modalFallback ? 0.98 : 0.93,
+                                    ),
+                                    Tone.shell.withValues(
+                                      alpha: modalFallback ? 0.99 : 0.95,
+                                    ),
+                                  ])
+                          : (dark
+                                ? [
+                                    Tone.obsidian.withValues(alpha: 0.72),
+                                    SK.sheetTop,
+                                    SK.sheetBottom,
+                                  ]
+                                : [
+                                    Colors.white.withValues(alpha: 0.93),
+                                    SK.sheetTop,
+                                    SK.sheetBottom,
+                                  ]),
+                      stops: const [0.0, 0.38, 1.0],
+                    ),
+                    boxShadow: SK.debugNoShadows
+                        ? null
+                        : dark
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.48),
+                              blurRadius: 32,
+                              offset: const Offset(0, -8),
+                            ),
+                          ]
+                        : [
+                            BoxShadow(
+                              color: Tone.charcoal.withValues(alpha: 0.10),
+                              blurRadius: 30,
+                              offset: const Offset(0, -8),
+                            ),
+                          ],
                   ),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isModal
-                        ? (dark
-                              ? [
-                                  Tone.obsidian.withValues(
-                                    alpha: modalFallback ? 0.96 : 0.84,
-                                  ),
-                                  Tone.night.withValues(
-                                    alpha: modalFallback ? 0.98 : 0.92,
-                                  ),
-                                  Tone.black.withValues(
-                                    alpha: modalFallback ? 0.99 : 0.96,
-                                  ),
-                                ]
-                              : [
-                                  Colors.white.withValues(
-                                    alpha: modalFallback ? 0.98 : 0.94,
-                                  ),
-                                  Tone.porcelain.withValues(
-                                    alpha: modalFallback ? 0.98 : 0.93,
-                                  ),
-                                  Tone.shell.withValues(
-                                    alpha: modalFallback ? 0.99 : 0.95,
-                                  ),
-                                ])
-                        : (dark
-                              ? [
-                                  Tone.obsidian.withValues(alpha: 0.72),
-                                  SK.sheetTop,
-                                  SK.sheetBottom,
-                                ]
-                              : [
-                                  Colors.white.withValues(alpha: 0.93),
-                                  SK.sheetTop,
-                                  SK.sheetBottom,
-                                ]),
-                    stops: const [0.0, 0.38, 1.0],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 20),
+                      // sibling glass cards on this sheet share one backdrop capture
+                      // and, with equal sigma, a single blur pass.
+                      BackdropGroup(child: child),
+                    ],
                   ),
-                  boxShadow: SK.debugNoShadows
-                      ? null
-                      : dark
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.48),
-                            blurRadius: 32,
-                            offset: const Offset(0, -8),
-                          ),
-                        ]
-                      : [
-                          BoxShadow(
-                            color: Tone.charcoal.withValues(alpha: 0.10),
-                            blurRadius: 30,
-                            offset: const Offset(0, -8),
-                          ),
-                        ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 20),
-                    // sibling glass cards on this sheet share one backdrop capture
-                    // and, with equal sigma, a single blur pass.
-                    BackdropGroup(child: child),
-                  ],
                 ),
               ),
             ),
