@@ -100,4 +100,4 @@
   1. كتاب **حصن المسلم** (القحطاني) + أذكار النووي + صحيح الأذكار (الألباني).
   2. **موسوعة الدرر السنية** (`dorar.net/hadith`) + `Sunnah.com` (البخاري ومسلم وأصحاب السنن) — للتحقق من أرقام الأحاديث ودرجاتها ومضاعفة الدلائل.
   3. شروح الأذكار وتفاسيرها المختصرة من كتب الشروح المعتمدة ومستودعات الأذكار الإسلامية المفتوحة المصدر.
-- **صوت الموقع (T-81):** سكيل `sound-selection` (بتاع المستخدم، في `~/Desktop/channel-scripts/.claude/skills/sound-selection/`)؛ القص `~/motion-stack/venv/bin/python site/web/sfx.py` من `~/Desktop/Video/Sound Library/` لـ `site/web/sfx/` (خارج git عشان الرخص)؛ الاختيار بالودن من `listen.html` في نسخة المراجعة.
+- **صوت الموقع (T-81):** سكيل `sound-selection` (بتاع المستخدم، في `~/Desktop/channel-scripts/.claude/skills/sound-selection/`)؛ القص `~/motion-stack/venv/bin/python tools/sfx.py` (في ريبو الموقع `awbah-site`) من `~/Desktop/Video/Sound Library/` لـ `web/sfx/` (خارج git عشان الرخص)؛ الاختيار بالودن من `listen.html` في نسخة المراجعة.

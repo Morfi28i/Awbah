@@ -179,7 +179,7 @@
 - **What happened (`T-97`):** `wrangler pages project create`, run by an agent, did not make an empty project: it uploaded the folder it was run from. An old website prototype was public for some minutes.
 - **Before any command that changes something online** (wrangler, gh, firebase…):
   1. Read the command's `--help` for the installed version, and use `--dry-run` where there is one.
-  2. Run it only from the folder made for it, with the project name and the upload folder written out: the website from `site/` with `npx wrangler pages deploy --branch main` (it sends `dist/` only), the web app with `npx wrangler pages deploy <release folder> --project-name awbah --branch main`.
+  2. Run it only from the folder made for it, with the project name and the upload folder written out: the website from the root of its own private repository `Morfi28i/awbah-site` (`~/Desktop/Morfi-repos/awbah-site`) with `npx wrangler pages deploy --branch main` (it sends `dist/` only), the web app with `npx wrangler pages deploy <release folder> --project-name awbah --branch main`.
   3. Create a new project only from an **empty** folder. For Pages add `--force`, or wrangler sends the folder to Workers instead.
   4. If it fails or answers unexpectedly, read its log first. Never run it again just to see the message.
 - **After it:** open the live address and check that it serves what was meant, and that nothing else is reachable.

@@ -393,20 +393,9 @@
 | T-77 الحساب وتسجيل جوجل | [profile.dart](lib/screens/profile.dart) · [google_sign_in_tile.dart](lib/widgets/google_sign_in_tile.dart) · [profile_face.dart](lib/widgets/profile_face.dart) · [account_dialogs.dart](lib/widgets/account_dialogs.dart) | `_accountSection` · `_photoChoices` · `_backupSection` · `_leaveSection` · `GoogleSignInTile` · `ProfileFace` · `confirmSignOut` · `removeProfilePhoto` · `useGoogleIdentity` | |
 | T-77 علامة صفحة المصحف وقلب السمة | [page_frame.dart](lib/screens/quran_reader/page_frame.dart) · [theme.dart](lib/theme.dart) | `MushafSideMark` · `isRightPage` · `SK.repaintOnFlip` | |
 
-## الموقع التعريفي (`site/web/`)
+## الموقع التعريفي
 
-| المطلوب | الملف |
-| --- | --- |
-| توقيت المشاهد وظهور الكلام | [time.js](site/web/time.js) |
-| حركة الكاميرا والمشاهد والأقسام | [main.js](site/web/main.js) |
-| البحر والسما والشمس | [world.js](site/web/world.js) |
-| المصحف والسبحة والأرض والويدجتس والقمر | [things.js](site/web/things.js) |
-| حبيبات النور والقبة | [grains.js](site/web/grains.js) |
-| الصوت | [sound.js](site/web/sound.js) |
-| قص ملفات الصوت وصفحة الاختيار بالودن | [sfx.py](site/web/sfx.py) · [listen.js](site/web/listen.js) |
-| لغة الجهاز والبديل من غير WebGL | [lang.js](site/web/lang.js) |
-| الكلام بالـ13 لغة | [words.mjs](site/web/words.mjs) و`site/content/*.json` |
-| البناء | [build.mjs](site/web/build.mjs) |
+في ريبو لوحده من 2026-12-29: `Morfi28i/awbah-site` (Private)، وفولدره `~/Desktop/Morfi-repos/awbah-site`، وفيه `SHORTCUTS.md` بتاعه. اللي بينهم هنا: `test/site_prayers_test.dart` و`test/fixtures/site_*.json`.
 
 <!-- GENERATED INDEX: python3 -I tool/shortcuts_index.py -->
 
