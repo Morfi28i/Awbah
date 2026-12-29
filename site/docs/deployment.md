@@ -1,22 +1,25 @@
 # Deployment
 
-The site is static files on Cloudflare Pages, in **its own project**, apart from the web app (`awbah.pages.dev`), which stays where it is.
+The site is static files on Cloudflare Pages, in **its own project** `awbah-site`, set up in [`site/wrangler.jsonc`](../wrangler.jsonc). The web app is another Pages project (`awbah.pages.dev`).
+
+**Live since 2026-12-29: <https://awbah-site.pages.dev>.** It is on Cloudflare and not on GitHub Pages because the sounds must not go to GitHub, and because the security headers and short addresses come from `_headers` and `_redirects`. The first address, `awbah-site.wbah.workers.dev`, was live for under an hour and redirects here.
 
 **Nothing is published without the owner's yes for that release.**
 
-## Before the first time
+> Be careful with `wrangler pages project create`: run by an agent, wrangler 4.177 uploads the folder it is run from instead of making an empty project, unless it is given `--force`. Deploying to a project that already exists is not affected.
 
-- [ ] The domain (`awbah.app`) bought and added to the Pages project as a custom domain
+## Set up once
+
 - [x] Licences of the eight sounds confirmed for use on a public website (by the owner, 2026-12-29)
-- [ ] AWBAH v1.2.8.0 released: `AWBAH-Watch.apk` exists from that release on, and the watch button points to it
-- [ ] The old address `awbah.surge.sh` redirected to the new one, by its owner's account
+- [x] AWBAH v1.2.8.0 released: `AWBAH-Watch.apk` exists from that release on, and the watch button points to it
+- [ ] Put off by the owner (2026-12-29): buying `awbah.app` and adding it to the project as a custom domain, and redirecting the old `awbah.surge.sh`
 
 ## Each time
 
-1. Build it as it will be published. `SITE_URL` is the address in canonical links, the sitemap and link previews:
+1. Build it as it will be published. `SITE_URL` is the address in canonical links, the sitemap and link previews (the live address unless it is set):
 
    ```bash
-   cd site && npm ci && npm test && SITE_URL=https://awbah.app npm run release
+   cd site && npm ci && npm test && npm run release
    ```
 
 2. Look at `dist/`. It must hold only the pages, bundles, images, fonts and eight sounds. No `listen.html`.
@@ -25,10 +28,10 @@ The site is static files on Cloudflare Pages, in **its own project**, apart from
 5. After approval, publish:
 
    ```bash
-   npx wrangler pages deploy dist --project-name <site-project> --branch main
+   cd site && npx wrangler pages deploy --branch main
    ```
 
-6. Open the live address and check the language redirect, the four download buttons and `/sitemap.xml`.
+6. Wait a minute or two (old and new answers mix while it spreads), then open the live address and check the language redirect, the four download buttons and `/sitemap.xml`.
 
 ## Downloads never need editing
 
@@ -38,4 +41,4 @@ Short addresses do the same: `/android`, `/iphone`, `/watch`, and `/app` for the
 
 ## Roll back
 
-In Cloudflare: the Pages project, Deployments, an earlier one, *Rollback to this deployment*.
+In Cloudflare: the Pages project `awbah-site`, Deployments, an earlier one, *Rollback to this deployment*.

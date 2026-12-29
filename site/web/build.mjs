@@ -8,7 +8,7 @@ import { cities } from '../cities.mjs';
 import { cityNames } from '../city-names.mjs';
 process.chdir(import.meta.dirname);
 const out = process.env.OUT ?? '../dist'; if (!process.env.OUT) rmSync(out, { recursive: true, force: true }); // nothing from an earlier build is ever published
-const base = process.env.SITE_URL ?? 'https://awbah.app', json = (f) => JSON.parse(readFileSync(f, 'utf8'));
+const base = process.env.SITE_URL ?? 'https://awbah-site.pages.dev', json = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const L = [['ar', 'العربية', 'ar-EG-u-nu-latn'], ['en', 'English', 'en'], ['fr', 'Français', 'fr'], ['es', 'Español', 'es'], ['de', 'Deutsch', 'de'], ['tr', 'Türkçe', 'tr'], ['ru', 'Русский', 'ru'], ['id', 'Indonesia', 'id'], ['ms', 'Melayu', 'ms'], ['ur', 'اردو', 'ur-u-nu-latn'], ['fa', 'فارسی', 'fa'], ['bn', 'বাংলা', 'bn'], ['sw', 'Kiswahili', 'sw']];
 const RTL = ['ar', 'ur', 'fa'], FONT = { ar: 'thmanyah-bold-ar', ur: 'plexar-bold', fa: 'plexar-bold', ru: 'plex-cyrillic-600', bn: 'bengali-600', tr: 'plex-latin-600' };
 const stations = [...readFileSync('../../lib/data/quran_radio.dart', 'utf8').matchAll(/^  RadioStation\(\s*'\w+',\s*'(\w\w)',\s*'([^']+)',\s*'([^']+)',\s*'([^']+)',\s*'([^']+)',\s*(-?[\d.]+),\s*(-?[\d.]+)/gm)].map((m) => m.slice(1));

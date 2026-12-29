@@ -1,0 +1,8 @@
+{
+  // The AWBAH website on Cloudflare Pages → https://awbah-site.pages.dev
+  // Build first (npm run release), then from this folder: npx wrangler pages deploy --branch main
+  // The web app (awbah.pages.dev) is another project, set up in ../wrangler.jsonc.
+  "name": "awbah-site",
+  "compatibility_date": "2026-12-01",
+  "pages_build_output_dir": "./dist"
+}
