@@ -395,14 +395,17 @@ class AdhanService : Service() {
         val volume = if (item.has("volume")) item.optDouble("volume", -1.0) else cfg.optDouble("volume", -1.0)
         val prayer = Adhan.safePrayer(item.optString("prayer", "maghrib"))
         lastPrayer = prayer
-        val note = notification(item, prayer, vibrate && !preview, preview)
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NOTE_ID, note)
-        if (!preview) WearSync.adhanNow(this, prayer)
-
         val am = getSystemService(AUDIO_SERVICE) as AudioManager
         val nm = getSystemService(NotificationManager::class.java)
         val quietPhone = am.ringerMode != AudioManager.RINGER_MODE_NORMAL || nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
-        if (quietPhone && !loud && !preview) {
+        val silent = quietPhone && !loud && !preview
+        startedAt = System.currentTimeMillis()
+        afterwards = if (preview) null else notification(item, prayer, vibrate, preview = false, sounding = false, again = true)
+        val note = notification(item, prayer, vibrate && !preview, preview, sounding = !silent)
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NOTE_ID, note)
+        if (!preview) WearSync.adhanNow(this, prayer)
+
+        if (silent) {
             // the owner chose to respect silent / Do Not Disturb: the notification (and its vibration) only
             stopForeground(STOP_FOREGROUND_DETACH)
             stopSelf()
@@ -445,7 +448,13 @@ class AdhanService : Service() {
         }
     }
 
-    private fun notification(item: JSONObject, prayer: String, vibrate: Boolean, preview: Boolean): Notification {
+    private var startedAt = 0L
+
+    /** T-99: what the adhan's notification becomes once there is nothing left to silence. */
+    private var afterwards: Notification? = null
+
+    /** [again]: takes the place of the one on screen, so it neither vibrates nor opens the adhan screen. */
+    private fun notification(item: JSONObject, prayer: String, vibrate: Boolean, preview: Boolean, sounding: Boolean, again: Boolean = false): Notification {
         val ch = Adhan.channel(this, vibrate, item.optBoolean("en"))
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val open = PendingIntent.getActivity(this, 8997, Intent(this, MainActivity::class.java).putExtra(Adhan.EXTRA_ROUTE, if (preview) "" else "adhan:$prayer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), flags)
@@ -464,9 +473,13 @@ class AdhanService : Service() {
             .setAutoCancel(true)
             // with Sakina on the watch, the watch shows its own adhan screen; otherwise the watch mirrors this one
             .setLocalOnly(!preview && WearSync.watchApp(this))
-            .addAction(Notification.Action.Builder(null, item.optString("stop", "سكّت النداء").take(24), stop).build())
+            .setWhen(startedAt)
+            .setOnlyAlertOnce(again)
+        if (sounding) b.addAction(Notification.Action.Builder(null, item.optString("stop", "سكّت النداء").take(24), stop).build())
         if (!preview) {
             b.addAction(Notification.Action.Builder(null, item.optString("prayed", "صلّيتها ✓").take(24), prayed).build())
+        }
+        if (!preview && !again) {
             // T-59: a light pop-up of its own (not the whole app) that closes itself when the adhan ends
             val alert = Adhan.alertIntent(this, item, prayer)
             b.setFullScreenIntent(PendingIntent.getActivity(this, 8994, alert, flags), true)
@@ -616,6 +629,12 @@ class AdhanService : Service() {
         if (restoreVolume >= 0) { try { am.setStreamVolume(AudioManager.STREAM_ALARM, restoreVolume, 0) } catch (_: Exception) {}; restoreVolume = -1 }
         MainActivity.radio("adhanEnd")
         stopForeground(if (keepNote) STOP_FOREGROUND_DETACH else STOP_FOREGROUND_REMOVE)
+        if (keepNote) afterwards?.let { after ->
+            // T-99: only in place of the one still on screen; one swiped away never comes back
+            val nm = getSystemService(NotificationManager::class.java)
+            try { if (nm.activeNotifications.any { it.id == NOTE_ID }) nm.notify(NOTE_ID, after) } catch (_: Exception) {}
+        }
+        afterwards = null
         stopSelf()
     }
 

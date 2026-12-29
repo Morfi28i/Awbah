@@ -23,7 +23,8 @@ void main() {
   });
 
   test('the settings screen offers the same range', () {
-    final ui = File('lib/screens/settings_screen/alerts.dart').readAsStringSync();
+    final ui = File('lib/screens/settings_screen/alerts.dart')
+        .readAsStringSync();
     expect(ui, contains('Settings.quietDurMin,\n'));
     expect(ui, contains('Settings.quietDurMax,\n'));
     expect(ui, contains('Settings.quietAfterMax,\n'));
@@ -73,18 +74,42 @@ void main() {
   });
 
   test('T-59: the adhan opens its own pop-up that closes itself, never the whole app over the lock screen', () {
-    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    final main = RegExp(r'<activity\s+android:name=".MainActivity"[^>]*>').firstMatch(manifest)!.group(0)!;
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    final main = RegExp(r'<activity\s+android:name=".MainActivity"[^>]*>')
+        .firstMatch(manifest)!
+        .group(0)!;
     expect(main.contains('showWhenLocked'), isFalse);
     expect(main.contains('turnScreenOn'), isFalse);
-    final alert = RegExp(r'<activity android:name=".AdhanAlertActivity"[^>]*>').firstMatch(manifest)!.group(0)!;
+    final alert = RegExp(r'<activity android:name=".AdhanAlertActivity"[^>]*>')
+        .firstMatch(manifest)!
+        .group(0)!;
     expect(alert, contains('android:exported="false"'));
     expect(alert, contains('android:excludeFromRecents="true"'));
-    final svc = File('android/app/src/main/kotlin/app/sakina/app/AdhanService.kt').readAsStringSync();
+    final svc = File(
+      'android/app/src/main/kotlin/app/sakina/app/AdhanService.kt',
+    ).readAsStringSync();
     expect(svc, contains('AdhanAlertActivity.close(this)'));
     expect(svc.contains('setFullScreenIntent(open'), isFalse);
-    final act = File('android/app/src/main/kotlin/app/sakina/app/AdhanAlertActivity.kt').readAsStringSync();
+    final act = File(
+      'android/app/src/main/kotlin/app/sakina/app/AdhanAlertActivity.kt',
+    ).readAsStringSync();
     expect(act, contains('finishAndRemoveTask()'));
     expect(act, contains('RECEIVER_NOT_EXPORTED'));
   });
+
+  test(
+    'T-99: once the adhan ends its notification has nothing left to silence',
+    () {
+      final svc = File(
+        'android/app/src/main/kotlin/app/sakina/app/AdhanService.kt',
+      ).readAsStringSync();
+      expect(svc, contains('if (sounding) b.addAction('));
+      expect(svc, contains('sounding = false, again = true'));
+      // the update is quiet, opens no adhan screen, and never brings back one that was swiped away
+      expect(svc, contains('.setOnlyAlertOnce(again)'));
+      expect(svc, contains('if (!preview && !again)'));
+      expect(svc, contains('activeNotifications.any { it.id == NOTE_ID }'));
+    },
+  );
 }
