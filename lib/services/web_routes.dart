@@ -10,6 +10,9 @@ import '../screens/adhan_voices.dart';
 import '../screens/customize.dart';
 import '../screens/features.dart';
 import '../screens/hisn.dart';
+import '../screens/hifz/fade_screen.dart';
+import '../screens/hifz/hifz_screen.dart';
+import '../screens/hifz/quiz_screen.dart';
 import '../screens/home.dart';
 import '../screens/more.dart';
 import '../screens/profile.dart';
@@ -31,7 +34,20 @@ abstract final class WebRoutes {
   static const tabPaths = ['/', '/quran', '/adhkar', '/ask', '/more'];
 
   /// The path the PWA was opened on (read once at startup).
-  static final String initialPath = kIsWeb ? _clean(Uri.base.path) : '/';
+  static String initialPath = kIsWeb ? _clean(Uri.base.path) : '/';
+  static int? _resumeTab;
+  static bool _resumed = false;
+
+  /// T-110: the screen showing now, and the tab under it.
+  static String get place => _stack.isEmpty ? tabPaths[_tab] : _stack.last;
+  static int get currentTab => _tab;
+
+  /// T-110: the phone had closed AWBAH a moment ago: open where it was left.
+  static void resumeAt(String path, int tab) {
+    initialPath = _clean(path);
+    _resumeTab = tab.clamp(0, tabPaths.length - 1);
+    _resumed = true;
+  }
 
   static String _clean(String p) {
     final s = p.replaceAll(RegExp(r'/+$'), '');
@@ -43,6 +59,8 @@ abstract final class WebRoutes {
 
   /// Start tab from the address (null when it names no tab).
   static int? get initialTab {
+    if (_resumeTab != null) return _resumeTab;
+    if (!kIsWeb) return null; // no address: the tab chosen in Customize
     final first =
         '/${initialPath.split('/').where((e) => e.isNotEmpty).firstOrNull ?? ''}';
     if (first == '/mushaf' || first == '/tasmee') return 1;
@@ -70,7 +88,11 @@ abstract final class WebRoutes {
       'dua' => const DuaScreen(),
       'khatma' => const KhatmaScreen(),
       'saved' => const SavedAyatScreen(),
-      'hifz' => const HifzPlannerScreen(),
+      'hifz' => switch (second) {
+        'quiz' => const HifzQuizScreen(),
+        'words' => const FadeScreen(),
+        _ => const HifzScreen(),
+      },
       'surah-virtues' => const SurahVirtuesScreen(),
       'radio' => const QuranRadioScreen(),
       'ruqyah' => const RuqyahAndCalmScreen(calmMode: false),
@@ -114,7 +136,7 @@ abstract final class WebRoutes {
 
   /// Opens the screen the address points to (once, after Home is shown).
   static void openInitialDeepLink(BuildContext context) {
-    if (!kIsWeb || _deepLinkDone) return;
+    if (_deepLinkDone || !kIsWeb && !_resumed) return;
     _deepLinkDone = true;
     if (initialPath == '/mushaf' || initialPath == '/tasmee') {
       // T-79: the app icon's shortcuts, at the last page read
@@ -127,7 +149,11 @@ abstract final class WebRoutes {
     if (page != null) {
       final p = page;
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => p)),
+        (_) => Navigator.of(context).push(
+          _resumed
+              ? _InstantRoute(builder: (_) => p)
+              : MaterialPageRoute(builder: (_) => p),
+        ),
       );
     }
   }
@@ -147,7 +173,9 @@ abstract final class WebRoutes {
       _ => '/deeds',
     },
     SavedAyatScreen() => '/saved',
-    HifzPlannerScreen() => '/hifz',
+    HifzScreen() => '/hifz',
+    HifzQuizScreen() => '/hifz/quiz',
+    FadeScreen() => '/hifz/words',
     SurahVirtuesScreen() => '/surah-virtues',
     QuranRadioScreen() => '/radio',
     RuqyahAndCalmScreen(:final calmMode) => calmMode ? '/calm' : '/ruqyah',
@@ -230,12 +258,21 @@ abstract final class WebRoutes {
   static final observer = _WebRouteObserver();
 }
 
+/// Already there when AWBAH opens; goes back like any other page.
+class _InstantRoute extends MaterialPageRoute<void> {
+  _InstantRoute({required super.builder});
+  @override
+  Duration get transitionDuration => Duration.zero;
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
+}
+
 class _WebRouteObserver extends NavigatorObserver {
   final _paths = <Route<dynamic>, String>{};
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (!kIsWeb || route is! PageRoute) return;
+    if (route is! PageRoute) return;
     final path = WebRoutes._routePath(route, navigator?.context);
     if (path == null) return;
     if (route.isFirst ||
@@ -253,7 +290,6 @@ class _WebRouteObserver extends NavigatorObserver {
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    if (!kIsWeb) return;
     if (oldRoute != null) {
       final old = _paths.remove(oldRoute);
       if (old != null) WebRoutes._stack.remove(old);
@@ -279,7 +315,6 @@ class _WebRouteObserver extends NavigatorObserver {
       _drop(route);
 
   void _drop(Route<dynamic> route) {
-    if (!kIsWeb) return;
     final p = _paths.remove(route);
     if (p == null) return;
     final i = WebRoutes._stack.lastIndexOf(p);

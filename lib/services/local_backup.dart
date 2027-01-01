@@ -15,6 +15,8 @@ import '../data/l10n.dart';
 import '../data/settings.dart';
 import 'achievements.dart';
 import 'audio.dart';
+import 'day_log.dart';
+import 'drive_backup.dart';
 import 'muhasabah.dart';
 import 'notify.dart';
 
@@ -372,8 +374,12 @@ class LocalBackup extends ChangeNotifier {
       if (bytes.length > _maxImportBytes) {
         throw const FormatException('Backup file too large');
       }
+      final decoded = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+      // T-103: a weekly file has no place in it: this phone keeps its own
       await restoreBackup(
-        jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>,
+        decoded['place'] == false
+            ? await DriveBackup.withPlaceOfThisPhone(decoded)
+            : decoded,
       );
       return error == null;
     } catch (_) {
@@ -487,6 +493,7 @@ class LocalBackup extends ChangeNotifier {
     await Settings.I.load();
     await ReadMark.load();
     await KhatmaPlan.load();
+    await DayLog.I.load();
     await Achievements.I.reload();
     try {
       await TasmeeReview.load();

@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../theme.dart';
-import '../widgets/ico.dart';
 import 'home.dart';
 import '../services/haptics.dart';
 
@@ -26,10 +25,7 @@ class QiblaScreen extends StatelessWidget {
           PositionedDirectional(
             top: top + 10,
             start: 16,
-            child: HeaderChip(
-              onTap: () => Navigator.pop(context),
-              child: const Ico('back', size: 18),
-            ),
+            child: HeaderChip.back(context),
           ),
         ],
       ),

@@ -106,64 +106,70 @@ class _QuranRadioScreenState extends State<QuranRadioScreen> {
     final on = here && radio.on;
     final failed = here && radio.state == RadioState.failed;
     final fav = Settings.I.radioFavs.contains(e.id);
-    return InkWell(
-      onTap: () {
-        Haptics.selectionClick();
-        unawaited(radio.toggle(e));
-      },
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 58),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              _badge(e.cc),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      e.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: SK.t(
-                        15,
-                        w: on ? FontWeight.w600 : FontWeight.w400,
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () {
+          Haptics.selectionClick();
+          unawaited(radio.toggle(e));
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 58),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                _badge(e.cc),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        e.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: SK.t(
+                          15,
+                          w: on ? FontWeight.w600 : FontWeight.w400,
+                        ),
                       ),
-                    ),
-                    Text(
-                      failed
-                          ? L10n.tr('مش شغّالة دلوقتي', 'Not on air right now')
-                          : e.national
-                          ? e.place
-                          : L10n.tr(
-                              '${e.place}، إذاعة مستقلة',
-                              '${e.place}, independent',
-                            ),
-                      style: SK.t(12, c: failed ? SK.danger : SK.text3),
-                    ),
-                  ],
+                      Text(
+                        failed
+                            ? L10n.tr(
+                                'مش شغّالة دلوقتي',
+                                'Not on air right now',
+                              )
+                            : e.national
+                            ? e.place
+                            : L10n.tr(
+                                '${e.place}، إذاعة مستقلة',
+                                '${e.place}, independent',
+                              ),
+                        style: SK.t(12, c: failed ? SK.danger : SK.text3),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (on)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: LiveBars(moving: radio.state == RadioState.live),
+                if (on)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: LiveBars(moving: radio.state == RadioState.live),
+                  ),
+                IconButton(
+                  tooltip: fav
+                      ? L10n.tr('شيل من المفضّلة', 'Remove from favourites')
+                      : L10n.tr('ضيف للمفضّلة', 'Add to favourites'),
+                  onPressed: () => _fav(e),
+                  icon: Ico(
+                    'star',
+                    size: 19,
+                    color: fav ? SK.candle : SK.text3,
+                    fill: fav ? 'currentColor' : 'none',
+                  ),
                 ),
-              IconButton(
-                tooltip: fav
-                    ? L10n.tr('شيل من المفضّلة', 'Remove from favourites')
-                    : L10n.tr('ضيف للمفضّلة', 'Add to favourites'),
-                onPressed: () => _fav(e),
-                icon: Ico(
-                  'star',
-                  size: 19,
-                  color: fav ? SK.candle : SK.text3,
-                  fill: fav ? 'currentColor' : 'none',
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -266,7 +272,6 @@ class RadioCard extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Semantics(
-            button: true,
             label: on
                 ? L10n.tr('وقّف الراديو', 'Stop the radio')
                 : L10n.tr('شغّل الراديو', 'Play the radio'),

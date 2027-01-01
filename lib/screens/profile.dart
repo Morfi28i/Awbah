@@ -7,6 +7,7 @@ import '../data/l10n.dart';
 import '../data/prayer.dart';
 import '../data/settings.dart';
 import '../theme.dart';
+import '../widgets/motion.dart';
 import '../widgets/profile_face.dart';
 import '../widgets/account_dialogs.dart';
 import '../widgets/google_badge.dart';
@@ -16,6 +17,7 @@ import '../widgets/ico.dart';
 import '../widgets/living_bg.dart';
 import '../data/quran.dart';
 import '../services/achievements.dart';
+import '../services/auto_backup.dart';
 import '../services/drive_backup.dart';
 import '../services/local_backup.dart';
 import '../services/updates.dart';
@@ -443,9 +445,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _backupSection() => ListenableBuilder(
-    listenable: Listenable.merge([DriveBackup.I, LocalBackup.I]),
+    listenable: Listenable.merge([DriveBackup.I, LocalBackup.I, AutoBackup.I]),
     builder: (context, _) {
-      final d = DriveBackup.I, l = LocalBackup.I;
+      final d = DriveBackup.I, l = LocalBackup.I, w = AutoBackup.I;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -499,6 +501,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                 onTap: l.busy ? null : _exportBackup,
               ),
+              if (AutoBackup.supported)
+                ProSwitchRow(
+                  icon: 'cal',
+                  title: L10n.tr('نسخة كل أسبوع', 'A copy every week'),
+                  sub: _weeklyLine(w),
+                  value: w.on,
+                  onChanged: (v) => v ? w.enable() : w.disable(),
+                ),
+              if (w.on && OS.android)
+                ProRow(
+                  icon: 'folder',
+                  title: L10n.tr('فولدر النسخة', 'Backup folder'),
+                  value: w.lost
+                      ? L10n.tr('اختار فولدر', 'Choose a folder')
+                      : w.folder,
+                  onTap: w.busy ? null : w.fixFolder,
+                ),
               ProRow(
                 icon: 'download',
                 title: L10n.tr('استرجاع نسخة', 'Restore backup'),
@@ -515,11 +534,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
             ],
           ),
-          _error(l.error),
+          if (w.on)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+              child: Text(
+                L10n.tr(
+                  'الملف مش متشفّر: فيه اسمك وصورتك وسجل عبادتك، ومن غير مكانك ولا إجابات محاسبة النفس. خلّيه في مكان ليك لوحدك.',
+                  'The file is not encrypted. It holds your name, photo and worship record, without your location or your self-reflection answers. Keep it somewhere only you can open.',
+                ),
+                style: SK.t(12, c: SK.text2, h: 1.55),
+              ),
+            ),
+          _error(
+            l.error ??
+                (w.failed
+                    ? L10n.tr(
+                        'النسخة الأسبوعية ماتكتبتش. اتأكد إن في مساحة، أو اختار فولدر تاني.',
+                        'The weekly copy was not written. Check the free space, or choose another folder.',
+                      )
+                    : null),
+          ),
         ],
       );
     },
   );
+
+  String _weeklyLine(AutoBackup w) {
+    if (w.busy) return L10n.tr('جارٍ تجهيز النسخة…', 'Preparing backup…');
+    if (w.on && !w.lost && w.last != null) {
+      return L10n.tr(
+        'آخر نسخة: ${_formatBackupDate(w.last!)}',
+        'Last copy: ${_formatBackupDate(w.last!)}',
+      );
+    }
+    if (kIsWeb) {
+      return L10n.tr(
+        'هنفكّرك كل أسبوع تنزّلها بلمسة',
+        'We remind you every week to download it with a tap',
+      );
+    }
+    if (OS.ios) {
+      return L10n.tr(
+        'في فولدر أوبة جوه تطبيق الملفات. لو مسحت أوبة بتتمسح معاه، فانقلها لمكان تاني',
+        'In AWBAH’s folder in the Files app. Deleting AWBAH deletes it too, so move a copy elsewhere',
+      );
+    }
+    return L10n.tr(
+      'ملف في فولدر تختاره، وبنسيب آخر ٤ نسخ',
+      'A file in a folder you choose; the last 4 are kept',
+    );
+  }
 
   /// Leaving the account: last on the page, away from everyday taps.
   Widget _leaveSection() => ListenableBuilder(
@@ -653,7 +717,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (v != null) {
       Settings.I.name = v;
       await Settings.I.save();
-      setState(() {});
+      if (mounted) setState(() {});
     }
   }
 
@@ -687,7 +751,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     void push(Widget w) => Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => w),
-    ).then((_) => setState(() {}));
+    ).then((_) => mounted ? setState(() {}) : null);
     final hour = DateTime.now().hour;
     // T-37: AWBAH's own welcome (أَوْبَة = returning), not a clock greeting
     final greet = hour < 12
@@ -746,39 +810,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     Widget row(String icon, String title, String sub, VoidCallback onTap) =>
-        InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 58),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  ProIcon(icon),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: SK.t(15),
-                        ),
-                        if (sub.isNotEmpty)
+        Semantics(
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 58),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    ProIcon(icon),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
                           Text(
-                            sub,
+                            title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: SK.t(11.5, c: SK.text3),
+                            style: SK.t(15),
                           ),
-                      ],
+                          if (sub.isNotEmpty)
+                            Text(
+                              sub,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SK.t(11.5, c: SK.text3),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Ico('fwd', size: 16, color: SK.text3),
-                ],
+                    Ico('fwd', size: 16, color: SK.text3),
+                  ],
+                ),
               ),
             ),
           ),
@@ -825,8 +892,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   children: [
                     // T-37: the photo / mark (T-74: a plain round portrait)
-                    GestureDetector(
+                    PressScale(
                       onTap: kIsWeb ? null : _photoChoices,
+                      label: kIsWeb
+                          ? null
+                          : L10n.tr('غيّر الصورة', 'Change photo'),
                       child: SizedBox(
                         width: 96,
                         height: 96,
@@ -899,24 +969,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         return Column(
                           children: [
                             Text(greet, style: SK.t(13, c: accent)),
-                            GestureDetector(
-                              onTap: _rename,
-                              // a long name (or question) shrinks to one line
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    s.name.isEmpty
-                                        ? L10n.tr(
-                                            'اسمك إيه؟',
-                                            'What’s your name?',
-                                          )
-                                        : s.name,
-                                    maxLines: 1,
-                                    style: SK.t(28, w: FontWeight.w200, c: fg),
+                            Semantics(
+                              button: true,
+                              child: GestureDetector(
+                                onTap: _rename,
+                                // a long name (or question) shrinks to one line
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      s.name.isEmpty
+                                          ? L10n.tr(
+                                              'اسمك إيه؟',
+                                              'What’s your name?',
+                                            )
+                                          : s.name,
+                                      maxLines: 1,
+                                      style: SK.t(
+                                        28,
+                                        w: FontWeight.w200,
+                                        c: fg,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1063,7 +1140,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Semantics(
                                 button: true,
                                 checked: s.prayedToday[p.name] ?? false,
-                                label: L10n.prayer(p),
                                 child: GestureDetector(
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () {
@@ -1215,7 +1291,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           PositionedDirectional(
             top: top + 10,
             start: 16,
-            child: GestureDetector(
+            child: PressScale(
+              label: L10n.tr('رجوع', 'Back'),
               onTap: () => Navigator.pop(context),
               child: Glass(
                 radius: 999,

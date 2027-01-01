@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import '../data/settings.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/l10n.dart';
 import '../theme.dart';
 import '../widgets/living_bg.dart';
+import '../widgets/ico.dart';
 import '../widgets/motion.dart';
 import '../widgets/mihrab_dock.dart';
 import '../widgets/awbah_transitions.dart';
@@ -17,6 +20,7 @@ import 'today.dart';
 import '../services/haptics.dart';
 import '../services/muhasabah.dart';
 import '../services/notify.dart';
+import '../services/web_fonts.dart';
 import '../services/web_routes.dart';
 
 /// Five tabs under a floating liquid-glass bar with a sliding lens.
@@ -89,10 +93,12 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     HomeShell.tabRequest.addListener(_onTabRequest);
     Notify.resumeTick.addListener(_askReflection);
+    // before the reflection asks: it never opens over another page
+    WebRoutes.openInitialDeepLink(context);
     _askReflection(opening: true);
+    unawaited(WebFonts.rest());
     WidgetsBinding.instance.addPostFrameCallback((_) => _onTabRequest());
     WebRoutes.tab(tab);
-    WebRoutes.openInitialDeepLink(context);
   }
 
   @override
@@ -193,19 +199,33 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 class HeaderChip extends StatelessWidget {
-  const HeaderChip({super.key, required this.child, this.onTap});
+  const HeaderChip({super.key, required this.child, this.onTap, this.label});
+
+  /// The round «back» every pushed page starts with.
+  HeaderChip.back(BuildContext context, {super.key})
+    : child = const Ico('back', size: 18),
+      label = L10n.tr('رجوع', 'Back'),
+      onTap = (() => Navigator.pop(context));
   final Widget child;
   final VoidCallback? onTap;
+
+  /// Spoken name, for a chip that is only an icon.
+  final String? label;
   @override
   Widget build(BuildContext context) => PressScale(
     onTap: onTap,
+    label: label,
     child: Glass(
       radius: 999,
       blur: 20,
       tint: SK.chipTint,
       border: SK.glassBorder,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      child: child,
+      // 40 px at least: a thumb has to find it
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 26, minWidth: 20),
+        child: Center(widthFactor: 1, heightFactor: 1, child: child),
+      ),
     ),
   );
 }

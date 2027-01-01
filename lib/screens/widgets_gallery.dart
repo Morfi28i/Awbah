@@ -206,29 +206,26 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (id, ar, en, _, _) = it;
-    return Semantics(
-      button: true,
-      child: PressScale(
-        onTap: () => _open(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5),
-          child: Column(
-            children: [
-              _picture(),
-              const SizedBox(height: 7),
-              Text(
-                L10n.tr(ar, en),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: SK.t(12.5, w: FontWeight.w600, h: 1.3),
-              ),
-              Text(
-                WidgetsGalleryScreen.sizeOf(id),
-                style: SK.t(11.5, c: SK.text3),
-              ),
-            ],
-          ),
+    return PressScale(
+      onTap: () => _open(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        child: Column(
+          children: [
+            _picture(),
+            const SizedBox(height: 7),
+            Text(
+              L10n.tr(ar, en),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: SK.t(12.5, w: FontWeight.w600, h: 1.3),
+            ),
+            Text(
+              WidgetsGalleryScreen.sizeOf(id),
+              style: SK.t(11.5, c: SK.text3),
+            ),
+          ],
         ),
       ),
     );

@@ -48,6 +48,7 @@
 | **Google Drive** · **Gmail** | Connectors | ملفات Drive عند الطلب بس؛ ممنوع إرسال إيميل من غير إذن. |
 | **codeagentswarm-tasks** | MCP | `check_active` الأول؛ لو `false` تجاهله. |
 | Skills: `morfi-engineering-blueprint` (رابط في `~/.claude/skills`) · `functionality-planning` · `frontend-design` · `code-review` · `security-review` · `simplify` · `run` · `dataviz` · `morfi-motion` / `motion-design` / `launch-video` (الإطلاق) | Skills | البلوبرينت إلزامي لكل تاسك كبير؛ `security-review` لبوابة `T-09`؛ سكيلز الموشن لـ `T-23`. |
+| `tool/blueprint_sweep.dart` (بتاعنا، T-105) | أداة فحص | `OUT=/tmp/sweep.txt flutter test tool/blueprint_sweep.dart` (حوالي دقيقتين): كل الشاشات × ٤ مقاسات × عربي/إنجليزي؛ فيض، وزراير من غير اسم أو مابتتضغطش بقارئ الشاشة. نسخة قصيرة منها في `test/screens_gate_test.dart`. أخطاء إضافات الويب مابتبانش فيها، فلازم فتح الشاشات في متصفح. |
 
 **مكتبة السكيلز (T-76، ٢٠٢٦-١٢-٢٦):** ٧ ريبوهات في `~/.claude/skill-library/` (`anatomy` · `ECC` · `impeccable` · `mattpocock/skills` · `ponytail` · `security-audit-skill` · `agency-agents`)، والفهرس `INDEX.md` (ابحث فيه بـ `grep`)، + بلاجين **EGM** (`egm@egm`، أوامره `/egm:…`). **أنهي سكيل يتفتح إمتى:** `references/06-skill-library-by-phase.md` في البلوبرنت. الأقرب لأوبة: `flutter-dart-code-review` · `dart-flutter-patterns` · `kotlin-patterns` · `liquid-glass-design` · `ponytail-audit` · `security-audit`. ممنوع تشغيل hooks أو install scripts أو فحص متعدد الـ agents من غير موافقة المستخدم.
 

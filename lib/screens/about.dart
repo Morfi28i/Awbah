@@ -18,7 +18,7 @@ import '../widgets/pro_list.dart';
 const appVersion = String.fromEnvironment(
   'AWBAH_APP_VERSION',
   // Builds without the define (local runs) report this; CI always passes the real tag.
-  defaultValue: '1.2.8.0',
+  defaultValue: '1.2.9.0',
 );
 
 /// Lead developer of the redesigned 1.0.0 official edition & Art Director credit.
@@ -92,34 +92,37 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget row(String icon, String title, String sub, VoidCallback onTap) =>
-        InkWell(
-          onTap: () {
-            Haptics.selectionClick();
-            onTap();
-          },
-          child: SizedBox(
-            height: 60,
-            child: Row(
-              children: [
-                ProIcon(icon),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(title, style: SK.t(15)),
-                      Text(
-                        sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SK.t(11.5, c: SK.text3),
-                      ),
-                    ],
+        Semantics(
+          button: true,
+          child: InkWell(
+            onTap: () {
+              Haptics.selectionClick();
+              onTap();
+            },
+            child: SizedBox(
+              height: 60,
+              child: Row(
+                children: [
+                  ProIcon(icon),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(title, style: SK.t(15)),
+                        Text(
+                          sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SK.t(11.5, c: SK.text3),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Ico('fwd', size: 15, color: SK.text3),
-              ],
+                  Ico('fwd', size: 15, color: SK.text3),
+                ],
+              ),
             ),
           ),
         );

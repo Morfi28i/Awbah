@@ -31,7 +31,12 @@ void main() {
 
   test('web build ships Wasm with the JS fallback and keeps CSP for wasm', () {
     final ci = File('.github/workflows/build.yml').readAsStringSync();
-    expect(ci, contains('flutter build web --wasm --release'));
+    // T-107: one script builds the web, here and on CI
+    expect(ci, contains('bash tool/build_web.sh'));
+    expect(
+      File('tool/build_web.sh').readAsStringSync(),
+      contains('flutter build web --wasm --release'),
+    );
     final headers = File('web/_headers').readAsStringSync();
     expect(headers, contains("'wasm-unsafe-eval'"));
   });

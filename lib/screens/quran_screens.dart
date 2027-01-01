@@ -11,7 +11,8 @@ import 'home.dart';
 import 'quran_reader.dart';
 import 'features.dart' show KhatmaScreen;
 import 'more.dart' show SavedAyatScreen;
-import 'sunnah_hub.dart' show HifzPlannerScreen, SurahVirtuesScreen;
+import 'hifz/hifz_screen.dart';
+import 'sunnah_hub.dart' show SurahVirtuesScreen;
 import '../services/tasmee/tasmee_live.dart';
 import '../services/tasmee/tasmee_review.dart';
 import '../widgets/place_tiles.dart';
@@ -344,9 +345,9 @@ class _QuranTabState extends State<QuranTab> {
                   ),
                   (
                     'cal',
-                    L10n.tr('خطة الحفظ', 'Memorization plan'),
-                    '',
-                    () => _open(const HifzPlannerScreen()),
+                    L10n.tr('الحفظ', 'Memorization'),
+                    L10n.tr('كمّل الآية، وخطتك', 'Exercises and your plan'),
+                    () => _open(const HifzScreen()),
                   ),
                   (
                     'mic',
@@ -482,64 +483,70 @@ class _QuranTabState extends State<QuranTab> {
                       ),
                     ),
                   for (var i = 0; i < list.length; i++)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(15),
-                      onTap: () => openSurah(context, list[i].n),
-                      child: Container(
-                        height: 66,
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          border: i < list.length - 1
-                              ? Border(bottom: BorderSide(color: SK.sep))
-                              : null,
-                        ),
-                        child: Row(
-                          children: [
-                            SurahBadge(list[i].n),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                    Semantics(
+                      button: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(15),
+                        onTap: () => openSurah(context, list[i].n),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 66),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            border: i < list.length - 1
+                                ? Border(bottom: BorderSide(color: SK.sep))
+                                : null,
+                          ),
+                          child: Row(
+                            children: [
+                              SurahBadge(list[i].n),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      L10n.isEn
+                                          ? '${list[i].displayName}  ·  ${list[i].name}'
+                                          : list[i].name,
+                                      style: SK.t(16, w: FontWeight.w500),
+                                    ),
+                                    Text(
+                                      L10n.tr(
+                                        list[i].meccan ? 'مكية' : 'مدنية',
+                                        list[i].meccan ? 'Meccan' : 'Medinan',
+                                      ),
+                                      style: SK.t(11.5, c: SK.text3),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    L10n.isEn
-                                        ? '${list[i].displayName}  ·  ${list[i].name}'
-                                        : list[i].name,
-                                    style: SK.t(16, w: FontWeight.w500),
+                                    L10n.tr(
+                                      arabicDigits(list[i].ayat.length),
+                                      '${list[i].ayat.length}',
+                                    ),
+                                    style: SK.t(
+                                      15,
+                                      w: FontWeight.w300,
+                                      c: SK.lilacSoft,
+                                      h: 1.1,
+                                    ),
                                   ),
                                   Text(
-                                    L10n.tr(
-                                      list[i].meccan ? 'مكية' : 'مدنية',
-                                      list[i].meccan ? 'Meccan' : 'Medinan',
-                                    ),
-                                    style: SK.t(11.5, c: SK.text3),
+                                    L10n.tr('آية', 'ayahs'),
+                                    style: SK.t(10, c: SK.text3),
                                   ),
                                 ],
                               ),
-                            ),
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  L10n.tr(
-                                    arabicDigits(list[i].ayat.length),
-                                    '${list[i].ayat.length}',
-                                  ),
-                                  style: SK.t(
-                                    15,
-                                    w: FontWeight.w300,
-                                    c: SK.lilacSoft,
-                                    h: 1.1,
-                                  ),
-                                ),
-                                Text(
-                                  L10n.tr('آية', 'ayahs'),
-                                  style: SK.t(10, c: SK.text3),
-                                ),
-                              ],
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

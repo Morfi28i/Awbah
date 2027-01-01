@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/l10n.dart';
 import '../data/muhasabah_data.dart';
 import '../data/quran.dart' show uiDigits;
+import '../services/achievements.dart';
 import '../services/haptics.dart';
 import '../services/muhasabah.dart';
 import '../theme.dart';
@@ -110,10 +113,9 @@ class _RecordScreenState extends State<RecordScreen> {
   }
 }
 
-/// T-86/T-89: the nightly self-reflection, one part of the day at a time. Each
-/// question takes «نعم» or «قصّرت» (a prayer: on time, late or missed), so an
-/// honest night can be finished too; the answers live in [Muhasabah]. The last
-/// page gathers what fell short, to begin tomorrow with.
+/// T-86/T-108: the nightly self-reflection in two light steps: where each
+/// prayer was prayed, then a short list to tick. The answers live in
+/// [Muhasabah]; the last page gathers what to begin tomorrow with.
 class MuhasabahCard extends StatefulWidget {
   const MuhasabahCard({super.key});
 
@@ -122,26 +124,35 @@ class MuhasabahCard extends StatefulWidget {
 }
 
 class _MuhasabahCardState extends State<MuhasabahCard> {
-  /// The part on screen; one past the last is the summary.
-  late int page = _firstOpen();
+  static const _summaryPage = 2;
+
+  /// 0 the prayers · 1 the day's list · 2 the summary.
+  late int page = _start();
   bool _wasDone = Muhasabah.I.done;
 
-  /// The first part with a question left, or the summary.
-  static int _firstOpen() {
-    final parts = muhasabahSections;
-    final i = parts.indexWhere((p) => !Muhasabah.I.partDone(p));
-    return i < 0 ? parts.length : i;
-  }
+  /// The prayer whose choices are open: the one tapped, or the next to answer.
+  String? _tapped;
+
+  /// «خلصت» was pressed with a prayer still open: say which, don't just go back.
+  bool _left = false;
+
+  static int _start() => Muhasabah.I.done
+      ? _summaryPage
+      : Muhasabah.I.prayersDone
+      ? 1
+      : 0;
 
   @override
   void initState() {
     super.initState();
     Muhasabah.I.addListener(_changed);
+    Achievements.quiet++;
   }
 
   @override
   void dispose() {
     Muhasabah.I.removeListener(_changed);
+    Achievements.quiet--;
     super.dispose();
   }
 
@@ -149,60 +160,87 @@ class _MuhasabahCardState extends State<MuhasabahCard> {
     if (!mounted) return;
     final done = Muhasabah.I.done;
     setState(() {
-      if (done && !_wasDone) page = muhasabahSections.length;
+      if (done && !_wasDone) page = _summaryPage;
       _wasDone = done;
     });
   }
 
   void _go(int to) {
     Haptics.selectionClick();
-    setState(() => page = to);
+    setState(() {
+      page = to;
+      _tapped = null;
+    });
+  }
+
+  /// Closes the list; a prayer passed over comes back first.
+  void _finish() {
+    Haptics.selectionClick();
+    Muhasabah.I.finish();
+    setState(() {
+      page = _start();
+      _left = page == 0;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final m = Muhasabah.I;
-    final parts = muhasabahSections;
-    final summary = page >= parts.length;
     // in its own sheet the height is fixed; inside «سجلّي» the page scrolls
     return LayoutBuilder(
       builder: (context, box) {
         final fixed = box.hasBoundedHeight;
+        final body = AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          layoutBuilder: (child, _) => child ?? const SizedBox.shrink(),
+          child: KeyedSubtree(
+            key: ValueKey(page),
+            child: fixed ? SingleChildScrollView(child: _page()) : _page(),
+          ),
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                for (final (i, p) in parts.indexed) Expanded(child: _dot(i, p)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // the parts differ in length: only they scroll, so the icons above and
-            // the buttons below never move from under the finger
-            if (fixed)
-              Expanded(child: _pages(m, parts, fixed))
-            else
-              _pages(m, parts, fixed),
+            if (fixed) Expanded(child: body) else body,
             const SizedBox(height: 12),
-            if (!summary)
+            if (page == 0)
+              PearlButton(
+                L10n.tr('التالي', 'Next'),
+                height: 48,
+                onTap: () => _go(1),
+              )
+            else if (page == 1)
               Row(
                 children: [
-                  if (page > 0) ...[
-                    Expanded(
-                      child: _nav(L10n.tr('السابق', 'Previous'), page - 1),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: TextButton(
+                        onPressed: () => _go(0),
+                        child: Text(
+                          L10n.tr('السابق', 'Previous'),
+                          style: SK.t(14, c: SK.text2),
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 8),
-                  ],
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     flex: 2,
-                    child: _nav(
-                      L10n.tr('التالي', 'Next'),
-                      // from the last part, back to whatever was passed over
-                      page + 1 < parts.length ? page + 1 : _firstOpen(),
-                      strong: true,
+                    child: PearlButton(
+                      L10n.tr('خلصت', 'Finish'),
+                      height: 48,
+                      onTap: _finish,
                     ),
                   ),
                 ],
+              )
+            else
+              TextButton(
+                onPressed: () => _go(0),
+                child: Text(
+                  L10n.tr('عدّل إجاباتي', 'Change my answers'),
+                  style: SK.t(13.5, c: SK.text2),
+                ),
               ),
           ],
         );
@@ -210,110 +248,72 @@ class _MuhasabahCardState extends State<MuhasabahCard> {
     );
   }
 
-  Widget _pages(Muhasabah m, List<MuhasabahSection> parts, bool fixed) {
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _page() => switch (page) {
+    0 => _prayers(),
+    1 => _day(),
+    _ => _summary(),
+  };
+
+  Widget _title(String title, String sub) => Padding(
+    padding: const EdgeInsets.fromLTRB(6, 2, 6, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        page >= parts.length ? _summary(m, parts) : _part(m, parts[page]),
-        const SizedBox(height: 14),
-        Text(
-          L10n.tr(
-            'محفوظة على جهازك بس، وبتبدأ من جديد كل ليلة.',
-            'Kept on your device only, and starts again every night.',
-          ),
-          textAlign: TextAlign.center,
-          style: SK.t(12.5, c: SK.text2, h: 1.6),
+        Text(title, style: SK.t(18, w: FontWeight.w700)),
+        const SizedBox(height: 2),
+        Semantics(
+          liveRegion: _left,
+          child: Text(sub, style: SK.t(12.5, c: SK.text2, h: 1.5)),
         ),
       ],
-    );
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      layoutBuilder: (child, _) => child ?? const SizedBox.shrink(),
-      child: KeyedSubtree(
-        key: ValueKey(page),
-        child: fixed ? SingleChildScrollView(child: body) : body,
-      ),
-    );
-  }
+    ),
+  );
 
-  /// A part's icon: filled once answered, ringed while it is open.
-  Widget _dot(int i, MuhasabahSection p) {
-    final on = i == page;
-    final done = Muhasabah.I.partDone(p);
-    return Semantics(
-      button: true,
-      selected: on,
-      label: p.title,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _go(i),
-        child: SizedBox(
-          height: 48,
-          child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: done
-                    ? SK.candle.withValues(alpha: 0.2)
-                    : Colors.transparent,
-                border: Border.all(
-                  color: on ? SK.candle : SK.sep,
-                  width: on ? 1.6 : 1,
-                ),
-              ),
-              child: Center(
-                child: Ico(
-                  p.icon,
-                  size: 17,
-                  color: on || done ? SK.candle : SK.text3,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  // ─── step one: the prayers ───
 
-  Widget _part(Muhasabah m, MuhasabahSection p) {
+  Widget _prayers() {
+    final m = Muhasabah.I;
     final answers = m.answers;
-    final prayer = p.id == 'prayer';
-    final open = p.items.any((q) => !answers.containsKey(q.$1));
-    final excused = p.items.any((q) => answers[q.$1] == Muhasabah.excused);
+    final excused = muhasabahFard.any((p) => answers[p] == Muhasabah.excused);
+    String? open = _tapped;
+    for (final p in muhasabahFard) {
+      if (open == null && !m.answered(p)) open = p;
+    }
+    final left = muhasabahFard
+        .where((p) => !m.answered(p))
+        .map(muhasabahPrayerName)
+        .join(L10n.isRtl ? '، ' : ', ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
-          child: Text(p.title, style: SK.t(18, w: FontWeight.w700)),
+        _title(
+          L10n.tr('صلّيت النهارده إزاي؟', 'How did you pray today?'),
+          _left && left.isNotEmpty
+              ? L10n.tr('فاضل تقول صلّيت إزاي: $left', 'Still to answer: $left')
+              : L10n.tr('ضغطة واحدة لكل صلاة.', 'One tap for each prayer.'),
         ),
         Glass(
           radius: 20,
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
           child: Column(
             children: [
-              for (final (i, (id, text)) in p.items.indexed)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+              for (final (i, p) in muhasabahFard.indexed)
+                DecoratedBox(
                   decoration: BoxDecoration(
                     border: i == 0
                         ? null
                         : Border(top: BorderSide(color: SK.sep)),
                   ),
-                  child: muhasabahFard.contains(id)
-                      ? _prayerRow(id, text, answers[id])
-                      : _question(id, text, answers[id]),
+                  child: _prayer(p, answers[p], p == open),
                 ),
             ],
           ),
         ),
-        if (prayer && (excused || open))
+        if (excused || !m.prayersDone)
           TextButton(
             onPressed: () {
               Haptics.selectionClick();
+              _tapped = null;
               excused ? m.unexcuse() : m.excusePrayers();
             },
             child: Text(
@@ -331,91 +331,231 @@ class _MuhasabahCardState extends State<MuhasabahCard> {
     );
   }
 
-  Widget _notDue() =>
-      Text(L10n.tr('مش عليكِ', 'Not due'), style: SK.t(13, c: SK.text2));
+  static String _late() => L10n.tr('بعد وقتها', 'After its time');
+  static String _missed() => L10n.tr('فاتتني', 'Missed');
 
-  Widget _prayerRow(String id, String name, int? v) => Row(
-    children: [
-      SizedBox(
-        width: 62,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(name, style: SK.t(14.5, w: FontWeight.w600)),
-        ),
-      ),
-      const SizedBox(width: 6),
-      if (v == Muhasabah.excused)
-        Expanded(
-          child: SizedBox(height: 44, child: Center(child: _notDue())),
-        )
-      else
-        for (final (value, label) in [
-          (Muhasabah.yes, L10n.tr('في وقتها', 'On time')),
-          (Muhasabah.short, L10n.tr('متأخرة', 'Late')),
-          (Muhasabah.missed, L10n.tr('فاتتني', 'Missed')),
-        ]) ...[
-          if (value > 0) const SizedBox(width: 6),
-          _choice('$name: $label', label, v == value, id, value),
-        ],
-    ],
-  );
+  Widget _prayer(String id, int? v, bool open) {
+    final m = Muhasabah.I;
+    final name = muhasabahPrayerName(id);
+    final how = m.howOf(id);
+    final said = !m.answered(id)
+        ? null
+        : switch (v) {
+            Muhasabah.short => _late(),
+            Muhasabah.missed => _missed(),
+            Muhasabah.excused => L10n.tr('مش عليكِ', 'Not due'),
+            _ => muhasabahPlaceName(how ?? ''),
+          };
+    void pick(Future<void> Function() save) {
+      Haptics.selectionClick();
+      _tapped = null;
+      save();
+    }
 
-  Widget _question(String id, String text, int? v) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(child: Text(text, style: SK.t(14, h: 1.5))),
-          if (v == Muhasabah.excused) _notDue(),
-        ],
-      ),
-      if (v != Muhasabah.excused) ...[
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            for (final (value, label) in [
-              (Muhasabah.yes, L10n.tr('نعم', 'Yes')),
-              (Muhasabah.short, L10n.tr('قصّرت', 'I fell short')),
-            ]) ...[
-              if (value > 0) const SizedBox(width: 8),
-              _choice('$text $label', label, v == value, id, value),
-            ],
-          ],
-        ),
-      ],
-    ],
-  );
-
-  Widget _summary(Muhasabah m, List<MuhasabahSection> parts) {
-    final answers = m.answers;
-    String goal(String id, String text) => muhasabahFard.contains(id)
-        ? L10n.tr('$text في وقتها', '$text on time')
-        : text.replaceAll(RegExp(r'\s*[؟?]\s*$'), '');
-    final short = [
-      for (final p in parts)
-        for (final (id, text) in p.items)
-          if (answers[id] == Muhasabah.short || answers[id] == Muhasabah.missed)
-            goal(id, text),
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
-          child: Text(
-            short.isEmpty
-                ? L10n.tr(
-                    'تمّت محاسبة الليلة، تقبّل الله منك وثبّتك.',
-                    'Tonight’s reflection is done. May Allah accept it and keep you steady.',
-                  )
-                : L10n.tr(
-                    'تمّت محاسبة الليلة، تقبّل الله منك. اللي قصّرت فيه النهارده، بكرة فرصة جديدة ليه.',
-                    'Tonight’s reflection is done, may Allah accept it. Where you fell short today, tomorrow is a new chance.',
-                  ),
-            style: SK.t(14.5, c: SK.candle, h: 1.6),
+        PressScale(
+          onTap: v == Muhasabah.excused
+              ? null
+              : () {
+                  Haptics.selectionClick();
+                  setState(() => _tapped = id);
+                },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              children: [
+                Text(name, style: SK.t(15, w: FontWeight.w600)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: said == null
+                      ? const SizedBox.shrink()
+                      : Text(
+                          said,
+                          textAlign: TextAlign.end,
+                          style: SK.t(
+                            13.5,
+                            c: v == Muhasabah.yes ? SK.candle : SK.text2,
+                          ),
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: !open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    children: [
+                      for (final row in [
+                        muhasabahPlaces.sublist(0, 2),
+                        muhasabahPlaces.sublist(2),
+                      ]) ...[
+                        Row(
+                          children: [
+                            for (final (i, place) in row.indexed) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              Expanded(
+                                child: _chip(
+                                  muhasabahPlaceName(place),
+                                  on: v == Muhasabah.yes && how == place,
+                                  of: name,
+                                  onTap: () => pick(() => m.pray(id, place)),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      Row(
+                        children: [
+                          for (final (i, (value, label)) in [
+                            (Muhasabah.short, _late()),
+                            (Muhasabah.missed, _missed()),
+                          ].indexed) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: _chip(
+                                label,
+                                on: v == value,
+                                of: name,
+                                quiet: true,
+                                onTap: () => pick(() => m.answer(id, value)),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+        if (m.owed(id))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              L10n.tr(
+                'اتضافت لصلوات القضاء',
+                'Added to your prayers to make up',
+              ),
+              style: SK.t(12, c: SK.text2, h: 1.4),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ─── step two: the day ───
+
+  Widget _day() {
+    final m = Muhasabah.I;
+    final answers = m.answers;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _title(
+          L10n.tr('ويومك كان عامل إيه؟', 'And the rest of your day?'),
+          L10n.tr(
+            'علّم على اللي عملته، واللي متسجّل عندك متعلّم لوحده.',
+            'Tick what you did; what’s already in your record is ticked for you.',
+          ),
+        ),
+        for (final (title, items) in muhasabahDay) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+            child: Text(
+              title,
+              style: SK.t(13, w: FontWeight.w600, c: SK.text2),
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, box) => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (id, text) in items)
+                  if (answers[id] != Muhasabah.excused)
+                    SizedBox(
+                      width: (box.maxWidth - 8) / 2,
+                      child: _chip(
+                        text,
+                        on: answers[id] == Muhasabah.yes,
+                        tick: true,
+                        onTap: () {
+                          Haptics.selectionClick();
+                          m.answer(
+                            id,
+                            answers[id] == Muhasabah.yes
+                                ? Muhasabah.short
+                                : Muhasabah.yes,
+                          );
+                        },
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+        Text(
+          L10n.tr(
+            'إجاباتك على جهازك بس، وبتبدأ من جديد كل ليلة.',
+            'Your answers stay on your device and start again every night.',
+          ),
+          textAlign: TextAlign.center,
+          style: SK.t(12, c: SK.text2, h: 1.6),
+        ),
+      ],
+    );
+  }
+
+  // ─── the end ───
+
+  Widget _summary() {
+    final m = Muhasabah.I;
+    final answers = m.answers;
+    final short = [
+      for (final p in muhasabahFard)
+        if (answers[p] == Muhasabah.short || answers[p] == Muhasabah.missed)
+          L10n.tr(
+            '${muhasabahPrayerName(p)} في وقتها',
+            '${muhasabahPrayerName(p)} on time',
+          ),
+      for (final (_, items) in muhasabahDay)
+        for (final (id, text) in items)
+          if (answers[id] == Muhasabah.short) text,
+    ].take(3).toList(); // a few to begin with, not a list of faults
+    final first = muhasabahFard.where((p) => m.howOf(p) == 'takbirah').length;
+    final jamaah =
+        first + muhasabahFard.where((p) => m.howOf(p) == 'jamaah').length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _title(
+          L10n.tr('تمّت محاسبة الليلة', 'Tonight’s reflection is done'),
+          L10n.tr(
+            'تقبّل الله منك وثبّتك.',
+            'May Allah accept it and keep you steady.',
+          ),
+        ),
+        if (jamaah > 0) ...[
+          Row(
+            children: [
+              Expanded(child: _stat(jamaah, L10n.tr('في جماعة', 'In jama’ah'))),
+              const SizedBox(width: 8),
+              Expanded(child: _stat(first, muhasabahPlaceName('takbirah'))),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
         if (short.isNotEmpty)
           Glass(
             radius: 20,
@@ -432,12 +572,8 @@ class _MuhasabahCardState extends State<MuhasabahCard> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 5),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Ico('star', size: 13, color: SK.candle),
-                        ),
+                        Ico('star', size: 13, color: SK.candle),
                         const SizedBox(width: 10),
                         Expanded(child: Text(t, style: SK.t(14, h: 1.5))),
                       ],
@@ -450,56 +586,97 @@ class _MuhasabahCardState extends State<MuhasabahCard> {
     );
   }
 
-  Widget _nav(String label, int to, {bool strong = false}) => strong
-      ? PearlButton(label, height: 48, onTap: () => _go(to))
-      : SizedBox(
-          height: 48,
-          child: TextButton(
-            onPressed: () => _go(to),
-            child: Text(label, style: SK.t(14, c: SK.text2)),
+  Widget _stat(int n, String label) => Glass(
+    radius: 18,
+    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+    child: MergeSemantics(
+      child: Column(
+        children: [
+          Text(
+            L10n.tr('${uiDigits(n)} من ٥', '$n of 5'),
+            style: SK.t(18, w: FontWeight.w700, c: SK.candle),
           ),
-        );
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: SK.t(12, c: SK.text2),
+          ),
+        ],
+      ),
+    ),
+  );
 
-  Widget _choice(String full, String label, bool on, String id, int value) =>
-      Expanded(
-        child: Semantics(
-          button: true,
-          selected: on,
-          label: full,
-          excludeSemantics: true,
-          onTap: () => Muhasabah.I.answer(id, value),
-          child: PressScale(
-            onTap: () {
-              Haptics.selectionClick();
-              Muhasabah.I.answer(id, value);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                color: on ? SK.candle.withValues(alpha: 0.18) : SK.surfaceSoft,
-                border: Border.all(
-                  color: on ? SK.candle.withValues(alpha: 0.6) : SK.sep,
-                ),
+  /// One choice. [of] is the prayer it belongs to, for the screen reader.
+  Widget _chip(
+    String label, {
+    required bool on,
+    required VoidCallback onTap,
+    String? of,
+    bool quiet = false,
+    bool tick = false,
+  }) => Semantics(
+    button: true,
+    selected: tick ? null : on,
+    checked: tick ? on : null,
+    label: of == null ? label : '$of: $label',
+    excludeSemantics: true,
+    onTap: onTap,
+    child: PressScale(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        constraints: const BoxConstraints(minHeight: 46),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: on
+              ? SK.candle.withValues(alpha: 0.18)
+              : quiet
+              ? Colors.transparent
+              : SK.surfaceSoft,
+          border: Border.all(
+            color: on ? SK.candle.withValues(alpha: 0.6) : SK.sep,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: tick
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
+          children: [
+            if (tick) ...[
+              SizedBox.square(
+                dimension: 20,
+                child: on
+                    ? Ico('check', size: 20, color: SK.candle)
+                    : Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: SK.text3, width: 1.2),
+                          ),
+                        ),
+                      ),
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: SK.t(
-                    13.5,
-                    w: on ? FontWeight.w700 : FontWeight.w500,
-                    c: on ? SK.candle : SK.text2,
-                  ),
+              const SizedBox(width: 8),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                textAlign: tick ? TextAlign.start : TextAlign.center,
+                style: SK.t(
+                  13.5,
+                  h: 1.35,
+                  w: on ? FontWeight.w700 : FontWeight.w500,
+                  c: quiet && !on ? SK.text2 : SK.pearl,
                 ),
               ),
             ),
-          ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Tonight's questions over whatever is open: from the reminder, the card on
@@ -510,7 +687,10 @@ Future<void> showMuhasabahSheet(BuildContext context) =>
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.88,
+        height: math.min(
+          MediaQuery.sizeOf(context).height * 0.88,
+          MediaQuery.textScalerOf(context).scale(660),
+        ),
         child: Sheet(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
           child: Expanded(

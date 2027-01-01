@@ -99,6 +99,15 @@ void main() {
     }
   });
 
+  test('a stopped install always leaves the ordinary way open', () {
+    for (final w in ['blocked', 'failed', 'cancelled']) {
+      expect(UpdateTrouble.of(w).canOpenFile, isTrue, reason: w);
+    }
+    for (final w in ['untrusted', 'otherKey', 'older', 'corrupt']) {
+      expect(UpdateTrouble.of(w).canOpenFile, isFalse, reason: w);
+    }
+  });
+
   test('only AWBAH releases are downloaded, checked against GitHub', () {
     UpdateInfo at(String url) =>
         UpdateInfo(version: '9', notes: '', url: '', mobileUniversalUrl: url);

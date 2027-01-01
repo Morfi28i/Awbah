@@ -92,14 +92,18 @@ class _LandscapeReaderPlayerDockState
                             color: SK.text3,
                           ),
                           const SizedBox(height: 4),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: () => pickReciter(context),
-                            child: ReciterAvatar(name, size: 38),
+                          Semantics(
+                            button: true,
+                            label: L10n.tr('القارئ', 'Reciter'),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () => pickReciter(context),
+                              child: ReciterAvatar(name, size: 38),
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            name,
+                            properName(name),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: SK.t(9, c: SK.text2),
@@ -226,8 +230,7 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
           bool on = false,
           String? tip,
         }) => Semantics(
-          button: true,
-          label: tip ?? text,
+          label: tip == text ? null : tip,
           child: PressScale(
             scale: 0.93,
             onTap: onTap,
@@ -364,64 +367,65 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
                           child: Row(
                             children: [
                               Expanded(
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(14),
-                                  onTap: () => pickReciter(context),
-                                  child: Row(
-                                    children: [
-                                      ReciterAvatar(name, size: 36),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              name,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: SK.t(
-                                                13.5,
-                                                w: FontWeight.w600,
+                                child: Semantics(
+                                  button: true,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () => pickReciter(context),
+                                    child: Row(
+                                      children: [
+                                        ReciterAvatar(name, size: 36),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                properName(name),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: SK.t(
+                                                  13.5,
+                                                  w: FontWeight.w600,
+                                                ),
                                               ),
-                                            ),
-                                            Text(
-                                              r.echoing
-                                                  ? L10n.tr(
-                                                      'دورك، ردّد الآية',
-                                                      'Your turn: say it back',
-                                                    )
-                                                  : c == null
-                                                  ? '${widget.label}${style == null ? '' : ' · $style'}'
-                                                  : L10n.tr(
-                                                      'الآية ${arabicDigits(c.$2)} — ${arabicDigits(r.index + 1)} من ${arabicDigits(r.queue.length)}',
-                                                      'Ayah ${c.$2} — ${r.index + 1} of ${r.queue.length}',
-                                                    ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: SK.t(
-                                                11,
-                                                c: c == null
-                                                    ? SK.text3
-                                                    : SK.candle,
+                                              Text(
+                                                r.echoing
+                                                    ? L10n.tr(
+                                                        'دورك، ردّد الآية',
+                                                        'Your turn: say it back',
+                                                      )
+                                                    : c == null
+                                                    ? '${widget.label}${style == null ? '' : ' · $style'}'
+                                                    : L10n.tr(
+                                                        'الآية ${arabicDigits(c.$2)} — ${arabicDigits(r.index + 1)} من ${arabicDigits(r.queue.length)}',
+                                                        'Ayah ${c.$2} — ${r.index + 1} of ${r.queue.length}',
+                                                      ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: SK.t(
+                                                  11,
+                                                  c: c == null
+                                                      ? SK.text3
+                                                      : SK.candle,
+                                                ),
                                               ),
-                                            ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                               if (widget.onClose != null)
                                 Semantics(
-                                  button: true,
                                   label: L10n.tr(
                                     'إغلاق المشغّل',
                                     'Close the player',
                                   ),
-                                  excludeSemantics: true,
                                   child: PressScale(
                                     scale: 0.9,
                                     onTap: () {
@@ -429,21 +433,23 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
                                       if (r.playing) r.stop();
                                       widget.onClose!();
                                     },
-                                    child: Container(
-                                      width: 34,
-                                      height: 34,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: SK.surfaceSoft,
-                                        border: Border.all(
-                                          color: SK.glassBorder,
+                                    child: ExcludeSemantics(
+                                      child: Container(
+                                        width: 34,
+                                        height: 34,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: SK.surfaceSoft,
+                                          border: Border.all(
+                                            color: SK.glassBorder,
+                                          ),
                                         ),
-                                      ),
-                                      child: Center(
-                                        child: Ico(
-                                          'close',
-                                          size: 15,
-                                          color: SK.text2,
+                                        child: Center(
+                                          child: Ico(
+                                            'close',
+                                            size: 15,
+                                            color: SK.text2,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -451,7 +457,6 @@ class _ReaderPlayerBarState extends State<ReaderPlayerBar> {
                                 ),
                               const SizedBox(width: 8),
                               Semantics(
-                                button: true,
                                 label: r.playing
                                     ? L10n.tr('إيقاف', 'Stop')
                                     : L10n.tr('تشغيل', 'Play'),
@@ -707,10 +712,16 @@ class ReciterAvatar extends StatelessWidget {
   final bool on;
   @override
   Widget build(BuildContext context) {
-    final words = name.split(' ').where((x) => x.isNotEmpty).toList();
+    final words = properName(name)
+        .split(' ')
+        .where((x) => x.isNotEmpty)
+        .toList();
     // Family name's first letter: العفاسي → ع, عبد الصمد → ص, الحصري → ح.
     var fam = words.isEmpty ? name : words.last;
     if (fam.startsWith('ال') && fam.length > 2) fam = fam.substring(2);
+    if (fam.startsWith('al-') && fam.length > 3) {
+      fam = fam.substring(3).toUpperCase();
+    }
     final m = fam.characters.first;
     // T-37: a small mihrab niche (not a Sakina-style monogram circle)
     return SizedBox(
@@ -800,7 +811,7 @@ class ReciterGapBanner extends StatelessWidget {
       final r = reciterById(Settings.I.reciter);
       final missing = surahs.where((n) => !r.has(n)).toSet().toList()..sort();
       if (missing.isEmpty) return const SizedBox.shrink();
-      final names = missing.map(nameOf).join('، ');
+      final names = missing.map(nameOf).join(L10n.isEn ? ', ' : '، ');
       final (who, _) = splitReciter(r.name);
       return Semantics(
         button: true,
@@ -821,7 +832,7 @@ class ReciterGapBanner extends StatelessWidget {
                   child: Text(
                     L10n.tr(
                       '$who مقرأش سورة $names، فمش هتشتغل بصوته. دوس هنا واختار قارئ تاني.',
-                      '$who has no recording of $names, so it won\'t play in his voice. Tap to choose another reciter.',
+                      '${properName(who)} has no recording of $names, so it won\'t play in his voice. Tap to choose another reciter.',
                     ),
                     style: SK.t(12, c: SK.pearl, h: 1.45),
                   ),
@@ -859,7 +870,12 @@ Future<void> pickReciter(
       builder: (ctx, set) {
         final list = reciters.where((r) {
           final (n, st) = splitReciter(r.name);
-          if (q.isNotEmpty && !n.contains(q) && !r.origin.contains(q)) {
+          final latin = '${properName(n)} ${properName(r.origin)}'
+              .toLowerCase();
+          if (q.isNotEmpty &&
+              !n.contains(q) &&
+              !r.origin.contains(q) &&
+              !latin.contains(q.toLowerCase())) {
             return false;
           }
           if (f == 1 && st == 'مجوّد') return false;
@@ -867,7 +883,7 @@ Future<void> pickReciter(
           return true;
         }).toList();
         if (sort == 'alpha') {
-          list.sort((a, b) => a.name.compareTo(b.name));
+          list.sort((a, b) => properName(a.name).compareTo(properName(b.name)));
         }
         return DraggableScrollableSheet(
           expand: false,
@@ -938,7 +954,6 @@ Future<void> pickReciter(
                         Semantics(
                           button: true,
                           selected: f == i,
-                          label: filters[i],
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () {
@@ -1095,9 +1110,7 @@ class _ReciterSeat extends StatelessWidget {
     final (n, st) = splitReciter(r.name);
     final gap = forSurah != null && !r.has(forSurah!);
     return Semantics(
-      button: true,
       selected: on,
-      label: n,
       child: PressScale(
         scale: 0.96,
         onTap: onTap,
@@ -1111,7 +1124,7 @@ class _ReciterSeat extends StatelessWidget {
                 ReciterAvatar(n, size: 34, on: on),
                 const SizedBox(height: 8),
                 Text(
-                  n,
+                  properName(n),
                   maxLines: 2,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
@@ -1121,7 +1134,8 @@ class _ReciterSeat extends StatelessWidget {
                     c: on ? SK.candle : SK.pearl,
                   ),
                 ),
-                if (st != null) Text(st, style: SK.t(11, c: SK.text3)),
+                if (st != null)
+                  Text(properName(st), style: SK.t(11, c: SK.text3)),
                 const SizedBox(height: 4),
                 if (gap)
                   Text(

@@ -10,6 +10,7 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'data/l10n.dart';
 import 'data/settings.dart';
 import 'widgets/motion.dart';
 import 'palette.dart';
@@ -268,16 +269,30 @@ class SK {
     ),
   ];
 
+  /// One line about an edition, in the app's language.
+  static String mushafNote(String id, String ar) => switch (id) {
+    'AmiriQuran' => L10n.tr(ar, 'The original Egyptian royal edition, Cairo'),
+    'Kitab' => L10n.tr(ar, 'Careful vocalisation, very clear marks'),
+    'Qalam' => L10n.tr(ar, 'Flowing Naskh with clear marks'),
+    'UthmanTN' => L10n.tr(ar, 'A calm, flowing hand for long reading'),
+    'Naskh' => L10n.tr(ar, 'A clear Naskh for reading verses'),
+    'Shamarly' => L10n.tr(
+      ar,
+      'Downloads each page\'s font; 238 pages available now',
+    ),
+    _ => L10n.tr(ar, 'King Fahd Complex · Uthmani script, Hafs'),
+  };
+
   /// Short Mushaf badge label shown in the Qur'an reader header pill.
   static String mushafShortName([String? id]) =>
       switch (id ?? Settings.I.quranFont) {
-        'AmiriQuran' => 'المصحف الأميري',
-        'Kitab' => 'مصحف نُقَية',
-        'Qalam' => 'نسخ زخرفي',
-        'UthmanTN' => 'مصحف الحرمين',
-        'Naskh' => 'نوتو نسخ',
-        'Shamarly' => 'مصحف الشمرلي',
-        _ => 'مصحف المدينة',
+        'AmiriQuran' => L10n.tr('المصحف الأميري', 'Amiri Mushaf'),
+        'Kitab' => L10n.tr('مصحف نُقَية', 'Nuqayah Mushaf'),
+        'Qalam' => L10n.tr('نسخ زخرفي', 'Decorative Naskh'),
+        'UthmanTN' => L10n.tr('مصحف الحرمين', 'Haramain Mushaf'),
+        'Naskh' => L10n.tr('نوتو نسخ', 'Noto Naskh'),
+        'Shamarly' => L10n.tr('مصحف الشمرلي', 'Shamarly Mushaf'),
+        _ => L10n.tr('مصحف المدينة', 'Madinah Mushaf'),
       };
 
   /// Qur'an text style honoring the user's selected Mushaf font (`Settings.I.quranFont`).
@@ -1089,7 +1104,10 @@ class LiquidGlassPill extends StatelessWidget {
     );
     return onTap == null
         ? pill
-        : PressScale(scale: 0.94, onTap: onTap, child: pill);
+        : Semantics(
+            selected: selected,
+            child: PressScale(scale: 0.94, onTap: onTap, child: pill),
+          );
   }
 }
 
@@ -1233,24 +1251,28 @@ class _LiquidGlassSegmentState extends State<LiquidGlassSegment> {
                     children: [
                       for (var i = 0; i < count; i++)
                         Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => widget.onChanged(i),
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    widget.labels[i],
-                                    style: SK.t(
-                                      widget.fontSize,
-                                      w: previewIdx == i
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                      c: previewIdx == i ? SK.ink : SK.pearl,
+                          child: Semantics(
+                            button: true,
+                            selected: idx == i,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => widget.onChanged(i),
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      widget.labels[i],
+                                      style: SK.t(
+                                        widget.fontSize,
+                                        w: previewIdx == i
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                        c: previewIdx == i ? SK.ink : SK.pearl,
+                                      ),
                                     ),
                                   ),
                                 ),

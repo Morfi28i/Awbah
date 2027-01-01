@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- T-112: an update the user started keeps downloading when they leave AWBAH -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- T-11: optional floating dhikr pill; requested only when the user turns it on -->
@@ -70,6 +72,7 @@
         <service android:name=".UpdateWatchJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <!-- T-75: keeps the live radio playing with the screen off -->
+        <service android:name=".UpdateService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".RadioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".AdhanReceiver" android:exported="false">
             <intent-filter>

@@ -36,37 +36,33 @@ class PlaceTiles extends StatelessWidget {
     ],
   );
 
-  Widget _tile(PlaceTile t) => Semantics(
-    button: true,
-    label: t.$2,
-    child: PressScale(
-      onTap: () {
-        Haptics.selectionClick();
-        t.$4();
-      },
-      child: Glass(
-        radius: 18,
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ProIcon(t.$1),
-            const SizedBox(height: 10),
+  Widget _tile(PlaceTile t) => PressScale(
+    onTap: () {
+      Haptics.selectionClick();
+      t.$4();
+    },
+    child: Glass(
+      radius: 18,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ProIcon(t.$1),
+          const SizedBox(height: 10),
+          Text(
+            t.$2,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: SK.t(14, w: FontWeight.w600),
+          ),
+          if (t.$3.isNotEmpty)
             Text(
-              t.$2,
-              maxLines: 2,
+              t.$3,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: SK.t(14, w: FontWeight.w600),
+              style: SK.t(11, c: SK.text3),
             ),
-            if (t.$3.isNotEmpty)
-              Text(
-                t.$3,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: SK.t(11, c: SK.text3),
-              ),
-          ],
-        ),
+        ],
       ),
     ),
   );

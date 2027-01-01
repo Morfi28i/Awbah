@@ -8,13 +8,13 @@
 تطبيق يومي هادئ على **أندرويد (Mobile)**، **ساعات Wear OS**، **الأيفون (iOS)**، و**الويب (PWA)**. مجاني بالكامل، من غير إعلانات، ومن غير أي تتبّع.
 
 <p align="right">
-  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.2.8.0-819595?style=for-the-badge" alt="Version 1.2.8.0"></a>
+  <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/الإصدار_الرسمي-1.2.9.0-819595?style=for-the-badge" alt="Version 1.2.9.0"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Android-APK-363946?style=for-the-badge&logo=android&logoColor=F2F5F5" alt="Android APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/Wear_OS-APK-363946?style=for-the-badge&logo=wearos&logoColor=F2F5F5" alt="Wear OS APK"></a>
   <a href="https://github.com/Morfi28i/Awbah/releases"><img src="https://img.shields.io/badge/iOS-IPA-000000?style=for-the-badge&logo=apple&logoColor=F2F5F5" alt="iOS IPA"></a>
 </p>
 
-> **قناتا التحديث:** `v1.2.1.1` تحديث أخير لهوية Android القديمة `app.sakina.app` لمن لديهم `v1.2.0` أو أقدم. الإصدار الأساسي الحالي `v1.2.8.0` هو `app.awbah.app`؛ ويستقبل تحديثات لاحقة من Universal APK المطابق لهويته فقط.
+> **قناتا التحديث:** `v1.2.1.1` تحديث أخير لهوية Android القديمة `app.sakina.app` لمن لديهم `v1.2.0` أو أقدم. الإصدار الأساسي الحالي `v1.2.9.0` هو `app.awbah.app`؛ ويستقبل تحديثات لاحقة من Universal APK المطابق لهويته فقط.
 
 > **موقع أوبة:** [awbah-site.pages.dev](https://awbah-site.pages.dev) — تعريف بالتطبيق بـ١٣ لغة، وأزرار التحميل فيه بتنزّل أحدث نسخة دايمًا.
 
@@ -24,6 +24,7 @@
 
 ## الجديد والمميزات في أَوْبَة
 
+- **جديد `v1.2.9.0`**: محاسبة النفس بقت خطوتين وبتسأل عن تكبيرة الإحرام والجماعة، وصفحة للحفظ (كمّل الآية، المتشابهات، إخفاء الكلمات)، وتصحيح حاسبة المواريث، ونسخة كل أسبوع في ملف، وتعلّم الطاعة مرة واحدة فتظهر في كل مكان.
 - **جديد `v1.2.8.0`**: محاسبة نفس كل ليلة بالتفصيل، وويدجتس بتقرب من الصلاة الجاية شوية شوية وتنقل على اليوم الجديد بعد العشاء، ومراجعة لغلطات التسميع، وتكرار مقطع للحفظ، وتنبيه قيام الليل، واختصارات على أيقونة أوبة، وشاشة الأذان رجعت بالمحراب القديم.
 - **جديد `v1.2.7.2`**: رجوع تسجيل الدخول بجوجل اللي كان مستخبي في النسخ المنشورة.
 - **جديد `v1.2.7.1`**: التسميع جوه التطبيق من غير إعداد في الموبايل ومن غير نت، وتحديثات بتكمّل لو النت قطع، وحسابك كله في البروفايل، وحركة أنعم للشريط اللي تحت.

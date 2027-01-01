@@ -7,6 +7,7 @@ import 'package:hijri/hijri_calendar.dart';
 
 import '../data/adhkar.dart';
 import '../data/hijri_virtues.dart';
+import '../data/neighbour_feasts.dart';
 import '../data/l10n.dart';
 import '../data/notify_pool.dart';
 import '../data/prayer.dart';
@@ -551,6 +552,27 @@ class Planner {
     final c = <Ping>[];
 
     if (s.occasionReminder) c.addAll(_occasions(day, s, fajr, dhuhr, maghrib));
+
+    // T-111: the evening before, so it is known before the greetings start
+    if (s.feastNotes) {
+      final f = neighbourFeastOn(day.plusDays(1), PrayerEngine.zone);
+      if (f != null) {
+        c.add(
+          Ping(
+            PingKind.occasion,
+            maghrib.add(const Duration(minutes: 20)),
+            L10n.tr('بكره ${f.name}', 'Tomorrow: ${f.name}'),
+            L10n.tr(
+              'اعرف اللي ينصّ عليه الدين فيه',
+              'See what the religion says about it',
+            ),
+            big: [for (final r in feastRulings()) '${r.$2}\n${r.$3}']
+                .join('\n\n'),
+            payload: 'occasion',
+          ),
+        );
+      }
+    }
 
     if (s.morningReminder && !(today && s.adhkarRead('morning'))) {
       c.add(

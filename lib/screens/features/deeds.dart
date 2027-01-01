@@ -35,25 +35,26 @@ class _DeedsScreenState extends State<DeedsScreen> {
     'صدقة اليوم': 'Today’s sadaqah',
     'صيام (الاثنين والخميس / الأيام البيض)': 'Fasting (Mon & Thu / White Days)',
   };
-  Map<String, dynamic> data = {};
-  String get today => DateTime.now().toIso8601String().substring(0, 10);
+  String get today => Settings.dayKey();
 
   @override
   void initState() {
     super.initState();
-    Store.get(
-      'deeds',
-      {},
-    ).then((v) => setState(() => data = Map<String, dynamic>.from(v)));
+    DayLog.I.load();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final day = Set<String>.from(data[today] ?? []);
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: DayLog.I,
+    builder: (context, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
+    final log = DayLog.I;
+    final day = log.on(today);
     var streak = 0;
     for (var i = 1; i < 60; i++) {
-      final d = DateTime.now().plusDays(-i).toIso8601String().substring(0, 10);
-      if ((data[d] as List?)?.isNotEmpty ?? false) {
+      if (log.any(Settings.dayKey(DateTime.now().plusDays(-i)))) {
         streak++;
       } else {
         break;
@@ -80,9 +81,7 @@ class _DeedsScreenState extends State<DeedsScreen> {
         : k.replaceAll('100', arabicDigits(100));
     void toggle(String k) {
       Haptics.selectionClick();
-      day.contains(k) ? day.remove(k) : day.add(k);
-      setState(() => data[today] = day.toList());
-      Store.put('deeds', data);
+      log.set(today, k, !day.contains(k));
     }
 
     return featureOrBody(

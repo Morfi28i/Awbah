@@ -620,7 +620,8 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                               ),
                             ),
                           ),
-                        if (surah != null)
+                        // a browser streams; it has no folder to save into
+                        if (surah != null && !kIsWeb)
                           BarIcon(
                             'download',
                             tip: L10n.tr(
@@ -644,16 +645,8 @@ class _SurahReaderState extends State<SurahReader> with _ChromeToggle {
                                     color: downloaded ? SK.lilac : SK.pearl,
                                   ),
                           ),
-                        LiquidGlassPill(
-                          label: L10n.tr('خصصها', 'Customize'),
-                          selected: false,
-                          accentOutline: true,
-                          fontSize: 11,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          onTap: () => showSizeSheet(
+                        _CustomizeButton(
+                          () => showSizeSheet(
                             context,
                             size,
                             22,

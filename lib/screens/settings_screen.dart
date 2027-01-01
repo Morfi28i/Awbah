@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/adhan_stop.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
-import '../data/quran.dart' show uiDigits;
+import '../data/quran.dart' show typedNumber, uiDigits;
 import '../data/salawat.dart';
 import '../data/settings.dart';
 import '../services/audio.dart';
@@ -45,30 +45,32 @@ Widget _group(List<Widget> rows) => LiquidGlassOptionGroup(children: rows);
 Widget _label(String t, {Key? key}) => ProLabel(t, key: key);
 
 Widget _switch(String title, String sub, bool v, ValueChanged<bool> on) =>
-    ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 62),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(title, style: SK.t(15)),
-                if (sub.isNotEmpty) Text(sub, style: SK.t(11.5, c: SK.text3)),
-              ],
+    MergeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 62),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(title, style: SK.t(15)),
+                  if (sub.isNotEmpty) Text(sub, style: SK.t(11.5, c: SK.text3)),
+                ],
+              ),
             ),
-          ),
-          Switch(
-            value: v,
-            onChanged: (x) {
-              Haptics.selectionClick();
-              on(x);
-            },
-            activeTrackColor: SK.lilacDeep,
-            activeThumbColor: Colors.white,
-          ),
-        ],
+            Switch(
+              value: v,
+              onChanged: (x) {
+                Haptics.selectionClick();
+                on(x);
+              },
+              activeTrackColor: SK.lilacDeep,
+              activeThumbColor: Colors.white,
+            ),
+          ],
+        ),
       ),
     );
 

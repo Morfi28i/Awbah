@@ -45,7 +45,15 @@ void main() {
   test('every address the app writes opens the same screen again', () {
     final paths = [
       '/mushaf/25', '/quran/2', '/adhkar/1', '/tasbih', '/dua', '/khatma', //
-      '/saved', '/hifz', '/surah-virtues', '/radio', '/ruqyah', '/calm', '/asma',
+      '/saved',
+      '/hifz',
+      '/hifz/quiz',
+      '/hifz/words',
+      '/surah-virtues',
+      '/radio',
+      '/ruqyah',
+      '/calm',
+      '/asma',
       '/occasion-duas', '/deeds', '/record/achievements', '/record/reflection',
       '/qada', '/sunnah', '/monthly', '/traveler', '/zakat', '/sadaqa',
       '/inheritance', '/umrah', '/guides', '/widgets', '/watch-faces',

@@ -35,7 +35,7 @@ object UpdateInstall {
     @Volatile var onStatus: ((String) -> Unit)? = null
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private fun tell(s: String) { Handler(Looper.getMainLooper()).post { onStatus?.invoke(s) } }
+    private fun tell(s: String) { UpdateService.stop(); Handler(Looper.getMainLooper()).post { onStatus?.invoke(s) } }
 
     // ── checking ────────────────────────────────────────────────────────────
 
@@ -52,12 +52,15 @@ object UpdateInstall {
         @Suppress("DEPRECATION")
         val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
             else PackageManager.GET_SIGNATURES
-        val theirs = pm.getPackageArchiveInfo(apk.path, flags) ?: return "corrupt"
+        // T-112: a file that matches GitHub's SHA-256 is whole. If this phone can't read its details, Android's
+        // own installer decides (it checks the signature again); it is never thrown away for that.
+        val whole = !sha256.isNullOrBlank()
+        val theirs = pm.getPackageArchiveInfo(apk.path, flags) ?: return if (whole) "ok" else "corrupt"
         val mine = pm.getPackageInfo(ctx.packageName, flags)
         if (theirs.packageName != ctx.packageName) return "untrusted"
         val their = signers(theirs)
         val our = signers(mine)
-        if (their.isEmpty()) return "untrusted"
+        if (their.isEmpty()) return if (whole) "ok" else "untrusted"
         // the update must be signed by the installed copy's current key, or by a key rotated from it
         if (our.isEmpty() || our.last() !in their) return "otherKey"
         if (code(theirs) < code(mine)) return "older"
@@ -113,7 +116,8 @@ object UpdateInstall {
             }
         } catch (_: Exception) { Uri.fromFile(apk).toString() } // no room or no permission: install from private storage
         if (where != Uri.fromFile(apk).toString()) apk.delete()
-        prefs(ctx).edit().putString("uri", where).putString("version", version).putString("sha", sha256 ?: "").apply()
+        prefs(ctx).edit().putString("uri", where).putString("version", version).putString("sha", sha256 ?: "")
+            .putLong("at", System.currentTimeMillis()).apply()
         return where
     }
 
@@ -139,11 +143,50 @@ object UpdateInstall {
         prefs(ctx).edit().clear().apply()
     }
 
+    /**
+     * T-112: some phones never tell AWBAH that it was updated, and the APK stayed in Downloads. When AWBAH opens,
+     * a file kept before the last update has done its job. (Files kept by older versions carry no time: 0.)
+     */
+    private fun tidy(ctx: Context) {
+        val p = prefs(ctx)
+        if (p.getString("uri", null) == null) return
+        try {
+            if (ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime > p.getLong("at", 0L)) clear(ctx)
+        } catch (_: Exception) {}
+    }
+
     // ── installing ──────────────────────────────────────────────────────────
+
+    /** AWBAH's screen while it is visible. Android silently drops a window opened from the background. */
+    private var front: java.lang.ref.WeakReference<Activity>? = null
+    private var held: Intent? = null
+
+    fun shown(a: Activity) {
+        front = java.lang.ref.WeakReference(a)
+        UpdateService.clearReady(a)
+        tidy(a)
+        val i = held ?: return
+        held = null
+        try { a.startActivity(i) } catch (_: Exception) { tell("blocked") }
+    }
+
+    fun hidden(a: Activity) { if (front?.get() === a) front = null }
+
+    /** Opens an installer window now, or as soon as AWBAH is back on screen. */
+    private fun show(ctx: Context, i: Intent) = Handler(Looper.getMainLooper()).post {
+        val a = front?.get()
+        if (a == null) { held = i; UpdateService.ready(ctx); tell("asking") }
+        else try { a.startActivity(i); tell("asking") } catch (_: Exception) { tell("blocked") }
+    }
+
+    /** T-112: Xiaomi's Android refuses installer sessions from other apps («Permission Denied», «User rejected»). */
+    fun sessionsRefused(maker: String, brand: String) =
+        listOf(maker, brand).any { it.lowercase() in setOf("xiaomi", "redmi", "poco", "blackshark") }
 
     /** Hands the saved APK to Android. The answer comes through [onStatus]; Android asks the user to confirm. */
     fun install(ctx: Context, version: String) {
         val uri = saved(ctx, version)?.let(Uri::parse) ?: return tell("missing")
+        if (sessionsRefused(Build.MANUFACTURER, Build.BRAND)) return ordinary(ctx, version, "blocked")
         val want = prefs(ctx).getString("sha", "") ?: ""
         val pi = ctx.packageManager.packageInstaller
         try {
@@ -174,20 +217,29 @@ object UpdateInstall {
             }
         } catch (e: Exception) {
             val full = e is java.io.IOException && (e.message ?: "").let { it.contains("ENOSPC") || it.contains("space", true) }
-            tell(if (full) "storage" else "failed")
+            if (full) tell("storage") else ordinary(ctx, version, "failed")
         }
+    }
+
+    /** The phone's ordinary installer, by itself: the user never has to look for the file. */
+    private fun ordinary(ctx: Context, version: String, orElse: String) {
+        try { show(ctx, fileIntent(ctx, version) ?: return tell("missing")) } catch (_: Exception) { tell(orElse) }
     }
 
     /** The other way in, for phones whose maker blocks installer sessions: open the APK like any file. */
     fun openFile(activity: Activity, version: String): Boolean {
-        val uri = saved(activity, version)?.let(Uri::parse) ?: return false
+        activity.startActivity(fileIntent(activity, version) ?: return false)
+        return true
+    }
+
+    private fun fileIntent(ctx: Context, version: String): Intent? {
+        val uri = saved(ctx, version)?.let(Uri::parse) ?: return null
         val view = if (uri.scheme == "file") {
             val f = File(uri.path!!)
-            androidx.core.content.FileProvider.getUriForFile(activity, "${activity.packageName}.sounds", f)
+            androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.sounds", f)
         } else uri
-        activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(view, APK)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
-        return true
+        return Intent(Intent.ACTION_VIEW).setDataAndType(view, APK)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     fun handle(ctx: Context, i: Intent) {
@@ -196,22 +248,23 @@ object UpdateInstall {
                 @Suppress("DEPRECATION")
                 val ask = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                     else i.getParcelableExtra(Intent.EXTRA_INTENT)
-                try { ctx.startActivity(ask!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); tell("asking") } catch (_: Exception) { tell("blocked") }
+                if (ask == null) tell("blocked") else show(ctx, ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             PackageInstaller.STATUS_SUCCESS -> { clear(ctx); tell("ok") }
-            PackageInstaller.STATUS_FAILURE_ABORTED -> tell("cancelled")
+            // Android also says «aborted» when its own check of the file failed or ran out of time: nobody cancelled
+            PackageInstaller.STATUS_FAILURE_ABORTED ->
+                tell(if ((i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "").contains("VERIFICATION")) "failed" else "cancelled")
             PackageInstaller.STATUS_FAILURE_STORAGE -> tell("storage")
             PackageInstaller.STATUS_FAILURE_CONFLICT -> tell("otherKey")
-            PackageInstaller.STATUS_FAILURE_BLOCKED -> tell("blocked")
-            PackageInstaller.STATUS_FAILURE_INVALID -> tell("corrupt")
             else -> {
                 val m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""
-                tell(when {
-                    m.contains("DOWNGRADE") -> "older"
-                    m.contains("UPDATE_INCOMPATIBLE") || m.contains("signature", true) -> "otherKey"
-                    st == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "blocked"
-                    else -> "failed"
-                })
+                when {
+                    m.contains("DOWNGRADE") -> tell("older")
+                    m.contains("UPDATE_INCOMPATIBLE") || m.contains("signature", true) -> tell("otherKey")
+                    // the file was checked already, so it is the session that was refused: the ordinary way is tried at once
+                    else -> ordinary(ctx, prefs(ctx).getString("version", "") ?: "",
+                        if (st == PackageInstaller.STATUS_FAILURE_BLOCKED || st == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) "blocked" else "failed")
+                }
             }
         }
     }

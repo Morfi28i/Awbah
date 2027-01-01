@@ -109,7 +109,6 @@ class _AlertsSettingsState extends State<AlertsSettings> {
     bool last = false,
   }) => Semantics(
     button: true,
-    label: title,
     child: InkWell(
       onTap: () {
         Haptics.selectionClick();
@@ -164,20 +163,23 @@ class _AlertsSettingsState extends State<AlertsSettings> {
     ),
   );
 
-  Widget _textLink(String label, VoidCallback onTap) => InkWell(
-    borderRadius: BorderRadius.circular(10),
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: SK
-            .t(12.5, c: SK.lilacSoft)
-            .copyWith(
-              decoration: TextDecoration.underline,
-              decorationColor: SK.lilac.withValues(alpha: 0.5),
-            ),
+  Widget _textLink(String label, VoidCallback onTap) => Semantics(
+    button: true,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: SK
+              .t(12.5, c: SK.lilacSoft)
+              .copyWith(
+                decoration: TextDecoration.underline,
+                decorationColor: SK.lilac.withValues(alpha: 0.5),
+              ),
+        ),
       ),
     ),
   );
@@ -185,7 +187,6 @@ class _AlertsSettingsState extends State<AlertsSettings> {
   Widget _rung(int i, bool on, VoidCallback onTap) => Semantics(
     button: true,
     selected: on,
-    label: _modes[i].$1,
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () {
@@ -446,7 +447,8 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                       return Semantics(
                         button: true,
                         selected: on,
-                        label: '${prayerNames[p]} · ${_modes[a.mode].$1}',
+                        label:
+                            '${L10n.prayer(p)}${L10n.sep}${_modes[a.mode].$1}',
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
@@ -458,7 +460,9 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                               SkyTile(p, on: on, muted: a.mode == 0),
                               const SizedBox(height: 6),
                               Text(
-                                prayerNames[p]!,
+                                L10n.prayer(p),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: SK.t(
                                   12.5,
                                   w: on ? FontWeight.w700 : FontWeight.w400,
@@ -512,43 +516,46 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                         });
                       }),
                     if (a.mode == 3)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => AdhanVoicesScreen(initial: p),
-                          ),
-                        ).then((_) => setState(() {})),
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.fromSTEB(
-                            40,
-                            4,
-                            0,
-                            8,
-                          ),
-                          child: Row(
-                            children: [
-                              Ico('sound', size: 15, color: SK.candle),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  p == Prayer.fajr || s.hasOwnVoice(p)
-                                      ? voiceTitle(s.voiceFor(p))
-                                      : L10n.tr(
-                                          '${voiceTitle(s.voiceFor(p))} · افتراضي',
-                                          '${voiceTitle(s.voiceFor(p))} · default',
-                                        ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: SK.t(12.5, c: SK.lilac),
+                      Semantics(
+                        button: true,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => AdhanVoicesScreen(initial: p),
+                            ),
+                          ).then((_) => mounted ? setState(() {}) : null),
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              40,
+                              4,
+                              0,
+                              8,
+                            ),
+                            child: Row(
+                              children: [
+                                Ico('sound', size: 15, color: SK.candle),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    p == Prayer.fajr || s.hasOwnVoice(p)
+                                        ? voiceTitle(s.voiceFor(p))
+                                        : L10n.tr(
+                                            '${voiceTitle(s.voiceFor(p))} · افتراضي',
+                                            '${voiceTitle(s.voiceFor(p))} · default',
+                                          ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: SK.t(12.5, c: SK.lilac),
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                L10n.tr('غيّر الصوت', 'Change'),
-                                style: SK.t(11.5, c: SK.candle),
-                              ),
-                            ],
+                                Text(
+                                  L10n.tr('غيّر الصوت', 'Change'),
+                                  style: SK.t(11.5, c: SK.candle),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -624,7 +631,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const AdhanVoicesScreen()),
-              ).then((_) => setState(() {})),
+              ).then((_) => mounted ? setState(() {}) : null),
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -639,7 +646,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 MaterialPageRoute(
                   builder: (_) => const AdhanVoicesScreen(initial: Prayer.fajr),
                 ),
-              ).then((_) => setState(() {})),
+              ).then((_) => mounted ? setState(() {}) : null),
             ),
             _switch(
               L10n.tr('الموبايل يهتز وقت الأذان', 'Vibrate with the adhan'),
@@ -675,48 +682,51 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                 L10n.tr('نغمتين طالعين لفوق', 'Two notes rising'),
               ),
             ])
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () async {
-                  Haptics.selectionClick();
-                  setState(() => s.alertTone = key);
-                  _apply();
-                  if (key == 'system') {
-                    await Notify.preview('pre');
-                  } else {
-                    await Listen.stop();
-                    await QuranRadio.I.stop();
-                    await Listen.player.play(
-                      AssetSource('sounds/awbah_$key.wav'),
-                    );
-                  }
-                },
-                child: SizedBox(
-                  height: 58,
-                  child: Row(
-                    children: [
-                      NicheSelect(s.alertTone == key),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: SK.t(
-                                14.5,
-                                w: s.alertTone == key
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
+              Semantics(
+                button: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () async {
+                    Haptics.selectionClick();
+                    setState(() => s.alertTone = key);
+                    _apply();
+                    if (key == 'system') {
+                      await Notify.preview('pre');
+                    } else {
+                      await Listen.stop();
+                      await QuranRadio.I.stop();
+                      await Listen.player.play(
+                        AssetSource('sounds/awbah_$key.wav'),
+                      );
+                    }
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 58),
+                    child: Row(
+                      children: [
+                        NicheSelect(s.alertTone == key),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: SK.t(
+                                  14.5,
+                                  w: s.alertTone == key
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
                               ),
-                            ),
-                            Text(sub, style: SK.t(11.5, c: SK.text3)),
-                          ],
+                              Text(sub, style: SK.t(11.5, c: SK.text3)),
+                            ],
+                          ),
                         ),
-                      ),
-                      Ico('play', size: 14, color: SK.text3),
-                    ],
+                        Ico('play', size: 14, color: SK.text3),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -824,7 +834,7 @@ class _AlertsSettingsState extends State<AlertsSettings> {
                         trailing: Ico('fwd', size: 16, color: SK.lilac),
                         onTap: () async {
                           await AdhanNative.dndAccess();
-                          setState(() {});
+                          if (mounted) setState(() {});
                         },
                       ),
               ),
@@ -1053,6 +1063,21 @@ class _AlertsSettingsState extends State<AlertsSettings> {
               s.occasionReminder,
               (v) => setState(() {
                 s.occasionReminder = v;
+                _apply();
+              }),
+            ),
+            _switch(
+              L10n.tr(
+                'أعياد غير المسلمين في بلدك',
+                'Non-Muslim feasts near you',
+              ),
+              L10n.tr(
+                'اللي ينصّ عليه الدين فيها، ليلة العيد ويومه',
+                'What the religion says about them, the night before and on the day',
+              ),
+              s.feastNotes,
+              (v) => setState(() {
+                s.feastNotes = v;
                 _apply();
               }),
             ),

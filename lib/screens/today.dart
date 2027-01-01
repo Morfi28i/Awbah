@@ -15,6 +15,7 @@ import '../data/dhikr_kind.dart';
 import '../data/hijri_virtues.dart';
 import '../data/short_adhkar.dart';
 import '../data/l10n.dart';
+import '../data/neighbour_feasts.dart';
 import '../data/prayer.dart';
 import '../data/quran.dart' show sepAr, uiDigits;
 import '../data/settings.dart';
@@ -28,6 +29,7 @@ import '../theme.dart';
 import '../widgets/duration_picker.dart';
 import '../widgets/ico.dart';
 import '../widgets/motion.dart';
+import '../widgets/neighbour_feast.dart';
 import '../widgets/mihrab_frame.dart';
 import 'about.dart';
 import 'achievements_screen.dart';
@@ -66,7 +68,10 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
     // the page itself only rebuilds once a minute; the seconds tick inside [_Countdown]
     timer = Timer.periodic(const Duration(seconds: 20), (_) {
       final n = PrayerEngine.now();
-      if (n.minute != now.minute) setState(() => now = n);
+      if (n.minute != now.minute) {
+        Settings.I.newDay();
+        setState(() => now = n);
+      }
     });
   }
 
@@ -170,14 +175,16 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
             blur: 16,
             tint: SK.chipTint,
             border: SK.glassBorder,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 3),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 _capBtn(
                   s.muted ? 'bellOff' : 'bell',
                   L10n.tr('كتم الأذان', 'Mute adhan'),
-                  () => showMuteSheet(context).then((_) => setState(() {})),
+                  () =>
+                      showMuteSheet(context)
+                          .then((_) => mounted ? setState(() {}) : null),
                   hot: s.muted,
                 ),
                 _capSep(),
@@ -224,13 +231,14 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                           style: SK.t(13.5, w: FontWeight.w500),
                         ),
                       ),
-                      GestureDetector(
+                      PressScale(
+                        label: L10n.tr('إغلاق', 'Close'),
                         onTap: () {
                           UpdateChecker.dismiss(update!.version);
                           setState(() => update = null);
                         },
                         child: Padding(
-                          padding: EdgeInsets.all(4),
+                          padding: const EdgeInsets.all(12),
                           child: Ico('close', size: 15, color: SK.text3),
                         ),
                       ),
@@ -248,14 +256,17 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                   const SizedBox(height: 8),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: GestureDetector(
-                      onTap: () => showUpdateSheet(context, update!),
-                      child: Text(
-                        L10n.tr(
-                          'عرض المميزات وتحميل التحديث ←',
-                          'View changelog & download ←',
+                    child: Semantics(
+                      button: true,
+                      child: GestureDetector(
+                        onTap: () => showUpdateSheet(context, update!),
+                        child: Text(
+                          L10n.tr(
+                            'عرض المميزات وتحميل التحديث ←',
+                            'View changelog & download →',
+                          ),
+                          style: SK.t(12.5, w: FontWeight.w600, c: SK.lilac),
                         ),
-                        style: SK.t(12.5, w: FontWeight.w600, c: SK.lilac),
                       ),
                     ),
                   ),
@@ -304,10 +315,17 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          L10n.tr(
-                            'مشاكل بتمنع وصول الإشعارات أو نسمة ذكر',
-                            'Issues blocking alerts or floating adhkar',
-                          ),
+                          _issues.every(
+                                (i) => i.kind == DeliveryIssueKind.backup,
+                              )
+                              ? L10n.tr(
+                                  'نسختك الاحتياطية محتاجاك',
+                                  'Your backup needs you',
+                                )
+                              : L10n.tr(
+                                  'مشاكل بتمنع وصول الإشعارات أو نسمة ذكر',
+                                  'Issues blocking alerts or floating adhkar',
+                                ),
                           style: SK.t(13, w: FontWeight.w600, c: SK.candle),
                         ),
                       ),
@@ -402,16 +420,10 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    // «٠» alone reads like a stray dot
-                                    Muhasabah.I.count == 0
-                                        ? L10n.tr(
-                                            'راجع يومك قبل ما تنام',
-                                            'Look back on your day before you sleep',
-                                          )
-                                        : L10n.tr(
-                                            'جاوبت ${uiDigits(Muhasabah.I.count)} من ${uiDigits(Muhasabah.total)}',
-                                            'Answered ${Muhasabah.I.count} of ${Muhasabah.total}',
-                                          ),
+                                    L10n.tr(
+                                      'راجع يومك قبل ما تنام',
+                                      'Look back on your day before you sleep',
+                                    ),
                                     style: SK.t(12, c: SK.text2),
                                   ),
                                 ],
@@ -419,9 +431,9 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              Muhasabah.I.count == 0
-                                  ? L10n.tr('ابدأ', 'Start')
-                                  : L10n.tr('كمّل', 'Continue'),
+                              Muhasabah.I.started
+                                  ? L10n.tr('كمّل', 'Continue')
+                                  : L10n.tr('ابدأ', 'Start'),
                               style: SK.t(
                                 13.5,
                                 w: FontWeight.w700,
@@ -459,26 +471,30 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                             Ico('moon', size: 17, color: SK.candle),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => setState(() => dayOffset = 0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      uiHijriLabel(
-                                        viewDay,
-                                        adjust: s.hijriAdjust,
+                              child: Semantics(
+                                button: true,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => setState(() => dayOffset = 0),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        uiHijriLabel(
+                                          viewDay,
+                                          adjust: s.hijriAdjust,
+                                        ),
+                                        style: SK.t(14.5, w: FontWeight.w600),
                                       ),
-                                      style: SK.t(14.5, w: FontWeight.w600),
-                                    ),
-                                    Text(
-                                      sepAr(
-                                        '${uiWeekday(viewDay)} · ${uiGregorianFull(viewDay)}',
+                                      Text(
+                                        sepAr(
+                                          '${uiWeekday(viewDay)} · ${uiGregorianFull(viewDay)}',
+                                        ),
+                                        style: SK.t(11.5, c: SK.text2),
                                       ),
-                                      style: SK.t(11.5, c: SK.text2),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -534,163 +550,171 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                             )
                             case final hi?) ...[
                           const SizedBox(height: 8),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: hi.info.entries.length > 1
-                                ? () {
-                                    Haptics.selectionClick();
-                                    setState(() => _virtueShift++);
-                                  }
-                                : null,
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                color: SK.candle.withValues(
-                                  alpha: hi.isCurrent ? 0.10 : 0.05,
+                          Semantics(
+                            button: hi.info.entries.length > 1 ? true : null,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: hi.info.entries.length > 1
+                                  ? () {
+                                      Haptics.selectionClick();
+                                      setState(() => _virtueShift++);
+                                    }
+                                  : null,
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  8,
+                                  10,
+                                  8,
                                 ),
-                                border: Border.all(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
                                   color: SK.candle.withValues(
-                                    alpha: hi.isCurrent ? 0.28 : 0.14,
+                                    alpha: hi.isCurrent ? 0.10 : 0.05,
+                                  ),
+                                  border: Border.all(
+                                    color: SK.candle.withValues(
+                                      alpha: hi.isCurrent ? 0.28 : 0.14,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Ico('star', size: 12, color: SK.candle),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          hi.isCurrent
-                                              ? L10n.tr(
-                                                  'فضل شهر ${hi.info.name}',
-                                                  'Virtue of ${hi.info.name}',
-                                                )
-                                              : L10n.tr(
-                                                  'الشهر الفاضل القادم: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
-                                                  'Next blessed month: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
-                                                ),
-                                          style: SK.t(
-                                            11.5,
-                                            w: FontWeight.w600,
-                                            c: SK.candle,
-                                          ),
-                                        ),
-                                      ),
-                                      if (hi.info.entries.length > 1) ...[
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Ico('star', size: 12, color: SK.candle),
                                         const SizedBox(width: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            color: SK.candle.withValues(
-                                              alpha: 0.14,
-                                            ),
-                                          ),
+                                        Expanded(
                                           child: Text(
-                                            L10n.tr(
-                                              'دليل ${uiDigits(hi.entryIndex + 1)}/${uiDigits(hi.info.entries.length)} ↻',
-                                              '${hi.entryIndex + 1}/${hi.info.entries.length} ↻',
-                                            ),
+                                            hi.isCurrent
+                                                ? L10n.tr(
+                                                    'فضل شهر ${hi.info.name}',
+                                                    'Virtue of ${hi.info.name}',
+                                                  )
+                                                : L10n.tr(
+                                                    'الشهر الفاضل القادم: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
+                                                    'Next blessed month: ${hi.info.name} · ${hijriDaysUntilLabel(hi.daysUntil)}',
+                                                  ),
                                             style: SK.t(
-                                              9.5,
+                                              11.5,
                                               w: FontWeight.w600,
                                               c: SK.candle,
                                             ),
                                           ),
                                         ),
-                                      ] else ...[
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          hi.info.badge,
-                                          style: SK.t(10.5, c: SK.text3),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    hi.entry.virtue,
-                                    style: SK.t(11.5, c: SK.text2, h: 1.45),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    hi.entry.proof,
-                                    style: TextStyle(
-                                      fontFamily: Settings.I.dhikrFont,
-                                      fontFamilyFallback: const [SK.naskh],
-                                      fontSize: 13.5,
-                                      height: 1.6,
-                                      color: SK.pearl,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    hi.nextBlessed != null
-                                        ? '${hi.entry.source} · ${L10n.tr('الشهر الجاي: ${hi.nextBlessed!.name}', 'Next: ${hi.nextBlessed!.name}')}'
-                                        : hi.entry.source,
-                                    style: SK.t(10, c: SK.text3),
-                                  ),
-                                  Builder(
-                                    builder: (_) {
-                                      final dayList = dayAndTimeVirtues(
-                                        viewDay,
-                                        adjust: s.hijriAdjust,
-                                      );
-                                      if (dayList.isEmpty) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      final pick =
-                                          dayList[_virtueShift %
-                                              dayList.length];
-                                      return Padding(
-                                        padding: const EdgeInsets.only(top: 6),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 5,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(
-                                              9,
+                                        if (hi.info.entries.length > 1) ...[
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
                                             ),
-                                            color: SK.surfaceSoft,
-                                          ),
-                                          child: Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Ico(
-                                                'khushoo',
-                                                size: 12,
-                                                color: SK.lilac,
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              color: SK.candle.withValues(
+                                                alpha: 0.14,
                                               ),
-                                              const SizedBox(width: 6),
-                                              Expanded(
-                                                child: Text(
-                                                  '${L10n.tr(pick.tagAr, pick.tagEn)} · ${pick.entry.virtue} (${pick.entry.source})',
-                                                  style: SK.t(
-                                                    10.5,
-                                                    c: SK.text2,
-                                                    h: 1.45,
+                                            ),
+                                            child: Text(
+                                              L10n.tr(
+                                                'دليل ${uiDigits(hi.entryIndex + 1)}/${uiDigits(hi.info.entries.length)} ↻',
+                                                '${hi.entryIndex + 1}/${hi.info.entries.length} ↻',
+                                              ),
+                                              style: SK.t(
+                                                9.5,
+                                                w: FontWeight.w600,
+                                                c: SK.candle,
+                                              ),
+                                            ),
+                                          ),
+                                        ] else ...[
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            hi.info.badge,
+                                            style: SK.t(10.5, c: SK.text3),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      hi.entry.virtue,
+                                      style: SK.t(11.5, c: SK.text2, h: 1.45),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      hi.entry.proof,
+                                      style: TextStyle(
+                                        fontFamily: Settings.I.dhikrFont,
+                                        fontFamilyFallback: const [SK.naskh],
+                                        fontSize: 13.5,
+                                        height: 1.6,
+                                        color: SK.pearl,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      hi.nextBlessed != null
+                                          ? '${hi.entry.source} · ${L10n.tr('الشهر الجاي: ${hi.nextBlessed!.name}', 'Next: ${hi.nextBlessed!.name}')}'
+                                          : hi.entry.source,
+                                      style: SK.t(10, c: SK.text3),
+                                    ),
+                                    Builder(
+                                      builder: (_) {
+                                        final dayList = dayAndTimeVirtues(
+                                          viewDay,
+                                          adjust: s.hijriAdjust,
+                                        );
+                                        if (dayList.isEmpty) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        final pick =
+                                            dayList[_virtueShift %
+                                                dayList.length];
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 6,
+                                          ),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(9),
+                                              color: SK.surfaceSoft,
+                                            ),
+                                            child: Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Ico(
+                                                  'khushoo',
+                                                  size: 12,
+                                                  color: SK.lilac,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    '${L10n.tr(pick.tagAr, pick.tagEn)} · ${pick.entry.virtue} (${pick.entry.source})',
+                                                    style: SK.t(
+                                                      10.5,
+                                                      c: SK.text2,
+                                                      h: 1.45,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ],
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -736,6 +760,7 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                       ),
                       const SizedBox(width: 8),
                       PressScale(
+                        label: L10n.tr('مشاركة', 'Share'),
                         onTap: () => _share(day),
                         child: Glass(
                           radius: 999,
@@ -746,6 +771,12 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
+                if (s.feastNotes)
+                  if (neighbourFeastNear(PrayerEngine.now(), PrayerEngine.zone)
+                      case final f?) ...[
+                    const SizedBox(height: 10),
+                    MotionReveal(index: 3, child: NeighbourFeastCard(f)),
+                  ],
                 if (nextOccasion(now, s.hijriAdjust) case final o?) ...[
                   const SizedBox(height: 10),
                   MotionReveal(index: 3, child: OccasionChip(o)),
@@ -852,19 +883,17 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
     VoidCallback onTap, {
     bool hot = false,
   }) => Semantics(
-    button: true,
     label: label,
     child: PressScale(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 11),
         child: Ico(ico, size: 18, color: hot ? SK.candle : SK.lilacSoft),
       ),
     ),
   );
 
   Widget _dayBtn(String ico, int d) => Semantics(
-    button: true,
     label: d < 0
         ? L10n.tr('اليوم اللي فات', 'Previous day')
         : L10n.tr('اليوم اللي جاي', 'Next day'),
@@ -882,16 +911,20 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
   Widget _nightChip(String label, DateTime t) => Glass(
     radius: 999,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(label, style: SK.t(12, c: SK.text2)),
-        const SizedBox(width: 6),
-        Text(
-          fmtTime(t),
-          style: SK.t(12.5, w: FontWeight.w500, c: SK.lilacSoft),
-        ),
-      ],
+    // big text or a small phone: the pair shrinks together, on one line
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: SK.t(12, c: SK.text2)),
+          const SizedBox(width: 6),
+          Text(
+            fmtTime(t),
+            style: SK.t(12.5, w: FontWeight.w500, c: SK.lilacSoft),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -932,68 +965,64 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
   );
 
   Widget _pearl(String icon, String label, VoidCallback onTap, double d) =>
-      Semantics(
-        button: true,
-        label: label,
-        child: PressScale(
-          scale: 0.9,
-          onTap: () {
-            Haptics.selectionClick();
-            onTap();
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: d,
-                height: d,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    center: const Alignment(-.35, -.4),
-                    radius: .95,
-                    colors: SK.isDark
-                        ? [
-                            Colors.white.withValues(alpha: .16),
-                            SK.lilac.withValues(alpha: .10),
-                            Colors.black.withValues(alpha: .55),
-                          ]
-                        : [
-                            Colors.white,
-                            Colors.white.withValues(alpha: .92),
-                            SK.lilac.withValues(alpha: .22),
-                          ],
-                    stops: const [0, .55, 1],
-                  ),
-                  border: Border.all(
-                    color: SK.lilacSoft.withValues(alpha: SK.isDark ? .45 : .6),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: SK.lilac.withValues(alpha: SK.isDark ? .22 : .18),
-                      blurRadius: 14,
-                      spreadRadius: -2,
-                    ),
-                  ],
+      PressScale(
+        scale: 0.9,
+        onTap: () {
+          Haptics.selectionClick();
+          onTap();
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  center: const Alignment(-.35, -.4),
+                  radius: .95,
+                  colors: SK.isDark
+                      ? [
+                          Colors.white.withValues(alpha: .16),
+                          SK.lilac.withValues(alpha: .10),
+                          Colors.black.withValues(alpha: .55),
+                        ]
+                      : [
+                          Colors.white,
+                          Colors.white.withValues(alpha: .92),
+                          SK.lilac.withValues(alpha: .22),
+                        ],
+                  stops: const [0, .55, 1],
                 ),
-                alignment: Alignment.center,
-                child: Ico(
-                  icon,
-                  size: 21,
-                  color: SK.isDark ? SK.pearl : SK.lilacDeep,
+                border: Border.all(
+                  color: SK.lilacSoft.withValues(alpha: SK.isDark ? .45 : .6),
+                  width: 1,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: SK.lilac.withValues(alpha: SK.isDark ? .22 : .18),
+                    blurRadius: 14,
+                    spreadRadius: -2,
+                  ),
+                ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: SK.t(11.5),
+              alignment: Alignment.center,
+              child: Ico(
+                icon,
+                size: 21,
+                color: SK.isDark ? SK.pearl : SK.lilacDeep,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: SK.t(11.5),
+            ),
+          ],
         ),
       );
 
@@ -1021,33 +1050,40 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
         L10n.tr('أذان قصير', 'Short adhan'),
         L10n.tr('أذان كامل', 'Full adhan'),
       ];
-      sound = GestureDetector(
-        onTap: () {
-          Haptics.selectionClick();
-          alert.mode = (mode + 3) % 4; // 3 → 2 → 1 → 0 → 3
-          s.save();
-          Notify.rescheduleAll();
-          setState(() {});
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              duration: const Duration(milliseconds: 1400),
-              backgroundColor: SK.plum,
-              content: Text(
-                '${uiPrayerLabel(p, day.date)}: ${tips[alert.mode]}',
-                style: SK.t(13),
+      sound = Semantics(
+        button: true,
+        label: '${uiPrayerLabel(p, day.date)}: ${tips[mode]}',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            Haptics.selectionClick();
+            alert.mode = (mode + 3) % 4; // 3 → 2 → 1 → 0 → 3
+            s.save();
+            Notify.rescheduleAll();
+            setState(() {});
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                duration: const Duration(milliseconds: 1400),
+                backgroundColor: SK.plum,
+                content: Text(
+                  '${uiPrayerLabel(p, day.date)}: ${tips[alert.mode]}',
+                  style: SK.t(13),
+                ),
               ),
-            ),
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(start: 8, end: 4),
-          child: Opacity(
-            opacity: mode == 2 ? 0.6 : 1,
-            child: Ico(
-              icons[mode],
-              size: 16,
-              color: mode == 0 ? SK.text3 : (isNext ? SK.candle : SK.lilac),
+            );
+          },
+          child: Container(
+            height: 46,
+            alignment: Alignment.center,
+            padding: const EdgeInsetsDirectional.only(start: 8, end: 14),
+            child: Opacity(
+              opacity: mode == 2 ? 0.6 : 1,
+              child: Ico(
+                icons[mode],
+                size: 16,
+                color: mode == 0 ? SK.text3 : (isNext ? SK.candle : SK.lilac),
+              ),
             ),
           ),
         ),
@@ -1089,16 +1125,19 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
             : (prayed
                   ? L10n.tr('إلغاء: صلّيت', 'Undo: prayed')
                   : L10n.tr('علّم إنك صلّيت', 'Mark as prayed')),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: can
-              ? () {
-                  Haptics.lightImpact();
-                  s.markPrayed(p.name, !prayed);
-                  setState(() {});
-                }
-              : null,
-          child: SizedBox(width: 44, height: 46, child: Center(child: node)),
+        child: Semantics(
+          button: can ? true : null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: can
+                ? () {
+                    Haptics.lightImpact();
+                    s.markPrayed(p.name, !prayed);
+                    setState(() {});
+                  }
+                : null,
+            child: SizedBox(width: 44, height: 46, child: Center(child: node)),
+          ),
         ),
       );
     } else {
@@ -1132,8 +1171,7 @@ class _TodayTabState extends State<TodayTab> with WidgetsBindingObserver {
                       : (passed ? SK.text2 : SK.pearl),
                 ),
               ),
-              ?sound,
-              const SizedBox(width: 10),
+              if (sound != null) sound else const SizedBox(width: 10),
               // dotted leader to the time, like an old timetable
               Expanded(
                 child: CustomPaint(
@@ -1853,97 +1891,89 @@ class _LogCardState extends State<LogCard> {
     final s = Settings.I;
     final a = Achievements.I;
     final latest = a.entries.take(2).toList();
-    return Semantics(
-      button: true,
-      label: L10n.tr('سجلّ العبادات والإنجازات', 'Worship & achievement log'),
-      child: PressScale(
-        onTap: () {
-          Haptics.selectionClick();
-          widget.onOpen();
-        },
-        child: Glass(
-          radius: 24,
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Ico(
-                    a.momentumTier >= 4 ? 'crown' : 'star',
-                    size: 18,
-                    color: SK.candle,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      L10n.tr(
-                        'سجلّ العبادات والإنجازات',
-                        'Worship & achievement log',
-                      ),
-                      style: SK.t(14.5, w: FontWeight.w600),
-                    ),
-                  ),
-                  Ico('fwd', size: 14, color: SK.text3),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(a.rankTitle, style: SK.t(12, c: SK.lilac)),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  _stat(
-                    uiDigits(s.streak),
-                    L10n.tr('أيام ورا بعض', 'Day streak'),
-                  ),
-                  _stat(
-                    uiDigits(s.totalPrayed),
-                    L10n.tr('صلاة متسجّلة', 'Prayers logged'),
-                  ),
-                  _stat(uiDigits(s.tasbihTotal), L10n.tr('تسبيحة', 'Tasbih')),
-                ],
-              ),
-              if (latest.isEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  L10n.tr(
-                    'يبدأ سجلّك هنا مع أول صلاة أو ذكر أو تسبيح تسجّله اليوم',
-                    'Your log starts here with the first prayer, dhikr or tasbih you mark today',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: SK.t(11.5, c: SK.text3, h: 1.5),
+    return PressScale(
+      onTap: () {
+        Haptics.selectionClick();
+        widget.onOpen();
+      },
+      child: Glass(
+        radius: 24,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Ico(
+                  a.momentumTier >= 4 ? 'crown' : 'star',
+                  size: 18,
+                  color: SK.candle,
                 ),
-              ] else ...[
-                const SizedBox(height: 10),
-                Container(height: 0.7, color: SK.sep),
-                for (final e in latest)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Row(
-                      children: [
-                        Transform.rotate(
-                          angle: 0.785398,
-                          child: Container(
-                            width: 5,
-                            height: 5,
-                            color: SK.candle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            e.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: SK.t(12.5, c: SK.text2),
-                          ),
-                        ),
-                      ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    L10n.tr(
+                      'سجلّ العبادات والإنجازات',
+                      'Worship & achievement log',
                     ),
+                    style: SK.t(14.5, w: FontWeight.w600),
                   ),
+                ),
+                Ico('fwd', size: 14, color: SK.text3),
               ],
+            ),
+            const SizedBox(height: 2),
+            Text(a.rankTitle, style: SK.t(12, c: SK.lilac)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _stat(
+                  uiDigits(s.streak),
+                  L10n.tr('أيام ورا بعض', 'Day streak'),
+                ),
+                _stat(
+                  uiDigits(s.totalPrayed),
+                  L10n.tr('صلاة متسجّلة', 'Prayers logged'),
+                ),
+                _stat(uiDigits(s.tasbihTotal), L10n.tr('تسبيحة', 'Tasbih')),
+              ],
+            ),
+            if (latest.isEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                L10n.tr(
+                  'يبدأ سجلّك هنا مع أول صلاة أو ذكر أو تسبيح تسجّله اليوم',
+                  'Your log starts here with the first prayer, dhikr or tasbih you mark today',
+                ),
+                textAlign: TextAlign.center,
+                style: SK.t(11.5, c: SK.text3, h: 1.5),
+              ),
+            ] else ...[
+              const SizedBox(height: 10),
+              Container(height: 0.7, color: SK.sep),
+              for (final e in latest)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Transform.rotate(
+                        angle: 0.785398,
+                        child: Container(width: 5, height: 5, color: SK.candle),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          e.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SK.t(12.5, c: SK.text2),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
-          ),
+          ],
         ),
       ),
     );

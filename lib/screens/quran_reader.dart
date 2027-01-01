@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart';
 
 import 'dart:ui' show ImageFilter;
@@ -10,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/l10n.dart';
+import '../data/latin_names.dart';
 import '../data/quran.dart';
 import '../data/settings.dart';
 import '../services/audio.dart';
@@ -23,6 +25,7 @@ import '../widgets/living_bg.dart';
 import '../widgets/motion.dart';
 import '../widgets/quran_share.dart';
 import 'features.dart';
+import 'hifz/fade_screen.dart';
 import '../services/haptics.dart';
 import '../services/web_routes.dart';
 import '../services/tafsir.dart';
@@ -45,7 +48,15 @@ part 'quran_reader/mushaf_reader.dart';
 /// T-79: a reader opened from the review starts reciting its ayat by itself.
 void _beginReview(ReviewGroup? g, List<Surah> all) {
   if (g == null) return;
-  TasmeeLive.I.begin(all[g.surah - 1], g.from, to: g.to, review: true);
+  TasmeeLive.I.begin(
+    all[g.surah - 1],
+    g.from,
+    to: g.to,
+    // T-102: a passage just memorized may have nothing due in it
+    review: TasmeeReview.due().any(
+      (i) => i.surah == g.surah && i.ayah >= g.from && i.ayah <= g.to,
+    ),
+  );
 }
 
 // ---------- shared ayah actions ----------
@@ -159,64 +170,60 @@ Future<void> showAyahMenu(
       }) => Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Semantics(
-            button: true,
-            label: label,
-            child: PressScale(
-              scale: 0.95,
-              onTap: () {
-                Haptics.selectionClick();
-                Navigator.pop(ctx);
-                onTap();
-              },
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(6, 18, 6, 12),
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(20),
-                    bottom: Radius.circular(20),
-                  ),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      (lit ? SK.candle : SK.lilac).withValues(alpha: 0.16),
-                      Colors.transparent,
-                    ],
-                  ),
-                  border: Border.all(
-                    color: (lit ? SK.candle : SK.lilac).withValues(
-                      alpha: lit ? 0.6 : 0.3,
-                    ),
-                    width: 0.9,
-                  ),
+          child: PressScale(
+            scale: 0.95,
+            onTap: () {
+              Haptics.selectionClick();
+              Navigator.pop(ctx);
+              onTap();
+            },
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(6, 18, 6, 12),
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                  bottom: Radius.circular(20),
                 ),
-                child: Column(
-                  children: [
-                    Ico(icon, size: 21, color: lit ? SK.candle : SK.lilacSoft),
-                    const SizedBox(height: 8),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SK.t(14, w: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      hint,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: SK.t(10.5, c: SK.text3),
-                    ),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    (lit ? SK.candle : SK.lilac).withValues(alpha: 0.16),
+                    Colors.transparent,
                   ],
                 ),
+                border: Border.all(
+                  color: (lit ? SK.candle : SK.lilac).withValues(
+                    alpha: lit ? 0.6 : 0.3,
+                  ),
+                  width: 0.9,
+                ),
+              ),
+              child: Column(
+                children: [
+                  Ico(icon, size: 21, color: lit ? SK.candle : SK.lilacSoft),
+                  const SizedBox(height: 8),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SK.t(14, w: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    hint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: SK.t(10.5, c: SK.text3),
+                  ),
+                ],
               ),
             ),
           ),
         ),
       );
-      final reciter = reciterById(st.reciter).name;
+      final reciter = properName(reciterById(st.reciter).name);
       return Sheet(
         padding: EdgeInsets.fromLTRB(
           16,
@@ -337,6 +344,20 @@ Future<void> showAyahMenu(
                     ayah: a,
                   ),
                 ),
+                // T-51: read this ayah aloud and hear back the tajweed remarks
+                stone(
+                  'sound',
+                  L10n.tr('تجويدي', 'Tajweed'),
+                  L10n.tr('صحّح المدود', 'Check madd & more'),
+                  () => showTajweedSheet(host, surah, a),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            // memorizing it
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 // T-51: recite from this ayah, from memory
                 stone(
                   'mic',
@@ -344,12 +365,16 @@ Future<void> showAyahMenu(
                   L10n.tr('من حفظك', 'From memory'),
                   () => TasmeeLive.I.begin(surah, a),
                 ),
-                // T-51: read this ayah aloud and hear back the tajweed remarks
+                // T-102
                 stone(
-                  'sound',
-                  L10n.tr('تجويدي', 'Tajweed'),
-                  L10n.tr('صحّح المدود', 'Check madd & more'),
-                  () => showTajweedSheet(host, surah, a),
+                  'book',
+                  L10n.tr('إخفاء الكلمات', 'Hide the words'),
+                  L10n.tr('تحفظها خطوة بخطوة', 'Learn it step by step'),
+                  () => Navigator.of(host).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => FadeScreen(surah: surah.n, ayah: a),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -485,9 +510,11 @@ class StopRibbon extends StatelessWidget {
       children: [
         Ico('bookmark', size: 12, color: SK.ink),
         const SizedBox(width: 4),
-        Text(
-          L10n.tr('وقفت هنا', 'You stopped here'),
-          style: SK.t(11.5, w: FontWeight.w600, c: SK.ink, h: 1.2),
+        Flexible(
+          child: Text(
+            L10n.tr('وقفت هنا', 'You stopped here'),
+            style: SK.t(11.5, w: FontWeight.w600, c: SK.ink, h: 1.2),
+          ),
         ),
       ],
     ),
@@ -500,29 +527,32 @@ class StopHint extends StatelessWidget {
   final String text;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: SK.plum,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: SK.candle.withValues(alpha: 0.5)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: SK.isDark ? 0.4 : 0.14),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Ico('bookmark', size: 14, color: SK.candle),
-          const SizedBox(width: 8),
-          Text(text, style: SK.t(13, c: SK.pearl)),
-        ],
+  Widget build(BuildContext context) => Semantics(
+    button: onTap != null ? true : null,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: SK.plum,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: SK.candle.withValues(alpha: 0.5)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: SK.isDark ? 0.4 : 0.14),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Ico('bookmark', size: 14, color: SK.candle),
+            const SizedBox(width: 8),
+            Text(text, style: SK.t(13, c: SK.pearl)),
+          ],
+        ),
       ),
     ),
   );

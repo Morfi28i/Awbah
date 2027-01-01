@@ -463,7 +463,10 @@ class _MihrabDockState extends State<MihrabDock> with TickerProviderStateMixin {
                     // place instead of running into its neighbour
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(widget.tabs[i].$2, maxLines: 1),
+                      // its name is already on the tab itself
+                      child: ExcludeSemantics(
+                        child: Text(widget.tabs[i].$2, maxLines: 1),
+                      ),
                     ),
                   ),
                 ),

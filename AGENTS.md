@@ -185,3 +185,10 @@
 - **After it:** open the live address and check that it serves what was meant, and that nothing else is reachable.
 - **Dropped by the owner (2026-12-29):** buying `awbah.app`, redirecting `awbah.surge.sh`, and testing on a real phone or watch. Do not ask about them or list them as remaining; test on the emulator and the web.
 - **الإلزام بالعربية:** أي أمر بيغيّر حاجة على الإنترنت: اقرا مساعدته الأول، وشغّله من الفولدر المخصص ليه وباسم المشروع والفولدر مكتوبين، والمشروع الجديد يتعمل من فولدر فاضي، ولو طلع رد غريب اقرا اللوج وماتعيدش الأمر. والدومين وتحويله وتجربة الجهاز الحقيقي اتقفلوا بقرار صاحب المشروع، ماتسألش عنهم.
+
+## 17. Recurring Blueprint Check of Everything (فحص البلوبرنت الدوري — 2026-12-30)
+
+- By the owner's request, the whole of AWBAH gets a full `morfi-engineering-blueprint` check from time to time: the app on every platform, widgets, watch, the web app, the website (its own repository) and the documentation. It is task `T-106` in `PROJECT_STATUS.md`; the scope, steps and dates are written there.
+- **When:** before every Stable, and at most 30 days after the last one. At the start of a session, compare today with the «الجاي» date in `T-106`; if it has passed, tell the owner in one line and start the check.
+- Results go to `docs/BLUEPRINT_AUDIT.md` with evidence. It gives no permission to commit, publish, pay for an audit or resume Qaf work.
+- **الإلزام بالعربية:** قبل كل إصدار مستقر، أو كل ٣٠ يوم بالكتير، يتعمل فحص بلوبرنت كامل على التطبيق وكل مشتقاته (الويب، الموقع، الويدجتس، الساعة، iOS، التوثيق) زي ما هو مكتوب في `T-106`، والتاريخ يتحدّث بعد كل فحص.

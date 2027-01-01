@@ -12,8 +12,16 @@ class _ZakatScreenState extends State<ZakatScreen> {
       gold = TextEditingController(),
       goldPrice = TextEditingController(),
       debts = TextEditingController();
-  double v(TextEditingController c) =>
-      double.tryParse(c.text.replaceAll(',', '')) ?? 0;
+
+  @override
+  void dispose() {
+    for (final c in [cash, gold, goldPrice, debts]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  double v(TextEditingController c) => typedNumber(c.text) ?? 0;
 
   @override
   Widget build(BuildContext context) {
@@ -269,6 +277,13 @@ class _SadaqaScreenState extends State<SadaqaScreen> {
   final amount = TextEditingController(), note = TextEditingController();
 
   @override
+  void dispose() {
+    amount.dispose();
+    note.dispose();
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     Store.get('sadaqa', []).then(
@@ -290,6 +305,7 @@ class _SadaqaScreenState extends State<SadaqaScreen> {
     amount.clear();
     note.clear();
     Store.put('sadaqa', log);
+    DayLog.I.gave();
   }
 
   /// T-37: «دفتر الصدقة» — AWBAH's own layout: the total inside a mihrab
@@ -306,8 +322,8 @@ class _SadaqaScreenState extends State<SadaqaScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 150,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 150),
             child: CustomPaint(
               painter: const MihrabPainter(rise: 34),
               child: Padding(
@@ -343,12 +359,13 @@ class _SadaqaScreenState extends State<SadaqaScreen> {
                             ),
                       style: SK.t(11.5, c: SK.text3),
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 14),
                     Text(
                       L10n.tr(
                         '«اتّقوا النار ولو بشِقّ تمرة»، متفق عليه',
                         '“Shield yourselves from the Fire, even with half a date” · Bukhari & Muslim',
                       ),
+                      textAlign: TextAlign.center,
                       style: SK.t(11.5, c: SK.text2),
                     ),
                   ],
@@ -413,8 +430,9 @@ class _SadaqaScreenState extends State<SadaqaScreen> {
                 ),
                 PressScale(
                   scale: 0.9,
+                  label: L10n.tr('إضافة', 'Add'),
                   onTap: () {
-                    final a = double.tryParse(amount.text.replaceAll(',', ''));
+                    final a = typedNumber(amount.text);
                     if (a == null || a <= 0) return;
                     _add(a);
                   },

@@ -73,12 +73,14 @@ class _TasbihScreenState extends State<TasbihScreen> {
   void dispose() {
     KhushooMode.I.removeListener(_onKhushooChanged);
     KhushooMode.I.exit();
+    // the last few taps, once the tree is free to hear about them
+    if (n % 10 != 0) Future.microtask(Settings.I.save);
     super.dispose();
   }
 
   void tap() {
     setState(() => n++);
-    Settings.I.tasbihTotal++;
+    Settings.I.countTasbih(1, phrase: presets[p]);
     if (n % target == 0) {
       Haptics.heavyImpact();
     } else {
@@ -136,23 +138,24 @@ class _TasbihScreenState extends State<TasbihScreen> {
                         // T-26: title + today's total, actions in one glass capsule
                         Row(
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  L10n.tr('المِسْبَحة', 'Misbaha'),
-                                  style: SK.t(22, w: FontWeight.w600),
-                                ),
-                                Text(
-                                  L10n.tr(
-                                    '${uiDigits(Settings.I.tasbihTotal)} تسبيحة النهارده',
-                                    '${Settings.I.tasbihTotal} today',
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    L10n.tr('المِسْبَحة', 'Misbaha'),
+                                    style: SK.t(22, w: FontWeight.w600),
                                   ),
-                                  style: SK.t(11.5, c: SK.text3),
-                                ),
-                              ],
+                                  Text(
+                                    L10n.tr(
+                                      '${uiDigits(Settings.I.saidToday())} تسبيحة النهارده',
+                                      '${Settings.I.saidToday()} today',
+                                    ),
+                                    style: SK.t(11.5, c: SK.text3),
+                                  ),
+                                ],
+                              ),
                             ),
-                            const Spacer(),
                             Glass(
                               radius: 999,
                               padding: const EdgeInsets.symmetric(
@@ -226,7 +229,11 @@ class _TasbihScreenState extends State<TasbihScreen> {
                         },
                         child: Row(
                           children: [
-                            _arrow('back', () => _pick(p - 1)),
+                            _arrow(
+                              'back',
+                              L10n.tr('الذكر اللي قبله', 'Previous dhikr'),
+                              () => _pick(p - 1),
+                            ),
                             Expanded(
                               child: AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 280),
@@ -255,7 +262,11 @@ class _TasbihScreenState extends State<TasbihScreen> {
                                 ),
                               ),
                             ),
-                            _arrow('fwd', () => _pick(p + 1)),
+                            _arrow(
+                              'fwd',
+                              L10n.tr('الذكر اللي بعده', 'Next dhikr'),
+                              () => _pick(p + 1),
+                            ),
                           ],
                         ),
                       ),
@@ -276,51 +287,57 @@ class _TasbihScreenState extends State<TasbihScreen> {
                         ],
                       ),
                       Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: tap,
-                          child: Center(
-                            child: AspectRatio(
-                              aspectRatio: 0.82,
-                              child: TweenAnimationBuilder<double>(
-                                tween: Tween(end: inRound / target),
-                                duration: const Duration(milliseconds: 320),
-                                curve: Curves.easeOutCubic,
-                                builder: (_, v, child) => CustomPaint(
-                                  painter: _MisbahaPainter(
-                                    progress: v,
-                                    beads: 33,
-                                    dark: SK.isDark,
+                        child: Semantics(
+                          button: true,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: tap,
+                            child: Center(
+                              child: AspectRatio(
+                                aspectRatio: 0.82,
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween(end: inRound / target),
+                                  duration: const Duration(milliseconds: 320),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (_, v, child) => CustomPaint(
+                                    painter: _MisbahaPainter(
+                                      progress: v,
+                                      beads: 33,
+                                      dark: SK.isDark,
+                                    ),
+                                    child: child,
                                   ),
-                                  child: child,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 40),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      TweenAnimationBuilder<double>(
-                                        key: ValueKey(n),
-                                        tween: Tween(begin: 0.8, end: 1),
-                                        duration: const Duration(
-                                          milliseconds: 320,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 40),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        TweenAnimationBuilder<double>(
+                                          key: ValueKey(n),
+                                          tween: Tween(begin: 0.8, end: 1),
+                                          duration: const Duration(
+                                            milliseconds: 320,
+                                          ),
+                                          curve: Curves.easeOutBack,
+                                          builder: (_, v, c) => Transform.scale(
+                                            scale: v,
+                                            child: c,
+                                          ),
+                                          child: Text(
+                                            uiDigits(inRound),
+                                            style: SK.t(66, w: FontWeight.w200),
+                                          ),
                                         ),
-                                        curve: Curves.easeOutBack,
-                                        builder: (_, v, c) =>
-                                            Transform.scale(scale: v, child: c),
-                                        child: Text(
-                                          uiDigits(inRound),
-                                          style: SK.t(66, w: FontWeight.w200),
+                                        Text(
+                                          L10n.tr(
+                                            'من ${uiDigits(target)}، الدورة ${uiDigits(round)}',
+                                            'of $target · round $round',
+                                          ),
+                                          style: SK.t(12, c: SK.text3),
                                         ),
-                                      ),
-                                      Text(
-                                        L10n.tr(
-                                          'من ${uiDigits(target)}، الدورة ${uiDigits(round)}',
-                                          'of $target · round $round',
-                                        ),
-                                        style: SK.t(12, c: SK.text3),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -344,10 +361,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
               PositionedDirectional(
                 top: top + 10,
                 start: 16,
-                child: HeaderChip(
-                  onTap: () => Navigator.pop(context),
-                  child: const Ico('back', size: 18),
-                ),
+                child: HeaderChip.back(context),
               ),
           ],
         ),
@@ -368,13 +382,17 @@ class _TasbihScreenState extends State<TasbihScreen> {
     ),
   );
 
-  Widget _arrow(String ico, VoidCallback onTap) => InkWell(
-    borderRadius: BorderRadius.circular(99),
-    onTap: onTap,
-    child: SizedBox(
-      width: 40,
-      height: 40,
-      child: Center(child: Ico(ico, size: 16, color: SK.text3)),
+  Widget _arrow(String ico, String label, VoidCallback onTap) => Semantics(
+    button: true,
+    label: label,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(99),
+      onTap: onTap,
+      child: SizedBox(
+        width: 40,
+        height: 48,
+        child: Center(child: Ico(ico, size: 16, color: SK.text3)),
+      ),
     ),
   );
 }
@@ -614,55 +632,58 @@ Future<void> showDhikrTypeSheet(
                 for (final (id, ar, en) in dhikrFonts)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () {
-                        Haptics.selectionClick();
-                        apply(() => s.dhikrFont = id);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          color: s.dhikrFont == id
-                              ? SK.lilac.withValues(alpha: 0.16)
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: s.dhikrFont == id
-                                ? SK.lilac.withValues(alpha: 0.85)
-                                : SK.glassBorder,
+                    child: Semantics(
+                      button: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Haptics.selectionClick();
+                          apply(() => s.dhikrFont = id);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                L10n.tr(ar, en),
-                                style: SK.t(12.5, c: SK.text2),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            color: s.dhikrFont == id
+                                ? SK.lilac.withValues(alpha: 0.16)
+                                : Colors.transparent,
+                            border: Border.all(
+                              color: s.dhikrFont == id
+                                  ? SK.lilac.withValues(alpha: 0.85)
+                                  : SK.glassBorder,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  L10n.tr(ar, en),
+                                  style: SK.t(12.5, c: SK.text2),
+                                ),
                               ),
-                            ),
-                            Text(
-                              'ذِكْرُ اللَّه',
-                              style: TextStyle(
-                                fontFamily: id,
-                                fontSize: 20,
-                                height: 1.5,
-                                color: SK.pearl,
+                              Text(
+                                'ذِكْرُ اللَّه',
+                                style: TextStyle(
+                                  fontFamily: id,
+                                  fontSize: 20,
+                                  height: 1.5,
+                                  color: SK.pearl,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            AnimatedScale(
-                              scale: s.dhikrFont == id ? 1 : 0,
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOutBack,
-                              child: Ico('check', size: 16, color: SK.lilac),
-                            ),
-                          ],
+                              const SizedBox(width: 10),
+                              AnimatedScale(
+                                scale: s.dhikrFont == id ? 1 : 0,
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutBack,
+                                child: Ico('check', size: 16, color: SK.lilac),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

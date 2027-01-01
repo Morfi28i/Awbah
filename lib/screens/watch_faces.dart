@@ -470,20 +470,25 @@ class _WatchFacesScreenState extends State<WatchFacesScreen> {
     }
   }
 
-  Widget _chip(String label, bool on, VoidCallback tap) => GestureDetector(
-    onTap: () {
-      Haptics.selectionClick();
-      tap();
-    },
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: on ? _sage.withValues(alpha: .28) : Colors.transparent,
-        border: Border.all(color: on ? _sageLt : _slate.withValues(alpha: .6)),
+  Widget _chip(String label, bool on, VoidCallback tap) => Semantics(
+    button: true,
+    child: GestureDetector(
+      onTap: () {
+        Haptics.selectionClick();
+        tap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: on ? _sage.withValues(alpha: .28) : Colors.transparent,
+          border: Border.all(
+            color: on ? _sageLt : _slate.withValues(alpha: .6),
+          ),
+        ),
+        child: Text(label, style: SK.t(13, c: on ? SK.pearl : SK.text2)),
       ),
-      child: Text(label, style: SK.t(13, c: on ? SK.pearl : SK.text2)),
     ),
   );
 
@@ -576,27 +581,30 @@ class _WatchFacesScreenState extends State<WatchFacesScreen> {
             ],
           ),
           const SizedBox(height: 22),
-          GestureDetector(
-            onTap: _save,
-            child: Container(
-              height: 54,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(27),
-                gradient: const LinearGradient(colors: [_sageLt, _sage]),
-              ),
-              child: busy
-                  ? const SizedBox.square(
-                      dimension: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.black,
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              onTap: _save,
+              child: Container(
+                height: 54,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(27),
+                  gradient: const LinearGradient(colors: [_sageLt, _sage]),
+                ),
+                child: busy
+                    ? const SizedBox.square(
+                        dimension: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.black,
+                        ),
+                      )
+                    : Text(
+                        L10n.tr('احفظ / شارك الصورة', 'Save / share image'),
+                        style: SK.t(16, w: FontWeight.w700, c: Colors.black),
                       ),
-                    )
-                  : Text(
-                      L10n.tr('احفظ / شارك الصورة', 'Save / share image'),
-                      style: SK.t(16, w: FontWeight.w700, c: Colors.black),
-                    ),
+              ),
             ),
           ),
           const SizedBox(height: 22),

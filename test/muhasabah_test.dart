@@ -6,6 +6,7 @@ import 'package:sakina/data/prayer.dart';
 import 'package:sakina/data/settings.dart';
 import 'package:sakina/data/sunnah_data.dart' show rawatibPrayers;
 import 'package:sakina/screens/record.dart';
+import 'package:sakina/services/achievements.dart';
 import 'package:sakina/services/muhasabah.dart';
 import 'package:sakina/services/planner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -128,7 +129,7 @@ void main() {
       Muhasabah.storeKey: '{"day":3,"items":[1]}',
     });
     await Muhasabah.I.load();
-    expect(Muhasabah.I.count, 0);
+    expect(Muhasabah.I.answers, isEmpty);
     SharedPreferences.setMockInitialValues({
       'sakina.settings.v1': '{"reflectEvery":0}',
     });
@@ -145,8 +146,9 @@ void main() {
 
   test('each prayer is its own question, and no id repeats', () {
     expect(Muhasabah.ids.take(5), muhasabahFard);
-    expect(Muhasabah.ids.toSet().length, Muhasabah.total);
-    expect(muhasabahSections.every((p) => p.items.length >= 3), isTrue);
+    expect(Muhasabah.ids.toSet().length, Muhasabah.ids.length);
+    // T-108: short enough to finish before sleeping
+    expect(Muhasabah.ids.length, lessThanOrEqualTo(17));
   });
 
   test('what AWBAH already knows is filled in, and can be changed', () async {
@@ -184,7 +186,9 @@ void main() {
       expect(m.answers['fajr'], Muhasabah.missed);
       expect(m.answers['isha'], Muhasabah.excused);
       expect(s.prayedToday['isha'] ?? false, isFalse);
-      expect(m.partDone(muhasabahSections.first), isTrue);
+      expect(m.prayersDone, isTrue);
+      expect(m.answers['witr'], Muhasabah.excused);
+      expect(m.answers.containsKey('wird'), isFalse);
       await m.unexcuse();
       expect(m.answers.keys, ['fajr']);
       s.prayedToday = {};
@@ -192,82 +196,81 @@ void main() {
   );
 
   for (final width in [320.0, 412.0]) {
-    testWidgets('part by part to the summary, at $width', (tester) async {
+    testWidgets('two light steps to the summary, at $width', (tester) async {
       SharedPreferences.setMockInitialValues({});
+      s.prayedToday = {};
+      s.prayedLog = {};
       await Muhasabah.I.load();
       var finished = 0;
       Muhasabah.onDone = () async => finished++;
       addTearDown(() => Muhasabah.onDone = null);
       await tester.binding.setSurfaceSize(Size(width, 1500));
       await tester.pumpWidget(app());
-      Future<void> tap(Finder f) async {
-        await tester.tap(f);
+      Future<void> tap(String label) async {
+        await tester.tap(find.text(label).last);
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
       }
 
-      final parts = muhasabahSections;
-      for (final (n, part) in parts.indexed) {
-        expect(find.text(part.title), findsOneWidget);
-        final last = n == parts.length - 1;
-        final asks = part.items.length;
-        if (n == 0) {
-          await tap(find.text('في وقتها').first);
-          await tap(find.text('متأخرة').at(1));
-          await tap(find.text('فاتتني').at(2));
-          await tap(find.text('في وقتها').at(3));
-          await tap(find.text('في وقتها').at(4));
-          for (var i = 0; i < 3; i++) {
-            await tap(find.text('نعم').at(i));
-          }
-        } else {
-          for (var i = 0; i < asks; i++) {
-            expect(Muhasabah.I.done, isFalse);
-            await tap(find.text(n == 3 ? 'قصّرت' : 'نعم').at(i));
-          }
-        }
-        if (!last) await tap(find.text('التالي'));
-      }
+      // each tap answers a prayer and opens the next one
+      expect(Achievements.quiet, 1); // no banner over every answer
+      await tap('تكبيرة الإحرام');
+      await tap('لحقت الجماعة');
+      await tap('المسجد لوحدي');
+      await tap('في البيت');
+      expect(Muhasabah.I.prayersDone, isFalse);
+      await tap('بعد وقتها');
+      expect(Muhasabah.I.prayersDone, isTrue);
+      expect(
+        [for (final p in muhasabahFard) Muhasabah.I.howOf(p)],
+        [...muhasabahPlaces, null],
+      );
+      expect(find.text('فاتتني'), findsNothing); // nothing left open
+      await tester.tap(find.text('العصر')); // and it can be changed
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tap('لحقت الجماعة');
+      expect(Muhasabah.I.howOf('asr'), 'jamaah');
+
+      await tap('التالي');
+      await tap('الوتر');
+      await tap('حفظ اللسان');
+      await tap('حفظ اللسان'); // ticked by mistake
+      expect(Muhasabah.I.done, isFalse);
+      await tap('خلصت');
       expect(Muhasabah.I.done, isTrue);
       expect(finished, 1);
-      expect(find.textContaining('تمّت محاسبة الليلة'), findsOneWidget);
-      // the summary names what fell short, without its question mark
-      expect(find.text('الظهر في وقتها'), findsOneWidget);
-      expect(find.text('العصر في وقتها'), findsOneWidget);
-      expect(find.text('غضّيت بصري'), findsOneWidget);
-      expect(find.text('الفجر في وقتها'), findsNothing);
+      expect(find.text('تمّت محاسبة الليلة'), findsOneWidget);
+      expect(find.text('٣ من ٥'), findsOneWidget);
+      expect(find.text('١ من ٥'), findsOneWidget);
+      // three things at most to begin with, the late prayer first
+      expect(find.text('العشاء في وقتها'), findsOneWidget);
+      expect(find.text('السنن الرواتب'), findsOneWidget);
+      expect(find.text('ورد القرآن'), findsOneWidget);
+      expect(find.text('الخشوع في الصلاة'), findsNothing);
+      // praying at home is never listed as a fault
+      expect(find.text('المغرب في وقتها'), findsNothing);
+      expect(tester.takeException(), isNull);
       s.prayedToday = {};
     });
   }
 
-  testWidgets('the icons stay where they are from part to part', (
-    tester,
-  ) async {
+  testWidgets('a prayer passed over comes back before the end', (tester) async {
     SharedPreferences.setMockInitialValues({});
+    s.prayedToday = {};
+    s.prayedLog = {};
     await Muhasabah.I.load();
-    await tester.binding.setSurfaceSize(const Size(320, 560));
+    await tester.binding.setSurfaceSize(const Size(360, 560));
     await tester.pumpWidget(app());
-    final next = tester.getCenter(find.text('التالي'));
-    for (final part in muhasabahSections.skip(1)) {
-      await tester.tap(find.text('التالي'));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text(part.title), findsOneWidget);
-      expect(tester.getCenter(find.text('التالي')).dy, next.dy);
-      expect(tester.takeException(), isNull);
-    }
-  });
-
-  testWidgets('the last part leads back to a question passed over', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    await Muhasabah.I.load();
-    await tester.binding.setSurfaceSize(const Size(360, 1500));
-    await tester.pumpWidget(app());
-    for (var i = 0; i < muhasabahSections.length; i++) {
-      await tester.tap(find.text('التالي'));
+    for (final label in ['التالي', 'خلصت']) {
+      await tester.tap(find.text(label));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
     }
-    expect(find.text('الصلاة'), findsOneWidget);
+    expect(find.text('صلّيت النهارده إزاي؟'), findsOneWidget);
+    // and it says why it came back
+    expect(find.textContaining('فاضل تقول صلّيت إزاي: الفجر'), findsOneWidget);
     expect(Muhasabah.I.done, isFalse);
+    expect(tester.takeException(), isNull);
   });
 }

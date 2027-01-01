@@ -107,6 +107,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- T-103: the weekly backup is in AWBAH's own folder in the Files app -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>AWBAH listens only while you recite from memory (Tasmee) to reveal each word as you say it. Nothing is recorded or uploaded by AWBAH.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

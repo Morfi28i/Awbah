@@ -906,6 +906,28 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                   ],
                 ],
               ),
+              // T-111: same Settings field as Alerts (AGENTS.md §9)
+              _section(
+                'info',
+                L10n.tr(
+                  'أعياد غير المسلمين في بلدك',
+                  'Non-Muslim feasts near you',
+                ),
+                L10n.tr(
+                  'اللي ينصّ عليه الدين فيها، ليلة العيد ويومه',
+                  'What the religion says about them, the night before and on the day',
+                ),
+                [
+                  _chip(L10n.tr('مقفول', 'Off'), !s.feastNotes, () {
+                    s.feastNotes = false;
+                    Notify.rescheduleAll();
+                  }),
+                  _chip(L10n.tr('مفعّل', 'On'), s.feastNotes, () {
+                    s.feastNotes = true;
+                    Notify.rescheduleAll();
+                  }),
+                ],
+              ),
               // T-79: same Settings field as Alerts (AGENTS.md §9)
               _section(
                 'moon',
@@ -1047,10 +1069,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
             right: 16,
             child: Row(
               children: [
-                HeaderChip(
-                  onTap: () => Navigator.pop(context),
-                  child: const Ico('back', size: 18),
-                ),
+                HeaderChip.back(context),
                 const SizedBox(width: 12),
                 Text(
                   L10n.tr('تخصيص الواجهة', 'Customize'),

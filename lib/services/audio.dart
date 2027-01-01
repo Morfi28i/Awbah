@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../data/l10n.dart';
 import 'radio.dart';
 
 part 'adhan_catalog.dart';
@@ -21,6 +22,22 @@ const adhanGroupNames = {
   AdhanGroup.famous: 'مشاهير المؤذنين والقرّاء',
   AdhanGroup.country: 'أذان البلاد والمساجد',
   AdhanGroup.more: 'مؤذنين من كل البلاد',
+};
+
+String adhanGroupLabel(AdhanGroup g) => switch (g) {
+  AdhanGroup.haram => L10n.tr(
+    adhanGroupNames[g]!,
+    'The two Holy Mosques and Al-Aqsa',
+  ),
+  AdhanGroup.famous => L10n.tr(
+    adhanGroupNames[g]!,
+    'Well-known muezzins and reciters',
+  ),
+  AdhanGroup.country => L10n.tr(
+    adhanGroupNames[g]!,
+    'Adhan by country and mosque',
+  ),
+  AdhanGroup.more => L10n.tr(adhanGroupNames[g]!, 'Muezzins from every land'),
 };
 
 /// One downloadable adhan in the online catalog.
@@ -1566,6 +1583,7 @@ class Recitation extends ChangeNotifier {
   }
 
   static Future<bool> isDownloaded(String reciter, int surah, int count) async {
+    if (kIsWeb) return false; // a browser has no folder of ours to look in
     final r = reciterById(reciter);
     return (await localFile(_reciteKey(r, surah, count))).exists();
   }

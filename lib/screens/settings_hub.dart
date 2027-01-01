@@ -269,7 +269,7 @@ class _SettingsHubState extends State<SettingsHub> {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => e.open!()),
-      ).then((_) => setState(() {}));
+      ).then((_) => mounted ? setState(() {}) : null);
     } else if (e.en == 'Language') {
       pickLanguage(context);
     } else if (e.en == 'Share AWBAH') {

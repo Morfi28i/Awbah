@@ -330,7 +330,6 @@ class _TajweedCheckState extends State<_TajweedCheck> {
     children: [
       const SizedBox(height: 18),
       Semantics(
-        button: true,
         label: label,
         child: PressScale(
           onTap: onTap,

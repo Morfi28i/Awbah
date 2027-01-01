@@ -21,6 +21,9 @@ class PrayerEngine {
   static String _sig = '';
   static bool _timeZonesReady = false;
 
+  /// T-111: the time zone of the chosen place; it names the country too.
+  static String get zone => _location(Settings.I).name;
+
   static tz.Location _location(Settings s) {
     if (!_timeZonesReady) {
       // initializeTimeZones() resets tz.local to UTC, so only load the database

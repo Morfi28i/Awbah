@@ -10,6 +10,7 @@ import '../services/local_backup.dart';
 import '../services/location.dart';
 import '../services/notify.dart';
 import '../services/updates.dart';
+import '../services/web_fonts.dart';
 import '../theme.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/account_dialogs.dart';
@@ -49,19 +50,22 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   ];
 
   Widget _textLink(String label, VoidCallback onTap) => Center(
-    child: InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-        child: Text(
-          label,
-          style: SK
-              .t(13.5, c: SK.lilacSoft)
-              .copyWith(
-                decoration: TextDecoration.underline,
-                decorationColor: SK.lilac.withValues(alpha: 0.5),
-              ),
+    child: Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+          child: Text(
+            label,
+            style: SK
+                .t(13.5, c: SK.lilacSoft)
+                .copyWith(
+                  decoration: TextDecoration.underline,
+                  decorationColor: SK.lilac.withValues(alpha: 0.5),
+                ),
+          ),
         ),
       ),
     ),
@@ -74,45 +78,41 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     String sub, {
     bool lit = false,
     VoidCallback? onTap,
-  }) => Semantics(
-    button: true,
-    label: title,
-    child: PressScale(
-      onTap: onTap,
-      child: CustomPaint(
-        painter: const MihrabPainter(rise: 30),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 22, 10, 16),
-          child: Column(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: lit
-                      ? SK.candle.withValues(alpha: 0.9)
-                      : Colors.transparent,
-                  border: Border.all(color: SK.candle.withValues(alpha: 0.6)),
-                ),
-                child: Center(
-                  child: Ico(icon, size: 17, color: lit ? SK.ink : SK.candle),
-                ),
+  }) => PressScale(
+    onTap: onTap,
+    child: CustomPaint(
+      painter: const MihrabPainter(rise: 30),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 22, 10, 16),
+        child: Column(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: lit
+                    ? SK.candle.withValues(alpha: 0.9)
+                    : Colors.transparent,
+                border: Border.all(color: SK.candle.withValues(alpha: 0.6)),
               ),
-              const Spacer(),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: SK.t(15.5, w: FontWeight.w600),
+              child: Center(
+                child: Ico(icon, size: 17, color: lit ? SK.ink : SK.candle),
               ),
-              const SizedBox(height: 3),
-              Text(
-                sub,
-                textAlign: TextAlign.center,
-                style: SK.t(11.5, c: SK.text3),
-              ),
-            ],
-          ),
+            ),
+            const Spacer(),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: SK.t(15.5, w: FontWeight.w600),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              sub,
+              textAlign: TextAlign.center,
+              style: SK.t(11.5, c: SK.text3),
+            ),
+          ],
         ),
       ),
     ),
@@ -144,6 +144,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       // Web: arm the in-browser adhan/reminder timers now, without waiting.
       unawaited(Notify.rescheduleAll().catchError((_) {}));
     }
+    await WebFonts.reader(); // no-op off the web
     if (!mounted) return;
     // The feature tour comes right after registration, then Home.
     final slides = showcaseFor(Settings.I);
@@ -173,7 +174,18 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: LivingBackground(image: imgs[imgIdx], orbAt: h * 0.25),
+            // on the welcome step the name of AWBAH stands in the middle of the
+            // sky, so the Sun / Moon waits aside and comes back after it
+            child: TweenAnimationBuilder<double>(
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeInOutCubic,
+              tween: Tween(end: step == 0 ? 0.82 : 0.5),
+              builder: (_, x, _) => LivingBackground(
+                image: imgs[imgIdx],
+                orbAt: h * 0.25,
+                orbX: x,
+              ),
+            ),
           ),
           Positioned.fill(
             child: IgnorePointer(
@@ -208,25 +220,28 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                   Row(
                     children: [
                       if (step > 0)
-                        GestureDetector(
-                          onTap: () => setState(() => step--),
-                          child: Glass(
-                            radius: 18,
-                            blur: 14,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Ico('back', size: 15, color: SK.pearl),
-                                const SizedBox(width: 6),
-                                Text(
-                                  L10n.tr('رجوع', 'Back'),
-                                  style: SK.t(12.5, w: FontWeight.w500),
-                                ),
-                              ],
+                        Semantics(
+                          button: true,
+                          child: GestureDetector(
+                            onTap: () => setState(() => step--),
+                            child: Glass(
+                              radius: 18,
+                              blur: 14,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Ico('back', size: 15, color: SK.pearl),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    L10n.tr('رجوع', 'Back'),
+                                    style: SK.t(12.5, w: FontWeight.w500),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         )
@@ -325,7 +340,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   Widget _content() {
     switch (step) {
       case 0:
-        return WelcomeLocal(onDone: () => setState(() => step = 1));
+        return WelcomeLocal(
+          onDone: () {
+            unawaited(WebFonts.reader()); // ready before Home, off this frame
+            setState(() => step = 1);
+          },
+        );
       case 1:
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -1226,6 +1246,7 @@ class AccountPitchScreen extends StatelessWidget {
             child: LivingBackground(
               image: 'assets/bg/welcome.jpg',
               orbAt: h * 0.25,
+              orbX: 0.82, // keep the Sun / Moon clear of the name
             ),
           ),
           Positioned.fill(

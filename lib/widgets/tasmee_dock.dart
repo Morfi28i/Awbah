@@ -219,13 +219,16 @@ class _TasmeeDockState extends State<TasmeeDock> with WidgetsBindingObserver {
                 ),
               ),
               if (blocked)
-                GestureDetector(
-                  onTap: openAppSettings,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      L10n.tr('افتح الإعدادات', 'Open settings'),
-                      style: SK.t(12, c: SK.pearl, w: FontWeight.w600),
+                Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    onTap: openAppSettings,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        L10n.tr('افتح الإعدادات', 'Open settings'),
+                        style: SK.t(12, c: SK.pearl, w: FontWeight.w600),
+                      ),
                     ),
                   ),
                 ),
@@ -328,28 +331,28 @@ class _TasmeeDockState extends State<TasmeeDock> with WidgetsBindingObserver {
 
   /// A small text pill under the progress: an option or a link.
   Widget _toggle(String label, bool on, VoidCallback onTap) => Semantics(
-    button: true,
     toggled: on,
     label: label,
-    excludeSemantics: true,
     child: PressScale(
       scale: 0.94,
       onTap: () {
         Haptics.selectionClick();
         onTap();
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: on ? SK.candle.withValues(alpha: 0.22) : SK.surfaceSoft,
-          border: Border.all(
-            color: on ? SK.candle.withValues(alpha: 0.6) : SK.glassBorder,
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            color: on ? SK.candle.withValues(alpha: 0.22) : SK.surfaceSoft,
+            border: Border.all(
+              color: on ? SK.candle.withValues(alpha: 0.6) : SK.glassBorder,
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: SK.t(10, w: FontWeight.w600, c: on ? SK.candle : SK.text2),
+          child: Text(
+            label,
+            style: SK.t(10, w: FontWeight.w600, c: on ? SK.candle : SK.text2),
+          ),
         ),
       ),
     ),
@@ -358,7 +361,6 @@ class _TasmeeDockState extends State<TasmeeDock> with WidgetsBindingObserver {
   Widget _small(String icon, String tip, VoidCallback onTap) => Tooltip(
     message: tip,
     child: Semantics(
-      button: true,
       label: tip,
       child: PressScale(
         scale: 0.92,
@@ -381,7 +383,6 @@ class _TasmeeDockState extends State<TasmeeDock> with WidgetsBindingObserver {
     final on = s.listening;
     final level = on ? s.engine.level : 0.0;
     return Semantics(
-      button: true,
       label: on
           ? L10n.tr('إيقاف التسميع', 'Stop Tasmee')
           : L10n.tr('بدء التسميع', 'Start Tasmee'),
@@ -563,37 +564,37 @@ class _TasmeeDockState extends State<TasmeeDock> with WidgetsBindingObserver {
     VoidCallback onTap, {
     bool strong = false,
   }) => Semantics(
-    button: true,
     label: label,
-    excludeSemantics: true,
     child: PressScale(
       scale: 0.96,
       onTap: onTap,
-      child: Container(
-        height: 40,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: strong ? SK.candle : SK.surfaceSoft,
-          border: Border.all(color: strong ? SK.candle : SK.glassBorder),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Ico(icon, size: 16, color: strong ? SK.bg : SK.pearl),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: SK.t(
-                  12.5,
-                  w: FontWeight.w700,
-                  c: strong ? SK.bg : SK.pearl,
+      child: ExcludeSemantics(
+        child: Container(
+          height: 40,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            color: strong ? SK.candle : SK.surfaceSoft,
+            border: Border.all(color: strong ? SK.candle : SK.glassBorder),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Ico(icon, size: 16, color: strong ? SK.bg : SK.pearl),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SK.t(
+                    12.5,
+                    w: FontWeight.w700,
+                    c: strong ? SK.bg : SK.pearl,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

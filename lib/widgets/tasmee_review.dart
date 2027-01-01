@@ -164,41 +164,41 @@ class _Review extends StatelessWidget {
         children: [
           Expanded(
             child: Semantics(
-              button: true,
               label: L10n.tr('سمّع $name', 'Recite $name'),
-              excludeSemantics: true,
               child: PressScale(
                 scale: 0.98,
                 onTap: () {
                   Haptics.selectionClick();
                   Navigator.pop(context, g);
                 },
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 52),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: SK.surfaceSoft,
-                    border: Border.all(color: SK.glassBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: SK.t(14.5, w: FontWeight.w600),
+                child: ExcludeSemantics(
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      color: SK.surfaceSoft,
+                      border: Border.all(color: SK.glassBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: SK.t(14.5, w: FontWeight.w600),
+                          ),
                         ),
-                      ),
-                      Ico('mic', size: 17, color: SK.candle),
-                      const SizedBox(width: 6),
-                      Text(
-                        L10n.tr('سمّع', 'Recite'),
-                        style: SK.t(13, w: FontWeight.w600, c: SK.candle),
-                      ),
-                    ],
+                        Ico('mic', size: 17, color: SK.candle),
+                        const SizedBox(width: 6),
+                        Text(
+                          L10n.tr('سمّع', 'Recite'),
+                          style: SK.t(13, w: FontWeight.w600, c: SK.candle),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -74,7 +74,6 @@ class _RepeatPickerState extends State<_RepeatPicker> {
     ValueChanged<int> on,
   ) => Expanded(
     child: Semantics(
-      label: label,
       child: Column(
         children: [
           Text(label, style: SK.t(12.5, c: SK.text2)),
@@ -117,35 +116,35 @@ class _RepeatPickerState extends State<_RepeatPicker> {
   );
 
   Widget _choice(String label, bool on, VoidCallback onTap) => Semantics(
-    button: true,
     selected: on,
     label: label,
-    excludeSemantics: true,
     child: PressScale(
       scale: 0.96,
       onTap: () {
         Haptics.selectionClick();
         onTap();
       },
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: on ? SK.candle.withValues(alpha: 0.2) : SK.surfaceSoft,
-          border: Border.all(
-            color: on ? SK.candle.withValues(alpha: 0.7) : SK.glassBorder,
+      child: ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: on ? SK.candle.withValues(alpha: 0.2) : SK.surfaceSoft,
+            border: Border.all(
+              color: on ? SK.candle.withValues(alpha: 0.7) : SK.glassBorder,
+            ),
           ),
-        ),
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Text(
-            label,
-            style: SK.t(
-              13.5,
-              w: on ? FontWeight.w700 : FontWeight.w500,
-              c: on ? SK.candle : SK.pearl,
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: SK.t(
+                13.5,
+                w: on ? FontWeight.w700 : FontWeight.w500,
+                c: on ? SK.candle : SK.pearl,
+              ),
             ),
           ),
         ),

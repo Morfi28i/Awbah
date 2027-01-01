@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
 import '../data/days.dart';
 import 'web_notify.dart';
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Directory, File;
 import 'dart:ui';
@@ -32,6 +33,9 @@ import '../data/short_adhkar.dart';
 import '../widgets/duration_picker.dart';
 import '../widgets/side_dhikr_overlay.dart';
 import 'audio.dart';
+import 'auto_backup.dart';
+import 'day_log.dart';
+import 'local_backup.dart';
 import 'muhasabah.dart';
 import 'planner.dart';
 import 'khushoo.dart';
@@ -49,6 +53,9 @@ enum DeliveryIssueKind {
   battery,
   floatingOverlay,
   webNotifications,
+
+  /// T-103: the weekly backup lost its folder, or (web) its week has come.
+  backup,
 }
 
 /// One actionable delivery/permission blocker surfaced on TodayScreen with a 1-tap fix button.
@@ -96,19 +103,43 @@ class Inbox {
     }
   }
 
+  static const _channel = MethodChannel('awbah/wear');
+
+  /// The widgets' and notifications' notes, read and cleared in one step: a tap
+  /// that lands in between is never wiped with the ones already read.
+  static Future<String?> _takeNative(SharedPreferences sp) async {
+    if (OS.android) {
+      try {
+        return await _channel.invokeMethod<String>('takeInbox');
+      } on MissingPluginException catch (_) {
+      } on PlatformException catch (_) {}
+    }
+    final raw = sp.getString(_native);
+    if (raw != null) await sp.remove(_native);
+    return raw;
+  }
+
   /// Applies pending notes (main isolate only). Returns true if anything changed.
-  static Future<bool> drain() async {
+  /// One at a time: two at once would count the same tasbih twice.
+  static Future<bool> drain() {
+    final run = _last.then((_) => _drain());
+    _last = run.catchError((_) => false);
+    return run;
+  }
+
+  static Future<bool> _last = Future.value(false);
+
+  static Future<bool> _drain() async {
     final sp = await SharedPreferences.getInstance();
     await sp.reload();
     final items = [
       ..._read(sp.getString(_key)),
       ..._read(sp.getString(_wear)),
-      ..._read(sp.getString(_native)),
+      ..._read(await _takeNative(sp)),
     ];
     if (items.isEmpty) return false;
     await sp.remove(_key);
     await sp.remove(_wear);
-    await sp.remove(_native);
     var changed = false;
     for (final e in items) {
       changed =
@@ -124,34 +155,64 @@ class Inbox {
 
   /// One action: 'prayed' with payload 'adhan:fajr' (or just 'fajr'), 'read_morning', 'read_evening'.
   static bool apply(String action, String payload, [DateTime? at]) {
-    final s = Settings.I;
-    if (at != null && Settings.dayKey(at) != Settings.dayKey()) {
-      return false; // yesterday's tap: too late to count
+    final s = Settings.I..newDay();
+    final now = DateTime.now();
+    // T-109: a tap counts on the day it was made, even if AWBAH is only opened
+    // the next morning. A date that cannot be right is left out.
+    final when = at ?? now;
+    if (when.isAfter(now.add(const Duration(minutes: 5))) ||
+        now.difference(when).inDays > 30) {
+      return false;
     }
+    final day = Settings.dayKey(when);
+    final today = day == Settings.dayKey(now);
+    bool mark(String day, String p, bool v) {
+      if (!const {'fajr', 'dhuhr', 'asr', 'maghrib', 'isha'}.contains(p) ||
+          s.prayedOn(day, p) == v) {
+        return false;
+      }
+      day == s.prayedDay
+          ? s.markPrayed(p, v, at: at)
+          : s.markPrayedOn(day, p, v);
+      return true;
+    }
+
     if (action == 'prayed') {
       final p = payload.contains(':') ? payload.split(':').last : payload;
-      if (p.isEmpty || (s.prayedToday[p] ?? false)) return false;
-      s.markPrayed(p, true);
-      return true;
+      // «prayed» pressed on the Isha notification after midnight: last night's
+      final lastNight =
+          p == 'isha' &&
+          when.isBefore(
+            PrayerEngine.forDate(DateTime(when.year, when.month, when.day))
+                .times[Prayer.fajr]!,
+          );
+      return mark(
+        lastNight ? Settings.dayKey(when.plusDays(-1)) : day,
+        p,
+        true,
+      );
     }
     if (action == 'prayed_set') {
       final parts = payload.split(':');
       if (parts.length != 2) return false;
-      final p = parts[0];
-      final v = parts[1] == '1';
-      if (p.isEmpty || (s.prayedToday[p] ?? false) == v) return false;
-      s.markPrayed(p, v);
-      return true;
+      return mark(day, parts[0], parts[1] == '1');
     }
     if (action == 'tasbih') {
       final delta = int.tryParse(payload) ?? 1;
       if (delta <= 0) return false;
-      s.tasbihTotal += delta;
+      // yesterday's beads join the total, not today's count
+      today ? s.countTasbih(delta) : s.tasbihTotal += delta;
       s.save();
       return true;
     }
     if (action.startsWith('read_')) {
       final w = action.substring(5);
+      if (!today) {
+        final deed = w == 'morning' ? DayLog.morning : DayLog.evening;
+        if (DayLog.I.has(day, deed)) return false;
+        unawaited(DayLog.I.set(day, deed, true));
+        return true;
+      }
       if (s.adhkarRead(w)) return false;
       s.markAdhkar(w);
       return true;
@@ -266,8 +327,45 @@ class Notify {
   static Future<bool> exactOk() async =>
       await _android?.canScheduleExactNotifications() ?? false;
 
+  /// T-103: the weekly backup needs the user: a folder, or a tap on the web.
+  static DeliveryIssue? get _backupIssue {
+    final b = AutoBackup.I;
+    if (!b.on) return null;
+    if (b.lost) {
+      return DeliveryIssue(
+        kind: DeliveryIssueKind.backup,
+        title: L10n.tr(
+          'النسخة الأسبوعية واقفة',
+          'The weekly backup has stopped',
+        ),
+        detail: L10n.tr(
+          'الفولدر اللي اخترته اتنقل أو اتمسح، أو إذنه اتلغى.',
+          'The folder you chose was moved or deleted, or closed to AWBAH.',
+        ),
+        fixLabel: L10n.tr('اختار فولدر', 'Choose a folder'),
+      );
+    }
+    if (kIsWeb && b.due()) {
+      return DeliveryIssue(
+        kind: DeliveryIssueKind.backup,
+        title: L10n.tr('معاد النسخة الأسبوعية', 'Time for the weekly backup'),
+        detail: L10n.tr(
+          'المتصفح مابيحفظش ملفات لوحده، فمحتاج لمسة منك.',
+          'A browser does not save files by itself, so it takes one tap.',
+        ),
+        fixLabel: L10n.tr('نزّل النسخة', 'Download'),
+      );
+    }
+    return null;
+  }
+
   /// Checks every platform delivery prerequisite for adhan, notifications, and floating adhkar.
-  static Future<List<DeliveryIssue>> diagnoseDelivery() async {
+  static Future<List<DeliveryIssue>> diagnoseDelivery() async => [
+    ...await _deliveryIssues(),
+    ?_backupIssue,
+  ];
+
+  static Future<List<DeliveryIssue>> _deliveryIssues() async {
     final s = Settings.I;
     final issues = <DeliveryIssue>[];
     if (kIsWeb) {
@@ -403,6 +501,13 @@ class Notify {
         await requestOverlay();
       case DeliveryIssueKind.webNotifications:
         await WebNotify.request();
+      case DeliveryIssueKind.backup:
+        if (!kIsWeb) {
+          await AutoBackup.I.fixFolder();
+        } else if (await LocalBackup.I.exportToDevice()) {
+          await AutoBackup.I.saved();
+        }
+        return;
     }
     await rescheduleAll();
   }
@@ -1124,7 +1229,9 @@ class Notify {
   /// Pushes the unified snapshot consumed by all 10 Android home-screen widgets.
   static Future<void> refreshWidgets() async {
     if (kIsWeb) return; // no OS alarms / widgets in the browser PWA
-    final s = Settings.I;
+    // what was ticked on a widget a moment ago goes in first: sending clears it there
+    await Inbox.drain();
+    final s = Settings.I..newDay();
     final now = PrayerEngine.now();
     final today = PrayerEngine.forDate(now).times;
     final h = HijriCalendar.fromDate(now.plusDays(s.hijriAdjust));

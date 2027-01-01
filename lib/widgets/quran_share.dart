@@ -309,6 +309,7 @@ class _QuranShareSheetState extends State<_QuranShareSheet> {
                     ),
                     const Spacer(),
                     IconButton(
+                      tooltip: L10n.tr('إغلاق', 'Close'),
                       onPressed: () => Navigator.pop(context),
                       icon: Ico('close', size: 18, color: SK.text3),
                     ),

@@ -99,26 +99,29 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: GestureDetector(
-                          onTap: () async {
-                            final v = await pickIntent(context, p.intent);
-                            if (v != null) {
-                              p.intent = v;
-                              await p.save();
-                              setState(() {});
-                            }
-                          },
-                          child: _mini(
-                            'heart',
-                            p.intent.isEmpty
-                                ? L10n.tr('نيّة الختمة', 'Khatma intention')
-                                : p.intent,
-                            p.intent.isEmpty
-                                ? L10n.tr(
-                                    'اختار نيّتك',
-                                    'Choose your intention',
-                                  )
-                                : L10n.tr('اضغط للتعديل', 'Tap to edit'),
+                        child: Semantics(
+                          button: true,
+                          child: GestureDetector(
+                            onTap: () async {
+                              final v = await pickIntent(context, p.intent);
+                              if (v != null) {
+                                p.intent = v;
+                                await p.save();
+                                if (mounted) setState(() {});
+                              }
+                            },
+                            child: _mini(
+                              'heart',
+                              p.intent.isEmpty
+                                  ? L10n.tr('نيّة الختمة', 'Khatma intention')
+                                  : p.intent,
+                              p.intent.isEmpty
+                                  ? L10n.tr(
+                                      'اختار نيّتك',
+                                      'Choose your intention',
+                                    )
+                                  : L10n.tr('اضغط للتعديل', 'Tap to edit'),
+                            ),
                           ),
                         ),
                       ),
@@ -671,6 +674,7 @@ class KhatmaDoneScreen extends StatelessWidget {
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: HeaderChip(
+                        label: L10n.tr('إغلاق', 'Close'),
                         onTap: () => Navigator.pop(context),
                         child: const Ico('close', size: 16),
                       ),

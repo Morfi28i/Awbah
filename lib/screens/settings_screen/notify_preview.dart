@@ -163,7 +163,6 @@ class _NotifyPreviewScreenState extends State<NotifyPreviewScreen> {
     final on = _sent.contains(id);
     return Semantics(
       button: true,
-      label: name,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () => _send(id, name),

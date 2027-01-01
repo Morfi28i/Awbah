@@ -234,8 +234,8 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v1.2.5.1"; fi
           # T-54: dart2wasm + Skwasm renderer, with the dart2js build bundled as the automatic
           # fallback for browsers without WasmGC (the loader picks one; CSP already allows wasm).
-          flutter build web --wasm --release --source-maps --base-href "/" --dart-define=AWBAH_APP_VERSION="${TAG#v}" $GOOGLE_DEFINES
-          mkdir -p build/web/sounds && cp android/app/src/main/res/raw/*.mp3 android/app/src/main/res/raw/*.wav build/web/sounds/ 2>/dev/null || cp android/app/src/main/res/raw/*.mp3 build/web/sounds/
+          # One script for CI and for local builds (T-107: fonts after the first frame).
+          bash tool/build_web.sh --dart-define=AWBAH_APP_VERSION="${TAG#v}" $GOOGLE_DEFINES
           # sign-in was missing from every published build up to 1.2.7.1: never again silently
           grep -q 'apps.googleusercontent.com' build/web/main.dart.js || { echo "Google client ID missing from the web build" >&2; exit 1; }
           mkdir -p dist && (cd build/web && zip -qr "../../dist/AWBAH-${TAG}-web-pwa.zip" .)

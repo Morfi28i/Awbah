@@ -1,4 +1,4 @@
-import 'dart:math' show pi, sin;
+import 'dart:math' show max, pi, sin;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -225,31 +225,38 @@ class _MoreTabState extends State<MoreTab> {
           MotionReveal(index: 7, child: _promiseSeal()),
           const SizedBox(height: 8),
           Center(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(99),
-              onTap: () => setState(() => _sources = !_sources),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      L10n.tr('المصادر والشكر', 'Sources & thanks'),
-                      style: SK.t(11.5, c: SK.text3),
-                    ),
-                    const SizedBox(width: 6),
-                    AnimatedRotation(
-                      turns: _sources ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 240),
-                      child: Transform.rotate(
-                        angle: 0.785398,
-                        child: Container(width: 5, height: 5, color: SK.candle),
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: () => setState(() => _sources = !_sources),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        L10n.tr('المصادر والشكر', 'Sources & thanks'),
+                        style: SK.t(11.5, c: SK.text3),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      AnimatedRotation(
+                        turns: _sources ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 240),
+                        child: Transform.rotate(
+                          angle: 0.785398,
+                          child: Container(
+                            width: 5,
+                            height: 5,
+                            color: SK.candle,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -265,8 +272,8 @@ class _MoreTabState extends State<MoreTab> {
                       children: [
                         Text(
                           L10n.tr(
-                            'نص القرآن وخطّه: مجمع الملك فهد لطباعة المصحف الشريف\nالأذان: praytimes.org · aladhan.com · prayertime.live\nالتلاوات: mp3quran.net · everyayah.com · الأذكار: hisnmuslim.com\nأماكن العالم: geonames.org (CC BY 4.0)',
-                            'Qur\'an text and script: King Fahd Complex for the Printing of the Holy Qur\'an\nPrayer times: praytimes.org · aladhan.com · prayertime.live\nRecitations: mp3quran.net · everyayah.com · Adhkar: hisnmuslim.com\nWorld places: geonames.org (CC BY 4.0)',
+                            'نص القرآن وخطّه: مجمع الملك فهد لطباعة المصحف الشريف\nالأذان: praytimes.org · aladhan.com · prayertime.live\nالتلاوات: mp3quran.net · everyayah.com · الأذكار: hisnmuslim.com\nأماكن العالم: geonames.org (CC BY 4.0)\nالآيات المتشابهة: Waqar144/Quran_Mutashabihat_Data (CC0)',
+                            'Qur\'an text and script: King Fahd Complex for the Printing of the Holy Qur\'an\nPrayer times: praytimes.org · aladhan.com · prayertime.live\nRecitations: mp3quran.net · everyayah.com · Adhkar: hisnmuslim.com\nWorld places: geonames.org (CC BY 4.0)\nLook-alike ayat: Waqar144/Quran_Mutashabihat_Data (CC0)',
                           ),
                           style: SK.t(10, c: SK.text3, h: 1.6),
                           textAlign: TextAlign.center,
@@ -295,65 +302,68 @@ class _MoreTabState extends State<MoreTab> {
 
   Widget _profileCard(VoidCallback open) {
     final name = Settings.I.name.trim();
-    return InkWell(
-      borderRadius: BorderRadius.circular(24),
-      onTap: () {
-        Haptics.selectionClick();
-        open();
-      },
-      child: Glass(
-        radius: 24,
-        padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: SK.lilac.withValues(alpha: 0.18),
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () {
+          Haptics.selectionClick();
+          open();
+        },
+        child: Glass(
+          radius: 24,
+          padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: SK.lilac.withValues(alpha: 0.18),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ProfileFace(
+                  size: 48,
+                  letter: SK.t(20, w: FontWeight.w700, c: SK.lilac),
+                  empty: Ico('user', size: 20, color: SK.lilac),
+                ),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: ProfileFace(
-                size: 48,
-                letter: SK.t(20, w: FontWeight.w700, c: SK.lilac),
-                empty: Ico('user', size: 20, color: SK.lilac),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name.isEmpty ? L10n.tr('أهلاً بيك', 'Welcome') : name,
-                    style: SK.t(17, w: FontWeight.w600),
-                  ),
-                  ListenableBuilder(
-                    listenable: DriveBackup.I,
-                    builder: (context, _) => Text(
-                      !DriveBackup.available
-                          ? L10n.tr(
-                              'البروفايل · بياناتك على الجهاز',
-                              'Profile · stored on this device',
-                            )
-                          : DriveBackup.I.linked
-                          ? L10n.tr(
-                              'سجلّك متحفظ على حسابك',
-                              'Your record is saved to your account',
-                            )
-                          : L10n.tr(
-                              'البروفايل · بياناتك على الجهاز',
-                              'Profile · stored on this device',
-                            ),
-                      style: SK.t(11, c: SK.text3),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? L10n.tr('أهلاً بيك', 'Welcome') : name,
+                      style: SK.t(17, w: FontWeight.w600),
                     ),
-                  ),
-                ],
+                    ListenableBuilder(
+                      listenable: DriveBackup.I,
+                      builder: (context, _) => Text(
+                        !DriveBackup.available
+                            ? L10n.tr(
+                                'البروفايل · بياناتك على الجهاز',
+                                'Profile · stored on this device',
+                              )
+                            : DriveBackup.I.linked
+                            ? L10n.tr(
+                                'سجلّك متحفظ على حسابك',
+                                'Your record is saved to your account',
+                              )
+                            : L10n.tr(
+                                'البروفايل · بياناتك على الجهاز',
+                                'Profile · stored on this device',
+                              ),
+                        style: SK.t(11, c: SK.text3),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Ico('fwd', size: 14, color: SK.text3),
-          ],
+              Ico('fwd', size: 14, color: SK.text3),
+            ],
+          ),
         ),
       ),
     );
@@ -538,7 +548,7 @@ Widget featureOrBody(
   required Widget child,
 }) => embedded ? child : FeaturePage(title: title, image: image, child: child);
 
-class FeaturePage extends StatelessWidget {
+class FeaturePage extends StatefulWidget {
   const FeaturePage({
     super.key,
     required this.title,
@@ -549,14 +559,30 @@ class FeaturePage extends StatelessWidget {
   final String image;
   final Widget child;
   @override
+  State<FeaturePage> createState() => _FeaturePageState();
+}
+
+class _FeaturePageState extends State<FeaturePage> {
+  final sc = ScrollController();
+
+  @override
+  void dispose() {
+    sc.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final sc = ScrollController();
     return Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
-            child: LivingBackground(image: image, scroll: sc, orbAt: top + 80),
+            child: LivingBackground(
+              image: widget.image,
+              scroll: sc,
+              orbAt: top + 80,
+            ),
           ),
           CustomScrollView(
             controller: sc,
@@ -564,15 +590,25 @@ class FeaturePage extends StatelessWidget {
             slivers: [
               SliverToBoxAdapter(child: SizedBox(height: top + 130)),
               SliverToBoxAdapter(
-                child: Sheet(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 60),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(title, style: SK.t(24, w: FontWeight.w300)),
-                      const SizedBox(height: 12),
-                      child,
-                    ],
+                // At least the rest of the screen, so a short page has no
+                // seam where the sheet would end.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: max(
+                      0,
+                      MediaQuery.sizeOf(context).height - top - 130,
+                    ),
+                  ),
+                  child: Sheet(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 60),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(widget.title, style: SK.t(24, w: FontWeight.w300)),
+                        const SizedBox(height: 12),
+                        widget.child,
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -587,10 +623,7 @@ class FeaturePage extends StatelessWidget {
           PositionedDirectional(
             top: top + 10,
             start: 16,
-            child: HeaderChip(
-              onTap: () => Navigator.pop(context),
-              child: const Ico('back', size: 18),
-            ),
+            child: HeaderChip.back(context),
           ),
         ],
       ),

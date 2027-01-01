@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +10,8 @@ import '../data/l10n.dart';
 import '../data/settings.dart';
 import '../services/drive_backup.dart';
 import '../services/notify.dart';
+import '../services/resume.dart';
+import '../services/web_fonts.dart';
 import '../theme.dart';
 import '../widgets/logo.dart';
 import 'home.dart';
@@ -94,7 +97,27 @@ class _SplashScreenState extends State<SplashScreen>
     SharedPreferences.getInstance().then(
       (sp) => _driveLinked = sp.getBool('drive.linked') ?? false,
     );
-    c.forward().whenComplete(_go);
+    if (!Resume.quick || !Settings.I.onboarded) {
+      c.forward().whenComplete(_go);
+      return;
+    }
+    // T-110: straight in. The phone's own launch screen stays until the page is
+    // drawn; on the web the last frame of the intro covers the fonts loading.
+    c.value = 1;
+    if (!kIsWeb) WidgetsBinding.instance.deferFirstFrame();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await _go();
+      } finally {
+        if (!kIsWeb) {
+          WidgetsBinding.instance
+            ..addPostFrameCallback(
+              (_) => WidgetsBinding.instance.allowFirstFrame(),
+            )
+            ..scheduleFrame();
+        }
+      }
+    });
   }
 
   /// T-45: users who finished onboarding before the account page offered its
@@ -107,9 +130,11 @@ class _SplashScreenState extends State<SplashScreen>
       !_driveLinked;
   bool _driveLinked = true;
 
-  void _go() {
+  Future<void> _go() async {
     if (!mounted || _navigated) return;
     _navigated = true;
+    if (Settings.I.onboarded) await WebFonts.reader(); // no-op off the web
+    if (!mounted) return;
     final p = widget.launchPayload;
     final s = Settings.I;
     final Widget home = !s.onboarded
@@ -134,7 +159,7 @@ class _SplashScreenState extends State<SplashScreen>
     }
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 460),
+        transitionDuration: Duration(milliseconds: Resume.quick ? 0 : 460),
         pageBuilder: (_, _, _) => next,
         transitionsBuilder: (_, a, _, child) => FadeTransition(
           opacity: CurvedAnimation(parent: a, curve: Curves.easeOutCubic),

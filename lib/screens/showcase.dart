@@ -72,6 +72,36 @@ const fullTour = <Slide>[
 
 /// «What's new» cards per release, in AWBAH's own words.
 const whatsNew = <String, List<Slide>>{
+  '1.2.9.0': [
+    (
+      'heart',
+      'محاسبة النفس في خطوتين',
+      'Self-reflection, in two steps',
+      'ضغطة لكل صلاة: تكبيرة الإحرام، الجماعة، المسجد لوحدك، أو في البيت. وبعدها علّم على اللي عملته في يومك.',
+      'One tap for each prayer: the first takbir, the jama’ah, the mosque on your own, or at home. Then tick what you did today.',
+    ),
+    (
+      'book',
+      'صفحة للحفظ',
+      'A page for memorizing',
+      'كمّل الآية، وفرّق بين المتشابهات، واخفي المقطع كلمة كلمة لحد ما تحفظه. هتلاقيها في صفحة القرآن: «الحفظ».',
+      'Complete the ayah, tell similar ayat apart, and hide a passage word by word until you know it. Find it on the Qur’an page: «Memorization».',
+    ),
+    (
+      'grid',
+      'حاسبة المواريث اتصحّحت',
+      'The inheritance calculator is corrected',
+      'كانت بتغلط في حالات. لو حسبت بيها قبل كده، احسب تاني، وارجع لأهل العلم قبل ما تقسم.',
+      'It was wrong in some cases. If you used it before, please calculate again, and ask a scholar before dividing an estate.',
+    ),
+    (
+      'download',
+      'سجلّك في ملف كل أسبوع',
+      'Your record in a file, every week',
+      'شغّلها من الملف الشخصي واختار الفولدر. أوبة بتحتفظ بآخر ٤ نسخ، وبتفضل معاك.',
+      'Turn it on in your profile and choose the folder. AWBAH keeps the last 4 copies, and they stay with you.',
+    ),
+  ],
   '1.2.8.0': [
     (
       'heart',

@@ -7,12 +7,14 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/days.dart';
+import '../data/inheritance.dart';
 import '../data/l10n.dart';
 import '../data/prayer.dart';
-import '../data/quran.dart' show uiDigits;
+import '../data/quran.dart' show typedNumber, uiDigits;
 import '../data/settings.dart';
 import '../data/sunnah_data.dart';
 import '../services/achievements.dart';
+import '../services/day_log.dart';
 import '../services/haptics.dart';
 import '../theme.dart';
 import '../widgets/ico.dart';
@@ -160,7 +162,11 @@ class _SunnahHubScreenState extends State<SunnahHubScreen> {
                   _rawatib[rawatibPrayers[idx].id] == true,
                   (v) {
                     setState(() => _rawatib[rawatibPrayers[idx].id] = v);
-                    _saveMap('sakina.f.rawatib.v1', _rawatib);
+                    DayLog.I.setRawatib(
+                      Settings.dayKey(),
+                      rawatibPrayers[idx].id,
+                      v,
+                    );
                     if (v && _rawatibCount >= 12) {
                       Achievements.I
                           .recordAdhkar(
@@ -326,38 +332,41 @@ class _SunnahHubScreenState extends State<SunnahHubScreen> {
     String sub,
     bool val,
     ValueChanged<bool> onChanged,
-  ) => InkWell(
-    onTap: () {
-      Haptics.selectionClick();
-      onChanged(!val);
-    },
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Ico(
-            val ? 'check' : 'circle',
-            size: 19,
-            color: val ? SK.candle : SK.text3,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: SK.t(
-                    13.5,
-                    w: val ? FontWeight.w600 : FontWeight.w400,
-                    c: val ? SK.candle : SK.pearl,
-                  ),
-                ),
-                if (sub.isNotEmpty) Text(sub, style: SK.t(11, c: SK.text3)),
-              ],
+  ) => Semantics(
+    button: true,
+    child: InkWell(
+      onTap: () {
+        Haptics.selectionClick();
+        onChanged(!val);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Ico(
+              val ? 'check' : 'circle',
+              size: 19,
+              color: val ? SK.candle : SK.text3,
             ),
-          ),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: SK.t(
+                      13.5,
+                      w: val ? FontWeight.w600 : FontWeight.w400,
+                      c: val ? SK.candle : SK.pearl,
+                    ),
+                  ),
+                  if (sub.isNotEmpty) Text(sub, style: SK.t(11, c: SK.text3)),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -424,7 +433,12 @@ class _AsmaAlHusnaScreenState extends State<AsmaAlHusnaScreen> {
                       children: [
                         Text(list[i].$1, style: SK.q(22, c: SK.candle, h: 1.4)),
                         const SizedBox(width: 8),
-                        Text(list[i].$2, style: SK.t(12.5, c: SK.text3)),
+                        Expanded(
+                          child: Text(
+                            list[i].$2,
+                            style: SK.t(12.5, c: SK.text3),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -575,6 +589,7 @@ class RuqyahAndCalmScreen extends StatelessWidget {
                 ),
               ),
               IconButton(
+                tooltip: L10n.tr('نسخ', 'Copy text'),
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: '$ar\n— $src'));
@@ -611,76 +626,6 @@ class RuqyahAndCalmScreen extends StatelessWidget {
       ),
     ),
   );
-}
-
-class HifzPlannerScreen extends StatefulWidget {
-  const HifzPlannerScreen({super.key});
-  @override
-  State<HifzPlannerScreen> createState() => _HifzPlannerScreenState();
-}
-
-class _HifzPlannerScreenState extends State<HifzPlannerScreen> {
-  double pagesPerDay = 1.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final days = (604 / pagesPerDay).ceil();
-    final finishDate = DateTime.now().plusDays(days);
-    return FeaturePage(
-      title: L10n.tr('حاسبة خطة حفظ القرآن', 'Qur’an Memorization Planner'),
-      image: 'assets/bg/quran.jpg',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Glass(
-            radius: 22,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  L10n.tr(
-                    'المقدار اليومي: ${pagesPerDay == pagesPerDay.roundToDouble() ? uiDigits(pagesPerDay.round()) : digitsStyled(pagesPerDay.toStringAsFixed(1))} صفحة / يوم',
-                    'Daily target: $pagesPerDay page(s) / day',
-                  ),
-                  style: SK.t(15, w: FontWeight.w700, c: SK.candle),
-                ),
-                Slider(
-                  value: pagesPerDay,
-                  min: 0.5,
-                  max: 5.0,
-                  divisions: 9,
-                  activeColor: SK.candle,
-                  inactiveColor: SK.glassBorder,
-                  onChanged: (x) => setState(() => pagesPerDay = x),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  L10n.tr(
-                    'تُتمّ حفظ المصحف كاملاً (٦٠٤ صفحات) في ${uiDigits(days)} يوماً إن شاء الله · تقريباً ${uiGregorianFull(finishDate)}',
-                    'Full Qur’an (604 pages) finished in $days days · around ${uiGregorianFull(finishDate)}',
-                  ),
-                  style: SK.t(13.5, c: SK.pearl, h: 1.6),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Glass(
-            radius: 20,
-            padding: const EdgeInsets.all(15),
-            child: Text(
-              L10n.tr(
-                'قاعدة ذهبية للمراجعة: اجعل مراجعة الماضي يومياً ضعف مقدار الحفظ الجديد (الماضي القريب: آخر ٥ صفحات + الماضي البعيد: جزء يومياً) ليثبت في قلبك.',
-                'Golden rule: review twice as much old material as new memorization each day so it stays anchored.',
-              ),
-              style: SK.t(13, c: SK.text2, h: 1.6),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class FiqhGuidesScreen extends StatelessWidget {
@@ -754,6 +699,7 @@ class _CommunityEthicsScreen extends StatelessWidget {
                           ),
                         ),
                         IconButton(
+                          tooltip: L10n.tr('مشاركة', 'Share'),
                           visualDensity: VisualDensity.compact,
                           onPressed: () => SharePlus.instance.share(
                             ShareParams(
@@ -838,6 +784,7 @@ class _GratitudeScreenState extends State<_GratitudeScreen> {
     });
     final sp = await SharedPreferences.getInstance();
     await sp.setString('sakina.f.gratitude.v1', jsonEncode(_entries));
+    DayLog.I.thankedToday();
   }
 
   @override
@@ -1353,6 +1300,7 @@ class SocialAdabDuasScreen extends StatelessWidget {
                           ),
                         ),
                         IconButton(
+                          tooltip: L10n.tr('مشاركة', 'Share'),
                           visualDensity: VisualDensity.compact,
                           onPressed: () => SharePlus.instance.share(
                             ShareParams(
@@ -1437,44 +1385,29 @@ class _InheritanceBasicsScreenState extends State<InheritanceBasicsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final total = double.tryParse(_estateCtl.text.trim()) ?? 0;
-    final hasDescendants = hasChildren && (sons > 0 || daughters > 0);
-    final spouseRate = isHusbandSpouse
-        ? (hasDescendants ? 0.25 : 0.5)
-        : (hasDescendants ? 0.125 : 0.25);
-    final motherRate = hasMother ? (hasDescendants ? 1 / 6 : 1 / 3) : 0.0;
-    final fatherFard = (hasFather && hasDescendants) ? 1 / 6 : 0.0;
-    final fixed = spouseRate + motherRate + fatherFard;
-    final remRate = (1.0 - fixed).clamp(0.0, 1.0);
-
-    final shares = <String, double>{};
-    shares[isHusbandSpouse
-            ? L10n.tr('الزوج', 'Husband')
-            : L10n.tr('الزوجة', 'Wife')] =
-        total * spouseRate;
-    if (hasMother) shares[L10n.tr('الأم', 'Mother')] = total * motherRate;
-    if (hasFather && !hasDescendants) {
-      shares[L10n.tr('الأب (بالفرض والتعصيب)', 'Father (Residuary)')] =
-          total * (fatherFard + remRate);
-    } else {
-      if (hasFather) {
-        shares[L10n.tr('الأب (السدس)', 'Father (1/6)')] = total * fatherFard;
-      }
-      if (hasDescendants) {
-        final parts = sons * 2 + daughters;
-        if (parts > 0) {
-          final perPart = (total * remRate) / parts;
-          if (sons > 0) {
-            shares[L10n.tr('الأبناء الذكور ($sons)', 'Sons ($sons)')] =
-                perPart * 2 * sons;
-          }
-          if (daughters > 0) {
-            shares[L10n.tr('البنات ($daughters)', 'Daughters ($daughters)')] =
-                perPart * daughters;
-          }
-        }
-      }
-    }
+    final total = typedNumber(_estateCtl.text) ?? 0;
+    final boys = hasChildren ? sons : 0, girls = hasChildren ? daughters : 0;
+    final part = inheritance(
+      husband: isHusbandSpouse,
+      mother: hasMother,
+      father: hasFather,
+      sons: boys,
+      daughters: girls,
+    );
+    final shares = <String, double>{
+      isHusbandSpouse ? L10n.tr('الزوج', 'Husband') : L10n.tr('الزوجة', 'Wife'):
+          part.spouse,
+      if (hasMother) L10n.tr('الأم', 'Mother'): part.mother,
+      if (hasFather) L10n.tr('الأب', 'Father'): part.father,
+      if (boys > 0)
+        L10n.tr('الأبناء الذكور (${uiDigits(boys)})', 'Sons ($boys)'):
+            part.sons,
+      if (girls > 0)
+        L10n.tr('البنات (${uiDigits(girls)})', 'Daughters ($girls)'):
+            part.daughters,
+      if (part.rest > 1e-9)
+        L10n.tr('الباقي لباقي الورثة', 'Left for other heirs'): part.rest,
+    };
 
     return FeaturePage(
       title: L10n.tr('حاسبة أنصبة المواريث', 'Islamic Inheritance Helper'),
@@ -1536,36 +1469,21 @@ class _InheritanceBasicsScreenState extends State<InheritanceBasicsScreen> {
                 ),
                 if (hasChildren) ...[
                   const SizedBox(height: 10),
-                  Row(
+                  Wrap(
+                    spacing: 8,
                     children: [
-                      Text(
-                        L10n.tr('الأبناء: $sons', 'Sons: $sons'),
-                        style: SK.t(13),
+                      _count(
+                        L10n.tr('الأبناء: ${uiDigits(sons)}', 'Sons: $sons'),
+                        sons,
+                        (v) => sons = v,
                       ),
-                      IconButton(
-                        onPressed: sons > 0
-                            ? () => setState(() => sons--)
-                            : null,
-                        icon: const Ico('minus', size: 15),
-                      ),
-                      IconButton(
-                        onPressed: () => setState(() => sons++),
-                        icon: Ico('plus', size: 15, color: SK.candle),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        L10n.tr('البنات: $daughters', 'Daughters: $daughters'),
-                        style: SK.t(13),
-                      ),
-                      IconButton(
-                        onPressed: daughters > 0
-                            ? () => setState(() => daughters--)
-                            : null,
-                        icon: const Ico('minus', size: 15),
-                      ),
-                      IconButton(
-                        onPressed: () => setState(() => daughters++),
-                        icon: Ico('plus', size: 15, color: SK.candle),
+                      _count(
+                        L10n.tr(
+                          'البنات: ${uiDigits(daughters)}',
+                          'Daughters: $daughters',
+                        ),
+                        daughters,
+                        (v) => daughters = v,
                       ),
                     ],
                   ),
@@ -1595,10 +1513,31 @@ class _InheritanceBasicsScreenState extends State<InheritanceBasicsScreen> {
                       children: [
                         Expanded(child: Text(e.key, style: SK.t(13.5))),
                         Text(
-                          e.value.toStringAsFixed(0),
+                          uiDigits((total * e.value).round()),
                           style: SK.t(14, w: FontWeight.w700, c: SK.candle),
                         ),
                       ],
+                    ),
+                  ),
+                if (part.rest > 1e-9)
+                  _note(
+                    L10n.tr(
+                      'الباقي لأقرب رجل من العصبة (زي الأخ أو العم). لو مفيش، يترد على أصحاب الفروض ماعدا الزوج أو الزوجة.',
+                      'What is left goes to the nearest male relative (a brother or an uncle, say). With none, it returns to the fixed-share heirs, other than the husband or wife.',
+                    ),
+                  ),
+                if (part.reduced)
+                  _note(
+                    L10n.tr(
+                      'الفروض هنا أكتر من التركة، فكل نصيب نقص بنسبته (العول).',
+                      'The fixed shares come to more than the estate, so each is cut in proportion (‘awl).',
+                    ),
+                  ),
+                if (hasMother && (girls + boys == 0))
+                  _note(
+                    L10n.tr(
+                      'لو فيه اتنين أو أكتر من إخوة المتوفى، نصيب الأم السدس.',
+                      'If the deceased left two or more siblings, the mother’s share is one sixth.',
                     ),
                   ),
                 const SizedBox(height: 8),
@@ -1617,23 +1556,49 @@ class _InheritanceBasicsScreenState extends State<InheritanceBasicsScreen> {
     );
   }
 
-  Widget _chip(String label, bool on, VoidCallback tap) => GestureDetector(
-    onTap: tap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: on ? SK.candle.withValues(alpha: 0.18) : SK.surfaceSoft,
-        border: Border.all(
-          color: on ? SK.candle.withValues(alpha: 0.55) : SK.glassBorder,
-        ),
+  Widget _note(String text) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Text(text, style: SK.t(12, c: SK.text2, h: 1.55)),
+  );
+
+  Widget _count(String label, int n, void Function(int) set) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: SK.t(13)),
+      IconButton(
+        tooltip: L10n.tr('تقليل', 'Decrease'),
+        onPressed: n > 0 ? () => setState(() => set(n - 1)) : null,
+        icon: const Ico('minus', size: 15),
       ),
-      child: Text(
-        label,
-        style: SK.t(
-          11.5,
-          c: on ? SK.candle : SK.text2,
-          w: on ? FontWeight.w600 : FontWeight.w400,
+      IconButton(
+        tooltip: L10n.tr('زيادة', 'Increase'),
+        onPressed: () => setState(() => set(n + 1)),
+        icon: Ico('plus', size: 15, color: SK.candle),
+      ),
+    ],
+  );
+
+  Widget _chip(String label, bool on, VoidCallback tap) => Semantics(
+    button: true,
+    selected: on,
+    child: GestureDetector(
+      onTap: tap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          color: on ? SK.candle.withValues(alpha: 0.18) : SK.surfaceSoft,
+          border: Border.all(
+            color: on ? SK.candle.withValues(alpha: 0.55) : SK.glassBorder,
+          ),
+        ),
+        child: Text(
+          label,
+          style: SK.t(
+            11.5,
+            c: on ? SK.candle : SK.text2,
+            w: on ? FontWeight.w600 : FontWeight.w400,
+          ),
         ),
       ),
     ),

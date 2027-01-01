@@ -205,7 +205,12 @@ class Achievements extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// T-108: screens that mark several deeds at once (the nightly reflection)
+  /// keep the log and hold the banners while they are open.
+  static int quiet = 0;
+
   void _enqueue(AchievementBanner b) {
+    if (quiet > 0) return;
     if (_queue.any((q) => q.id == b.id)) return;
     _queue.add(b);
     if (b.tier >= 3) {
@@ -243,10 +248,7 @@ class Achievements extends ChangeNotifier {
           .map((n) => n.key)
           .firstOrNull;
       if (id == null) continue;
-      yield (
-        Settings.dayKey(DateTime.fromMillisecondsSinceEpoch(e.atMs)),
-        id,
-      );
+      yield (Settings.dayKey(DateTime.fromMillisecondsSinceEpoch(e.atMs)), id);
     }
   }
 

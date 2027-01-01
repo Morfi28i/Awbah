@@ -7,6 +7,7 @@ import '../services/haptics.dart';
 import '../services/notify.dart';
 import '../services/os.dart';
 import '../theme.dart';
+import '../widgets/motion.dart';
 import '../widgets/duration_picker.dart';
 import '../widgets/ico.dart';
 
@@ -80,33 +81,36 @@ Future<void> showSideDhikrSheet(
             runSpacing: 6,
             children: [
               for (final v in values)
-                GestureDetector(
-                  onTap: () => apply(() => pick(v)),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      color: on(v)
-                          ? SK.lilac.withValues(alpha: 0.18)
-                          : (SK.isDark
-                                ? Colors.white.withValues(alpha: 0.04)
-                                : Colors.black.withValues(alpha: 0.04)),
-                      border: Border.all(
-                        color: on(v)
-                            ? SK.lilac.withValues(alpha: 0.85)
-                            : SK.glassBorder,
+                Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    onTap: () => apply(() => pick(v)),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 7,
                       ),
-                    ),
-                    child: Text(
-                      text(v),
-                      style:
-                          style?.call(v) ??
-                          SK.t(12.5, c: on(v) ? SK.pearl : SK.text2),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: on(v)
+                            ? SK.lilac.withValues(alpha: 0.18)
+                            : (SK.isDark
+                                  ? Colors.white.withValues(alpha: 0.04)
+                                  : Colors.black.withValues(alpha: 0.04)),
+                        border: Border.all(
+                          color: on(v)
+                              ? SK.lilac.withValues(alpha: 0.85)
+                              : SK.glassBorder,
+                        ),
+                      ),
+                      child: Text(
+                        text(v),
+                        style:
+                            style?.call(v) ??
+                            SK.t(12.5, c: on(v) ? SK.pearl : SK.text2),
+                      ),
                     ),
                   ),
                 ),
@@ -326,7 +330,8 @@ Future<void> showSideDhikrSheet(
                       ),
                       if (!isDefault) ...[
                         const SizedBox(width: 8),
-                        GestureDetector(
+                        PressScale(
+                          label: L10n.tr('رجّع الأصل', 'Reset'),
                           onTap: () => apply(() {
                             s.setSyncedDhikrEvery(30);
                             s.sideSecs = 0;

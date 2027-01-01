@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'dart:math' show max;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/achievements.dart';
+import 'days.dart';
 import 'l10n.dart';
+import 'latin_names.dart';
 
 /// The five obligatory prayers, plus sunrise for display only.
 enum Prayer { fajr, sunrise, dhuhr, asr, maghrib, isha }
@@ -147,6 +150,7 @@ class Settings extends ChangeNotifier {
   bool occasionReminder = true; // Arafah, Ashura, Ramadan, the white days…
   bool eclipseReminder =
       true; // a day before a solar / lunar eclipse visible from this city
+  bool feastNotes = true; // T-111: feasts of the non-Muslims around
   bool nightReminder = false; // T-79: as the last third of the night begins
   int reflectEvery = 30; // T-86: minutes between «محاسبة النفس» reminders after Isha, until it is done
   bool fridayHour = true; // the last hour of Friday, before maghrib
@@ -306,6 +310,44 @@ class Settings extends ChangeNotifier {
     return _trimLog(out);
   }
 
+  /// T-104: when each prayer was marked ('2026-12-29:asr' → epoch ms), for the
+  /// last two days: one marked inside its own time was prayed on time.
+  Map<String, int> prayedAt = {};
+  DateTime? prayedTime(String day, String prayer) =>
+      switch (prayedAt['$day:$prayer']) {
+        final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+        _ => null,
+      };
+
+  /// T-104: the misbaha today: 'all', and what is known by its words.
+  String saidDay = '';
+  Map<String, int> said = {};
+  int saidToday([String what = 'all']) =>
+      saidDay == dayKey() ? said[what] ?? 0 : 0;
+
+  /// Told when the day's record grows: 'morning', 'evening', 'tasbih' (a
+  /// hundred). Set by DayLog.
+  static void Function(String what)? onDone;
+
+  /// Counts [n] on the misbaha; the caller saves.
+  void countTasbih(int n, {String phrase = ''}) {
+    tasbihTotal += n;
+    if (saidDay != dayKey()) {
+      saidDay = dayKey();
+      said = {};
+    }
+    final before = said['all'] ?? 0;
+    said['all'] = before + n;
+    final words = phrase.replaceAll(RegExp('[\u064B-\u0652\u0670]'), '');
+    final what = RegExp('[اأ]ستغفر').hasMatch(words)
+        ? 'istighfar'
+        : RegExp(r'صل(ي)? (وسلم )?على').hasMatch(words)
+        ? 'salawat'
+        : null;
+    if (what != null) said[what] = (said[what] ?? 0) + n;
+    if (before < 100 && before + n >= 100) onDone?.call('tasbih');
+  }
+
   static Map<String, List<String>> _trimLog(Map<String, List<String>> log) {
     if (log.length <= prayedLogDays) return log;
     final keys = log.keys.toList()..sort();
@@ -463,6 +505,7 @@ class Settings extends ChangeNotifier {
       wirdReminder = j['wird'] ?? true;
       occasionReminder = j['occasions'] ?? true;
       eclipseReminder = j['eclipse'] ?? true;
+      feastNotes = j['feasts'] ?? true;
       nightReminder = j['qiyam'] == true;
       reflectEvery = const {15, 30, 60}.contains(j['reflectEvery'])
           ? j['reflectEvery']
@@ -658,6 +701,9 @@ class Settings extends ChangeNotifier {
       prayedLogSeeded = j['prayedLogSeeded'] == true;
       qada = List<int>.from(j['qada'] ?? qada);
       tasbihTotal = j['tasbih'] ?? 0;
+      saidDay = j['saidDay'] ?? '';
+      said = Map<String, int>.from(j['said'] ?? {});
+      prayedAt = Map<String, int>.from(j['prayedAt'] ?? {});
       favourites = Set<String>.from(j['favs'] ?? favourites);
       ayahBookmarks = Set<String>.from(j['ayahBm'] ?? []);
     } catch (_) {}
@@ -688,15 +734,59 @@ class Settings extends ChangeNotifier {
   /// Called after a prayer is marked, so the watch hears about it (set in main.dart).
   static void Function()? onPrayed;
 
-  void markPrayed(String p, bool v) {
+  /// T-109: midnight passed while AWBAH stayed open. Without this a tick is
+  /// weighed against yesterday's marks.
+  void newDay() {
+    if (prayedDay != dayKey()) save();
+  }
+
+  void markPrayed(String p, bool v, {DateTime? at}) {
+    _rollDay();
     final was = prayedToday[p] ?? false;
     prayedToday[p] = v;
+    if (v != was) _stamp(dayKey(), p, v ? at ?? DateTime.now() : null);
     if (v && !was) totalPrayed++;
     if (!v && was && totalPrayed > 0) totalPrayed--;
     save().then((_) => onPrayed?.call());
     if (v && !was) {
       Achievements.I.recordPrayer(p, done: true).catchError((_) {});
     }
+  }
+
+  void _stamp(String day, String p, DateTime? at) {
+    prayedAt.remove('$day:$p');
+    if (at != null) prayedAt['$day:$p'] = at.millisecondsSinceEpoch;
+    final old = dayKey(DateTime.now().plusDays(-2));
+    prayedAt.removeWhere((k, _) => k.compareTo(old) < 0);
+  }
+
+  /// T-104: marks [p] on [day], which may be yesterday: the night's
+  /// self-reflection goes on past midnight.
+  void markPrayedOn(String day, String p, bool v) {
+    _rollDay();
+    if (day == prayedDay) return markPrayed(p, v);
+    if (!_fard.contains(p) || !_dayRe.hasMatch(day)) return;
+    final l = {...?prayedLog[day]};
+    if (!(v ? l.add(p) : l.remove(p))) return;
+    if (l.isEmpty) {
+      prayedLog.remove(day);
+    } else {
+      prayedLog[day] = _fard.where(l.contains).toList();
+    }
+    totalPrayed = max(0, totalPrayed + (v ? 1 : -1));
+    // midnight ended the streak before the last prayer was marked: give it back
+    if (v && l.length == 5 && day == dayKey(DateTime.now().plusDays(-1))) {
+      var run = 0;
+      for (var d = DateTime.parse(day); prayedLog[dayKey(d)]?.length == 5;) {
+        run++;
+        d = d.plusDays(-1);
+      }
+      if (run > streak) {
+        streak = run;
+        streakDay = day;
+      }
+    }
+    save();
   }
 
   static String dayKey([DateTime? d]) =>
@@ -708,6 +798,7 @@ class Settings extends ChangeNotifier {
     final already = adhkarDone[which] == dayKey();
     adhkarDone[which] = dayKey();
     save();
+    onDone?.call(which);
     if (!already) {
       final isMorning = which == 'morning';
       Achievements.I
@@ -774,6 +865,7 @@ class Settings extends ChangeNotifier {
     'wird': wirdReminder,
     'occasions': occasionReminder,
     'eclipse': eclipseReminder,
+    'feasts': feastNotes,
     'qiyam': nightReminder,
     'reflectEvery': reflectEvery,
     'accent': accent,
@@ -853,6 +945,9 @@ class Settings extends ChangeNotifier {
     'prayedLogSeeded': prayedLogSeeded,
     'qada': qada,
     'tasbih': tasbihTotal,
+    'saidDay': saidDay,
+    'said': said,
+    'prayedAt': prayedAt,
     'favs': favourites.toList(),
     'ayahBm': ayahBookmarks.toList(),
   };
@@ -889,6 +984,8 @@ class Settings extends ChangeNotifier {
     items('offsets', (v) => v is int && v.abs() <= 24 * 60);
     items('prayed', (v) => v is bool);
     items('adhkarDone', (v) => v is String);
+    items('said', (v) => v is int && v >= 0);
+    items('prayedAt', (v) => v is int && v > 0);
     for (final k in ['favs', 'ayahBm', 'customTasbih', 'radioFavs']) {
       items(k, (v) => v is String);
     }
@@ -968,7 +1065,7 @@ String voiceTitle(String id, {bool ar = false}) {
     if (v.id == id) return ar ? v._title : v.title;
   }
   for (final v in Settings.I.customVoices) {
-    if (v.id == id) return v.title;
+    if (v.id == id) return ar ? v.title : properName(v.title);
   }
   return L10n.tr('الأذان', 'Adhan');
 }
@@ -993,6 +1090,30 @@ const highLatNames = {
   'middle': 'منتصف الليل',
   'seventh': 'سُبع الليل',
   'twilight': 'زاوية الشفق',
+};
+
+/// The method's name in the app's language (the maps above keep the stored ids).
+String methodLabel(String id) => switch (id) {
+  'egyptian' => L10n.tr(methods[id]!, 'Egyptian General Authority of Survey'),
+  'umm_al_qura' => L10n.tr(methods[id]!, 'Umm al-Qura (Makkah)'),
+  'muslim_world_league' => L10n.tr(methods[id]!, 'Muslim World League'),
+  'karachi' => L10n.tr(methods[id]!, 'University of Islamic Sciences, Karachi'),
+  'dubai' => L10n.tr(methods[id]!, 'Dubai'),
+  'kuwait' => L10n.tr(methods[id]!, 'Kuwait'),
+  'qatar' => L10n.tr(methods[id]!, 'Qatar'),
+  'singapore' => L10n.tr(methods[id]!, 'Singapore / Malaysia'),
+  'turkey' => L10n.tr(methods[id]!, 'Turkey (Diyanet)'),
+  'tehran' => L10n.tr(methods[id]!, 'Tehran'),
+  'north_america' => L10n.tr(methods[id]!, 'North America (ISNA)'),
+  'moon_sighting_committee' => L10n.tr(methods[id]!, 'Moonsighting Committee'),
+  _ => methods[id] ?? id,
+};
+
+String highLatLabel(String id) => switch (id) {
+  'middle' => L10n.tr(highLatNames[id]!, 'Middle of the night'),
+  'seventh' => L10n.tr(highLatNames[id]!, 'Seventh of the night'),
+  'twilight' => L10n.tr(highLatNames[id]!, 'Twilight angle'),
+  _ => L10n.tr('تلقائي', 'Auto'),
 };
 
 class City {

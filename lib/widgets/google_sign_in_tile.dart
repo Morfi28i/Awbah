@@ -34,54 +34,51 @@ class _GoogleSignInTileState extends State<GoogleSignInTile> {
       }
       return Padding(
         padding: widget.padding,
-        child: Semantics(
-          button: true,
-          child: PressScale(
-            onTap: () {
-              Haptics.selectionClick();
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ProfileScreen(signIn: true),
-                ),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                color: SK.isDark
-                    ? SK.pearl.withValues(alpha: 0.08)
-                    : SK.surfaceSoft,
-                border: Border.all(color: SK.lilac.withValues(alpha: 0.42)),
+        child: PressScale(
+          onTap: () {
+            Haptics.selectionClick();
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const ProfileScreen(signIn: true),
               ),
-              child: Row(
-                children: [
-                  const GoogleBadge(size: 24),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          L10n.tr(
-                            'تسجيل الدخول بحساب Google',
-                            'Sign in with Google',
-                          ),
-                          style: SK.t(14.5, w: FontWeight.w600),
+            );
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              color: SK.isDark
+                  ? SK.pearl.withValues(alpha: 0.08)
+                  : SK.surfaceSoft,
+              border: Border.all(color: SK.lilac.withValues(alpha: 0.42)),
+            ),
+            child: Row(
+              children: [
+                const GoogleBadge(size: 24),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        L10n.tr(
+                          'تسجيل الدخول بحساب Google',
+                          'Sign in with Google',
                         ),
-                        Text(
-                          L10n.tr(
-                            'سجلّك على الجهاز ده بس',
-                            'Your record is on this device only',
-                          ),
-                          style: SK.t(11.5, c: SK.text2),
+                        style: SK.t(14.5, w: FontWeight.w600),
+                      ),
+                      Text(
+                        L10n.tr(
+                          'سجلّك على الجهاز ده بس',
+                          'Your record is on this device only',
                         ),
-                      ],
-                    ),
+                        style: SK.t(11.5, c: SK.text2),
+                      ),
+                    ],
                   ),
-                  Ico('fwd', size: 14, color: SK.text3),
-                ],
-              ),
+                ),
+                Ico('fwd', size: 14, color: SK.text3),
+              ],
             ),
           ),
         ),

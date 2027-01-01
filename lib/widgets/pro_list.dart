@@ -158,56 +158,59 @@ class ProRow extends StatelessWidget {
   final bool danger;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap == null
-        ? null
-        : () {
-            Haptics.selectionClick();
-            onTap!();
-          },
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 54),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Row(
-          children: [
-            leading ?? ProIcon(icon),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: SK.t(15.5, c: danger ? SK.danger : null),
-                  ),
-                  if (sub != null && sub!.isNotEmpty)
+  Widget build(BuildContext context) => Semantics(
+    button: onTap != null ? true : null,
+    child: InkWell(
+      onTap: onTap == null
+          ? null
+          : () {
+              Haptics.selectionClick();
+              onTap!();
+            },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Row(
+            children: [
+              leading ?? ProIcon(icon),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      sub!,
-                      maxLines: 1,
+                      title,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: SK.t(12, c: SK.text3),
+                      style: SK.t(15.5, c: danger ? SK.danger : null),
                     ),
-                ],
-              ),
-            ),
-            if (value != null && value!.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 130),
-                child: Text(
-                  value!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SK.t(13.5, c: SK.text3),
+                    if (sub != null && sub!.isNotEmpty)
+                      Text(
+                        sub!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SK.t(12, c: SK.text3),
+                      ),
+                  ],
                 ),
               ),
+              if (value != null && value!.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 130),
+                  child: Text(
+                    value!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SK.t(13.5, c: SK.text3),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 6),
+              trailing ?? Ico('fwd', size: 13, color: SK.text3),
             ],
-            const SizedBox(width: 6),
-            trailing ?? Ico('fwd', size: 13, color: SK.text3),
-          ],
+          ),
         ),
       ),
     ),
@@ -232,40 +235,43 @@ class ProSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: InkWell(
-      onTap: () {
-        Haptics.selectionClick();
-        onChanged(!value);
-      },
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(
-            children: [
-              ProIcon(icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: SK.t(15.5)),
-                    if (sub != null && sub!.isNotEmpty)
-                      Text(sub!, style: SK.t(12, c: SK.text3)),
-                  ],
+    child: Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () {
+          Haptics.selectionClick();
+          onChanged(!value);
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 54),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Row(
+              children: [
+                ProIcon(icon),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: SK.t(15.5)),
+                      if (sub != null && sub!.isNotEmpty)
+                        Text(sub!, style: SK.t(12, c: SK.text3)),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Switch(
-                value: value,
-                onChanged: (v) {
-                  Haptics.selectionClick();
-                  onChanged(v);
-                },
-                activeTrackColor: SK.lilacDeep,
-                activeThumbColor: Colors.white,
-              ),
-            ],
+                const SizedBox(width: 8),
+                Switch(
+                  value: value,
+                  onChanged: (v) {
+                    Haptics.selectionClick();
+                    onChanged(v);
+                  },
+                  activeTrackColor: SK.lilacDeep,
+                  activeThumbColor: Colors.white,
+                ),
+              ],
+            ),
           ),
         ),
       ),

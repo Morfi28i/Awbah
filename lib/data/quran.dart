@@ -237,6 +237,34 @@ String sepAr(String s) => L10n.isEn
 /// [arabicDigits].
 String uiDigits(int n) => L10n.isEn ? '$n' : arabicDigits(n);
 
+/// A number someone typed, whatever keyboard they have: «١٬٥٠٠٫٥» and «1,500.5»
+/// are the same. Null when it is not a number.
+///
+/// A comma separates thousands, unless [decimalComma]: in a coordinate there
+/// are no thousands, so «30,04» can only mean 30.04.
+double? typedNumber(String text, {bool decimalComma = false}) {
+  final b = StringBuffer();
+  for (final c in text.trim().runes) {
+    if (c >= 0x660 && c <= 0x669) {
+      b.write(c - 0x660); // Arabic
+    } else if (c >= 0x6F0 && c <= 0x6F9) {
+      b.write(c - 0x6F0); // Persian, Urdu
+    } else if (c >= 0x9E6 && c <= 0x9EF) {
+      b.write(c - 0x9E6); // Bengali
+    } else if (c == 0x66B) {
+      b.write('.'); // ٫
+    } else if (c == 0x2C || c == 0x60C) {
+      if (decimalComma) b.write('.'); // , ،
+    } else if (c == 0x2212) {
+      b.write('-'); // −
+    } else if (c != 0x66C && c != 0x20 && c != 0xA0 && c != 0x202F) {
+      b.writeCharCode(c); // ٬ and spaces only group digits
+    }
+  }
+  final n = double.tryParse(b.toString());
+  return n != null && n.isFinite ? n : null;
+}
+
 /// Where the reader stopped: the exact ayah, saved while reading (surah reader and mushaf).
 class ReadMark {
   ReadMark(this.s, this.a, this.at);
@@ -441,6 +469,13 @@ class KhatmaPlan {
 
   int readToday(int page) => (page - dayStartPage).clamp(0, pages);
   int leftToday(int page) => (dayTarget - readToday(page)).clamp(0, dayTarget);
+
+  /// Today's portion is finished (nothing to say before the day's first page).
+  bool readTodaysWird(int page) =>
+      !celebrated &&
+      dayKey == _today() &&
+      dayTarget > 0 &&
+      leftToday(page) == 0;
   double progress(int page) => (page / pages).clamp(0, 1);
   bool finished(int page) => page >= pages;
 }

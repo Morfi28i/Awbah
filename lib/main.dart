@@ -1,3 +1,4 @@
+import 'services/auto_backup.dart';
 import 'services/perf_harness.dart';
 
 import 'dart:async';
@@ -10,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/adhkar.dart';
 import 'data/l10n.dart';
+import 'data/latin_names.dart';
 import 'data/quran.dart';
 import 'data/native_text.dart';
 import 'data/settings.dart';
@@ -27,6 +29,7 @@ import 'services/local_backup.dart';
 import 'services/audio.dart';
 import 'services/muhasabah.dart';
 import 'services/notify.dart';
+import 'services/resume.dart';
 import 'screens/record.dart' show showMuhasabahSheet;
 import 'services/updates.dart';
 import 'services/wear.dart';
@@ -34,6 +37,7 @@ import 'theme.dart';
 import 'widgets/awbah_scrollbar.dart';
 import 'widgets/celebration_overlay.dart';
 import 'widgets/side_dhikr_overlay.dart';
+import 'services/web_fonts.dart';
 import 'services/web_routes.dart';
 import 'services/web_notify.dart';
 
@@ -71,8 +75,10 @@ Future<void> main() async {
     ),
   );
   await L10n.load(); // T-50: the chosen language's table before the first frame
+  await WebFonts.interface(L10n.lang); // no-op off the web
   NativeText.publish();
   await LocalBackup.I.init();
+  await AutoBackup.I.load();
   await Notify.init();
   // T-67: a Khushoo session from a force-closed run gives the phone back
   unawaited(KhushooMode.recover());
@@ -91,11 +97,13 @@ Future<void> main() async {
   };
   await Inbox.drain(); // «صلّيت» / «قريت ✓» pressed on the phone or watch while the app was closed
   Wear.listen(() {});
+  await Resume.restore(routed: Notify.launchPayload?.isNotEmpty ?? false);
   WidgetsBinding.instance.addObserver(_Life());
   runApp(const AwbahApp());
   unawaited(PerfHarness.maybeRun()); // no-op unless AWBAH_PERF or adb flag file
   // a breath of sound on opening; never for an adhan launch, never in silent or vibrate mode
   if (Settings.I.openChime &&
+      !Resume.quick &&
       Settings.I.onboarded &&
       !(Notify.launchPayload?.startsWith('adhan:') ?? false)) {
     NativeFiles.chime();
@@ -106,6 +114,8 @@ Future<void> main() async {
     } catch (_) {}
     // Automatically check for new releases on launch & notify user when an update drops
     UpdateChecker.check();
+    // T-103: once the first screen is up
+    Timer(const Duration(seconds: 6), AutoBackup.I.maybeRun);
   }
 }
 
@@ -113,6 +123,7 @@ class _Life extends WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      Settings.I.newDay(); // left open since yesterday: a fresh set of ticks
       Notify.resumeTick.value++;
       Inbox.drain().then((changed) {
         if (changed) Wear.sync();
@@ -124,6 +135,10 @@ class _Life extends WidgetsBindingObserver {
         });
         UpdateChecker.check();
       }
+    } else if (state == AppLifecycleState.hidden) {
+      unawaited(Resume.remember());
+    } else if (state == AppLifecycleState.paused) {
+      unawaited(AutoBackup.I.maybeRun()); // with what was done just now
     }
   }
 }
@@ -244,7 +259,7 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
     final g = Recitation.I.gap.value;
     if (g == null) return;
     Recitation.I.gap.value = null;
-    final (who, _) = splitReciter(g.$1);
+    final who = properName(splitReciter(g.$1).$1);
     messengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
@@ -297,7 +312,7 @@ class _AwbahAppState extends State<AwbahApp> with WidgetsBindingObserver {
         final lang = L10n.lang;
         // T-50: a newly picked language loads its table, then the app redraws in it.
         if (!L10n.ready) {
-          L10n.load(lang).then((_) {
+          L10n.load(lang).then((_) => WebFonts.interface(lang)).then((_) {
             if (mounted && L10n.lang == lang) setState(() {});
           });
         }

@@ -140,8 +140,8 @@ class _HisnTabState extends State<HisnTab> {
                           ),
                           Text(
                             L10n.tr(
-                              '${uiDigits(Settings.I.tasbihTotal)} تسبيحة النهارده، اضغط للعدّ أو وضع الخشوع',
-                              '${Settings.I.tasbihTotal} today · tap to open beads & Khushoo',
+                              '${uiDigits(Settings.I.saidToday())} تسبيحة النهارده، اضغط للعدّ أو وضع الخشوع',
+                              '${Settings.I.saidToday()} today · tap to open beads & Khushoo',
                             ),
                             style: SK.t(11, c: SK.text3),
                           ),
@@ -149,30 +149,35 @@ class _HisnTabState extends State<HisnTab> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () {
-                        Haptics.selectionClick();
-                        setState(() => Settings.I.tasbihTotal++);
-                        if (Settings.I.tasbihTotal % 5 == 0) Settings.I.save();
-                        Achievements.I
-                            .recordTasbih(Settings.I.tasbihTotal)
-                            .catchError((_) {});
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          color: SK.candle.withValues(alpha: 0.18),
-                          border: Border.all(
-                            color: SK.candle.withValues(alpha: 0.45),
+                    Semantics(
+                      button: true,
+                      child: GestureDetector(
+                        onTap: () {
+                          Haptics.selectionClick();
+                          setState(() => Settings.I.countTasbih(1));
+                          if (Settings.I.tasbihTotal % 5 == 0) {
+                            Settings.I.save();
+                          }
+                          Achievements.I
+                              .recordTasbih(Settings.I.tasbihTotal)
+                              .catchError((_) {});
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 7,
                           ),
-                        ),
-                        child: Text(
-                          L10n.tr('+١ سبّح', '+1'),
-                          style: SK.t(12, w: FontWeight.w700, c: SK.candle),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            color: SK.candle.withValues(alpha: 0.18),
+                            border: Border.all(
+                              color: SK.candle.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Text(
+                            L10n.tr('+١ سبّح', '+1'),
+                            style: SK.t(12, w: FontWeight.w700, c: SK.candle),
+                          ),
                         ),
                       ),
                     ),
@@ -607,8 +612,9 @@ class _HisnTabState extends State<HisnTab> {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             for (var i = 0; i < others.length; i++) ...[
               if (i > 0)
@@ -618,20 +624,23 @@ class _HisnTabState extends State<HisnTab> {
                   margin: const EdgeInsets.symmetric(horizontal: 14),
                   color: SK.sep,
                 ),
-              GestureDetector(
-                onTap: () => openChapter(context, others[i]),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Ico(others[i].icon, size: 14, color: SK.lilac),
-                      const SizedBox(width: 6),
-                      Text(
-                        chapterTitle(others[i]),
-                        style: SK.t(13, w: FontWeight.w500, c: SK.lilacSoft),
-                      ),
-                    ],
+              Semantics(
+                button: true,
+                child: GestureDetector(
+                  onTap: () => openChapter(context, others[i]),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Ico(others[i].icon, size: 14, color: SK.lilac),
+                        const SizedBox(width: 6),
+                        Text(
+                          chapterTitle(others[i]),
+                          style: SK.t(13, w: FontWeight.w500, c: SK.lilacSoft),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -12,6 +12,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -48,7 +49,9 @@ enum UpdateTrouble {
   };
 
   /// Trying the file as an ordinary download may get past the phone's maker.
-  bool get canOpenFile => this == blocked || this == failed;
+  /// «Cancelled» too: Xiaomi says so when nobody cancelled anything.
+  bool get canOpenFile =>
+      this == blocked || this == failed || this == cancelled;
 
   String get message => switch (this) {
     network => L10n.tr(
@@ -176,7 +179,19 @@ Future<void> fetchUpdate(
 }
 
 class UpdateJob extends ChangeNotifier {
-  UpdateJob._();
+  UpdateJob._() {
+    // T-112: back in AWBAH after the connection dropped: carry on by itself
+    AppLifecycleListener(
+      onResume: () {
+        final u = _last;
+        if (u != null &&
+            stage == UpdateStage.idle &&
+            trouble == UpdateTrouble.network) {
+          unawaited(run(u));
+        }
+      },
+    );
+  }
   static final I = UpdateJob._();
 
   static const _ch = MethodChannel('awbah/files');
@@ -185,6 +200,7 @@ class UpdateJob extends ChangeNotifier {
   double progress = 0;
   UpdateTrouble? trouble;
   String version = '';
+  UpdateInfo? _last;
 
   bool get busy =>
       stage == UpdateStage.permission ||
@@ -226,6 +242,7 @@ class UpdateJob extends ChangeNotifier {
   Future<void> run(UpdateInfo u) async {
     if (busy) return;
     version = u.version;
+    _last = u;
     _ch.setMethodCallHandler(_heard);
     try {
       // asked before the download: some phones close the app when it is given
@@ -241,13 +258,23 @@ class UpdateJob extends ChangeNotifier {
       _set(UpdateStage.installing);
       await _ch.invokeMethod<bool>('installUpdate', {'version': version});
     } on UpdateStopped catch (e) {
+      await _note({});
       _set(UpdateStage.idle, why: e.why);
     } catch (_) {
+      await _note({});
       _set(
         await _saved() ? UpdateStage.ready : UpdateStage.idle,
         why: UpdateTrouble.failed,
       );
     }
+  }
+
+  /// The download's own notification, which also keeps Android from freezing
+  /// AWBAH once the user leaves it. Empty: take it away.
+  Future<void> _note(Map<String, Object> what) async {
+    try {
+      await _ch.invokeMethod<bool>('updateNote', what);
+    } catch (_) {}
   }
 
   Future<void> _fetch(UpdateInfo u) async {
@@ -263,20 +290,33 @@ class UpdateJob extends ChangeNotifier {
     progress = 0;
     _set(UpdateStage.downloading);
     var shown = -1;
-    await fetchUpdate(
-      uri,
-      part,
-      size: u.apkSize,
-      onProgress: (p) {
-        progress = p;
-        final pct = (p * 100).floor();
-        if (pct == shown) return;
-        shown = pct;
-        notifyListeners();
-      },
-    );
+    final apk = File('${dir.path}/AWBAH-$name-update.apk');
+    // T-112: arrived whole last time, but the phone stopped before keeping it
+    final whole =
+        u.apkSize != null && apk.existsSync() && apk.lengthSync() == u.apkSize;
+    if (!whole) {
+      await _note({
+        'title': L10n.tr('بينزّل تحديث أوبة', 'Downloading the AWBAH update'),
+        'ready': L10n.tr('تحديث أوبة جاهز', 'The AWBAH update is ready'),
+        'tap': L10n.tr('دوس عشان تثبّته.', 'Tap to install it.'),
+        'channel': L10n.tr('تنزيل التحديث', 'Update download'),
+      });
+      await fetchUpdate(
+        uri,
+        part,
+        size: u.apkSize,
+        onProgress: (p) {
+          progress = p;
+          final pct = (p * 100).floor();
+          if (pct == shown) return;
+          shown = pct;
+          unawaited(_note({'pct': pct}));
+          notifyListeners();
+        },
+      );
+      await part.rename(apk.path);
+    }
     _set(UpdateStage.checking);
-    final apk = await part.rename('${dir.path}/AWBAH-$name-update.apk');
     final why =
         await _ch.invokeMethod<String>('keepUpdate', {
           'path': apk.path,

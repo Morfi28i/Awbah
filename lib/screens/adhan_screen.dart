@@ -82,7 +82,6 @@ class _AdhanScreenState extends State<AdhanScreen>
 
   Widget _link(String icon, String label, VoidCallback onTap) => Semantics(
     button: true,
-    label: label,
     child: InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
@@ -306,7 +305,6 @@ class _AdhanScreenState extends State<AdhanScreen>
                       ),
                     ),
                     Semantics(
-                      button: true,
                       label: playing
                           ? L10n.tr('سكّت النداء', 'Silence the call')
                           : L10n.tr('اقفل', 'Close'),

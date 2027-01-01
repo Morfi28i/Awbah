@@ -16,6 +16,7 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     companion object {
         private const val ASK_INSTALL = 7707
+        private const val PICK_BACKUP = 7708
         private var wear: MethodChannel? = null
         private var adhanCh: MethodChannel? = null
         private var radioCh: MethodChannel? = null
@@ -124,6 +125,20 @@ class MainActivity : FlutterActivity() {
         intent.getStringExtra(Adhan.EXTRA_ROUTE)?.takeIf { it.isNotEmpty() }?.let { adhanCh?.invokeMethod("route", it) }
     }
 
+    /**
+     * T-110: back on the first page leaves AWBAH in the background. Android itself only does
+     * that when it was opened from its icon; opened from a widget or a notification it closed
+     * the app, and the next opening began again from the intro.
+     */
+    override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
+
+    override fun setFrameworkHandlesBack(frameworkHandlesBack: Boolean) = super.setFrameworkHandlesBack(true)
+
+    // T-112: the update's installer window opens only while AWBAH is on screen
+    override fun onStart() { super.onStart(); UpdateInstall.shown(this) }
+
+    override fun onStop() { UpdateInstall.hidden(this); super.onStop() }
+
     override fun onDestroy() {
         RadioService.stop(this) // its player lives in this activity's engine
         stopChime()
@@ -170,6 +185,13 @@ class MainActivity : FlutterActivity() {
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "sync" -> { WearSync.send(this, call.argument<String>("json") ?: "{}"); result.success(true) }
+                    // on the main thread, like the widgets' own receivers: nothing can land in between
+                    "takeInbox" -> {
+                        val sp = getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
+                        val raw = sp.getString("flutter.sakina.inbox.native", null)
+                        if (raw != null) sp.edit().remove("flutter.sakina.inbox.native").apply()
+                        result.success(raw)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -296,6 +318,34 @@ class MainActivity : FlutterActivity() {
                         UpdateInstall.onStatus = { st -> try { ch.invokeMethod("updateStatus", st) } catch (_: Exception) {} }
                         inBackground(result) { UpdateInstall.install(applicationContext, version); true }
                     }
+                    // T-103: the weekly backup file (AutoBackup.kt); null when no folder was picked
+                    "pickBackupFolder" -> {
+                        pickBackup?.success(null)
+                        pickBackup = null
+                        backupOld = call.argument<String>("old") ?: ""
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(AutoBackup.picker(), PICK_BACKUP)
+                        pickBackup = result
+                    }
+                    "writeBackup" -> {
+                        val src = ownedFile(call.argument<String>("path"))
+                        val uri = call.argument<String>("uri") ?: ""
+                        val name = call.argument<String>("name") ?: ""
+                        val keep = call.argument<Int>("keep") ?: 4
+                        val same = call.argument<Boolean>("unchanged") == true
+                        if (src == null || !src.isFile) result.success("failed")
+                        else inBackground(result) { AutoBackup.write(applicationContext, uri, src, name, keep, same) }
+                    }
+                    // T-112: the download goes on, and is seen, after the user leaves AWBAH (UpdateService.kt)
+                    "updateNote" -> {
+                        val a = { k: String -> call.argument<String>(k) ?: "" }
+                        when (val pct = call.argument<Int>("pct")) {
+                            null -> if (a("title").isEmpty()) UpdateService.stop()
+                                else UpdateService.start(applicationContext, a("title"), a("ready"), a("tap"), a("channel"))
+                            else -> UpdateService.progress(pct)
+                        }
+                        result.success(true)
+                    }
                     "openUpdateFile" -> result.success(UpdateInstall.openFile(this, call.argument<String>("version") ?: ""))
                     // content:// URI for a sound file in app storage, readable by the system's notification player
                     "soundUri" -> {
@@ -404,6 +454,8 @@ class MainActivity : FlutterActivity() {
 
     // ── T-77 updates ────────────────────────────────────────────────────────
     private var askInstall: MethodChannel.Result? = null
+    private var pickBackup: MethodChannel.Result? = null
+    private var backupOld = ""
 
     private fun mayInstall() =
         android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
@@ -413,6 +465,13 @@ class MainActivity : FlutterActivity() {
         if (requestCode == ASK_INSTALL) {
             askInstall?.success(mayInstall())
             askInstall = null
+            return
+        }
+        if (requestCode == PICK_BACKUP) {
+            val answer = pickBackup
+            pickBackup = null
+            val tree = if (resultCode == RESULT_OK) data?.data else null
+            answer?.success(tree?.let { runCatching { AutoBackup.take(this, it, backupOld) }.getOrNull() })
             return
         }
         @Suppress("DEPRECATION")

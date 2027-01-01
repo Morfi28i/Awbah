@@ -98,8 +98,10 @@ class _AdhkarReaderState extends State<AdhkarReader>
         }
       }
       if (i < widget.chapter.items.length - 1) {
+        final from = i;
         Future.delayed(const Duration(milliseconds: 700), () {
-          if (mounted) setState(() => i++);
+          // «Next» tapped meanwhile: already there, never past the last one
+          if (mounted && i == from) setState(() => i = from + 1);
         });
       }
     } else {
@@ -143,6 +145,94 @@ class _AdhkarReaderState extends State<AdhkarReader>
     final done = counts[i] >= d.count;
     final allDone = i == widget.chapter.items.length - 1 && done;
     final khushoo = KhushooMode.I.active;
+    // a phone on its side: the counter stands beside the words, not under them
+    final short = MediaQuery.sizeOf(context).height < 480;
+    // big text on a small phone: the header keeps its icons only
+    final tight =
+        MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(300);
+    // T-26: the count is a mihrab arch that fills with light
+    final counter = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _navBtn(
+          'back',
+          L10n.tr('اللي فات', 'Previous'),
+          i > 0 ? () => setState(() => i--) : null,
+        ),
+        const SizedBox(width: 22),
+        Semantics(
+          button: true,
+          child: GestureDetector(
+            onTap: tap,
+            child: SizedBox(
+              width: 132,
+              height: 150,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: counts[i] / d.count),
+                duration: const Duration(milliseconds: 380),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, child) => CustomPaint(
+                  painter: _ArchFillPainter(v, done: done, dark: SK.isDark),
+                  child: child,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 34),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TweenAnimationBuilder<double>(
+                        key: ValueKey(taps),
+                        tween: Tween(begin: 0.82, end: 1),
+                        duration: const Duration(milliseconds: 320),
+                        curve: Curves.easeOutBack,
+                        builder: (_, v, c) =>
+                            Transform.scale(scale: v, child: c),
+                        child: Text(
+                          counts[i] == 0
+                              ? L10n.tr('ابدأ', 'Start')
+                              : uiDigits(counts[i]),
+                          style: SK
+                              .t(counts[i] == 0 ? 24 : 44, w: FontWeight.w300)
+                              .copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ),
+                      Text(
+                        allDone
+                            ? L10n.tr('تقبّل الله', 'Accepted, insha’Allah')
+                            : (done
+                                  ? L10n.tr('اللي بعده…', 'Next…')
+                                  : L10n.tr(
+                                      'من ${uiDigits(d.count)}',
+                                      'of ${d.count}',
+                                    )),
+                        style: SK.t(
+                          11.5,
+                          w: FontWeight.w600,
+                          c: allDone ? SK.candle : SK.text2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 22),
+        _navBtn(
+          'fwd',
+          allDone ? L10n.tr('خلّصت', 'Done') : L10n.tr('اللي بعده', 'Next'),
+          i < widget.chapter.items.length - 1
+              ? () => setState(() => i++)
+              : () => Navigator.pop(context),
+        ),
+      ],
+    );
     return Scaffold(
       body: KhushooFocusChrome(
         child: Stack(
@@ -157,7 +247,7 @@ class _AdhkarReaderState extends State<AdhkarReader>
             AnimatedPositioned(
               duration: const Duration(milliseconds: 280),
               curve: Curves.easeOutCubic,
-              top: top + (khushoo ? 54 : 150),
+              top: top + (khushoo || short ? 54 : 150),
               left: 0,
               right: 0,
               bottom: 0,
@@ -181,351 +271,326 @@ class _AdhkarReaderState extends State<AdhkarReader>
                     12 + MediaQuery.paddingOf(context).bottom,
                   ),
                   child: Expanded(
-                    child: Column(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                chapterTitle(widget.chapter),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: SK.t(19, w: FontWeight.w600),
-                              ),
-                            ),
-                            Text(
-                              L10n.tr(
-                                '${uiDigits(i + 1)} من ${uiDigits(widget.chapter.items.length)}',
-                                '${i + 1} of ${widget.chapter.items.length}',
-                              ),
-                              style: SK.t(12, c: SK.lilac),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        // T-26: a chain of diamond nodes, one per dhikr
-                        SizedBox(
-                          height: 14,
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(end: i + (done ? 1.0 : 0.0)),
-                            duration: const Duration(milliseconds: 360),
-                            curve: Curves.easeOutCubic,
-                            builder: (_, v, _) => CustomPaint(
-                              size: Size.infinite,
-                              painter: _ChainPainter(
-                                n: widget.chapter.items.length,
-                                at: v,
-                                rtl:
-                                    Directionality.of(context) ==
-                                    TextDirection.rtl,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
                         Expanded(
-                          // The whole area counts (not just the card), and the card hugs its text.
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: tap,
-                            child: Column(
-                              children: [
-                                Flexible(
-                                  child: CustomPaint(
-                                    painter: MihrabPainter(rise: 34),
-                                    child: Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        18,
-                                        20,
-                                        18,
-                                        12,
-                                      ),
-                                      child: SingleChildScrollView(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            _KindBadge(kind),
-                                            const SizedBox(height: 10),
-                                            _KindFrame(
-                                              kind: kind,
-                                              child: Text(
-                                                d.text,
-                                                textAlign: kind.isReading
-                                                    ? TextAlign.start
-                                                    : TextAlign.center,
-                                                textDirection:
-                                                    TextDirection.rtl,
-                                                style: mushaf
-                                                    ? SK.q(
-                                                        Settings.I.dhikrSize *
-                                                            (d.text.length > 160
-                                                                ? 0.95
-                                                                : 1.05),
-                                                        h: 2.1,
-                                                      )
-                                                    : TextStyle(
-                                                        fontFamily: Settings
-                                                            .I
-                                                            .dhikrFont,
-                                                        fontFamilyFallback:
-                                                            const [SK.naskh],
-                                                        fontSize:
-                                                            Settings
-                                                                .I
-                                                                .dhikrSize *
-                                                            (d.text.length > 160
-                                                                ? 0.9
-                                                                : 1) *
-                                                            (kind.isReading
-                                                                ? 0.86
-                                                                : 1),
-                                                        height: 2.0,
-                                                        color: kind.isReading
-                                                            ? SK.text2
-                                                            : SK.pearl,
-                                                      ),
-                                              ),
-                                            ),
-                                            if (meaning != null)
-                                              _Meaning(meaning),
-                                            if (virtue != null && showNote) ...[
-                                              const SizedBox(height: 10),
-                                              Text(
-                                                virtue,
-                                                // the note is Arabic text: keep
-                                                // its full stop and numbers in
-                                                // place in an LTR (non-Arabic) UI
-                                                textDirection:
-                                                    TextDirection.rtl,
-                                                style: SK.t(
-                                                  13,
-                                                  c: SK.text2,
-                                                  h: 1.7,
-                                                ),
-                                              ),
-                                            ],
-                                            if (!isnad.isEmpty) ...[
-                                              const SizedBox(height: 8),
-                                              _IsnadLine(isnad),
-                                            ],
-                                            if (takhrij != null &&
-                                                showNote) ...[
-                                              const SizedBox(height: 8),
-                                              _TakhrijLine(takhrij.ref),
-                                            ],
-                                            const SizedBox(height: 10),
-                                            Row(
-                                              children: [
-                                                // a long source wraps instead of
-                                                // pushing the buttons off the card
-                                                Flexible(
-                                                  flex: 8,
-                                                  child: LilacGlass(
-                                                    radius: 14,
-                                                    padding:
-                                                        const EdgeInsets.symmetric(
-                                                          horizontal: 10,
-                                                          vertical: 3,
-                                                        ),
-                                                    child: Text(
-                                                      d.source,
-                                                      style: SK.t(
-                                                        11.5,
-                                                        c: SK.lilacSoft,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  '× ${d.count}',
-                                                  style: SK.t(12, c: SK.text3),
-                                                ),
-                                                const Spacer(),
-                                                if (sharh != null)
-                                                  _SharhButton(
-                                                    onTap: () => showSharhSheet(
-                                                      context,
-                                                      d.text,
-                                                      sharh,
-                                                    ),
-                                                  ),
-                                                IconButton(
-                                                  visualDensity:
-                                                      VisualDensity.compact,
-                                                  onPressed: () =>
-                                                      SharePlus.instance.share(
-                                                        ShareParams(
-                                                          text:
-                                                              '${d.text}\n\n${meaning == null ? '' : '${meaning.text}\n\n'}${d.source}\n${L10n.tr('— من تطبيق أوبة', '— from the AWBAH app')}',
-                                                        ),
-                                                      ),
-                                                  icon: Ico(
-                                                    'share',
-                                                    size: 18,
-                                                    color: SK.text2,
-                                                  ),
-                                                ),
-                                                IconButton(
-                                                  visualDensity:
-                                                      VisualDensity.compact,
-                                                  onPressed: () {
-                                                    final s = Settings.I,
-                                                        t = widget
-                                                            .chapter
-                                                            .title;
-                                                    s.favourites.contains(t)
-                                                        ? s.favourites.remove(t)
-                                                        : s.favourites.add(t);
-                                                    s.save();
-                                                    setState(() {});
-                                                  },
-                                                  icon: Ico(
-                                                    'heart',
-                                                    size: 18,
-                                                    color:
-                                                        Settings.I.favourites
-                                                            .contains(
-                                                              widget
-                                                                  .chapter
-                                                                  .title,
-                                                            )
-                                                        ? SK.candle
-                                                        : SK.text2,
-                                                    fill:
-                                                        Settings.I.favourites
-                                                            .contains(
-                                                              widget
-                                                                  .chapter
-                                                                  .title,
-                                                            )
-                                                        ? 'x'
-                                                        : 'none',
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      chapterTitle(widget.chapter),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: SK.t(19, w: FontWeight.w600),
+                                    ),
+                                  ),
+                                  Text(
+                                    L10n.tr(
+                                      '${uiDigits(i + 1)} من ${uiDigits(widget.chapter.items.length)}',
+                                      '${i + 1} of ${widget.chapter.items.length}',
+                                    ),
+                                    style: SK.t(12, c: SK.lilac),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              // T-26: a chain of diamond nodes, one per dhikr
+                              SizedBox(
+                                height: 14,
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween(end: i + (done ? 1.0 : 0.0)),
+                                  duration: const Duration(milliseconds: 360),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (_, v, _) => CustomPaint(
+                                    size: Size.infinite,
+                                    painter: _ChainPainter(
+                                      n: widget.chapter.items.length,
+                                      at: v,
+                                      rtl:
+                                          Directionality.of(context) ==
+                                          TextDirection.rtl,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 10),
-                                if (taps == 0)
-                                  Text(
-                                    L10n.tr(
-                                      'اضغط في أي حتة عشان تعدّ',
-                                      'Tap anywhere to count',
-                                    ),
-                                    style: SK.t(12, c: SK.text3),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        // T-26: the count is a mihrab arch that fills with light
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _navBtn(
-                              'back',
-                              L10n.tr('اللي فات', 'Previous'),
-                              i > 0 ? () => setState(() => i--) : null,
-                            ),
-                            const SizedBox(width: 22),
-                            GestureDetector(
-                              onTap: tap,
-                              child: SizedBox(
-                                width: 132,
-                                height: 150,
-                                child: TweenAnimationBuilder<double>(
-                                  tween: Tween(end: counts[i] / d.count),
-                                  duration: const Duration(milliseconds: 380),
-                                  curve: Curves.easeOutCubic,
-                                  builder: (_, v, child) => CustomPaint(
-                                    painter: _ArchFillPainter(
-                                      v,
-                                      done: done,
-                                      dark: SK.isDark,
-                                    ),
-                                    child: child,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(top: 34),
+                              ),
+                              const SizedBox(height: 12),
+                              Expanded(
+                                // The whole area counts (not just the card), and the card hugs its text.
+                                child: Semantics(
+                                  button: true,
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: tap,
                                     child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
                                       children: [
-                                        TweenAnimationBuilder<double>(
-                                          key: ValueKey(taps),
-                                          tween: Tween(begin: 0.82, end: 1),
-                                          duration: const Duration(
-                                            milliseconds: 320,
-                                          ),
-                                          curve: Curves.easeOutBack,
-                                          builder: (_, v, c) => Transform.scale(
-                                            scale: v,
-                                            child: c,
-                                          ),
-                                          child: Text(
-                                            counts[i] == 0
-                                                ? L10n.tr('ابدأ', 'Start')
-                                                : uiDigits(counts[i]),
-                                            style: SK
-                                                .t(
-                                                  counts[i] == 0 ? 24 : 44,
-                                                  w: FontWeight.w300,
-                                                )
-                                                .copyWith(
-                                                  fontFeatures: const [
-                                                    FontFeature.tabularFigures(),
+                                        Flexible(
+                                          child: CustomPaint(
+                                            painter: MihrabPainter(rise: 34),
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    18,
+                                                    20,
+                                                    18,
+                                                    12,
+                                                  ),
+                                              child: SingleChildScrollView(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .stretch,
+                                                  children: [
+                                                    _KindBadge(kind),
+                                                    const SizedBox(height: 10),
+                                                    _KindFrame(
+                                                      kind: kind,
+                                                      child: Text(
+                                                        d.text,
+                                                        textAlign:
+                                                            kind.isReading
+                                                            ? TextAlign.start
+                                                            : TextAlign.center,
+                                                        textDirection:
+                                                            TextDirection.rtl,
+                                                        style: mushaf
+                                                            ? SK.q(
+                                                                Settings
+                                                                        .I
+                                                                        .dhikrSize *
+                                                                    (d.text.length >
+                                                                            160
+                                                                        ? 0.95
+                                                                        : 1.05),
+                                                                h: 2.1,
+                                                              )
+                                                            : TextStyle(
+                                                                fontFamily:
+                                                                    Settings
+                                                                        .I
+                                                                        .dhikrFont,
+                                                                fontFamilyFallback:
+                                                                    const [
+                                                                      SK.naskh,
+                                                                    ],
+                                                                fontSize:
+                                                                    Settings
+                                                                        .I
+                                                                        .dhikrSize *
+                                                                    (d.text.length >
+                                                                            160
+                                                                        ? 0.9
+                                                                        : 1) *
+                                                                    (kind.isReading
+                                                                        ? 0.86
+                                                                        : 1),
+                                                                height: 2.0,
+                                                                color:
+                                                                    kind.isReading
+                                                                    ? SK.text2
+                                                                    : SK.pearl,
+                                                              ),
+                                                      ),
+                                                    ),
+                                                    if (meaning != null)
+                                                      _Meaning(meaning),
+                                                    if (virtue != null &&
+                                                        showNote) ...[
+                                                      const SizedBox(
+                                                        height: 10,
+                                                      ),
+                                                      Text(
+                                                        virtue,
+                                                        // the note is Arabic text: keep
+                                                        // its full stop and numbers in
+                                                        // place in an LTR (non-Arabic) UI
+                                                        textDirection:
+                                                            TextDirection.rtl,
+                                                        style: SK.t(
+                                                          13,
+                                                          c: SK.text2,
+                                                          h: 1.7,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                    if (!isnad.isEmpty) ...[
+                                                      const SizedBox(height: 8),
+                                                      _IsnadLine(isnad),
+                                                    ],
+                                                    if (takhrij != null &&
+                                                        showNote) ...[
+                                                      const SizedBox(height: 8),
+                                                      _TakhrijLine(takhrij.ref),
+                                                    ],
+                                                    const SizedBox(height: 10),
+                                                    Row(
+                                                      children: [
+                                                        // a long source wraps instead of
+                                                        // pushing the buttons off the card
+                                                        Flexible(
+                                                          flex: 8,
+                                                          child: LilacGlass(
+                                                            radius: 14,
+                                                            padding:
+                                                                const EdgeInsets.symmetric(
+                                                                  horizontal:
+                                                                      10,
+                                                                  vertical: 3,
+                                                                ),
+                                                            child: Text(
+                                                              d.source,
+                                                              style: SK.t(
+                                                                11.5,
+                                                                c: SK.lilacSoft,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 8,
+                                                        ),
+                                                        Text(
+                                                          '× ${d.count}',
+                                                          style: SK.t(
+                                                            12,
+                                                            c: SK.text3,
+                                                          ),
+                                                        ),
+                                                        const Spacer(),
+                                                        if (sharh != null)
+                                                          _SharhButton(
+                                                            onTap: () =>
+                                                                showSharhSheet(
+                                                                  context,
+                                                                  d.text,
+                                                                  sharh,
+                                                                ),
+                                                          ),
+                                                        IconButton(
+                                                          tooltip: L10n.tr(
+                                                            'مشاركة',
+                                                            'Share',
+                                                          ),
+                                                          visualDensity:
+                                                              VisualDensity
+                                                                  .compact,
+                                                          onPressed: () => SharePlus
+                                                              .instance
+                                                              .share(
+                                                                ShareParams(
+                                                                  text:
+                                                                      '${d.text}\n\n${meaning == null ? '' : '${meaning.text}\n\n'}${d.source}\n${L10n.tr('— من تطبيق أوبة', '— from the AWBAH app')}',
+                                                                ),
+                                                              ),
+                                                          icon: Ico(
+                                                            'share',
+                                                            size: 18,
+                                                            color: SK.text2,
+                                                          ),
+                                                        ),
+                                                        IconButton(
+                                                          tooltip:
+                                                              Settings
+                                                                  .I
+                                                                  .favourites
+                                                                  .contains(
+                                                                    widget
+                                                                        .chapter
+                                                                        .title,
+                                                                  )
+                                                              ? L10n.tr(
+                                                                  'شيل من المفضّلة',
+                                                                  'Remove from favourites',
+                                                                )
+                                                              : L10n.tr(
+                                                                  'ضيف للمفضّلة',
+                                                                  'Add to favourites',
+                                                                ),
+                                                          visualDensity:
+                                                              VisualDensity
+                                                                  .compact,
+                                                          onPressed: () {
+                                                            final s =
+                                                                    Settings.I,
+                                                                t = widget
+                                                                    .chapter
+                                                                    .title;
+                                                            s.favourites
+                                                                    .contains(t)
+                                                                ? s.favourites
+                                                                      .remove(t)
+                                                                : s.favourites
+                                                                      .add(t);
+                                                            s.save();
+                                                            setState(() {});
+                                                          },
+                                                          icon: Ico(
+                                                            'heart',
+                                                            size: 18,
+                                                            color:
+                                                                Settings
+                                                                    .I
+                                                                    .favourites
+                                                                    .contains(
+                                                                      widget
+                                                                          .chapter
+                                                                          .title,
+                                                                    )
+                                                                ? SK.candle
+                                                                : SK.text2,
+                                                            fill:
+                                                                Settings
+                                                                    .I
+                                                                    .favourites
+                                                                    .contains(
+                                                                      widget
+                                                                          .chapter
+                                                                          .title,
+                                                                    )
+                                                                ? 'x'
+                                                                : 'none',
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ],
                                                 ),
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                        Text(
-                                          allDone
-                                              ? L10n.tr(
-                                                  'تقبّل الله',
-                                                  'Accepted, insha’Allah',
-                                                )
-                                              : (done
-                                                    ? L10n.tr(
-                                                        'اللي بعده…',
-                                                        'Next…',
-                                                      )
-                                                    : L10n.tr(
-                                                        'من ${uiDigits(d.count)}',
-                                                        'of ${d.count}',
-                                                      )),
-                                          style: SK.t(
-                                            11.5,
-                                            w: FontWeight.w600,
-                                            c: allDone ? SK.candle : SK.text2,
+                                        const SizedBox(height: 10),
+                                        if (taps == 0)
+                                          Text(
+                                            L10n.tr(
+                                              'اضغط في أي حتة عشان تعدّ',
+                                              'Tap anywhere to count',
+                                            ),
+                                            style: SK.t(12, c: SK.text3),
                                           ),
-                                        ),
                                       ],
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 22),
-                            _navBtn(
-                              'fwd',
-                              allDone
-                                  ? L10n.tr('خلّصت', 'Done')
-                                  : L10n.tr('اللي بعده', 'Next'),
-                              i < widget.chapter.items.length - 1
-                                  ? () => setState(() => i++)
-                                  : () => Navigator.pop(context),
-                            ),
-                          ],
+                              if (!short) const SizedBox(height: 12),
+                              if (!short) counter,
+                            ],
+                          ),
                         ),
+                        if (short) ...[
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 210,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: counter,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -539,22 +604,25 @@ class _AdhkarReaderState extends State<AdhkarReader>
                 right: 16,
                 child: Row(
                   children: [
-                    HeaderChip(
-                      onTap: () => Navigator.pop(context),
-                      child: const Ico('back', size: 18),
-                    ),
+                    HeaderChip.back(context),
                     const Spacer(),
                     HeaderChip(
                       onTap: () => KhushooMode.I.toggle('adhkar'),
+                      label: L10n.tr('وضع الخشوع', 'Khushoo mode'),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Ico('khushoo', size: 16, color: SK.candle),
-                          const SizedBox(width: 5),
-                          Text(
-                            L10n.tr('خشوع', 'Khushoo'),
-                            style: SK.t(12.5, c: SK.candle, w: FontWeight.w600),
-                          ),
+                          if (!tight) const SizedBox(width: 5),
+                          if (!tight)
+                            Text(
+                              L10n.tr('خشوع', 'Khushoo'),
+                              style: SK.t(
+                                12.5,
+                                c: SK.candle,
+                                w: FontWeight.w600,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -565,6 +633,11 @@ class _AdhkarReaderState extends State<AdhkarReader>
                         builder: (_, now, _) {
                           final on = now == 'hisn:${widget.chapter.title}';
                           return HeaderChip(
+                            label: tight
+                                ? (on
+                                      ? L10n.tr('إيقاف', 'Stop')
+                                      : L10n.tr('استمع', 'Listen'))
+                                : null,
                             onTap: () async {
                               if (on) return Listen.stop();
                               final url = await HisnAudio.urlFor(
@@ -598,13 +671,14 @@ class _AdhkarReaderState extends State<AdhkarReader>
                                   size: 17,
                                   color: SK.lilac,
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  on
-                                      ? L10n.tr('إيقاف', 'Stop')
-                                      : L10n.tr('استمع', 'Listen'),
-                                  style: SK.t(13),
-                                ),
+                                if (!tight) const SizedBox(width: 6),
+                                if (!tight)
+                                  Text(
+                                    on
+                                        ? L10n.tr('إيقاف', 'Stop')
+                                        : L10n.tr('استمع', 'Listen'),
+                                    style: SK.t(13),
+                                  ),
                               ],
                             ),
                           );
@@ -636,7 +710,7 @@ class _AdhkarReaderState extends State<AdhkarReader>
 
   Widget _navBtn(String ico, String label, VoidCallback? onTap) => Semantics(
     button: true,
-    label: label,
+    enabled: onTap != null,
     child: Opacity(
       opacity: onTap == null ? 0.35 : 1,
       child: GestureDetector(

@@ -531,16 +531,8 @@ class _MushafReaderState extends State<MushafReader> with _ChromeToggle {
                             );
                           },
                         ),
-                        LiquidGlassPill(
-                          label: L10n.tr('خصصها', 'Customize'),
-                          selected: false,
-                          accentOutline: true,
-                          fontSize: 11,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          onTap: () => showSizeSheet(
+                        _CustomizeButton(
+                          () => showSizeSheet(
                             context,
                             size,
                             20,
@@ -711,7 +703,6 @@ Future<void> showSleepSheet(BuildContext context) => showModalBottomSheet(
 
     Widget phase(int m, double lit) => Expanded(
       child: Semantics(
-        button: true,
         label: L10n.tr('${arabicDigits(m)} دقيقة', '$m minutes'),
         child: PressScale(
           scale: 0.92,
@@ -735,31 +726,35 @@ Future<void> showSleepSheet(BuildContext context) => showModalBottomSheet(
       ),
     );
 
-    Widget line(String label, VoidCallback onTap, {bool on = false}) => InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => pick(onTap),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (on) ...[
-              Ico('check', size: 15, color: SK.candle),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: SK
-                  .t(14, c: on ? SK.candle : SK.lilacSoft)
-                  .copyWith(
-                    decoration: TextDecoration.underline,
-                    decorationColor: SK.lilac.withValues(alpha: 0.45),
+    Widget line(String label, VoidCallback onTap, {bool on = false}) =>
+        Semantics(
+          button: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => pick(onTap),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (on) ...[
+                    Ico('check', size: 15, color: SK.candle),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: SK
+                        .t(14, c: on ? SK.candle : SK.lilacSoft)
+                        .copyWith(
+                          decoration: TextDecoration.underline,
+                          decorationColor: SK.lilac.withValues(alpha: 0.45),
+                        ),
                   ),
+                ],
+              ),
             ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
 
     return Sheet(
       padding: EdgeInsets.fromLTRB(
@@ -798,31 +793,34 @@ Future<void> showSleepSheet(BuildContext context) => showModalBottomSheet(
           const SizedBox(height: 14),
           Container(height: 0.7, color: SK.lilac.withValues(alpha: 0.2)),
           // T-48: any duration, not only the four moons
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () async {
-              Navigator.pop(ctx);
-              final m = await pickDuration(
-                context,
-                titleAr: 'التلاوة تسكت بعد',
-                titleEn: 'Stop reciting after',
-                initial: 20,
-                min: 1,
-                max: 8 * 60,
-              );
-              if (m != null) r.setSleep(Duration(minutes: m));
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                L10n.tr('مدة مخصصة…', 'Custom time…'),
-                textAlign: TextAlign.center,
-                style: SK
-                    .t(14, c: SK.lilacSoft)
-                    .copyWith(
-                      decoration: TextDecoration.underline,
-                      decorationColor: SK.lilac.withValues(alpha: 0.45),
-                    ),
+          Semantics(
+            button: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () async {
+                Navigator.pop(ctx);
+                final m = await pickDuration(
+                  context,
+                  titleAr: 'التلاوة تسكت بعد',
+                  titleEn: 'Stop reciting after',
+                  initial: 20,
+                  min: 1,
+                  max: 8 * 60,
+                );
+                if (m != null) r.setSleep(Duration(minutes: m));
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  L10n.tr('مدة مخصصة…', 'Custom time…'),
+                  textAlign: TextAlign.center,
+                  style: SK
+                      .t(14, c: SK.lilacSoft)
+                      .copyWith(
+                        decoration: TextDecoration.underline,
+                        decorationColor: SK.lilac.withValues(alpha: 0.45),
+                      ),
+                ),
               ),
             ),
           ),

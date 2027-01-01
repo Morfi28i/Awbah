@@ -27,7 +27,7 @@ void main() {
     for (final w in [
       'KhatmaScreen()',
       'SavedAyatScreen()',
-      'HifzPlannerScreen()',
+      'HifzScreen()',
       'SurahVirtuesScreen()',
     ]) {
       expect(quran, contains(w), reason: w);
@@ -56,7 +56,7 @@ void main() {
     final hub = src('sunnah_hub.dart');
     for (final w in [
       'push(const AsmaAlHusnaScreen())',
-      'push(const HifzPlannerScreen())',
+      'push(const HifzScreen())',
       'push(const UmrahHajjScreen())',
       'push(const InheritanceBasicsScreen())',
       'push(const SurahVirtuesScreen())',
@@ -117,13 +117,13 @@ void main() {
     for (final t in ['الطاعات', 'الإنجازات', 'المحاسبة']) {
       expect(find.text(t), findsOneWidget);
     }
-    expect(find.text('متأخرة'), findsNWidgets(5));
-    expect(Muhasabah.I.count, 1);
+    expect(find.text('بعد وقتها'), findsOneWidget); // one prayer open at a time
+    expect(Muhasabah.I.answers.length, 1);
     await tester.tap(find.text('الطاعات'), warnIfMissed: false);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('متأخرة'), findsNothing);
+    expect(find.text('بعد وقتها'), findsNothing);
     FlutterError.onError = prev;
     expect(errors.where((e) => e.contains('overflowed')), isEmpty);
   });

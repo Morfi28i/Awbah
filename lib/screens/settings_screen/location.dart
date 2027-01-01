@@ -74,7 +74,8 @@ class _LocationSettingsState extends State<LocationSettings> {
 
   Future<void> _saveCoords() async {
     final s = Settings.I;
-    final a = double.tryParse(lat.text), b = double.tryParse(lng.text);
+    final a = typedNumber(lat.text, decimalComma: true),
+        b = typedNumber(lng.text, decimalComma: true);
     if (a == null || b == null || a.abs() > 90 || b.abs() > 180) {
       setState(
         () => msg = L10n.tr(
@@ -91,6 +92,7 @@ class _LocationSettingsState extends State<LocationSettings> {
     s.timeZoneId = null;
     if (s.automaticMethod) s.method = methodFor(a, b);
     await _apply();
+    if (!mounted) return;
     setState(
       () => msg = L10n.tr(
         'تم حفظ الإحداثيات وإعادة حساب المواقيت على توقيت الجهاز',
@@ -126,7 +128,6 @@ class _LocationSettingsState extends State<LocationSettings> {
     bool lead = false,
   }) => Semantics(
     button: true,
-    label: title,
     child: InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () {
@@ -204,8 +205,8 @@ class _LocationSettingsState extends State<LocationSettings> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // T-37: the place lives inside a mihrab — city, then its bearings.
-          SizedBox(
-            height: 172,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 172),
             child: CustomPaint(
               painter: const MihrabPainter(rise: 34),
               child: Padding(
@@ -232,7 +233,7 @@ class _LocationSettingsState extends State<LocationSettings> {
                         _deg(s.lng, false),
                       ],
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 14),
                     Text(
                       s.manualLocation
                           ? L10n.tr('محدّد بإيدك', 'Set by hand')
@@ -240,6 +241,7 @@ class _LocationSettingsState extends State<LocationSettings> {
                               'المواقيت والقبلة محسوبين من هنا',
                               'Times and qibla are reckoned from here',
                             ),
+                      textAlign: TextAlign.center,
                       style: SK.t(11.5, c: SK.lilacSoft),
                     ),
                   ],

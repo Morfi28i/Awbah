@@ -144,105 +144,108 @@ class SideDhikrHost extends StatelessWidget {
                   child: AnimatedOpacity(
                     opacity: ctrl.visible ? s.sideOpacity.clamp(0.6, 1.0) : 0.0,
                     duration: const Duration(milliseconds: 240),
-                    child: GestureDetector(
-                      onTap: ctrl.dismiss,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: maxW),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Color(0xFC0E1015),
-                                  Color(0xFE06070B),
-                                  Tone.black,
+                    child: Semantics(
+                      button: true,
+                      child: GestureDetector(
+                        onTap: ctrl.dismiss,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: maxW),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFC0E1015),
+                                    Color(0xFE06070B),
+                                    Tone.black,
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: const Color(0x80AEC0C0),
+                                  width: 1,
+                                ),
+                                borderRadius: left
+                                    ? const BorderRadius.horizontal(
+                                        right: Radius.circular(22),
+                                      )
+                                    : const BorderRadius.horizontal(
+                                        left: Radius.circular(22),
+                                      ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x66000000),
+                                    blurRadius: 18,
+                                    offset: Offset(0, 6),
+                                  ),
                                 ],
                               ),
-                              border: Border.all(
-                                color: const Color(0x80AEC0C0),
-                                width: 1,
-                              ),
-                              borderRadius: left
-                                  ? const BorderRadius.horizontal(
-                                      right: Radius.circular(22),
-                                    )
-                                  : const BorderRadius.horizontal(
-                                      left: Radius.circular(22),
-                                    ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x66000000),
-                                  blurRadius: 18,
-                                  offset: Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              textDirection: TextDirection.rtl,
-                              children: [
-                                // T-62: the kind (Qur'an / dua / dhikr /
-                                // hadith) as a small glyph in place of the
-                                // old diamond — no extra line in the capsule
-                                Ico(
-                                  kindOf(item.ar, source: item.src).icon,
-                                  size: 13,
-                                  color: Tone.mist,
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    textDirection: TextDirection.rtl,
-                                    children: [
-                                      Text(
-                                        item.ar,
-                                        textDirection: TextDirection.rtl,
-                                        maxLines: s.sideLines.clamp(1, 4),
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontFamily: font,
-                                          fontFamilyFallback: const [SK.plex],
-                                          fontSize: s.sideSize.clamp(
-                                            12.0,
-                                            22.0,
-                                          ),
-                                          height: 1.28,
-                                          color: Tone.pearl,
-                                        ),
-                                      ),
-                                      if (meta.isNotEmpty) ...[
-                                        const SizedBox(height: 3),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                textDirection: TextDirection.rtl,
+                                children: [
+                                  // T-62: the kind (Qur'an / dua / dhikr /
+                                  // hadith) as a small glyph in place of the
+                                  // old diamond — no extra line in the capsule
+                                  Ico(
+                                    kindOf(item.ar, source: item.src).icon,
+                                    size: 13,
+                                    color: Tone.mist,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      textDirection: TextDirection.rtl,
+                                      children: [
                                         Text(
-                                          meta,
-                                          // T-50: the meaning (or, in Arabic, the virtue) in the app language
-                                          textDirection: metaRtl
-                                              ? TextDirection.rtl
-                                              : TextDirection.ltr,
-                                          maxLines: 2,
+                                          item.ar,
+                                          textDirection: TextDirection.rtl,
+                                          maxLines: s.sideLines.clamp(1, 4),
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontFamily: font,
                                             fontFamilyFallback: const [SK.plex],
-                                            fontSize: (s.sideSize * 0.74).clamp(
-                                              10.5,
-                                              14.0,
+                                            fontSize: s.sideSize.clamp(
+                                              12.0,
+                                              22.0,
                                             ),
-                                            height: 1.2,
-                                            color: const Color(0xB8AEC0C0),
+                                            height: 1.28,
+                                            color: Tone.pearl,
                                           ),
                                         ),
+                                        if (meta.isNotEmpty) ...[
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            meta,
+                                            // T-50: the meaning (or, in Arabic, the virtue) in the app language
+                                            textDirection: metaRtl
+                                                ? TextDirection.rtl
+                                                : TextDirection.ltr,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontFamily: font,
+                                              fontFamilyFallback: const [
+                                                SK.plex,
+                                              ],
+                                              fontSize: (s.sideSize * 0.74)
+                                                  .clamp(10.5, 14.0),
+                                              height: 1.2,
+                                              color: const Color(0xB8AEC0C0),
+                                            ),
+                                          ),
+                                        ],
                                       ],
-                                    ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),

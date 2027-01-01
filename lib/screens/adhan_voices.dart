@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/latin_names.dart';
 import '../data/l10n.dart';
 import '../data/quran.dart' show uiDigits;
 import '../data/settings.dart';
@@ -328,6 +329,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       await _play(a.id, () async => audio_players.DeviceFileSource(local.path));
       return;
     }
+    if (!mounted) return;
     setState(() => playing = a.id);
     // Stream immediately so there is zero delay, AND download & save locally on first listen!
     try {
@@ -363,38 +365,47 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
   }) {
     final sel = selected == id;
     // T-74: the check marks the chosen voice
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap ?? () => _select(id),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        constraints: const BoxConstraints(minHeight: 62),
-        padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 0, 6),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
-        child: Row(
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(end: sel ? 1 : 0),
-              duration: const Duration(milliseconds: 320),
-              curve: Curves.easeOutBack,
-              builder: (_, v, _) =>
-                  CustomPaint(size: const Size(22, 28), painter: NicheMark(v)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: SK.t(15, w: sel ? FontWeight.w600 : FontWeight.w400),
-                  ),
-                  if (sub.isNotEmpty) Text(sub, style: SK.t(11.5, c: SK.text3)),
-                ],
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap ?? () => _select(id),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          constraints: const BoxConstraints(minHeight: 62),
+          padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 0, 6),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
+          child: Row(
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: sel ? 1 : 0),
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutBack,
+                builder: (_, v, _) => CustomPaint(
+                  size: const Size(22, 28),
+                  painter: NicheMark(v),
+                ),
               ),
-            ),
-            trailing,
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: SK.t(
+                        15,
+                        w: sel ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                    if (sub.isNotEmpty)
+                      Text(sub, style: SK.t(11.5, c: SK.text3)),
+                  ],
+                ),
+              ),
+              trailing,
+            ],
+          ),
         ),
       ),
     );
@@ -434,6 +445,9 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     String key,
     Future<audio_players.Source?> Function() src,
   ) => IconButton(
+    tooltip: playing == key
+        ? L10n.tr('إيقاف', 'Stop')
+        : L10n.tr('استمع', 'Listen'),
     onPressed: () => _play(key, src),
     icon: _well(
       playing == key
@@ -503,36 +517,39 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
   /// Filter pills (الكل · أذان الفجر · باقي الصلوات) + sort toggle (الأشهر أولاً / أبجدي أ-ي).
   Widget _filterAndSortBar() {
     final isAlpha = s.muezzinSort == 'alpha';
-    Widget pill(_VoiceFilter f, String label) => GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        Haptics.selectionClick();
-        setState(() => filter = f);
-      },
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: 18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: SK.t(
-                13,
-                w: filter == f ? FontWeight.w700 : FontWeight.w400,
-                c: filter == f ? SK.pearl : SK.text3,
+    Widget pill(_VoiceFilter f, String label) => Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          Haptics.selectionClick();
+          setState(() => filter = f);
+        },
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: SK.t(
+                  13,
+                  w: filter == f ? FontWeight.w700 : FontWeight.w400,
+                  c: filter == f ? SK.pearl : SK.text3,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            AnimatedScale(
-              scale: filter == f ? 1 : 0,
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutBack,
-              child: Transform.rotate(
-                angle: 0.785398,
-                child: Container(width: 5, height: 5, color: SK.candle),
+              const SizedBox(height: 4),
+              AnimatedScale(
+                scale: filter == f ? 1 : 0,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutBack,
+                child: Transform.rotate(
+                  angle: 0.785398,
+                  child: Container(width: 5, height: 5, color: SK.candle),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -541,28 +558,40 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       padding: const EdgeInsets.only(top: 14),
       child: Row(
         children: [
-          pill(_VoiceFilter.all, L10n.tr('كل الأصوات', 'Every voice')),
-          pill(_VoiceFilter.fajr, L10n.tr('للفجر', 'For Fajr')),
-          pill(_VoiceFilter.regular, L10n.tr('لباقي اليوم', 'For the rest')),
-          const Spacer(),
-          GestureDetector(
-            onTap: () {
-              Haptics.selectionClick();
-              setState(() => s.muezzinSort = isAlpha ? 'famous' : 'alpha');
-              s.save();
-            },
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 9),
-              child: Text(
-                isAlpha
-                    ? L10n.tr('بالحروف', 'A–Z')
-                    : L10n.tr('المشهور الأول', 'Best known'),
-                style: SK
-                    .t(12, c: SK.lilacSoft)
-                    .copyWith(
-                      decoration: TextDecoration.underline,
-                      decorationColor: SK.lilac.withValues(alpha: 0.5),
-                    ),
+          Expanded(
+            child: Wrap(
+              runSpacing: 8,
+              children: [
+                pill(_VoiceFilter.all, L10n.tr('كل الأصوات', 'Every voice')),
+                pill(_VoiceFilter.fajr, L10n.tr('للفجر', 'For Fajr')),
+                pill(
+                  _VoiceFilter.regular,
+                  L10n.tr('لباقي اليوم', 'For the rest'),
+                ),
+              ],
+            ),
+          ),
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              onTap: () {
+                Haptics.selectionClick();
+                setState(() => s.muezzinSort = isAlpha ? 'famous' : 'alpha');
+                s.save();
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: Text(
+                  isAlpha
+                      ? L10n.tr('بالحروف', 'A–Z')
+                      : L10n.tr('المشهور الأول', 'Best known'),
+                  style: SK
+                      .t(12, c: SK.lilacSoft)
+                      .copyWith(
+                        decoration: TextDecoration.underline,
+                        decorationColor: SK.lilac.withValues(alpha: 0.5),
+                      ),
+                ),
               ),
             ),
           ),
@@ -651,13 +680,14 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
           ),
         ),
         if (query.isNotEmpty)
-          GestureDetector(
+          PressScale(
+            label: L10n.tr('مسح البحث', 'Clear search'),
             onTap: () {
               searchCtrl.clear();
               setState(() => query = '');
             },
             child: Padding(
-              padding: const EdgeInsets.all(4),
+              padding: const EdgeInsets.all(14),
               child: Ico('close', size: 16, color: SK.text3),
             ),
           ),
@@ -669,7 +699,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
     id: v.id,
     title: v.title,
     sub: [
-      v.origin,
+      properName(v.origin),
       if (v.fajr) L10n.tr('أذان الفجر', 'Fajr'),
     ].where((e) => e.isNotEmpty).join(' · '),
     trailing: _playBtn(
@@ -684,9 +714,9 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
 
   Widget _catalogRow(RemoteAdhan a) => _tile(
     id: a.id,
-    title: a.title,
+    title: properName(a.title),
     sub: [
-      a.origin,
+      properName(a.origin),
       if (a.fajr) L10n.tr('أذان الفجر', 'Fajr'),
       a.duration,
     ].where((e) => e.isNotEmpty).join(' · '),
@@ -695,6 +725,9 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
+          tooltip: playing == a.id
+              ? L10n.tr('إيقاف', 'Stop')
+              : L10n.tr('استمع', 'Listen'),
           onPressed: () => _listenCatalog(a),
           icon: _well(
             Ico(
@@ -735,6 +768,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
                 ),
               )
             : IconButton(
+                tooltip: L10n.tr('نزّل', 'Download'),
                 onPressed: () => _download(a),
                 icon: _well(Ico('download', size: 15, color: SK.lilac)),
               ),
@@ -749,7 +783,10 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       final list = voices
           .where((v) => v.id != 'adhan_short' && v.fajr == isFajr)
           .where(
-            (v) => q.isEmpty || _norm('${v.title} ${v.origin}').contains(q),
+            (v) =>
+                q.isEmpty ||
+                _norm('${v.title} ${v.origin} ${properName(v.origin)}')
+                    .contains(q),
           )
           .toList();
       if (isAlpha) list.sort((a, b) => a.title.compareTo(b.title));
@@ -815,16 +852,19 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
         .where(
           (a) =>
               q.isEmpty ||
-              _norm('${a.title} ${a.muezzin} ${a.origin}').contains(q),
+              _norm(
+                '${a.title} ${a.muezzin} ${a.origin} '
+                '${properName(a.title)} ${properName(a.origin)}',
+              ).contains(q),
         )
         .toList();
     if (items.isEmpty) return const [];
     if (isAlpha) {
-      items.sort((a, b) => a.title.compareTo(b.title));
+      items.sort((a, b) => properName(a.title).compareTo(properName(b.title)));
     }
     final heading = isFajr
-        ? '${L10n.tr('مكتبة أذان الفجر', 'Fajr Adhan Library')} (${items.length})'
-        : '${L10n.tr('مكتبة باقي الصلوات', 'Regular Adhan Library')} (${items.length})';
+        ? '${L10n.tr('مكتبة أذان الفجر', 'Fajr Adhan Library')} (${uiDigits(items.length)})'
+        : '${L10n.tr('مكتبة باقي الصلوات', 'Regular Adhan Library')} (${uiDigits(items.length)})';
     if (isAlpha || isFajr) {
       return [
         _label(heading),
@@ -837,29 +877,32 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
       if (list.isEmpty) continue;
       final isOpen = q.isNotEmpty || open.contains(g);
       out.add(
-        InkWell(
-          onTap: q.isNotEmpty
-              ? null
-              : () => setState(
-                  () => open.contains(g) ? open.remove(g) : open.add(g),
-                ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${adhanGroupNames[g]}  (${list.length})',
-                    style: SK.t(12, c: SK.text2),
+        Semantics(
+          button: q.isEmpty ? true : null,
+          child: InkWell(
+            onTap: q.isNotEmpty
+                ? null
+                : () => setState(
+                    () => open.contains(g) ? open.remove(g) : open.add(g),
                   ),
-                ),
-                if (q.isEmpty)
-                  AnimatedRotation(
-                    turns: isOpen ? -0.25 : 0,
-                    duration: const Duration(milliseconds: 250),
-                    child: Ico('fwd', size: 14, color: SK.text3),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${adhanGroupLabel(g)}  (${uiDigits(list.length)})',
+                      style: SK.t(12, c: SK.text2),
+                    ),
                   ),
-              ],
+                  if (q.isEmpty)
+                    AnimatedRotation(
+                      turns: isOpen ? -0.25 : 0,
+                      duration: const Duration(milliseconds: 250),
+                      child: Ico('fwd', size: 14, color: SK.text3),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -968,7 +1011,7 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
               for (final v in savedCatalogVoices)
                 _tile(
                   id: v.id,
-                  title: v.title,
+                  title: properName(v.title),
                   sub: [
                     L10n.tr(
                       'من مكتبة أوبة · محفوظ على الجهاز',
@@ -992,42 +1035,45 @@ class _AdhanVoicesScreenState extends State<AdhanVoicesScreen> {
                   ),
                 ),
             ], revealIndex: 2),
-          _group(L10n.tr('من عندك', 'Your own'), [
-            _tile(
-              id: '_pick',
-              title: L10n.tr('هات تسجيل من موبايلك', 'Bring a recording'),
-              sub: L10n.tr(
-                'حتى صوت مؤذن مسجدك اللي سجّلته',
-                'Even your own mosque\'s muezzin',
-              ),
-              trailing: Ico('folder', size: 20, color: SK.lilac),
-              onTap: _pickFile,
-            ),
-            for (final v in localVoices)
+          // a browser gives no file path to keep, so this waits for the app
+          if (!kIsWeb)
+            _group(L10n.tr('من عندك', 'Your own'), [
               _tile(
-                id: v.id,
-                title: v.title,
-                sub: [
-                  _downloaded(v)
-                      ? L10n.tr('متحمّل', 'Downloaded')
-                      : L10n.tr('من موبايلك', 'From device'),
-                  if (v.fajr) L10n.tr('أذان الفجر', 'Fajr'),
-                ].join(' · '),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _playBtn(
-                      v.id,
-                      () async => audio_players.DeviceFileSource(v.path),
-                    ),
-                    IconButton(
-                      onPressed: () => _remove(v),
-                      icon: Ico('trash', size: 18, color: SK.text3),
-                    ),
-                  ],
+                id: '_pick',
+                title: L10n.tr('هات تسجيل من موبايلك', 'Bring a recording'),
+                sub: L10n.tr(
+                  'حتى صوت مؤذن مسجدك اللي سجّلته',
+                  'Even your own mosque\'s muezzin',
                 ),
+                trailing: Ico('folder', size: 20, color: SK.lilac),
+                onTap: _pickFile,
               ),
-          ], revealIndex: 2),
+              for (final v in localVoices)
+                _tile(
+                  id: v.id,
+                  title: properName(v.title),
+                  sub: [
+                    _downloaded(v)
+                        ? L10n.tr('متحمّل', 'Downloaded')
+                        : L10n.tr('من موبايلك', 'From device'),
+                    if (v.fajr) L10n.tr('أذان الفجر', 'Fajr'),
+                  ].join(' · '),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _playBtn(
+                        v.id,
+                        () async => audio_players.DeviceFileSource(v.path),
+                      ),
+                      IconButton(
+                        tooltip: L10n.tr('امسح', 'Delete'),
+                        onPressed: () => _remove(v),
+                        icon: Ico('trash', size: 18, color: SK.text3),
+                      ),
+                    ],
+                  ),
+                ),
+            ], revealIndex: 2),
           ..._bundledSections(),
           ..._catalog(),
           const SizedBox(height: 16),

@@ -81,10 +81,14 @@ class PressScale extends StatefulWidget {
     required this.child,
     this.onTap,
     this.scale = 0.968,
+    this.label,
   });
   final Widget child;
   final VoidCallback? onTap;
   final double scale;
+
+  /// What a screen reader says; needed when the child is only an icon.
+  final String? label;
 
   @override
   State<PressScale> createState() => _PressScaleState();
@@ -94,7 +98,15 @@ class _PressScaleState extends State<PressScale> {
   bool _down = false;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Semantics(
+    // so a screen reader says «button» after the name; don't wrap a PressScale
+    // in another Semantics(button: true): two of them split into two stops
+    button: widget.onTap != null ? true : null,
+    label: widget.label,
+    child: _target(),
+  );
+
+  Widget _target() => GestureDetector(
     behavior: HitTestBehavior.opaque,
     onTapDown: widget.onTap == null
         ? null

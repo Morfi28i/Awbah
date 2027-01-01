@@ -262,6 +262,7 @@ class _CelebrationCardState extends State<_CelebrationCard>
                           ),
                         ),
                         PressScale(
+                          label: L10n.tr('إغلاق', 'Close'),
                           onTap: widget.onDismiss,
                           child: Padding(
                             padding: const EdgeInsets.all(6),

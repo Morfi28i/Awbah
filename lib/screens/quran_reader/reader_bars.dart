@@ -14,6 +14,9 @@ class ReaderTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    // a phone under 400 wide: closer icons, so the surah's name keeps its room
+    final tight = readerTight(context);
+    final gap = tight ? 2.0 : 6.0;
     return Container(
       padding: EdgeInsets.fromLTRB(12, top + 10, 12, 8),
       decoration: BoxDecoration(
@@ -36,6 +39,7 @@ class ReaderTopBar extends StatelessWidget {
           children: [
             PressScale(
               scale: 0.92,
+              label: L10n.tr('رجوع', 'Back'),
               onTap: () => Navigator.pop(context),
               child: Container(
                 width: 38,
@@ -48,38 +52,40 @@ class ReaderTopBar extends StatelessWidget {
                 child: const Center(child: Ico('back', size: 18)),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: gap + 2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: SK.t(16, w: FontWeight.w600),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      style: SK.t(16, w: FontWeight.w600),
+                    ),
                   ),
                   if (subtitle.isNotEmpty) ...[
                     const SizedBox(height: 1),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: SK.t(11, c: SK.candle),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        subtitle,
+                        maxLines: 1,
+                        style: SK.t(11, c: SK.candle),
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
-            const SizedBox(width: 6),
+            SizedBox(width: gap),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (var i = 0; i < actions.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 6),
+                  if (i > 0) SizedBox(width: gap),
                   actions[i],
                 ],
               ],
@@ -89,6 +95,33 @@ class ReaderTopBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Whether the reader's bar has to save room (a small phone, or big text).
+bool readerTight(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < 400 ||
+    MediaQuery.textScalerOf(context).scale(1) > 1.25;
+
+/// «خصصها»: the words where they fit, the sliders icon where they don't.
+class _CustomizeButton extends StatelessWidget {
+  const _CustomizeButton(this.onTap);
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => readerTight(context)
+      ? BarIcon(
+          'sliders',
+          tip: L10n.tr('خصصها', 'Customize'),
+          color: SK.candle,
+          onTap: onTap,
+        )
+      : LiquidGlassPill(
+          label: L10n.tr('خصصها', 'Customize'),
+          selected: false,
+          accentOutline: true,
+          fontSize: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          onTap: onTap,
+        );
 }
 
 class BarIcon extends StatelessWidget {
@@ -111,7 +144,7 @@ class BarIcon extends StatelessWidget {
       scale: 0.92,
       onTap: onTap,
       child: Container(
-        width: 38,
+        width: readerTight(context) ? 35 : 38,
         height: 38,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -220,6 +253,7 @@ Future<void> showSizeSheet(
                         ),
                         const Spacer(),
                         IconButton(
+                          tooltip: L10n.tr('إغلاق', 'Close'),
                           onPressed: () => Navigator.pop(ctx),
                           icon: Ico('close', size: 17, color: SK.text3),
                         ),
@@ -273,59 +307,64 @@ Future<void> showSizeSheet(
                       children: [
                         for (final (id, ar, en, dot) in themes)
                           Expanded(
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                Haptics.selectionClick();
-                                set(() => paper = id);
-                                Settings.I.quranPaperTheme = id;
-                                Settings.I.save();
-                              },
-                              child: Column(
-                                children: [
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 180),
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: dot,
-                                      border: Border.all(
-                                        color: paper == id
-                                            ? SK.candle
-                                            : SK.glassBorder,
-                                        width: paper == id ? 2.4 : 1.0,
+                            child: Semantics(
+                              button: true,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  Haptics.selectionClick();
+                                  set(() => paper = id);
+                                  Settings.I.quranPaperTheme = id;
+                                  Settings.I.save();
+                                },
+                                child: Column(
+                                  children: [
+                                    AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 180,
+                                      ),
+                                      width: 38,
+                                      height: 38,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: dot,
+                                        border: Border.all(
+                                          color: paper == id
+                                              ? SK.candle
+                                              : SK.glassBorder,
+                                          width: paper == id ? 2.4 : 1.0,
+                                        ),
+                                      ),
+                                      child: paper == id
+                                          ? Center(
+                                              child: Ico(
+                                                'check',
+                                                size: 16,
+                                                color:
+                                                    id == 'night' ||
+                                                        (id == 'auto' &&
+                                                            SK.isDark)
+                                                    ? Colors.white
+                                                    : Tone.slab,
+                                              ),
+                                            )
+                                          : null,
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      L10n.tr(ar, en),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: SK.t(
+                                        10.5,
+                                        w: paper == id
+                                            ? FontWeight.w700
+                                            : FontWeight.w400,
+                                        c: paper == id ? SK.candle : SK.text3,
                                       ),
                                     ),
-                                    child: paper == id
-                                        ? Center(
-                                            child: Ico(
-                                              'check',
-                                              size: 16,
-                                              color:
-                                                  id == 'night' ||
-                                                      (id == 'auto' &&
-                                                          SK.isDark)
-                                                  ? Colors.white
-                                                  : Tone.slab,
-                                            ),
-                                          )
-                                        : null,
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    L10n.tr(ar, en),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: SK.t(
-                                      10.5,
-                                      w: paper == id
-                                          ? FontWeight.w700
-                                          : FontWeight.w400,
-                                      c: paper == id ? SK.candle : SK.text3,
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -359,33 +398,35 @@ Future<void> showSizeSheet(
                     LiquidGlassOptionGroup(
                       radius: 16,
                       children: [
-                        SizedBox(
-                          height: 50,
-                          child: Row(
-                            children: [
-                              Ico('khushoo', size: 17, color: SK.candle),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  L10n.tr(
-                                    'وضع الخشوع التلقائي عند الفتح',
-                                    'Auto-enter Khushoo focus mode',
+                        MergeSemantics(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 50),
+                            child: Row(
+                              children: [
+                                Ico('khushoo', size: 17, color: SK.candle),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    L10n.tr(
+                                      'وضع الخشوع التلقائي عند الفتح',
+                                      'Auto-enter Khushoo focus mode',
+                                    ),
+                                    style: SK.t(13, w: FontWeight.w500),
                                   ),
-                                  style: SK.t(13, w: FontWeight.w500),
                                 ),
-                              ),
-                              Switch(
-                                value: autoKhushoo,
-                                onChanged: (x) {
-                                  Haptics.selectionClick();
-                                  set(() => autoKhushoo = x);
-                                  Settings.I.autoKhushoo = x;
-                                  Settings.I.save();
-                                },
-                                activeTrackColor: SK.lilacDeep,
-                                activeThumbColor: Colors.white,
-                              ),
-                            ],
+                                Switch(
+                                  value: autoKhushoo,
+                                  onChanged: (x) {
+                                    Haptics.selectionClick();
+                                    set(() => autoKhushoo = x);
+                                    Settings.I.autoKhushoo = x;
+                                    Settings.I.save();
+                                  },
+                                  activeTrackColor: SK.lilacDeep,
+                                  activeThumbColor: Colors.white,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -432,41 +473,45 @@ Future<void> showSizeSheet(
                         for (var i = 0; i < spacings.length; i++) ...[
                           if (i > 0) const SizedBox(width: 8),
                           Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                Haptics.selectionClick();
-                                final hVal = spacings[i].$1;
-                                set(() => lineH = hVal);
-                                Settings.I.quranLineHeight = hVal;
-                                Settings.I.save();
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  color: (lineH - spacings[i].$1).abs() < 0.12
-                                      ? SK.candle.withValues(alpha: 0.16)
-                                      : SK.surfaceSoft,
-                                  border: Border.all(
-                                    color: (lineH - spacings[i].$1).abs() < 0.12
-                                        ? SK.candle.withValues(alpha: 0.6)
-                                        : SK.glassBorder,
+                            child: Semantics(
+                              button: true,
+                              child: GestureDetector(
+                                onTap: () {
+                                  Haptics.selectionClick();
+                                  final hVal = spacings[i].$1;
+                                  set(() => lineH = hVal);
+                                  Settings.I.quranLineHeight = hVal;
+                                  Settings.I.save();
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
                                   ),
-                                ),
-                                child: Text(
-                                  L10n.tr(spacings[i].$2, spacings[i].$3),
-                                  textAlign: TextAlign.center,
-                                  style: SK.t(
-                                    11.5,
-                                    w: (lineH - spacings[i].$1).abs() < 0.12
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                    c: (lineH - spacings[i].$1).abs() < 0.12
-                                        ? SK.candle
-                                        : SK.text2,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    color: (lineH - spacings[i].$1).abs() < 0.12
+                                        ? SK.candle.withValues(alpha: 0.16)
+                                        : SK.surfaceSoft,
+                                    border: Border.all(
+                                      color:
+                                          (lineH - spacings[i].$1).abs() < 0.12
+                                          ? SK.candle.withValues(alpha: 0.6)
+                                          : SK.glassBorder,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    L10n.tr(spacings[i].$2, spacings[i].$3),
+                                    textAlign: TextAlign.center,
+                                    style: SK.t(
+                                      11.5,
+                                      w: (lineH - spacings[i].$1).abs() < 0.12
+                                          ? FontWeight.w700
+                                          : FontWeight.w400,
+                                      c: (lineH - spacings[i].$1).abs() < 0.12
+                                          ? SK.candle
+                                          : SK.text2,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -485,68 +530,75 @@ Future<void> showSizeSheet(
                       radius: 20,
                       children: [
                         for (final (id, name, note) in SK.quranFonts)
-                          InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () async {
-                              Haptics.selectionClick();
-                              set(() => font = id);
-                              Settings.I.quranFont = id;
-                              Settings.I.save();
-                              if (id == 'Shamarly' &&
-                                  await ShamarlyFonts.loadPage(1) &&
-                                  context.mounted) {
-                                set(() {});
-                              }
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              margin: const EdgeInsets.symmetric(vertical: 2),
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 9,
-                                horizontal: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: font == id
-                                    ? SK.candle.withValues(alpha: 0.15)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: font == id
-                                      ? SK.candle.withValues(alpha: 0.85)
-                                      : SK.glassBorder.withValues(alpha: 0.45),
+                          Semantics(
+                            button: true,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () async {
+                                Haptics.selectionClick();
+                                set(() => font = id);
+                                Settings.I.quranFont = id;
+                                Settings.I.save();
+                                if (id == 'Shamarly' &&
+                                    await ShamarlyFonts.loadPage(1) &&
+                                    context.mounted) {
+                                  set(() {});
+                                }
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                margin: const EdgeInsets.symmetric(vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 9,
+                                  horizontal: 10,
                                 ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          name,
-                                          style: SK.t(
-                                            13.5,
-                                            w: font == id
-                                                ? FontWeight.w700
-                                                : FontWeight.w500,
-                                            c: font == id
-                                                ? SK.candle
-                                                : SK.pearl,
+                                decoration: BoxDecoration(
+                                  color: font == id
+                                      ? SK.candle.withValues(alpha: 0.15)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: font == id
+                                        ? SK.candle.withValues(alpha: 0.85)
+                                        : SK.glassBorder.withValues(
+                                            alpha: 0.45,
                                           ),
-                                        ),
-                                        Text(
-                                          note,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: SK.t(10.5, c: SK.text3),
-                                        ),
-                                      ],
-                                    ),
                                   ),
-                                  if (font == id)
-                                    Ico('check', size: 16, color: SK.candle),
-                                ],
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            L10n.isEn
+                                                ? SK.mushafShortName(id)
+                                                : name,
+                                            style: SK.t(
+                                              13.5,
+                                              w: font == id
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              c: font == id
+                                                  ? SK.candle
+                                                  : SK.pearl,
+                                            ),
+                                          ),
+                                          Text(
+                                            SK.mushafNote(id, note),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: SK.t(10.5, c: SK.text3),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (font == id)
+                                      Ico('check', size: 16, color: SK.candle),
+                                  ],
+                                ),
                               ),
                             ),
                           ),

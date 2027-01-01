@@ -207,7 +207,6 @@ class AyahActionBar extends StatelessWidget {
         width: 60,
         child: Semantics(
           button: true,
-          label: label,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {

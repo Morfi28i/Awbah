@@ -25,6 +25,7 @@ import 'hisn.dart';
 import 'home.dart';
 import 'more.dart';
 import 'quran_screens.dart';
+import '../services/day_log.dart';
 import '../services/haptics.dart';
 
 part 'features/khatma.dart';
@@ -125,14 +126,15 @@ class DuaScreen extends StatelessWidget {
           PressScale(
             scale: 0.98,
             onTap: () => openChapter(context, khatm),
-            child: SizedBox(
-              height: 120,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 120),
               child: CustomPaint(
                 painter: const MihrabPainter(rise: 34),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Ico('quran', size: 22, color: SK.candle),
                       const SizedBox(height: 8),

@@ -199,102 +199,103 @@ class _Tile extends StatelessWidget {
       button: true,
       selected: on,
       label: '$name, $sub',
-      excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: on
-                  ? [
-                      lit.withValues(alpha: dark ? 0.30 : 0.26),
-                      lit.withValues(alpha: dark ? 0.12 : 0.10),
-                    ]
-                  : dark
-                  ? [
-                      Colors.white.withValues(alpha: 0.06),
-                      Colors.white.withValues(alpha: 0.02),
-                    ]
-                  : [
-                      Colors.white.withValues(alpha: 0.94),
-                      Colors.white.withValues(alpha: 0.80),
-                    ],
-            ),
-            border: Border.all(
-              color: on
-                  ? lit.withValues(alpha: 0.75)
-                  : (dark
-                        ? Colors.white.withValues(alpha: 0.10)
-                        : Tone.smoke.withValues(alpha: 0.18)),
-              width: on ? 1.2 : 0.8,
-            ),
-            boxShadow: on
-                ? [
-                    BoxShadow(
-                      color: lit.withValues(alpha: dark ? 0.28 : 0.18),
-                      blurRadius: 18,
-                      spreadRadius: -6,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                Ico(icon!, size: 20, color: on ? SK.pearl : SK.text2),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      name,
-                      textDirection: icon != null
-                          ? null
-                          : (rtl ? TextDirection.rtl : TextDirection.ltr),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SK.t(
-                        16,
-                        w: on ? FontWeight.w700 : FontWeight.w500,
-                        c: SK.pearl,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SK.t(11.5, c: SK.text3),
-                    ),
-                  ],
-                ),
+        child: ExcludeSemantics(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: on
+                    ? [
+                        lit.withValues(alpha: dark ? 0.30 : 0.26),
+                        lit.withValues(alpha: dark ? 0.12 : 0.10),
+                      ]
+                    : dark
+                    ? [
+                        Colors.white.withValues(alpha: 0.06),
+                        Colors.white.withValues(alpha: 0.02),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.94),
+                        Colors.white.withValues(alpha: 0.80),
+                      ],
               ),
-              const SizedBox(width: 8),
-              AnimatedScale(
-                scale: on ? 1 : 0.6,
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutBack,
-                child: AnimatedOpacity(
-                  opacity: on ? 1 : 0.35,
-                  duration: const Duration(milliseconds: 200),
-                  child: CustomPaint(
-                    size: const Size(18, 18),
-                    painter: _Star(on ? lit : SK.text3, filled: on),
+              border: Border.all(
+                color: on
+                    ? lit.withValues(alpha: 0.75)
+                    : (dark
+                          ? Colors.white.withValues(alpha: 0.10)
+                          : Tone.smoke.withValues(alpha: 0.18)),
+                width: on ? 1.2 : 0.8,
+              ),
+              boxShadow: on
+                  ? [
+                      BoxShadow(
+                        color: lit.withValues(alpha: dark ? 0.28 : 0.18),
+                        blurRadius: 18,
+                        spreadRadius: -6,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  Ico(icon!, size: 20, color: on ? SK.pearl : SK.text2),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        name,
+                        textDirection: icon != null
+                            ? null
+                            : (rtl ? TextDirection.rtl : TextDirection.ltr),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SK.t(
+                          16,
+                          w: on ? FontWeight.w700 : FontWeight.w500,
+                          c: SK.pearl,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SK.t(11.5, c: SK.text3),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                AnimatedScale(
+                  scale: on ? 1 : 0.6,
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutBack,
+                  child: AnimatedOpacity(
+                    opacity: on ? 1 : 0.35,
+                    duration: const Duration(milliseconds: 200),
+                    child: CustomPaint(
+                      size: const Size(18, 18),
+                      painter: _Star(on ? lit : SK.text3, filled: on),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -347,7 +348,6 @@ class LanguageChip extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${L10n.tr('اللغة', 'Language')}: $label',
-      excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () async {
@@ -355,32 +355,34 @@ class LanguageChip extends StatelessWidget {
           await pickLanguage(context);
           onChanged?.call();
         },
-        child: Glass(
-          radius: 999,
-          padding: EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: (height - 22) / 2,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Ico('translate', size: 15, color: SK.text2),
-              const SizedBox(width: 7),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 120),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SK.t(12.5, w: FontWeight.w600, c: SK.pearl),
+        child: ExcludeSemantics(
+          child: Glass(
+            radius: 999,
+            padding: EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: (height - 22) / 2,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Ico('translate', size: 15, color: SK.text2),
+                const SizedBox(width: 7),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SK.t(12.5, w: FontWeight.w600, c: SK.pearl),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              CustomPaint(
-                size: const Size(10, 10),
-                painter: _Chevron(SK.text3),
-              ),
-            ],
+                const SizedBox(width: 4),
+                CustomPaint(
+                  size: const Size(10, 10),
+                  painter: _Chevron(SK.text3),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -19,6 +19,7 @@ class _CalcSettingsState extends State<CalcSettings> {
       children: [
         Expanded(child: Text(title, style: SK.t(14.5))),
         IconButton(
+          tooltip: L10n.tr('تقليل', 'Decrease'),
           onPressed: () => setState(() {
             final n = ((v ?? (min + max) / 2) - 0.5);
             set(n < min ? null : n);
@@ -37,6 +38,7 @@ class _CalcSettingsState extends State<CalcSettings> {
           ),
         ),
         IconButton(
+          tooltip: L10n.tr('زيادة', 'Increase'),
           onPressed: () => setState(() {
             set(((v ?? (min + max) / 2) + 0.5).clamp(min, max));
             _apply();
@@ -78,7 +80,7 @@ class _CalcSettingsState extends State<CalcSettings> {
                   children: [
                     for (final p in Prayer.values)
                       Text(
-                        '${prayerNames[p]} ${fmtTime(t[p]!)}',
+                        '${L10n.prayer(p)} ${fmtTime(t[p]!)}',
                         style: SK.t(12.5, c: SK.text2),
                       ),
                   ],
@@ -106,31 +108,34 @@ class _CalcSettingsState extends State<CalcSettings> {
           _label(L10n.tr('طريقة الحساب', 'Calculation method')),
           _group([
             for (final e in methods.entries)
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => setState(() {
-                  s.method = e.key;
-                  s.automaticMethod = false;
-                  _apply();
-                }),
-                child: SizedBox(
-                  height: 52,
-                  child: Row(
-                    children: [
-                      NicheSelect(s.method == e.key),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          e.value,
-                          style: SK.t(
-                            14.5,
-                            w: s.method == e.key
-                                ? FontWeight.w600
-                                : FontWeight.w400,
+              Semantics(
+                button: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => setState(() {
+                    s.method = e.key;
+                    s.automaticMethod = false;
+                    _apply();
+                  }),
+                  child: SizedBox(
+                    height: 52,
+                    child: Row(
+                      children: [
+                        NicheSelect(s.method == e.key),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            methodLabel(e.key),
+                            style: SK.t(
+                              14.5,
+                              w: s.method == e.key
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -168,11 +173,12 @@ class _CalcSettingsState extends State<CalcSettings> {
                   children: [
                     SizedBox(
                       width: 70,
-                      child: Text(prayerNames[p]!, style: SK.t(15)),
+                      child: Text(L10n.prayer(p), style: SK.t(15)),
                     ),
                     Text(fmtTime(t[p]!), style: SK.t(12.5, c: SK.text3)),
                     const Spacer(),
                     IconButton(
+                      tooltip: L10n.tr('تقليل', 'Decrease'),
                       onPressed: () => setState(() {
                         s.offsets[p.name] = (s.offsets[p.name] ?? 0) - 1;
                         _apply();
@@ -188,6 +194,7 @@ class _CalcSettingsState extends State<CalcSettings> {
                       ),
                     ),
                     IconButton(
+                      tooltip: L10n.tr('زيادة', 'Increase'),
                       onPressed: () => setState(() {
                         s.offsets[p.name] = (s.offsets[p.name] ?? 0) + 1;
                         _apply();
@@ -223,7 +230,7 @@ class _CalcSettingsState extends State<CalcSettings> {
             ),
           ),
           _seg(
-            highLatNames.values.toList(),
+            [for (final k in highLatNames.keys) highLatLabel(k)],
             highLatNames.keys.toList().indexOf(s.highLat).clamp(0, 3),
             (i) => setState(() {
               s.highLat = highLatNames.keys.elementAt(i);
@@ -262,6 +269,7 @@ class _CalcSettingsState extends State<CalcSettings> {
                     ),
                   ),
                   IconButton(
+                    tooltip: L10n.tr('تقليل', 'Decrease'),
                     onPressed: () => setState(() {
                       s.ishaInterval = (s.ishaInterval - 15).clamp(0, 150);
                       _apply();
@@ -282,6 +290,7 @@ class _CalcSettingsState extends State<CalcSettings> {
                     ),
                   ),
                   IconButton(
+                    tooltip: L10n.tr('زيادة', 'Increase'),
                     onPressed: () => setState(() {
                       s.ishaInterval = (s.ishaInterval + 15).clamp(0, 150);
                       _apply();

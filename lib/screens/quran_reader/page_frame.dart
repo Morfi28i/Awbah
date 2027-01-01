@@ -65,11 +65,14 @@ class RoyalMushafPageFrame extends StatelessWidget {
                   // Authentic Mushaf Marginalia Header (حاشية المصحف العلوية)
                   Row(
                     children: [
-                      Text(
-                        rightHeader,
-                        style: SK.t(11, w: FontWeight.w500, c: pal.accent),
+                      Expanded(
+                        child: Text(
+                          rightHeader,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SK.t(11, w: FontWeight.w500, c: pal.accent),
+                        ),
                       ),
-                      const Spacer(),
                       Text(
                         '✦',
                         style: TextStyle(
@@ -77,10 +80,14 @@ class RoyalMushafPageFrame extends StatelessWidget {
                           color: pal.accent.withValues(alpha: 0.65),
                         ),
                       ),
-                      const Spacer(),
-                      Text(
-                        leftHeader,
-                        style: SK.t(11, w: FontWeight.w500, c: pal.accent),
+                      Expanded(
+                        child: Text(
+                          leftHeader,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: SK.t(11, w: FontWeight.w500, c: pal.accent),
+                        ),
                       ),
                     ],
                   ),

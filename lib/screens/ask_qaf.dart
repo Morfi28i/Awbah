@@ -411,55 +411,50 @@ class QafCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    child: PressScale(
-      onTap: () {
-        Haptics.selectionClick();
-        onTap();
-      },
-      child: Glass(
-        radius: 22,
-        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 16, 12),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 48,
-              height: 56,
-              child: CustomPaint(
-                painter: const MihrabPainter(rise: 18),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: Center(
-                    child: Ico('search', size: 18, color: SK.candle),
-                  ),
+  Widget build(BuildContext context) => PressScale(
+    onTap: () {
+      Haptics.selectionClick();
+      onTap();
+    },
+    child: Glass(
+      radius: 22,
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 16, 12),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 48,
+            height: 56,
+            child: CustomPaint(
+              painter: const MihrabPainter(rise: 18),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Center(child: Ico('search', size: 18, color: SK.candle)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L10n.tr('اسأل قاف', 'Ask Qaf'),
+                  style: SK.t(16, w: FontWeight.w600),
                 ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    L10n.tr('اسأل قاف', 'Ask Qaf'),
-                    style: SK.t(16, w: FontWeight.w600),
+                const SizedBox(height: 2),
+                Text(
+                  L10n.tr(
+                    'مساعد ذكي بيجاوب من كتب التراث بالمصدر',
+                    'An AI assistant that answers from classical books',
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    L10n.tr(
-                      'مساعد ذكي بيجاوب من كتب التراث بالمصدر',
-                      'An AI assistant that answers from classical books',
-                    ),
-                    style: SK.t(12, c: SK.text2, h: 1.4),
-                  ),
-                ],
-              ),
+                  style: SK.t(12, c: SK.text2, h: 1.4),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Ico('fwd', size: 14, color: SK.text3),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          Ico('fwd', size: 14, color: SK.text3),
+        ],
       ),
     ),
   );
